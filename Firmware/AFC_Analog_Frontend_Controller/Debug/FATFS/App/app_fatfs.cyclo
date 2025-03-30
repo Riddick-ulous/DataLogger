@@ -1,0 +1,2 @@
+../FATFS/App/app_fatfs.c:67:9:MX_FATFS_Init	2
+../FATFS/App/app_fatfs.c:89:9:MX_FATFS_Process	1
