@@ -202,7 +202,7 @@
   (symbol (lib_id "power:+BATT") (at 184.15 46.99 90) (unit 1)
     (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced)
     (uuid 9888bc01-8e0a-4572-a91f-c8cf46fa8761)
-    (property "Reference" "#PWR068" (at 187.96 46.99 0)
+    (property "Reference" "#PWR0101" (at 187.96 46.99 0)
       (effects (font (size 1.27 1.27)) hide)
     )
     (property "Value" "+BATT" (at 180.34 47.625 90)
@@ -218,7 +218,7 @@
     (instances
       (project "Datalogger"
         (path "/ce541998-893b-49d8-abc4-c4199d3d3c55"
-          (reference "#PWR068") (unit 1)
+          (reference "#PWR0101") (unit 1)
         )
       )
     )
@@ -227,7 +227,7 @@
   (symbol (lib_id "power:GND") (at 186.69 46.99 90) (unit 1)
     (in_bom yes) (on_board yes) (dnp no)
     (uuid fcc3a080-c27b-4e90-86f9-8a393beb3938)
-    (property "Reference" "#PWR069" (at 193.04 46.99 0)
+    (property "Reference" "#PWR0102" (at 193.04 46.99 0)
       (effects (font (size 1.27 1.27)) hide)
     )
     (property "Value" "GND" (at 190.5 46.99 0)
@@ -243,7 +243,7 @@
     (instances
       (project "Datalogger"
         (path "/ce541998-893b-49d8-abc4-c4199d3d3c55"
-          (reference "#PWR069") (unit 1)
+          (reference "#PWR0102") (unit 1)
         )
       )
     )
@@ -313,6 +313,23 @@
     (instances
       (project "Datalogger"
         (path "/ce541998-893b-49d8-abc4-c4199d3d3c55" (page "2"))
+      )
+    )
+  )
+
+  (sheet (at 95.25 87.63) (size 31.75 16.51) (fields_autoplaced)
+    (stroke (width 0.1524) (type solid))
+    (fill (color 0 0 0 0.0000))
+    (uuid 9cab6077-1f52-40d4-9808-2fd7253f1672)
+    (property "Sheetname" "Supply" (at 95.25 86.9184 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom))
+    )
+    (property "Sheetfile" "Supply.kicad_sch" (at 95.25 104.7246 0)
+      (effects (font (size 1.27 1.27)) (justify left top))
+    )
+    (instances
+      (project "Datalogger"
+        (path "/ce541998-893b-49d8-abc4-c4199d3d3c55" (page "15"))
       )
     )
   )

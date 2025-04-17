@@ -55,13 +55,7 @@
           "width": 0.0
         }
       ],
-      "drc_exclusions": [
-        "starved_thermal|119887000|139974000|c04b43da-0361-4e91-8eca-5d8496cdef92|8e192ae3-973c-4a8a-9324-f688d5432261|F.Cu",
-        "starved_thermal|163041500|102110000|c04b43da-0361-4e91-8eca-5d8496cdef92|7fbc6925-27fa-4231-9d33-77a0695c5017|F.Cu",
-        "starved_thermal|170537000|53990000|c04b43da-0361-4e91-8eca-5d8496cdef92|184facca-1acb-4d2c-a4d1-b80c5bdb733f|F.Cu",
-        "starved_thermal|190727500|121920000|c04b43da-0361-4e91-8eca-5d8496cdef92|8fe41de1-de4d-4025-a489-baea3f342253|F.Cu",
-        "unconnected_items|202731800|71289000|edc63474-7dc7-4e91-ba27-426f2a1c45f7|85c8e181-4be1-4117-b763-714dce707d72"
-      ],
+      "drc_exclusions": [],
       "meta": {
         "version": 2
       },
@@ -549,6 +543,46 @@
     [
       "1b9ab0f5-8866-4dda-b5db-1f30cab3ce2e",
       "GPIO"
+    ],
+    [
+      "431b1746-88db-4346-a76e-4bcf605aae6e",
+      "GPIO1"
+    ],
+    [
+      "281e2f24-5e39-47fa-946a-f861477f0852",
+      "GPIO2"
+    ],
+    [
+      "45956aca-6515-4371-beb1-b9c10f988f5a",
+      "GPIO3"
+    ],
+    [
+      "a34ef44b-ae1a-4751-9b3d-f1fae76ef060",
+      "GPIO4"
+    ],
+    [
+      "da248b7c-809e-428c-a491-6ef123396aae",
+      "GPIO5"
+    ],
+    [
+      "33814b3a-7201-4de0-80b2-651e41dce379",
+      "GPIO6"
+    ],
+    [
+      "61f10ed8-c76c-4f50-9b21-cc2f660e27c6",
+      "Analog0"
+    ],
+    [
+      "6446b83f-b104-4e17-9194-80d3c11fcc32",
+      "Analog1"
+    ],
+    [
+      "361ac478-b5b6-45ba-8f4b-67308f45e56e",
+      "Analog3"
+    ],
+    [
+      "9cab6077-1f52-40d4-9808-2fd7253f1672",
+      "Supply"
     ]
   ],
   "text_variables": {}
