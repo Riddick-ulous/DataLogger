@@ -1,0 +1,9 @@
+--- Hardware Gen2 ---
+Next Gen STatt SPI USB FS o.ä. und Flash interface für uC
+Pi5 Compute Module statt diesem System
+Dezentralisiertes Analog Frontend -> mit externem ADC
+-> Analog "Insel" mit SPI Bus der zum Haupt controller geht
+Ethernet anschluss vom PI ausbinden
+LTE/GPS Modul integrieren -> WLAN muss aucvh weiter an board sein
+
+
