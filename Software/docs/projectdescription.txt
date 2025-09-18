@@ -1,0 +1,58 @@
+﻿SW stack fuer eine VCU (Vehicle Control Unit)
+
+Ziel:
+- Daten aus einem Fahrzeug loggen.
+- Logquellen: Analog-Eingaenge, CAN-Transmissionen, Onboard-Parameter.
+- Daten wandern zu einem Host-PC (Ethernet oder WLAN) und werden im Data Inspector analysiert.
+- System Commander erlaubt das Zusammenklicken einer Log-Tabelle (Raster: 500 Hz, 200 Hz, 100 Hz, 50 Hz, 10 Hz, 5 Hz, 1 Hz).
+- Variablen koennen im STM- und Raspberry-Pi-Code als log- und/oder schreibbar markiert werden.
+- Beschreibbare Variablen lassen sich im Live-Betrieb (z. B. 1 Hz) via System Commander anpassen; Drag-and-drop platziert Variablen im GUI, Eingabefelder erscheinen nur fuer beschreibbare Werte.
+- Build-Prozess (STM) bzw. Launch (Raspberry Pi) erzeugen Metadaten-Tabellen, die System Commander importiert (Variablen, Typen, Rechte, Lograten ...).
+- Vorverarbeitung minimiert STM <-> Raspberry Pi Traffic; ein Logstart von 1-5 s ist akzeptabel, wenn danach hohe Datenmengen stabil laufen.
+- Logging startet zunaechst manuell (Firmware-Bit oder CLI-Befehl start logging); spaetere Trigger wie Fahrzeuggeschwindigkeit bleiben offen.
+- Logfile-Namen folgen einer konfigurierbaren Logik: Prefix/Suffix, laufende Nummern, Variablen im Namen.
+- STM- und Raspberry-Pi-Tabellen tragen Checksummen und Versionen; System Commander prueft beim Verbinden auf Kompatibilitaet und bietet bei Abweichung den Import der Target-Tabellen an.
+- System Commander listet Geraete im Netz, erlaubt Alias-Zuweisung und Verbindungen ueber den Alias (MAC-Adresse wird immer angezeigt, um gleichnamige Geraete zu unterscheiden).
+- STM32 und Raspberry Pi stellen einen User-Space bereit: zeitkritischer Code auf dem STM, komplexere Funktionen auf dem Pi; ein getakteter Thread auf dem Pi steuert Logtransfer.
+
+Transport & Logging:
+- Kommunikation Host-PC <-> Raspberry Pi und Raspberry Pi <-> STM: initial TCP fuer Steuerung/Metadaten, optional UDP fuer hochfrequentes Streaming; spaetere Alternativen moeglich.
+- Raspberry Pi speichert Logs zunaechst lokal (z. B. /var/log/datalogger); Data Inspector kopiert Dateien spaeter auf den PC.
+- Logfiles: binaeres Containerformat (Frames mit Header, Payload, Metadaten) mit Platz fuer Signaltypen, Einheiten, Skalierung, Trigger-Infos, Kommentar-Bloecke.
+- Maximalrate pro Kanal: 1000 Hz bei 32-bit-Variablen; typische Konfiguration: viele Kanaele mit 5-100 Hz; Ziel: mindestens 1024 Kanaele.
+- Bandbreitenabschaetzung: 1024 Kanaele * 4 Byte * 1000 Hz entspricht rund 4 MB pro Sekunde; Protokolle, Puffer und I/O muessen das abfangen.
+- Pufferung: Raspberry Pi haelt Ringpuffer fuer STM- und Hostdaten; bei nicht erreichbarem Host wird lokal weitergeschrieben und ein Fehler vermerkt.
+
+Parametermodell:
+- Metadaten enthalten ID, Name, Datentyp (inkl. Bitlaenge), Einheit, Skalierung, Grenzwerte, Lograte, Zugriff (read/log, write), Beschreibbarkeit, Default-Wert, Abhaengigkeiten.
+- Kritische Differenzen wie geaenderte Bitlaenge blockieren das Logging und erzeugen eine Fehlermeldung.
+- Nicht-kritische Luecken wie fehlende Einheit fuehren zu leeren Feldern, Logging laeuft weiter.
+- System Commander fuehrt STM- und Raspberry-Pi-Tabellen zusammen und speichert sie im Projektarchiv (Zip mit JSON oder CSV).
+- Bei Checksum-Konflikten erscheint ein Prompt: Target-Tabellen importieren oder Vorgang abbrechen.
+
+Trigger & Lebenszyklus:
+- Start/Stop: zunaechst manuell (Bit oder CLI). Hook-Points fuer CAN, GPIO oder Zeitplaene bleiben vorgesehen.
+- State-Machine auf dem Raspberry Pi: Idle -> Arming -> Active -> Error; bei Fehlern folgen bis zu drei Reconnect-Versuche.
+- Fallback: Ist der STM nicht erreichbar, werden Raspberry-Pi-Daten weiter geloggt; Ereignis wird protokolliert.
+- Monitoring: Pufferstaende und Rueckstaus werden ueberwacht; Engpaesse koennen Samplingraten drosseln oder Logging stoppen (Standardstrategie noch festzulegen).
+
+CAN-Import:
+- Unterstuetzung fuer klassische DBC-Dateien reicht aus; J1939 oder UDS ist nicht geplant.
+- DBC-Signalskalierung, Offset, Byteorder, Multiplexer werden in die Metadatenstruktur uebernommen.
+- Buslast-Management bleibt minimal: Anwender verantwortet Frequenzen; spaeter moegliche Basisdiagnosen wie Fehlerzaehler oder Message-Drops.
+
+Integritaet & Discovery:
+- Checksummen: je Tabelle CRC32 plus Versionsnummer und Zeitstempel; Ziel ist eine einfache Implementierung.
+- Optionale Erweiterung: spaeter SHA-256, falls Bedarf.
+- Discovery: initial UDP-Broadcast im lokalen Netz, alternativ mDNS in spaeteren Iterationen.
+- Alias-Konflikte: Alias und MAC werden im Projekt gespeichert; GUI zeigt MAC immer an.
+- Sicherheit: keine zusaetzlichen Mechanismen geplant; Schutz erfolgt ueber Netzsegmentierung.
+
+Userspace-Konzept:
+- STM-Benutzer erhalten Callbacks in zyklischen Tasks (z. B. 1 ms, 10 ms, 100 ms); Tasklaufzeiten werden automatisch geloggt.
+- Raspberry Pi bietet einen Userspace-Ordner fuer Services oder Jobs; ein Scheduler-Thread ruft Funktionen mit konfigurierbaren Taktraten (z. B. 10 Hz, 1 Hz, ereignisbasiert) auf.
+- Ressourcenkonflikte liegen zunaechst in der Verantwortung der Anwender; CPU-Auslastung und Taskzeiten sind standardmaessig im Log, um Probleme sichtbar zu machen.
+
+Hardware Beschreibung:
+- STM32G483 ist ueber drei SPI-Leitungen an einen Raspberry Pi 5 angebunden; der STM32 haengt ueber einen CAN-Transceiver am Fahrzeugsystem.
+- Das Geraet kann wie ein PC mit der Anwendersoftware in ein Ethernet- oder WLAN-Netz eingebunden werden.
