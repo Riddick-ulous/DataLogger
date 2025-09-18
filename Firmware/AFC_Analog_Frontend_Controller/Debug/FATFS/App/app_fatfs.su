@@ -1,2 +1,0 @@
-../FATFS/App/app_fatfs.c:67:9:MX_FATFS_Init	8	static
-../FATFS/App/app_fatfs.c:89:9:MX_FATFS_Process	16	static
