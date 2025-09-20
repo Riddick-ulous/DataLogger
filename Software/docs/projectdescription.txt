@@ -56,3 +56,31 @@ Userspace-Konzept:
 Hardware Beschreibung:
 - STM32G483 ist ueber drei SPI-Leitungen an einen Raspberry Pi 5 angebunden; der STM32 haengt ueber einen CAN-Transceiver am Fahrzeugsystem.
 - Das Geraet kann wie ein PC mit der Anwendersoftware in ein Ethernet- oder WLAN-Netz eingebunden werden.
+
+
+todo
+dlg to csv converter
+check dlg file for "correct" content -> logging toolchain generally working
+-> full set of cli commands as an overview
+implement stm32 side
+-> export / create metadata file on compile
+-> store relevant information on logable paramters (CRC etc) on stm32 for compare to make sure storage adresses etc. are definitly correct
+-> communication interface with STM32
+-> check metadata table command to confirm metadata table we have is correct.  
+-> dynamic logable paramters setup on STM side
+-> send log parameters from logconfg csv and send CRC etc. (volatile only, needs to be resend on every startup. remember to include this in a system startup Funktionen)
+-> start data flow command (Define how we cat data to reduce dataflow overhead an have as many data as possbile transmitted)
+-> process dataflow functions on pi side
+-> test entire workflow with real data from Pi and STM
+
+implement data transfer functions to send dlgs etc. to host PC, and functionality to manage logfile storage ie delete files which have been downloaded
+-> ability to remember which files have been downloaded
+
+ability to start and stop logging via host PC
+
+ability to send logconfig from host PC, inform when sent successfully
+and request metadata files from VCU
+
+when its possible to get the metadat files, create the logconfig, send it from pc, start and stop logging, request the dlg with correct data, baseline setup logging downloaded
+-> start with realtime implementation
+

@@ -1,0 +1,4 @@
+# session_id=3245626304
+# start_ns=175671703000000
+# var_count=7
+frame_index,monotonic_ns,raspberry-pi.ch4096,raspberry-pi.ch4097,raspberry-pi.ch8192,raspberry-pi.ch20480,stm32g483.ch1,stm32g483.ch2,stm32g483.ch256

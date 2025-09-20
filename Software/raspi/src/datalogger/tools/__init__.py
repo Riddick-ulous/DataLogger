@@ -6,6 +6,7 @@ __all__ = [
     "device_listener",
     "metadata_merge",
     "pi_metadata_export",
+    "dlg_to_csv",
 ]
 
 
@@ -15,3 +16,4 @@ def __getattr__(name: str):
         globals()[name] = module
         return module
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+

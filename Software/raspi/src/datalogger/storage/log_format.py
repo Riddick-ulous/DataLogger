@@ -10,6 +10,18 @@ LOG_MAGIC = b"DLG1"
 LOG_VERSION = 1
 FRAME_HEADER_STRUCT = struct.Struct("<QQH")  # frame_index, monotonic_ns, payload_length
 
+@dataclass
+class ParsedDescriptor:
+    numeric_id: int
+    storage_bytes: int
+    rate_hz: int
+    gain: float
+    offset: float
+    writable: bool
+    name: str
+    unit: str
+
+
 
 @dataclass
 class Frame:
@@ -64,3 +76,85 @@ def _crc32(data: bytes) -> int:
             mask = -(crc & 1)
             crc = (crc >> 1) ^ (0xEDB88320 & mask)
     return crc ^ 0xFFFFFFFF
+
+def parse_header(data: bytes) -> tuple[list[ParsedDescriptor], dict, int]:
+    offset = 0
+    if data[offset:offset + 4] != LOG_MAGIC:
+        raise ValueError("not a DLG file")
+    offset += 4
+
+    version = data[offset]
+    offset += 1
+    if version != LOG_VERSION:
+        raise ValueError(f"unsupported log version {version}")
+
+    var_count = data[offset]
+    offset += 1
+
+    session_id = int.from_bytes(data[offset:offset + 4], "little")
+    offset += 4
+    start_ns = int.from_bytes(data[offset:offset + 8], "little")
+    offset += 8
+    metadata_crc = int.from_bytes(data[offset:offset + 4], "little")
+    offset += 4
+
+    descriptors: list[ParsedDescriptor] = []
+    for _ in range(var_count):
+        numeric_id = int.from_bytes(data[offset:offset + 2], "little")
+        offset += 2
+        storage_bytes = data[offset]
+        offset += 1
+        rate_hz = int.from_bytes(data[offset:offset + 2], "little")
+        offset += 2
+        gain = struct.unpack_from("<f", data, offset)[0]
+        offset += 4
+        offset_value = struct.unpack_from("<f", data, offset)[0]
+        offset += 4
+        writable = bool(data[offset])
+        offset += 1
+        name_len = data[offset]
+        offset += 1
+        name = data[offset:offset + name_len].decode("utf-8")
+        offset += name_len
+        unit_len = data[offset]
+        offset += 1
+        unit = data[offset:offset + unit_len].decode("utf-8") if unit_len else ""
+        offset += unit_len
+
+        descriptors.append(
+            ParsedDescriptor(
+                numeric_id=numeric_id,
+                storage_bytes=storage_bytes,
+                rate_hz=rate_hz,
+                gain=gain,
+                offset=offset_value,
+                writable=writable,
+                name=name,
+                unit=unit,
+            )
+        )
+
+    header_crc = int.from_bytes(data[offset:offset + 4], "little")
+    offset += 4
+
+    info = {
+        "version": version,
+        "var_count": var_count,
+        "session_id": session_id,
+        "start_ns": start_ns,
+        "metadata_crc": metadata_crc,
+        "header_crc": header_crc,
+    }
+    return descriptors, info, offset
+
+
+def iter_frames(data: bytes, offset: int):
+    while offset < len(data):
+        index, monotonic_ns, payload_len = FRAME_HEADER_STRUCT.unpack_from(data, offset)
+        offset += FRAME_HEADER_STRUCT.size
+        payload = data[offset:offset + payload_len]
+        offset += payload_len
+        frame_crc = int.from_bytes(data[offset:offset + 4], "little")
+        offset += 4
+        yield index, monotonic_ns, payload, frame_crc
+

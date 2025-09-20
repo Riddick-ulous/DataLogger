@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import argparse
 import pathlib
@@ -7,6 +7,7 @@ import sys
 from . import __version__
 from .config import LogConfiguration
 from .session import LoggingSession, SessionSettings
+from .transport import MockSpiBackend
 
 
 def _load_configuration(path: pathlib.Path) -> LogConfiguration:
@@ -18,10 +19,12 @@ def _load_configuration(path: pathlib.Path) -> LogConfiguration:
 
 def cmd_start(args: argparse.Namespace) -> int:
     config = _load_configuration(pathlib.Path(args.config))
+    spi_backend = MockSpiBackend() if args.mock_spi else None
     session = LoggingSession(SessionSettings(
         log_directory=pathlib.Path(args.output),
         base_name=args.base_name,
         metadata_export=pathlib.Path(args.metadata),
+        spi_backend=spi_backend,
     ))
     session.prepare(config)
     session.start()
@@ -30,14 +33,16 @@ def cmd_start(args: argparse.Namespace) -> int:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    session = LoggingSession(SessionSettings())
+    spi_backend = MockSpiBackend() if args.mock_spi else None
+    session = LoggingSession(SessionSettings(spi_backend=spi_backend))
     status = session.inspect_status()
     print(status.format_human())
     return 0
 
 
 def cmd_stop(args: argparse.Namespace) -> int:
-    session = LoggingSession(SessionSettings())
+    spi_backend = MockSpiBackend() if args.mock_spi else None
+    session = LoggingSession(SessionSettings(spi_backend=spi_backend))
     session.stop()
     print("logging stop request dispatched")
     return 0
@@ -54,12 +59,15 @@ def build_parser() -> argparse.ArgumentParser:
     start_p.add_argument("--output", default="logs", help="directory for log files")
     start_p.add_argument("--base-name", default="session", help="base name for generated log files")
     start_p.add_argument("--metadata", default="project_variables.json", help="metadata export path")
+    start_p.add_argument("--mock-spi", action="store_true", help="use MockSpiBackend instead of spidev")
     start_p.set_defaults(func=cmd_start)
 
     status_p = sub.add_parser("status", help="show transport/session status")
+    status_p.add_argument("--mock-spi", action="store_true", help="use MockSpiBackend instead of spidev")
     status_p.set_defaults(func=cmd_status)
 
     stop_p = sub.add_parser("stop", help="request logging stop")
+    stop_p.add_argument("--mock-spi", action="store_true", help="use MockSpiBackend instead of spidev")
     stop_p.set_defaults(func=cmd_stop)
 
     return parser
@@ -73,3 +81,5 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
