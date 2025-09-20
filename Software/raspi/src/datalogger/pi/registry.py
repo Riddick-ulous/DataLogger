@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from dataclasses import dataclass
+from itertools import count
 from typing import Callable, Dict, Iterable, Iterator, Optional
 
 from datalogger.metadata import VariableDescriptor
@@ -14,6 +15,7 @@ PI_DEVICE_ROLE = "pi"
 
 ReadCallable = Callable[[], int]
 WriteCallable = Callable[[int], None]
+TransformCallable = Callable[[int], int]
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,14 @@ class RuntimeRegistry:
         self._lock = threading.RLock()
         self._by_identifier: Dict[str, RuntimeVariable] = {}
         self._by_numeric_id: Dict[int, RuntimeVariable] = {}
+        self._id_counter = count(start=0x5000)
+
+    def _generate_numeric_id(self) -> int:
+        with self._lock:
+            while True:
+                candidate = next(self._id_counter)
+                if candidate not in self._by_numeric_id:
+                    return candidate
 
     def register(self, variable: RuntimeVariable, *, replace: bool = False) -> None:
         with self._lock:
@@ -78,6 +88,7 @@ class RuntimeRegistry:
         with self._lock:
             self._by_identifier.clear()
             self._by_numeric_id.clear()
+            self._id_counter = count(start=0x5000)
 
 
 _registry = RuntimeRegistry()
@@ -90,9 +101,9 @@ def get_registry() -> RuntimeRegistry:
 def register_variable(
     *,
     identifier: str,
-    numeric_id: int,
-    storage_bytes: int,
-    rate_hz: int,
+    numeric_id: Optional[int] = None,
+    storage_bytes: Optional[int] = None,
+    rate_hz: Optional[int] = None,
     gain: float = 1.0,
     offset: float = 0.0,
     writable: bool = False,
@@ -105,13 +116,18 @@ def register_variable(
     read: ReadCallable = lambda: 0,
     write: Optional[WriteCallable] = None,
     replace: bool = False,
-) -> None:
+) -> RuntimeVariable:
+    registry = get_registry()
+    resolved_id = numeric_id if numeric_id is not None else registry._generate_numeric_id()
+    storage = storage_bytes if storage_bytes is not None else 4
+    rate_value = rate_hz if rate_hz is not None else 0
+
     descriptor = VariableDescriptor(
         identifier=identifier,
-        numeric_id=numeric_id,
-        type_hint=_type_hint_for_size(storage_bytes),
-        storage_bytes=storage_bytes,
-        rate_hz=rate_hz,
+        numeric_id=resolved_id,
+        type_hint=_type_hint_for_size(storage),
+        storage_bytes=storage,
+        rate_hz=rate_value,
         gain=gain,
         offset=offset,
         writable=writable or write is not None,
@@ -123,27 +139,126 @@ def register_variable(
         description=description,
     )
     variable = RuntimeVariable(descriptor=descriptor, read=read, write=write)
-    _registry.register(variable, replace=replace)
+    registry.register(variable, replace=replace)
+    return variable
+
+
+def register_variable_ref(
+    obj,
+    attr: str,
+    *,
+    identifier: str,
+    numeric_id: Optional[int] = None,
+    storage_bytes: Optional[int] = None,
+    rate_hz: Optional[int] = None,
+    gain: float = 1.0,
+    offset: float = 0.0,
+    writable: bool = False,
+    unit: Optional[str] = None,
+    source_device: Optional[str] = PI_DEVICE_ID,
+    address: Optional[str] = None,
+    path: Optional[str] = None,
+    category: Optional[str] = None,
+    description: Optional[str] = None,
+    read_transform: Optional[TransformCallable] = None,
+    write_transform: Optional[TransformCallable] = None,
+    replace: bool = False,
+) -> RuntimeVariable:
+    def _raw_value() -> int:
+        if hasattr(obj, attr):
+            value = getattr(obj, attr)
+        else:
+            try:
+                value = obj[attr]  # type: ignore[index]
+            except (TypeError, KeyError) as exc:
+                raise AttributeError(
+                    f"object {obj!r} has no attribute or key '{attr}'"
+                ) from exc
+        return value
+
+    initial_value = _raw_value()
+    if read_transform is not None:
+        sample_value = read_transform(int(initial_value))
+    else:
+        sample_value = int(initial_value)
+
+    inferred_storage = storage_bytes if storage_bytes is not None else _infer_storage_bytes(sample_value)
+
+    def _resolve_value() -> int:
+        value = _raw_value()
+        if read_transform is not None:
+            value = read_transform(int(value))
+        return int(value)
+
+    write_callable: Optional[WriteCallable] = None
+    if writable or write_transform is not None:
+        def _store_value(raw_value: int) -> None:
+            value_to_store = write_transform(raw_value) if write_transform else raw_value
+            if hasattr(obj, attr):
+                setattr(obj, attr, value_to_store)
+            else:
+                obj[attr] = value_to_store  # type: ignore[index]
+        write_callable = _store_value
+
+    derived_path = path
+    if derived_path is None:
+        prefix = source_device or "pi"
+        derived_path = f"{prefix}.{attr}"
+
+    return register_variable(
+        identifier=identifier,
+        numeric_id=numeric_id,
+        storage_bytes=inferred_storage,
+        rate_hz=rate_hz,
+        gain=gain,
+        offset=offset,
+        writable=writable or write_callable is not None,
+        unit=unit,
+        source_device=source_device,
+        address=address,
+        path=derived_path,
+        category=category,
+        description=description,
+        read=_resolve_value,
+        write=write_callable,
+        replace=replace,
+    )
 
 
 def unregister_variable(identifier: str) -> None:
-    _registry.unregister(identifier)
+    get_registry().unregister(identifier)
 
 
 def iter_variables() -> Iterable[VariableDescriptor]:
-    return list(_registry.iter_descriptors())
+    return list(get_registry().iter_descriptors())
 
 
 def iter_runtime_variables() -> Iterable[RuntimeVariable]:
-    return list(_registry.iter_variables())
+    return list(get_registry().iter_variables())
 
 
 def clear_registry_for_tests() -> None:
-    _registry.clear()
+    get_registry().clear()
 
 
 def _type_hint_for_size(size: int) -> str:
-    return {1: "uint8", 2: "uint16", 4: "uint32"}.get(size, f"byte[{size}]")
+    return {1: "uint8", 2: "uint16", 4: "uint32", 8: "uint64"}.get(size, f"byte[{size}]")
+
+
+def _infer_storage_bytes(value: int) -> int:
+    if isinstance(value, bool):
+        return 1
+    if isinstance(value, int):
+        if -128 <= value <= 127:
+            return 1
+        if -32768 <= value <= 32767:
+            return 2
+        if -2147483648 <= value <= 2147483647:
+            return 4
+        return 8
+    raise TypeError(
+        "Unable to infer storage size for value; specify storage_bytes explicitly."
+    )
 
 
 # ---------------------------------------------------------------------------
