@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from pathlib import Path
 
@@ -11,7 +11,7 @@ from datalogger.transport import MockSpiBackend
 
 TEST_CONFIG = LogConfiguration(
     base_name="demo",
-    channels=[ChannelDefinition(1, "demo", 100, 4, 1.0, 0.0)],
+    channels=[ChannelDefinition(1, "demo", 100, 4, 1.0, 0.0, device="pi")],
 )
 
 
@@ -63,3 +63,4 @@ def test_session_prepare_multiple_times(tmp_path: Path) -> None:
     session.start()
     session.pump_once(4)
     session.stop()
+

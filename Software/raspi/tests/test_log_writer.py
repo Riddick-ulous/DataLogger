@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import struct
 from pathlib import Path
@@ -18,8 +18,8 @@ def build_metadata() -> MetadataTable:
     config = LogConfiguration(
         base_name="demo",
         channels=[
-            ChannelDefinition(1, "a", 100, 4, 1.0, 0.0),
-            ChannelDefinition(2, "b", 10, 2, 0.5, 1.0),
+            ChannelDefinition(1, "a", 100, 4, 1.0, 0.0, device="stm", address="0x1000"),
+            ChannelDefinition(2, "b", 10, 2, 0.5, 1.0, device="pi", address="0x2000"),
         ],
     )
     return MetadataTable.from_log_configuration(config)
@@ -145,3 +145,4 @@ def test_writer_context_manager_multiple_frames(tmp_path: Path) -> None:
 
     # ensure we consumed the whole frame section
     assert offset == len(frames)
+

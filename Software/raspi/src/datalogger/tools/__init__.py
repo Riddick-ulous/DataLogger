@@ -1,3 +1,9 @@
-"""Support utilities for desktop tooling."""
+﻿"""Support utilities for desktop and Pi tooling."""
 
-__all__ = ["device_listener"]
+from . import device_listener, metadata_merge, pi_metadata_export
+
+__all__ = [
+    "device_listener",
+    "metadata_merge",
+    "pi_metadata_export",
+]

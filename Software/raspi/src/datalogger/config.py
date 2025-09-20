@@ -1,10 +1,13 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, List
+from typing import Iterable, List, Optional, TYPE_CHECKING
 
 import csv
+
+if TYPE_CHECKING:
+    from .metadata import VariableDescriptor
 
 
 @dataclass(frozen=True)
@@ -15,6 +18,9 @@ class ChannelDefinition:
     dlc_bytes: int
     gain: float
     offset: float
+    device: Optional[str] = None
+    address: Optional[str] = None
+    path: Optional[str] = None
 
     @property
     def type_hint(self) -> str:
@@ -59,8 +65,10 @@ class LogConfiguration:
         rates = parse_row(rows[3], int, 0)
         dlc = parse_row(rows[4], int, 1)
         gains = parse_row(rows[5], float, 1.0)
-        offsets_source = rows[6] if len(rows) > 6 else []
-        offsets = parse_row(offsets_source, float, 0.0)
+        offsets = parse_row(rows[6] if len(rows) > 6 else [], float, 0.0)
+        devices = parse_row(rows[7] if len(rows) > 7 else [], lambda s: s, None)
+        addresses = parse_row(rows[8] if len(rows) > 8 else [], lambda s: s, None)
+        paths = parse_row(rows[9] if len(rows) > 9 else [], lambda s: s, None)
 
         channels = [
             ChannelDefinition(
@@ -70,8 +78,29 @@ class LogConfiguration:
                 dlc_bytes=max(dlc[i], 1),
                 gain=gains[i],
                 offset=offsets[i],
+                device=devices[i],
+                address=addresses[i],
+                path=paths[i],
             )
             for i in range(length)
+        ]
+        return cls(base_name=base_name, channels=channels)
+
+    @classmethod
+    def from_metadata(cls, base_name: str, variables: Iterable["VariableDescriptor"]) -> "LogConfiguration":
+        channels = [
+            ChannelDefinition(
+                channel_id=var.numeric_id,
+                name=var.identifier,
+                rate_hz=max(var.rate_hz, 1),
+                dlc_bytes=var.storage_bytes,
+                gain=var.gain,
+                offset=var.offset,
+                device=var.source_device,
+                address=var.address,
+                path=var.path,
+            )
+            for var in variables
         ]
         return cls(base_name=base_name, channels=channels)
 
@@ -89,7 +118,33 @@ class LogConfiguration:
     def summary(self) -> str:
         lines = [f"base name : {self.base_name}", f"channels : {len(self.channels)}"]
         for channel in self.channels:
+            origin = f" device={channel.device}" if channel.device else ""
             lines.append(
-                f"  id={channel.channel_id:04d} name={channel.name} rate={channel.rate_hz}Hz size={channel.dlc_bytes}B"
+                f"  id={channel.channel_id:04d} name={channel.name} rate={channel.rate_hz}Hz size={channel.dlc_bytes}B{origin}"
             )
         return "\n".join(lines)
+
+    def to_csv(self, path: Path) -> None:
+        if not self.channels:
+            raise ValueError("log configuration has no channels")
+
+        rows: List[List[str]] = []
+        rows.append([self.base_name])
+        rows.append([str(ch.channel_id) for ch in self.channels])
+        rows.append([ch.name for ch in self.channels])
+        rows.append([str(ch.rate_hz) for ch in self.channels])
+        rows.append([str(ch.dlc_bytes) for ch in self.channels])
+        rows.append([f"{ch.gain:g}" for ch in self.channels])
+        rows.append([f"{ch.offset:g}" for ch in self.channels])
+
+        def append_optional_row(values: List[Optional[str]]):
+            if any(value for value in values):
+                rows.append([value or "" for value in values])
+
+        append_optional_row([ch.device for ch in self.channels])
+        append_optional_row([ch.address for ch in self.channels])
+        append_optional_row([ch.path for ch in self.channels])
+
+        with path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerows(rows)
