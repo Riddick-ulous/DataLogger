@@ -1,0 +1,9 @@
+session
+4096,4097,8192,20480
+pi.cpu_load,pi.mem_free,pi.logging.frames_written,pi.userspace.loop_counter
+10,1,1,1
+2,4,4,1
+0.1,1,1,1
+0,0,0,0
+raspberry-pi,raspberry-pi,raspberry-pi,raspberry-pi
+pi.cpu.load,pi.memory.free,pi.logging.frames,raspberry-pi.loop_counter

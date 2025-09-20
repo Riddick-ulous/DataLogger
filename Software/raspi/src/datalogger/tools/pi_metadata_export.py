@@ -12,9 +12,11 @@ from datalogger.pi.registry import (
     PI_METADATA_VERSION,
     iter_variables,
 )
+from datalogger.pi.userspace import initialize_default_userspace
 
 
 def _build_metadata(version: Optional[str]) -> MetadataTable:
+    initialize_default_userspace()
     descriptors = list(iter_variables())
     return MetadataTable(
         descriptors,
@@ -78,4 +80,3 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 if __name__ == "__main__":  # pragma: no cover - manual execution
     raise SystemExit(main())
-

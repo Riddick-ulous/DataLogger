@@ -113,7 +113,14 @@ class MetadataTable:
     def from_json_file(cls, path: Path) -> "MetadataTable":
         import json
 
-        data = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            text = path.read_text(encoding="utf-8-sig")
+        else:
+            if text.startswith("\ufeff"):
+                text = text.lstrip("\ufeff")
+        data = json.loads(text)
         return cls.from_json_dict(data)
 
     def to_json_dict(self) -> dict:
@@ -174,3 +181,4 @@ def _crc32_update(crc: int, data: bytes) -> int:
             mask = -(crc & 1)
             crc = (crc >> 1) ^ (0xEDB88320 & mask)
     return crc
+

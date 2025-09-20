@@ -1,0 +1,70 @@
+{
+  "version": "0.1.0",
+  "generated_at": "2025-09-20T18:29:48.144221+00:00",
+  "variables": [
+    {
+      "identifier": "pi.cpu_load",
+      "numeric_id": 4096,
+      "type_hint": "uint16",
+      "storage_bytes": 2,
+      "rate_hz": 10,
+      "gain": 0.1,
+      "offset": 0.0,
+      "writable": false,
+      "unit": "percent",
+      "source_device": "raspberry-pi",
+      "path": "pi.cpu.load",
+      "category": "system",
+      "description": "Average CPU utilisation (mocked value)."
+    },
+    {
+      "identifier": "pi.mem_free",
+      "numeric_id": 4097,
+      "type_hint": "uint32",
+      "storage_bytes": 4,
+      "rate_hz": 1,
+      "gain": 1.0,
+      "offset": 0.0,
+      "writable": false,
+      "unit": "bytes",
+      "source_device": "raspberry-pi",
+      "path": "pi.memory.free",
+      "category": "system",
+      "description": "Free memory (mocked)."
+    },
+    {
+      "identifier": "pi.logging.frames_written",
+      "numeric_id": 8192,
+      "type_hint": "uint32",
+      "storage_bytes": 4,
+      "rate_hz": 1,
+      "gain": 1.0,
+      "offset": 0.0,
+      "writable": false,
+      "unit": "frames",
+      "source_device": "raspberry-pi",
+      "path": "pi.logging.frames",
+      "category": "logging",
+      "description": "Number of frames written by logger (mocked)."
+    },
+    {
+      "identifier": "pi.userspace.loop_counter",
+      "numeric_id": 20480,
+      "type_hint": "uint8",
+      "storage_bytes": 1,
+      "rate_hz": 0,
+      "gain": 1.0,
+      "offset": 0.0,
+      "writable": false,
+      "unit": null,
+      "source_device": "raspberry-pi",
+      "path": "raspberry-pi.loop_counter",
+      "description": "Userspace 100 Hz loop counter"
+    }
+  ],
+  "crc32": 2814462730,
+  "device": {
+    "id": "raspberry-pi",
+    "role": "pi"
+  }
+}

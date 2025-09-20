@@ -1,0 +1,57 @@
+﻿{
+  "version": "0.1.0",
+  "device": {
+    "id": "stm32g483",
+    "role": "stm"
+  },
+  "generated_at": "2025-09-20T18:30:00Z",
+  "variables": [
+    {
+      "identifier": "stm.systime_ms",
+      "numeric_id": 1,
+      "type_hint": "uint32",
+      "storage_bytes": 4,
+      "rate_hz": 100,
+      "gain": 1.0,
+      "offset": 0.0,
+      "writable": false,
+      "unit": "ms",
+      "source_device": "stm32g483",
+      "path": "stm.core.systime",
+      "category": "core",
+      "description": "System time in milliseconds"
+    },
+    {
+      "identifier": "stm.logging.loop_usage_1ms",
+      "numeric_id": 2,
+      "type_hint": "uint16",
+      "storage_bytes": 2,
+      "rate_hz": 10,
+      "gain": 0.1,
+      "offset": 0.0,
+      "writable": false,
+      "unit": "percent",
+      "source_device": "stm32g483",
+      "path": "stm.logging.loop_usage_1ms",
+      "category": "logging",
+      "description": "Loop usage for 1ms task (0.1% units)"
+    },
+    {
+      "identifier": "stm.param.demo",
+      "numeric_id": 256,
+      "type_hint": "uint16",
+      "storage_bytes": 2,
+      "rate_hz": 10,
+      "gain": 1.0,
+      "offset": 0.0,
+      "writable": true,
+      "unit": "raw",
+      "source_device": "stm32g483",
+      "address": "0x2000",
+      "path": "stm.params.demo",
+      "category": "parameters",
+      "description": "Demo writable parameter"
+    }
+  ],
+  "crc32": 123456789
+}

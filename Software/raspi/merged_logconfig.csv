@@ -1,0 +1,10 @@
+session
+4096,4097,8192,20480,1,2,256
+pi.cpu_load,pi.mem_free,pi.logging.frames_written,pi.userspace.loop_counter,stm.systime_ms,stm.logging.loop_usage_1ms,stm.param.demo
+10,1,1,1,100,10,10
+2,4,4,1,4,2,2
+0.1,1,1,1,1,0.1,1
+0,0,0,0,0,0,0
+raspberry-pi,raspberry-pi,raspberry-pi,raspberry-pi,stm32g483,stm32g483,stm32g483
+,,,,,,0x2000
+pi.cpu.load,pi.memory.free,pi.logging.frames,raspberry-pi.loop_counter,stm.core.systime,stm.logging.loop_usage_1ms,stm.params.demo
