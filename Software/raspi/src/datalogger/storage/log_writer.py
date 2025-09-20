@@ -4,9 +4,9 @@ import datetime as _dt
 from pathlib import Path
 from typing import Optional
 
-from .metadata import MetadataTable
-from .util.timing import monotonic_time_ns
-from .storage.log_format import Frame, build_header, pack_frame
+from ..metadata import MetadataTable
+from ..util.timing import monotonic_time_ns
+from .log_format import Frame, build_header, pack_frame
 
 
 class BinaryLogWriter:
@@ -22,7 +22,7 @@ class BinaryLogWriter:
 
     def open(self) -> Path:
         self._directory.mkdir(parents=True, exist_ok=True)
-        timestamp = _dt.datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        timestamp = _dt.datetime.now(_dt.UTC).strftime("%Y%m%d_%H%M%S")
         filename = f"{self._base_name}_{timestamp}.dlg"
         self.current_path = self._directory / filename
         header = build_header(self._metadata, self._session_id, self._start_ns)
@@ -51,3 +51,4 @@ class BinaryLogWriter:
 
     def __exit__(self, exc_type, exc, tb) -> None:
         self.close()
+

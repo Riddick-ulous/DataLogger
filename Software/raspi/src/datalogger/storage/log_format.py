@@ -4,7 +4,7 @@ import struct
 from dataclasses import dataclass
 from typing import Iterable
 
-from .metadata import MetadataTable, VariableDescriptor
+from ..metadata import MetadataTable, VariableDescriptor
 
 LOG_MAGIC = b"DLG1"
 LOG_VERSION = 1

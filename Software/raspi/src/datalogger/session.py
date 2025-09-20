@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
@@ -17,7 +17,7 @@ class SessionSettings:
     log_directory: Path = Path("logs")
     base_name: str = "session"
     metadata_export: Path = Path("project_variables.json")
-    spi_settings: SpiSettings = SpiSettings()
+    spi_settings: SpiSettings = field(default_factory=SpiSettings)
     spi_backend: Optional[SpiBackend] = None
 
 
@@ -83,4 +83,5 @@ class LoggingSession:
 
     def inspect_status(self) -> SessionStatus:
         return SessionStatus(frames_written=self._frames_written, current_logfile=self.current_logfile)
+
 
