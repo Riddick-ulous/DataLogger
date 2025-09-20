@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import inspect
 import threading
 from dataclasses import dataclass
 from itertools import count
-from typing import Callable, Dict, Iterable, Iterator, Optional
+from typing import Any, Callable, Dict, Iterable, Iterator, Optional
 
 from datalogger.metadata import VariableDescriptor
 
@@ -225,6 +226,42 @@ def register_variable_ref(
     )
 
 
+def register_variable_name(
+    name: str,
+    *,
+    identifier: Optional[str] = None,
+    namespace: Optional[Dict[str, Any]] = None,
+    prefix: Optional[str] = None,
+    **kwargs,
+) -> RuntimeVariable:
+    """Convenience helper that registers a variable by Name.
+
+    Looks up *name* in the caller's globals (or the provided ``namespace``),
+    and forwards the registration to :func:`register_variable_ref`.
+    """
+
+    frame = inspect.currentframe()
+    try:
+        caller = frame.f_back if frame is not None else None
+        ns = namespace or (caller.f_globals if caller is not None else globals())
+    finally:
+        del frame
+
+    if name not in ns:
+        raise AttributeError(f"name '{name}' not found in namespace")
+
+    resolved_identifier = identifier or f"{prefix or 'pi'}.{name}"
+    if "path" not in kwargs or kwargs["path"] is None:
+        kwargs["path"] = f"{prefix or 'pi'}.{name}"
+
+    return register_variable_ref(
+        ns,
+        name,
+        identifier=resolved_identifier,
+        **kwargs,
+    )
+
+
 def unregister_variable(identifier: str) -> None:
     get_registry().unregister(identifier)
 
@@ -307,3 +344,8 @@ register_variable(
     description="Number of frames written by logger (mocked).",
     read=_read_constant(0),
 )
+
+
+
+
+

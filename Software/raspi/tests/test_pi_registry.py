@@ -6,6 +6,7 @@ from datalogger.pi import (
     PI_METADATA_VERSION,
     get_registry,
     iter_variables,
+    register_variable_name,
     register_variable_ref,
     unregister_variable,
 )
@@ -68,3 +69,20 @@ def test_register_variable_ref_mapping() -> None:
     assert descriptor.rate_hz == 0
     assert runtime_var.read() == 7
     unregister_variable("pi.test.map")
+
+
+
+def test_register_variable_name_helper() -> None:
+    state = {"sum_value": 10}
+    runtime_var = register_variable_name(
+        "sum_value",
+        namespace=state,
+        identifier="pi.test.sum",
+        writable=True,
+    )
+    assert runtime_var.read() == 10
+    assert runtime_var.descriptor.storage_bytes == 1
+    assert runtime_var.write is not None
+    runtime_var.write(15)
+    assert state["sum_value"] == 15
+    unregister_variable("pi.test.sum")

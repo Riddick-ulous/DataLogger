@@ -10,6 +10,7 @@ from .registry import (
     iter_variables,
     register_variable,
     register_variable_ref,
+    register_variable_name,
     unregister_variable,
 )
 
@@ -23,5 +24,6 @@ __all__ = [
     "iter_variables",
     "register_variable",
     "register_variable_ref",
+    "register_variable_name",
     "unregister_variable",
 ]
