@@ -4,6 +4,7 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 
 static uint32_t g_call_count_1ms = 0u;
 static uint32_t g_call_count_10ms = 0u;
@@ -41,14 +42,24 @@ int main(void)
 
     size_t variable_count = 0u;
     const app_variable_descriptor_t *vars = AppMetadata_GetVariables(&variable_count);
-    assert(variable_count > 0u);
+    assert(variable_count >= 4u);
     assert(vars != NULL);
+
+    const app_variable_descriptor_t *first = &vars[0];
+    assert(first->path != NULL && strlen(first->path) > 0u);
+    assert(first->description != NULL && strlen(first->description) > 0u);
 
     uint32_t crc = AppMetadata_GetProjectCrc32();
     assert(crc != 0u);
 
     const char *version = AppMetadata_GetVersionString();
-    assert(version != NULL);
+    assert(version != NULL && strlen(version) > 0u);
+
+    app_metadata_info_t info = {0};
+    AppMetadata_GetInfo(&info);
+    assert(info.device_id != NULL && strcmp(info.device_id, "stm32g483") == 0);
+    assert(info.variable_count == variable_count);
+    assert(info.project_crc == crc);
 
     printf("All firmware host tests passed.\n");
     return 0;

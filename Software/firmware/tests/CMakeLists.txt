@@ -15,6 +15,16 @@ target_include_directories(test_app_loop PRIVATE ../Core/Inc ${CMAKE_CURRENT_SOU
 
 target_compile_definitions(test_app_loop PRIVATE UNIT_TEST)
 
+add_executable(test_app_transport
+    test_app_transport.c
+    ../Core/Src/app_transport.c
+    support/app_time_stub.c
+)
+
+target_include_directories(test_app_transport PRIVATE ../Core/Inc ${CMAKE_CURRENT_SOURCE_DIR}/support)
+
+target_compile_definitions(test_app_transport PRIVATE UNIT_TEST)
+
 enable_testing()
 add_test(NAME app_loop COMMAND test_app_loop)
-
+add_test(NAME app_transport COMMAND test_app_transport)

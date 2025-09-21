@@ -37,3 +37,8 @@ void AppTimeStub_Advance(uint32_t delta_ms, uint32_t delta_us)
     s_tick_ms += delta_ms;
     s_microseconds += delta_ms * 1000u + delta_us;
 }
+
+uint32_t AppTimeStub_GetTick(void)
+{
+    return s_tick_ms;
+}

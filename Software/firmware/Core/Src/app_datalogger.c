@@ -34,6 +34,7 @@ void DataLogger_On10ms(void)
 
 void DataLogger_On100ms(void)
 {
+    AppTransport_UpdateFrameStats(s_status.frames_written, s_status.dropped_frames);
     AppTransport_PublishStatus();
 }
 
