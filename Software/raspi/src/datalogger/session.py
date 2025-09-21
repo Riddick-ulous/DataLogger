@@ -1,6 +1,7 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -41,8 +42,13 @@ class LoggingSession:
         self.current_logfile: Optional[Path] = None
         self._frames_written = 0
         self._prepared = False
+        self._config: Optional[LogConfiguration] = None
+        self._running = False
 
     def prepare(self, config: LogConfiguration) -> None:
+        if not config.channels:
+            raise ValueError("log configuration has no channels")
+        self._config = config
         self.metadata = MetadataTable.from_log_configuration(config)
         self._export_metadata(self.metadata)
         self.writer = BinaryLogWriter(self.metadata, self.settings.log_directory, self.settings.base_name)
@@ -62,6 +68,7 @@ class LoggingSession:
             raise RuntimeError("writer not available")
         self.current_logfile = self.writer.open()
         self.transport.send_command(0x02)
+        self._running = True
 
     def pump_once(self, request_bytes: int) -> None:
         if self.writer is None:
@@ -71,6 +78,30 @@ class LoggingSession:
             self.writer.write_frame(payload)
             self._frames_written += 1
 
+    def run(self, *, send_rate_hz: int = 50, duration: Optional[float] = None) -> None:
+        if not self._running:
+            raise RuntimeError("session not started")
+        if self.writer is None:
+            raise RuntimeError("writer not opened")
+        if duration is not None and duration <= 0:
+            return
+
+        request_bytes = self._compute_request_bytes(send_rate_hz)
+        interval = 1.0 / send_rate_hz
+        start_time = time.monotonic()
+        next_tick = start_time
+
+        while True:
+            if duration is not None and (time.monotonic() - start_time) >= duration:
+                break
+            self.pump_once(request_bytes)
+            next_tick += interval
+            delay = next_tick - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+            else:
+                next_tick = time.monotonic()
+
     def stop(self) -> None:
         try:
             self.transport.send_command(0x03)
@@ -79,9 +110,22 @@ class LoggingSession:
         if self.writer is not None:
             self.writer.close()
         self.transport.close()
+        self._running = False
         self._prepared = False
 
     def inspect_status(self) -> SessionStatus:
         return SessionStatus(frames_written=self._frames_written, current_logfile=self.current_logfile)
 
+    def _require_config(self) -> LogConfiguration:
+        if self._config is None:
+            raise RuntimeError("no log configuration prepared")
+        return self._config
 
+    def _compute_request_bytes(self, send_rate_hz: int) -> int:
+        if send_rate_hz <= 0:
+            raise ValueError("send_rate_hz must be positive")
+        config = self._require_config()
+        request_bytes = config.max_payload_bytes(send_rate_hz)
+        if request_bytes <= 0:
+            raise ValueError("log configuration produced zero payload size")
+        return request_bytes

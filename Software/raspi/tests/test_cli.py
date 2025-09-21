@@ -1,7 +1,7 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, List
 
 import pytest
 
@@ -14,6 +14,9 @@ class DummySession:
         self.prepared = False
         self.started = False
         self.stopped = False
+        self.ran = False
+        self.last_send_rate = None
+        self.last_duration = None
         self._logfile = Path("demo.dlg")
 
     @property
@@ -25,6 +28,11 @@ class DummySession:
 
     def start(self) -> None:
         self.started = True
+
+    def run(self, *, send_rate_hz: int, duration: float | None) -> None:
+        self.ran = True
+        self.last_send_rate = send_rate_hz
+        self.last_duration = duration
 
     def stop(self) -> None:
         self.stopped = True
@@ -48,8 +56,16 @@ class DummyConfig:
 
 def test_cli_start_invokes_session(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     dummy_config = DummyConfig("demo")
+    created_sessions: List[DummySession] = []
+
     monkeypatch.setattr(cli, "_load_configuration", lambda path: dummy_config)
-    monkeypatch.setattr(cli, "LoggingSession", lambda settings: DummySession(settings))
+
+    def session_factory(settings: Any) -> DummySession:
+        session = DummySession(settings)
+        created_sessions.append(session)
+        return session
+
+    monkeypatch.setattr(cli, "LoggingSession", session_factory)
 
     exit_code = cli.main([
         "start",
@@ -57,10 +73,19 @@ def test_cli_start_invokes_session(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
         str(tmp_path / "logconfig.csv"),
         "--output",
         str(tmp_path / "logs"),
+        "--duration",
+        "0",
     ])
     assert exit_code == 0
+    assert created_sessions
+    session = created_sessions[0]
+    assert session.prepared is True
+    assert session.started is True
+    assert session.ran is True
+    assert session.stopped is True
     captured = capsys.readouterr()
     assert "logging started" in captured.out
+    assert "frames:" in captured.out
 
 
 def test_cli_stop_invokes_stop(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:

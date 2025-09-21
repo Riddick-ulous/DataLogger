@@ -26,10 +26,27 @@ def cmd_start(args: argparse.Namespace) -> int:
         metadata_export=pathlib.Path(args.metadata),
         spi_backend=spi_backend,
     ))
-    session.prepare(config)
-    session.start()
-    print(f"logging started -> {session.current_logfile}")
-    return 0
+    try:
+        session.prepare(config)
+    except ValueError as exc:
+        raise SystemExit(f"invalid log configuration: {exc}") from exc
+
+    interrupted = False
+    try:
+        session.start()
+        print(f"logging started -> {session.current_logfile}")
+        session.run(send_rate_hz=args.send_rate, duration=args.duration)
+    except KeyboardInterrupt:
+        interrupted = True
+        print("logging interrupted by user")
+    except Exception as exc:
+        raise SystemExit(f"logging failed: {exc}") from exc
+    finally:
+        session.stop()
+
+    status = session.inspect_status()
+    print(status.format_human())
+    return 0 if not interrupted else 0
 
 
 def cmd_status(args: argparse.Namespace) -> int:
@@ -59,6 +76,8 @@ def build_parser() -> argparse.ArgumentParser:
     start_p.add_argument("--output", default="logs", help="directory for log files")
     start_p.add_argument("--base-name", default="session", help="base name for generated log files")
     start_p.add_argument("--metadata", default="project_variables.json", help="metadata export path")
+    start_p.add_argument("--send-rate", type=int, default=50, help="SPI poll rate in Hz")
+    start_p.add_argument("--duration", type=float, default=None, help="seconds to run logging (default: until Ctrl+C)")
     start_p.add_argument("--mock-spi", action="store_true", help="use MockSpiBackend instead of spidev")
     start_p.set_defaults(func=cmd_start)
 
@@ -81,5 +100,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-
-

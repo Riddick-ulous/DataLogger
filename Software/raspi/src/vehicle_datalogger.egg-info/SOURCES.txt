@@ -18,6 +18,7 @@ src/datalogger/storage/log_format.py
 src/datalogger/storage/log_writer.py
 src/datalogger/tools/__init__.py
 src/datalogger/tools/device_listener.py
+src/datalogger/tools/dlg_to_csv.py
 src/datalogger/tools/metadata_merge.py
 src/datalogger/tools/pi_metadata_export.py
 src/datalogger/transport/__init__.py
