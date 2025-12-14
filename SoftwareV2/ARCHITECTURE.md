@@ -1,0 +1,377 @@
+# Datenlogger Software - Architektur-Entwurf
+
+## Ziel & Scope
+- Echtzeitfaehiger Datenlogger auf RasPi/Linux mit drei Tasks: RT-Loop (Steuerung), Logging (Persistenz/Streaming), Kommunikation (PC <-> Board).
+- Logging ist nur ein Teil: die Architektur umfasst auch ein PC-Tool fuer Konfiguration/Discovery/Live-Visualisierung sowie SPI-Anbindungen zu STM32-Boards fuer analoge Kanaele und CAN-Features.
+- Feste Lograten: 1000 Hz, 500 Hz, 200 Hz, 100 Hz, 50 Hz, 10 Hz, 1 Hz. Jede Rate ist einer Logliste zugeordnet und besitzt eine feste Modulo-Bedingung bezogen auf `loop_counter`.
+
+## Systemuebersicht
+- Prozesse/Threads
+  - Mehrere RT-Loops: `rt_loop_fast`, `rt_loop_medium`, `rt_loop_slow`, ... je nach Rate; alle folgen init/main/end, laufen aber mit eigener Frequenz und schreiben in ihre Ringbuffer.
+  - `logging_task`: Entleert Log-Ringbuffer aller Loops (priorisierte Sammel-API), schreibt Datei oder streamt.
+  - `comm_task`: Netzwerk I/O, parst Protokoll, fuellt Queues fuer Parameter- und Log-Updates.
+  - `discovery_task`: Dedizierter Thread fuer mDNS/UDP-Broadcast, Antwort auf Discovery-Requests.
+  - Optional weitere Threads: SPI-Gateways zu STM32-Applikationen oder CAN-Forwarder.
+- Datenpfade
+  - PC -> `comm_task` -> `ParamUpdateQueue`/`LogConfigQueue` -> jeweilige `loop_init_phase` -> `params_set_value` / `log_config_apply`.
+  - Jede Loop-Endphase -> `log_collect_cycle(rate_id)` -> Rate-spezifischer Ringbuffer -> `logging_task` -> Datei/Stream.
+  - `logging_task` verteilt Batches optional an `comm_task` fuer Live-Stream (lockfreie SPSC-Puffer).
+  - SPI-Bridges (STM32) -> `hw_*` -> Parameter/Sensorwerte -> Logging/PC.
+- RT-Loop-Initialisierung
+  - Zentraler Aufruf `rt_loop_init(loop_id, rate_hz)` setzt Zyklustimer, Buffer und Loop-spezifische Hook-Tabelle auf. Unterstuetzte Frequenzen entsprechen exakt den Lograten: {1000, 500, 200, 100, 50, 10, 1} Hz. Andere Frequenzen werden abgewiesen, damit Logik/Rate-Divider konsistent bleiben.
+  - `rt_loop_schedule()` startet fuer jede aktivierte Frequenz einen eigenen Thread (prioritaetssortiert); aus Sicht des User-Codes bleibt das API gleich (`loop_init/main/end`).
+
+## Moduluebersicht
+### Firmware (RasPi-Projekt)
+- `main.c`: `main()`, `system_init()`, Start der Threads (`rt_loop_init()` mit Ratevorgabe), Start Discovery-Service.
+- `loop.c/h`: `rt_loop_task(loop_id)`, `loop_init_phase(loop_id)`, `loop_main_phase(loop_id)`, `loop_end_phase(loop_id)`, `loop_counter[loop_id]` + Divider.
+- `params.c/h`: Parameter-Registry (ID <-> Name <-> Typ <-> Adresse); API: `params_init_from_config()`, `params_get/set_value()`, `params_get_desc()`, `params_export_for_pc()`.
+- `config.c/h`: Laden von Defaults aus TOML (`config.toml`), Anwenden auf Registry, Persistieren und Versionieren der PC-Tool-Konfiguration.
+- `comm.c/h`: Netzwerk (TCP/UDP), Discovery (mDNS/UDP-Broadcast), Parser, `ParamUpdateQueue`, `LogConfigUpdateQueue`, `comm_send_param_list()`, `comm_send_live_data()`, CAN-/SPI-kommandos an STM32.
+- `logging.c/h`: Loglisten fuer jede feste Rate, `log_collect_cycle()`, `log_buffer_push/pop()`, `logging_task()`, Weiterleitung an `comm_task`.
+- `hw.c/h`: Hardwareabstraktion (Sensor/Aktor, Timestamps, Sleep, SPI-Bridges, CAN/SPI Konnektoren, Weitergabe von Param-Updates an STM32).
+### PC-Tool (Host-Projekt)
+- `pc_tool/`: GUI/CLI fuer Discovery, Config-Editor, LogConfig-Manager, Live-View, DBC-Importer, Parameter-Mapping zu STM32/CAN, Deployment von `config.toml`, `parameters.toml`, `log_layout_*.toml`.
+- Module: `discovery_client`, `config_editor`, `log_layout_designer`, `dbc_manager`, `live_viewer`, `firmware_bridge`.
+
+## Datenmodelle & Strukturen
+- Parameter
+  - `ParamType` (u8/u16/u32/i32/f32/bool).
+  - `ParamValue` union.
+  - `ParamDesc { uint16_t id; const char *name; ParamType type; void *addr; uint8_t producer_loop; uint8_t producer_source; }` (id == Index fuer O(1)-Zugriff, `producer_source` unterscheidet RasPi-Variablen, STM32-Spiegel, Virtuelle Signale).
+  - `ParamDesc g_params[]; uint16_t g_num_params`.
+- Queues
+  - `ParamUpdate { uint16_t id; ParamValue v; uint8_t target_loop; }` in `ParamUpdateQueue` (Ringbuffer). Jede `loop_init_phase()` zieht nur Updates, die fuer ihre Loop relevant sind.
+  - `LogConfigUpdate { uint16_t id; LogRate rate; uint8_t producer_loop; }` in `LogConfigUpdateQueue`.
+- Logging
+  - Loglisten: `log_1000_ids[]`, `log_500_ids[]`, `log_200_ids[]`, `log_100_ids[]`, `log_50_ids[]`, `log_10_ids[]`, `log_1_ids[]`; je `num_log_*` und Modulo-Divider; Zuordnung enthaelt auch Producer-Loop-ID.
+  - `LogRate` enum spiegelt die sieben Raten.
+  - `LogEntry { uint32_t ts_us; uint16_t id; ParamValue v; uint8_t rate_id; uint8_t producer_loop; }`.
+  - `LogEntryRingBuffer`: SPSC pro Loop/Rate oder gemeinsamer Multi-Producer-Buffer mit lockfreier Mehrfachproduktion; `logging_task` konsumiert zyklisch, liefert Batches an Datei und optional `comm_task`.
+- HW & Bridges
+  - `hw_get_timestamp_us()`, `hw_sleep_until_next_cycle()`.
+  - `hw_spi_bridge_read(struct stm32_frame *out)`, `hw_can_forward(...)`, `hw_read_sensor_x()`, `hw_write_actuator_y()`.
+
+## Ablauf (Sequenzen)
+- Startup
+  1. `system_init()`: `hw_init()`, `params_init_from_config()`, `log_config_init()`, `log_buffer_init()`, Start Discovery-Announce.
+  2. Threads starten: `logging_task`, `comm_task`, `discovery_task`, mehrere `rt_loop_task`s, optional SPI-Gateway.
+  3. PC-Tool findet das Geraet via Discovery, laedt Parametertabelle (`comm_send_param_list()`), laedt/erstellt Config.
+- RT-Zyklus (`rt_loop_task`)
+  1. `loop_init_phase()`: `apply_param_updates()` (Queue leerraeumen -> `params_set_value()`), `log_config_apply_queued_updates()`.
+  2. `loop_main_phase()`: Sensoren lesen (lokal und via SPI), Regelung/Applikationslogik, Aktoren schreiben.
+  3. `loop_end_phase()`: `loop_counter++`, `ts = hw_get_timestamp_us()`, `log_collect_cycle(ts)`, `hw_sleep_until_next_cycle()`.
+- PC Param-Update
+  - PC sendet `SetParam(id, value)` -> `comm_on_rx_packet()` -> `ParamUpdateQueue.push` -> `loop_init_phase` -> `params_set_value` -> wirksam ab naechster `loop_main_phase`.
+- PC Log-Konfig / dynamische Tabellen
+  - PC sendet `SetLogRate(id, rate)` -> `LogConfigUpdateQueue.push` -> `log_config_apply_queued_updates` -> Parameter springt in neue Logliste und erhaelt Producer-Loop-Info.
+  - Fuer Live-Tabellen erstellt das PC-Tool dynamische Sichten (Subset IDs + Rate). Board aktualisiert Loglisten entsprechend; PC tauscht Layouts im Betrieb aus; Rate darf Loop-Frequenz nicht ueberschreiten (Metadaten check).
+- Discovery & Session
+  - Board broadcastet Name/Capabilities zyklisch (UDP/mDNS). PC scannt Netzwerk, zeigt Boards an, baut TCP/UDP-Session mit Authentifizierung auf.
+- SPI/STM32 Pfad
+  - STM32 liefert Rohdaten (Analog/CAN) via SPI Frames. `hw_spi_bridge_read()` entpackt Frames -> Parameterarray -> Logging/PC.
+
+## Kommunikationsprotokoll (Minimalvorschlag)
+- Transport: UDP fuer Discovery (Broadcast), TCP als Basistransport fuer Steuerung + Live-Daten. Spaeter optional Umstieg auf QUIC/Rel-UDP falls Latenz/Packetloss-Bedarf steigt.
+- Nachrichtenformat (little-endian):
+  - Header: `uint8_t msg_type; uint8_t flags; uint16_t payload_len; uint32_t seq;`
+  - Typen:
+    - `0x01 SET_PARAM { uint16_t id; ParamValue }`
+    - `0x02 SET_LOG_CFG { uint16_t id; uint8_t rate }`
+    - `0x03 GET_PARAM_LIST {}` -> Antwort `0x83 PARAM_LIST` (Sequenz aller `ParamDesc`).
+    - `0x04 GET_CONFIG {}` / `0x05 SET_CONFIG { blob }` fuer Persistenz.
+  - `0x06 LIVE_LAYOUT { slot_id, count, [param_id, rate]... }` – liste der vom PC-Tool berechneten Parameter (aus `live_layout_slotX.toml`). Keine XML-Daten im Protokoll.
+    - `0x10 LIVE_DATA { repeated LogEntry }` (nur TX vom Board, verschiedene Raten moeglich).
+    - `0x11 SET_REALTIME_LAYOUT { stream_id, count, [param_id]... }` – SysAdmin sendet Realtime-Liste (z. B. für SysInspector). Logger bestätigt mit `0x91`.
+- Backpressure: Wenn Queues voll sind -> Drop mit Countern (`comm_stats_dropped`, `log_stats_overflow`). PC-Tool liest Counters ueber Diagnose-Nachricht.
+- Validierung: Parameter dürfen in einer Layout-Nachricht nicht doppelt vorkommen; Logger meldet `LIVE_LAYOUT_NACK` mit Fehlercode. Falls gleiche ID mit unterschiedlichen Raten angefordert wird, gilt die höhere Rate oder die Nachricht wird abgewiesen (konfigurierbar).
+- Integritaet: Jede Nutzlast enthaelt einen CRC-32C (oder CAN-kompatibel) ueber Header+Payload. Bei Parametrierungen in Richtung ECU/STM32 erfolgt zusaetzlich eine End-to-End-Bestaetigung (STM sendet ack mit CRC), damit keine fehlerhaften Werte wirken.
+- Auth/Access-Control: Discovery-Antworten enthalten nur Minimalinfos. Voller Zugriff (Config, Logging, Live-Daten) erfordert Session-Keys, die beim Pairing (per USB oder initialer Code-Eingabe) erzeugt und in `hardconfig.toml` auf dem Logger sowie verschluesselt im PC-Tool gespeichert werden. Es existieren 8 Slots (`session_slot[0..7]`): Slot 0 ist exklusiv fuer Parametrierung/Schreibzugriffe reserviert, Slots 1-7 sind Read-Only (Live-View, Logs). Parallelbetrieb: bis zu 8 Clients koennen gleichzeitig verbunden sein, pro Slot ein Client. Message-Header enthalten `session_id`, `slot_id` und `nonce`, um fremde Pakete frueh zu verwerfen; PC-Tool zeigt belegte Slots, erlaubt gezieltes Freigeben/Reservieren, warnt bei Schreib-Konflikten und setzt Heartbeats/Timeouts. Verbindungsablauf:
+  1. User waehlt Slot im PC-Tool (Dropdown 0-7) und klickt „Verbinden“.
+  2. Tool sendet `SESSION_REQUEST {slot_id}` (inkl. Key-ID); Logger antwortet `SESSION_ACCEPT` oder `SESSION_BUSY`.
+  3. Nach `SESSION_ACCEPT` uebertraegt der Client sofort seine `LIVE_LAYOUT`; Logger bestaetigt und startet slotgebundenen Stream.
+  4. Regelmaessige `SESSION_KEEPALIVE`; bei Abbruch/Fehler `SESSION_RELEASE` oder Timeout -> Slot frei. Heartbeat-Timeouts werden als Event geloggt; PC-Tool zeigt verlorene Slots an.
+
+## Logging-Format & Metadaten
+- Primarformat: `.dlg` Binärdateien (performanceoptimiert). Header enthaelt Version, Board-ID, `log_counter` (64-bit persistent Global-ID), Session-Metadaten (Fahrer, Strecke, Fahrzeug, Ort, Notizen) und optional gehashte `parameters.toml` Checksums.
+- Datensatz: `[ts_us:u32][id:u16][rate:u8][type:u8][value:var][abs_counter:u64]`. `abs_counter` zaehlt global hoch (persistiert in `hardconfig.toml` und nur durch Komplett-Flash-Reset zurueckgesetzt).
+- Debug/Analyse: Separater Converter (`dlgtool`) erzeugt JSON (oder CSV auf Wunsch) aus `.dlg`, fuegt Metadaten hinzu und erlaubt Filter. JSON-Export folgt Schema `{ "timestamp": ..., "param": "engine_speed", "value": ... }`.
+- Feste Dateien pro Session (Timestamp + `log_counter` im Namen), Rotation nach Groesse/Zeit. Logging-Thread entleert Ringbuffer, optional streamt er identische Daten an PC.
+- Puffer: separate Ringbuffer pro Rate oder ein globaler Buffer mit Prioritaetsregeln.
+- Zusatz-Metadaten stammen aus `session_meta.toml` (Fahrer, Strecke, Auto, Ort) die das PC-Tool vor Logstart setzt; Logger schreibt Kopie in jede `.dlg`.
+- Logverzeichnis: der Logger pflegt `laplist.toml` im Log-Ordner. Jede Zeile enthält `abs_counter`, Dateiname, Start-/Endzeit, Session-Meta-Hash und Dateigröße. SysInspector nutzt diese Liste, um gezielt `.dlg`-Dateien zum Download auszuwählen.
+
+## Logging State & Trigger
+- State-Machine: `IDLE` (bereit), `ARMED` (wartet auf Trigger), `LOGGING` (aktiv), `STOPPING` (Flush), `ERROR` (z. B. Speicher voll). `logging_task` publiziert aktuellen Zustand + Fehlercode via `comm_task` (Nachricht `LOG_STATUS`).
+- Triggerquellen:
+  - `bLogManual`: boolscher Parameter (Motionapplied-Prefix) den das PC-Tool setzt/cleart.
+  - Zukunft: externe Trigger (GPIO, CAN-Event). Alle laufen ueber `log_trigger_request(source_id)`.
+- Start/Stop: Wenn `bLogManual` rising edge -> wechselt nach `ARMED`, initialisiert neue `.dlg`, schreibt Session-Metadaten, startet Abzaehlung. Stop -> `STOPPING` bis Ringbuffer leer, danach `IDLE`.
+- PC-Tool zeigt Status (Ampel) und erlaubt manuelles Start/Stop nur wenn Session-Key aktiv ist.
+- Hardconfig enthaelt `log_counter` sowie Flags (z. B. `auto_start_on_power`), die definieren ob nach Boot automatisch geloggt wird.
+
+## Datenpfade: Logging vs. Realtime vs. Live
+- **Onboard Logging (`.dlg`)**: Hochfrequent, lokal auf SD/Flash. Steuerung via `log_layout_*.toml`. Streams nur an PC bei Bedarf (Datei-Transfer).
+- **Realtime Stream**: Separate Liste `realtime_layout.toml` (Parameter + Rate). Logger verschickt kontinuierlichen Multicast/UDP-Stream mit hohem Durchsatz (bis 20k-30k Werte/s). Format: Binäres TLV (kompakt, feste Header). Kein lokales Speichern; Host entscheidet ueber Recording. Enthält Session-Metadaten + `abs_counter`.
+- **Live Tabs (Slot-basiert)**: Auf PC-Seite beschreibt der SysAdmin ein XML-Seitenlayout (Widgets) und erzeugt dazu automatisch `live_layout_slotX.toml` (Parameterliste + Rate). Dieses TOML geht an den Logger (per `LIVE_LAYOUT`), der lediglich einen Live-Thread besitzt und die dort aufgeführten IDs als JSON Lines (1–5 Hz, 100–200 Parameter) über die jeweilige TCP-Session streamt. Das PC-Tool (SysAdmin) nutzt die JSON Lines, um seine Widgets fortlaufend zu aktualisieren. Layoutwechsel erfolgen ausschließlich am PC: Beim Umschalten auf einen anderen Tab sendet das Tool das neue `live_layout_slotX.toml`, der Logger bestätigt und startet mit dem neuen Set. Priorität: `.dlg` > Realtime > Live.
+- **Rollen**: Live-Layouts/Config liegen beim SysAdmin (PC-Tool). Der Realtime-Stream kann zusätzlich von einem SysInspector-Tool konsumiert werden (reine Datenanalyse, read-only). Nur der Live-Stream ist bidirektional (PC sendet Layout, Logger sendet Daten). Realtime und `.dlg` sind unidirektional (Logger -> PC).
+
+Gemeinsame Pufferstrategie:
+- RT-Loops schreiben alle Messwerte nur einmal pro Zyklus in ihre `log_sink[loop_id]` Ringbuffer (neutrale `LogEntry`).
+- `logging_task` ist der zentrale Konsument und verteilt jede Charge an drei Sinks:
+  1. `.dlg`-Writer,
+  2. Realtime-TLV-Streamer,
+  3. Slotbasierte Live-JSON-Dispatcher.
+- Sinks führen eigene Downsampler aus:
+  - `.dlg`: exakt den Loglisten folgend (keine zusätzliche Rate-Anpassung).
+  - Realtime: Filter aus `realtime_layout`, kurzer Zwischenspeicher, bündelt TLVs.
+  - Live: pro Slot Filter (IDs aus `live_layout_slotX.toml`), Timer 1–5 Hz.
+- Drop-Policy & Priorität:
+  - `.dlg`: darf nicht droppen; bei Überlast → kritischer Fehler, optional Notfall-Drop mit Statusmeldung (z. B. `LOG_STATUS`, diag-Parameter, loggable `pLogErrors`).
+  - Realtime: kleiner Buffer bündelt TLVs; bei Überlauf droppen, Counter `realtime_drops` erhöhen (als Parameter exportiert).
+  - Live: JSON Lines können verworfen werden; pro Slot gibt es einen Drop-Counter (`live_drops[slot_id]`), den das Tool ausliest und in der UI anzeigt (z. B. Ampel im Slot-Panel).
+- Vorteil: RT-Loops bleiben minimal; `logging_task` entkoppelt Backpressure, verwaltet Stats und beliefert alle Streams über MPMC-Queues/Batches.
+
+### Streaming-Formate
+- **TLV (Realtime)**: Ein UDP-Paket enthält einen gemeinsamen Header (`magic`, `version`, `stream_id`, `timestamp_us`, `seq`). Danach folgen mehrere TLVs: `[param_id:u16][type:u8][len:u8/16][value:bytes]`. Alle Werte im Paket beziehen sich auf denselben Timestamp; der Empfänger muss nicht für jedes Sample eine Zeit senden. Datentyp-Codierung entspricht `ParamType`. TLVs können optional eine `rate_flags`-Bitmaske enthalten, um Ratewechsel anzuzeigen.
+- **JSON Lines (Live)**: Jede TCP-Nachricht ist ein JSON-Objekt `{ "slot": 0, "ts_us": 123456, "entries": [ { "id": 12, "value": 1.23 }, ... ] }`. Timestamp pro Paket, nicht pro Parameter. Layoutwechsel signalisiert das PC-Tool implizit durch das Senden eines neuen `live_layout_slotX.toml`; Logger bestätigt mit `LIVE_LAYOUT_ACK`.
+
+## Ringbuffer-Interaktion & Datenpfad
+- Jeder RT-Loop besitzt einen eigenen Produzenten-Handle (`log_sink[loop_id]`) mit vorkonfigurierten Ringbuffern je Rate. `log_collect_cycle()` schreibt nur in diesen Puffer (SPSC).
+- `logging_task` pollt alle Sinks (round-robin, priorisiert), schreibt `.dlg` und stellt Batches über MPMC-Queues den Realtime- und Live-Threads zur Verfügung. Diese Threads kümmern sich anschließend um Netzwerk (UDP-TLV bzw. JSON Lines).
+- `comm_task` bedient TCP (Session/Live), setzt ACKs/Keepsalive und liest Stats von `logging_task`. Realtime-Streamer arbeitet eigenständig (UDP) und benötigt `comm_task` nur für Konfiguration (`realtime_layout`).
+- Discovery-Events (z. B. Statusanfragen) laufen über `discovery_task`, das Statistiken vom `logging_task`/`comm_task` einsammelt und broadcastet.
+
+## PC-Tool Funktionsumfang
+- Discovery: Netzwerk-Scan via mDNS/UDP; zeigt Boards mit Name, Firmware, IP, Status.
+- Konfigurationseditor: Parameterliste, Suchfilter, Einheiten; schreibt Config-Datei und uebertraegt sie (GET/SET_CONFIG).
+- LogConfig-Designer: weisst Parameter den festen Raten zu, validiert Limits, synchronisiert mit Board.
+- Tab-basiertes Live-GUI (SysAdmin-Tool): Nutzer definiert XML-Seiten (reines Frontend-Layout) und exportiert daraus `live_layout_slotX.toml` Dateien (Parameter + Rate). Nur das TOML wird zum Logger geschickt (`LIVE_LAYOUT`), während das XML lokal bleibt und die JSON-Lines befüllen. Standard-Widgets erhalten XML-Templates:
+  - Numeric Display (`widgets/numeric.xml`):
+    ```xml
+    <widget-template type="numeric">
+      <style font="Roboto Mono" precision="2" unit="bar"/>
+      <range min="0" max="10"/>
+      <colors normal="#00FF00" warning="#FFA500" alarm="#FF0000"/>
+    </widget-template>
+    ```
+  - Bargraph (`widgets/bar.xml`):
+    ```xml
+    <widget-template type="bargraph">
+      <style orientation="vertical" height="80" width="20"/>
+      <range min="0" max="1"/>
+      <zones>
+        <zone from="0" to="0.6" color="#00FF00"/>
+        <zone from="0.6" to="0.8" color="#FFA500"/>
+        <zone from="0.8" to="1.0" color="#FF0000"/>
+      </zones>
+    </widget-template>
+    ```
+  - Boolean Lamp (`widgets/lamp.xml`):
+    ```xml
+    <widget-template type="lamp">
+      <style shape="circle" diameter="16"/>
+      <colors on="#00FF00" off="#333333"/>
+      <labels on="ON" off="OFF"/>
+    </widget-template>
+    ```
+  - Trend/Sparkline (`widgets/trend.xml`):
+    ```xml
+    <widget-template type="trend">
+      <style width="120" height="40"/>
+      <history seconds="10"/>
+      <line color="#00BFFF" thickness="2"/>
+    </widget-template>
+    ```
+  - Gauge (`widgets/gauge.xml`) und Text Label analog.
+- Live-Viewer: rendert die via XML definierten Seiten, wechselt ueber Tabs, aktualisiert Widgets mit Streamingdaten, unterstuetzt templating fuer wiederkehrende Layouts.
+- DBC-Manager: importiert `.dbc`, mappt CAN-Signale auf Parameter-IDs, generiert `dbc_map.toml`, schiebt Frames/Kommandos an Board/STM32.
+- Firmware- und SPI-Monitor: Diagnose fuer STM32-Bridges (Frame Counter, Fehlerstatus), Status der CAN-Schnittstellen.
+- Realtime-Streaming (SysInspector-Tool): Separates Tool (read-only) konsumiert den TLV-Multicast (Konfiguration `realtime_layout.toml`). Dient für Hochfrequenz-Analyse/LTE-Streaming, keine Gegenrichtung; Konfiguration erfolgt über SysAdmin (legt `realtime_layout` fest), Nutzung/Visualisierung im SysInspector.
+- Logfile-Verwaltung (SysInspector): Logger pflegt `laplist.toml` (Liste aller vorhandenen `.dlg`-Dateien mit `abs_counter`, Zeitstempel, Meta). SysInspector kann diese Liste abfragen, Downloads anfordern (nach `log_counter`/Index) und Transferstatus überwachen.
+
+### PC-Tool Architektur (Python-basiert)
+- Stack: Python 3 + Qt (PySide6/PyQt) fuer GUI, asyncio/Twisted fuer Netzwerk, `tomllib` oder `tomli` fuer TOML, `lxml` fuer XML.
+- Module:
+  - `core/session.py`: Slotwahl, SESSION_REQUEST/ACCEPT/BUSY, Keepalive, Slot-Freigabe.
+  - `net/transport.py`: TCP-Client (Config/Live), UDP-Multicast Listener (Realtime), `.dlg` Downloader.
+  - `config/toml_manager.py`: Lesen/Schreiben von `config.toml`, `realtime_layout.toml`, `session_meta.toml`, `parameters.toml`.
+  - `live/layout_xml.py`: Parser/Serializer fuer Seiten-XML und Widget-Templates.
+  - `ui/main_window.py`: Hauptfenster mit Slot-Panel, Tab-Ansicht, Statusanzeige.
+  - `ui/tab_editor.py`: visueller Editor/Wizard fuer Seiten, drag & drop.
+  - `ui/widget_palette.py`: Palette definierter Widgets (Numeric Display, Balkendiagramm, Trend/Sparkline, Boolean-Lampe, Gauge, Text).
+- XML-Struktur:
+  - Seiten-Datei `page_engine.xml`:
+    ```xml
+    <page name="Engine">
+      <widget type="numeric" template="widgets/numeric.xml" x="10" y="10">
+        <param id="pOil"/>
+      </widget>
+      <widget type="bargraph" template="widgets/bar.xml" x="10" y="80">
+        <param id="tCoolant"/>
+      </widget>
+    </page>
+    ```
+  - Widget-Template `widgets/numeric.xml` enthaelt Layout/Styling (Min/Max, Farben, Einheiten).
+- Workflow:
+  1. User erstellt Seite, platziert Widgets via Palette (drag & drop). Parameterzuweisung mit Autocomplete aus `parameters.toml`.
+  2. Speichern erzeugt XML; `LIVE_LAYOUT` extrahiert Parameterliste und sendet sie an den Logger (inkl. Slot-ID).
+  3. Live-Viewer liest XML, rendert Widgets und aktualisiert sie basierend auf Streamdaten.
+- Realtime-Stream Listener: Python-Modul, das Multicast-UDP empfängt, optional aufzeichnet (JSON Lines) oder an LTE-Client weitergibt.
+- Wizard: Editor selbst fungiert als Wizard; spaeter optional geführter Assistent, der Template-Sets (z. B. Standard-Motorseite) generiert.
+
+## Wiederverwendung aus Vorgängerimplementierung
+- **Metadaten-Pipeline**: Die bestehenden Python-CLIs `pi_metadata_export` und `metadata_merge` (siehe Altprojekt `Software/raspi`) bleiben erhalten. Sie erzeugen zunächst `pi_params.toml` (RasPi) und `stm_params.toml` (STM). Anschließend führt das Merge-Tool beide Dateien zu einem konsolidierten `parameters.toml` zusammen, welches wiederum als Basis für `config.toml`/`log_layout_*.toml` dient.
+- **RasPi-Runtime & CLI**: Der frühere `LoggingSession` / `LoggingRuntime` Stack inkl. `python -m datalogger start/status/stop` wird in V2 weiterverwendet. Anpassungen: Einlesen der neuen TOML-Layouts, Slot-basierte Live-Konfiguration, Export der Drop-Counter/Status-Parameter.
+- **Discovery/Device Listener**: Das alte UDP/mDNS `device_listener`-Modul bildet die Basis für `discovery_task` & die SysAdmin-Suche. Lediglich die Session-Slot-Infos und Hash/Version von `parameters.toml` wurden ergänzt.
+- **Binary Log Tools**: Bestehende `dlg_to_csv`/`BinaryLogWriter`-Implementierungen aus `Software/raspi` wandern unverändert herüber; sie werden um die neuen Metadaten (`laplist.toml`, Session-Hash) erweitert.
+- **STM↔Pi SPI-Protokoll**: Der definierte Befehls-Satz (`HELLO`, `UPLOAD_CONFIG`, `START_STREAM`, `STOP_STREAM`, `HEARTBEAT`) inkl. CRC-Checks wird als Grundlage übernommen. Zusätzlich kommt der neue Parameter-Merge (`params_stm.toml`) und Fehlerlogging (`producer_source = stm32_x`) hinzu.
+- **CLI-Landschaft**: Tools wie `metadata_merge`, `device_listener`, `pi_metadata_export` bleiben eigenständige Module, werden aber direkt im SysAdmin-Tool eingebettet (z. B. „Param-Version prüfen“, „Discovery“). Damit nutzen wir die funktionierende Alt-Implementierung, vermeiden aber redundante Workflows.
+
+## CAN/STM32/DBC Workflow
+### Anforderungen an die Firmware (RasPi + STM32)
+- `comm_task` akzeptiert `DBC_UPLOAD` (binär oder komprimiert) sowie `DBC_ACTIVATE` Kommandos; Parser schreibt Dateien als TOML (`dbc_map.toml`) auf lokales Storage und signalisiert STM32 uebr die SPI-Steuerverbindung.
+- `hw_spi_bridge` erweitert um Nachrichtenklassen:
+  - Parameter-Update vom PC -> RasPi -> STM32: SPSC-Queue `stm_param_queue`, 16-bit ID innerhalb STM-Namespace, ack via SPI.
+  - Logging vom STM32 -> RasPi: STM32 liefert Messwerte/Status in Frames; RasPi mapped sie auf globale `ParamDesc` IDs mit `producer_source = STM32_x`.
+  - CAN-Frame-Forward: RasPi schickt DBC-definierte Nachrichten an STM, dieses sendet sie auf den Bus; Empfangene CAN-Frames werden dekodiert und als Parameter aktualisiert.
+- `hw_can_interface` (STM) interpretiert `dbc_map.toml` (konvertiert auf dem RasPi nach kompaktem Binärformat) und sorgt fuer zyklisches Senden/Empfangen laut Signaldefinition; Parameter-Werte fließen in Logging/PC via Registry.
+### Anforderungen an das PC-Tool
+- DBC-Import: Parsen von `.dbc`, Auswahl einzelner Nachrichten/Signale, Mapping auf existierende Parameter oder Erzeugung neuer Parameter-IDs (`producer_source = CAN`).
+- Deployment: Tool packt `dbc_map.toml` + optional generierten Binärblob, sendet an RasPi (`SET_DBC_MAP`), triggert `DBC_ACTIVATE`.
+- Live-Editor: Anwender kann Parameterwerte im UI ändern; Tool erkennt, ob Parameter `producer_source = STM32/CAN` ist, und sendet Updates mit Ziel `STM32`.
+- Logging-Auswahl: UI filtert Parameter nach Quelle (RasPi, STM32, CAN) und Loop; verhindert, dass Parameter schneller geloggt werden als ihre Producer-Rate laut Meta.
+
+## Parameter- & Logging-Instrumentierung
+- Ziel: User-Code im RT-Loop minimal belasten. Macros wie `PARAM_F32(name, default, loop_id, writable_flag, loggable_flag)` generieren:
+  - Speicher fuer den Wert (statisch),
+  - Eintrag in `g_params[]` mit Meta (`producer_loop`, `producer_source`, `max_log_rate_hz`, `unit`, `category`),
+  - Optionalen Hook fuer Logging (Flag `LOGGABLE`), ohne dass der Entwickler eigene Register-Calls schreiben muss.
+- Aenderungen der Parameter erfolgen ausschliesslich ueber `params_set_value` (Queue -> Loop), so dass User-Code nur mit Plain-Variablen arbeitet.
+- Logging eines Signals im Loop: Entwickler ruft `LOG_SIGNAL(loop_id, param_id)` oder markiert im Macro `auto_log=true`. Makro expandiert zu einem Eintrag in der passenden Logliste zur Compile-Zeit.
+- STM32-Parameter: Eigener TOML (`params_stm.toml`) beschreibt alle STM-spezifischen Werte. Während des Build-Prozesses werden beide Listen gemerged; ID-Kollisionen sind nicht erlaubt. `producer_source` kennzeichnet die Herkunft (`raspi`, `stm32_x`, `can`). Das SPI-Protokoll wird später um Status-/Fehlerframes erweitert, damit der Logger STM-Probleme erkennen und loggen kann.
+
+## Namenskonventionen (angelehnt an Motionapplied)
+- Parameter erhalten Typ-Prefixe: `b` (bool), `i/j/k` (Integer), `u` (Unsigned), `f` (float), `p` (Druck), `t` (Temperatur), `n` (Drehzahl), etc. Beispiel: `pOil`, `fLambda`, `bLogManual`.
+- Aktive Flags oder Trigger stets bool (`b...`), Parameter fuer Loops `loop_*` verwenden Konsistenz `nLoopFastCounter`.
+- TOML/DBC/PC-Tool spiegeln dieselben Namen, so dass Mapping eindeutig ist; `PARAM_*` Makros erzwingen die Prefixe (Compile-Check).
+- `parameters.toml` enthaelt Felder `display_name` falls UI lesbare Namen benoetigt, waehrend interne IDs dem Schema folgen.
+- Prefix-Referenz: Eine Datei `naming_prefixes.toml` dokumentiert alle Praefixe, z. B.:
+  ```toml
+  [prefix.t]
+  description = "time"
+
+  [prefix.l]
+  description = "length"
+
+  [prefix.p]
+  description = "pressure"
+  ```
+- Auszug der Standardliste:
+  - `t` Zeit, `l` Laenge, `h` Hoehe, `x/y/z` Koordinaten/Displacement, `s` Strecke, `r` Radius/Lambda/Anteil, `C` Umfang/Kapazitaet/Induktivitaet, `v` Geschwindigkeit, `g` Beschleunigung, `a` Winkel, `n` Drehzahl, `f` Frequenz, `dn` Winkelbeschleunigung, `c` Krummung/Waermekapazitaet, `A` Flaeche, `V` Volumen/Spannung, `m` Masse, `D` Dichte, `I` Traegheit/ Strom, `W` Gewicht, `F` Kraft, `p` Druck, `E` Energie, `M` Moment, `P` Leistung, `T` Temperatur, `L` Waermeleitfaehigkeit/Induktivitaet, `G` Leitwert, `R` Widerstand, `Q` Ladung, `K` Steifigkeit, `e` Wirkungsgrad, `ma` mechanische Uebersetzung, `q` Volumenstrom, `dm` Massenstrom, `mu` Reibkoeffizient, `B` Boolean (On/Off), `N` Einheitloser Integer (Gang, Schalterposition).
+
+## Automatische Parameter-/Loglisten-Generierung
+- Build-Schritt (`param_codegen`) laeuft ueber den gesamten Projektbaum (z. B. Python/Clang LibTooling) und sammelt alle `PARAM_*` Makros, extrahiert Felder (Name, Einheit, Datentyp, Loop, Minimal-/Maximalrate, Default-Wert).
+- Ergebnisformat: konsistent TOML fuer alle Artefakte (Parameterliste, Logging-Layouts, Programmconfig). Beispiel `parameters.toml`:
+  ```toml
+  [[parameters]]
+  id = 12
+  name = "engine_speed"
+  type = "f32"
+  unit = "rpm"
+  producer_loop = "rt_loop_1000"
+  max_log_rate_hz = 500
+  writable = true
+  loggable = true
+  # category optional, default optional
+  ```
+- `parameters.toml` dient als Single-Source-of-Truth: Firmware generiert daraus `g_params[]`, PC-Tool importiert sie fuer UI/Validierung, Tests nutzen sie für Plausibilitaet. **Alle** erweiterten Felder (`writable`, `loggable`, `max_log_rate_hz`, `default`, `category`, `producer_*`) leben ausschließlich hier; andere TOML-Dateien referenzieren nur IDs/Listen. Felder:
+  - `writable`: bestimmt, ob Parameter ins Config-Set aufgenommen wird.
+  - `loggable`: bestimmt, ob Parameter in Loglisten erscheinen kann.
+  - `default` optional (nur fuer writable) -> initialer Wert fuer generierte `config.toml`.
+  - `category` optional (UI-Gruppierung).
+- Logging-Listen (`log_layout_default.toml`) definieren fuer jede Rate welche Param-IDs initial aktiv sind; PC-Tool validiert via Meta, dass keine Rate die Producer-Loop-Frequenz ueberschreitet (Metadaten `producer_loop` / `max_log_rate_hz`).
+- Programmkonfiguration (Default-Werte, Pfade, SPI-Bridges) ebenso als TOML (`config.toml`), um Parser zu vereinheitlichen.
+- Datenfluss:
+  1. `parameters.toml` (Macro-Resultat, alle Parameter).
+  2. `config.toml` = Subset aller `writable` Parameter mit konkreten Default-Werten (entweder aus `default` oder manuell gepflegt). Beim Boot liest Firmware `config.toml` und setzt u. a. STM32-Defaults; Hardcoded Defaults dienen nur als Fallback fuer initiale Generierung, nicht fuer Laufzeit.
+  3. `log_layout_*.toml` = Subset aller `loggable` Parameter, unterteilt nach Raten (fast/medium/...).
+- Damit existieren drei Sichten:
+  - **Parameterliste** (`parameters.toml`): alle Parameter + Metadaten.
+  - **Config-Set** (`config.toml`): nur beschreibbare Parameter mit Werten.
+  - **Logg-Set** (`log_layout_*.toml`, `realtime_layout.toml`, `LIVE_LAYOUT`): nur loggbare Parameter mit Rate/Layout.
+
+### TOML-Artefakte (Uebersicht)
+- `log_layout_default.toml`
+  ```toml
+  [layout.fast]
+  rate_hz = 1000
+  params = [12, 15, 42]
+
+  [layout.medium]
+  rate_hz = 100
+  params = [7, 9]
+  ```
+- `realtime_layout.toml`
+  ```toml
+  stream_id = "lte_primary"
+  transport = "udp_multicast"
+  rate_hz = 10
+  multicast_addr = "239.10.0.1"
+  multicast_port = 5555
+  params = [12, 33, 44]
+  format = "tlv"
+  ```
+- `session_meta.toml`
+  ```toml
+  driver = "Max Mustermann"
+  vehicle = "Car_01"
+  track = "Hockenheim"
+  location = "DE"
+  notes = "Shakedown"
+  ```
+- `hardconfig.toml`
+  ```toml
+  log_counter = 18446744073709551616
+  session_keys = ["hexkey_slot0", "hexkey_slot1", "...", "hexkey_slot7"]
+  auto_start_on_power = false
+  ```
+- `naming_prefixes.toml` siehe Abschnitt Namenskonventionen.
+
+## Config-Sync & Defaults
+- Zwei Wahrheiten: PC-Tool haelt eine lokale Arbeitskopie (`config.toml`, `parameters.toml`), RasPi speichert den zuletzt aktivierten Stand im Flash (`/etc/datalogger/config.toml`). Beim Boot laedt das System ausschliesslich die lokale Kopie vom RasPi und initialisiert alle User-Tasks damit (Default-Bedatung).
+- Handshake: Beim Verbindungsaufbau übermittelt der Logger Hash/Version seiner `parameters.toml`. SysAdmin vergleicht diesen Wert mit seiner lokalen Kopie; bei Abweichung warnt das Tool und verweigert optional Layout-Uploads, bis beide Versionen übereinstimmen (erneutes Param-Update erforderlich).
+- Live-Paramupdates via PC wirken sofort im RasPi-RAM, aendern aber nicht automatisch die PC-Kopie. Das Tool bietet zwei Buttons: **Pull** (liest aktuellen RasPi-Stand, aktualisiert lokale Dateien) und **Push** (ueberschreibt RasPi-Stand mit PC-Version).
+- Transaktionen: Fuer grosse Konfigurationsschreibvorgaenge nutzt die Firmware ein Double-Buffering:
+  1. `SET_CONFIG_BEGIN` -> RasPi legt neuen Arbeitsbereich an, User-Code laeuft weiterhin mit altem Stand.
+  2. PC sendet Chunks (`SET_CONFIG_DATA`), jede Nachricht CRC-geprueft.
+  3. `SET_CONFIG_COMMIT` -> Firmware validiert Vollstaendigkeit, schreibt TOML auf Flash, swapped Pointer atomar; User-Code bekommt Change-Event und uebernimmt neue Defaults zur naechsten Loop-Init.
+  4. Im Fehlerfall `SET_CONFIG_ABORT`, alter Stand bleibt aktiv.
+- PC-Tool zeigt Sync-Status (gruen = identisch, gelb = Divergenz). User muss bewusst entscheiden, ob er Live-Changes in die PC-Dateien uebernehmen will, bevor spaeter neue Defaults generiert werden.
+- STM32/CAN erhalten ihre Defaults analog: RasPi pusht nach Boot die relevanten Parameter (aus `config.toml`) ueber SPI/CAN, nachdem seine eigene Registry initialisiert ist.
+
+## Teststrategie
+- Unit-Tests (Host, kein HiL noetig): `params_get/set`, Parser fuer TOML/XML/DBC, Ringbuffer (inkl. Overflow), CRC/Kommunikationsparser, Logging-Encoder/Decoder, STM-SPI Mock (Loopback). Werden via CTest/Pytest auf Entwicklungsrechner ausgefuehrt.
+- Integrationstests (Sim-Modus): RasPi-Software laeuft auf Linux-Host, PC-Tool verbindet sich lokal (Loopback TCP). Simulation injiziert Sensorwerte, prueft Logdaten und Parameter-Handshake.
+- Optionaler HiL: spaeterer Schritt; Interfaces werden so abstrahiert, dass Tests zunaechst ohne reale Hardware moeglich sind (Mock `hw_*`, Fake SPI Kanäle). Ziel: schneller Feedback-Zyklus bevor Hardwareschleifen kommen.
+- PC-Tool Tests: UI-loser Modus des Wizards/Live-View, Snapshot-Tests der XML/Wizard-Outputs, Parser-Regressionen fuer `.dlg`<->JSON.
+
+## Qualitaets- und Echtzeitaspekte
+- Keine dynamischen Allokationen im RT-Loop: kein `malloc`, `free`, `new`, `delete` oder Heap-basierte Container in `loop_*`. Alle Buffer/Liste/Queues werden zur Startup-Zeit statisch oder in Non-RT-Threads alloziert und nur noch per Index/Pointer benutzt.
+- Echtzeit-Abschnitte (loop_main, log_collect, apply_param_updates) laufen ohne Locks; Ringbuffer per lock-free Mechanismus oder Interrupt-sicherem Schreib/Lesezeiger.
+- SPI/CAN-Interrupts schreiben nur in vorinitialisierte Buffers, RT-Loop entkoppelt per Kopie.
+- Fehlerpfade: Queue voll -> Drop + Counter; Parameter-ID ungueltig -> Counter + optionaler Event an PC.
+
+## Erweiterbarkeit
+- Neue Parameter: `g_params[]` ergaenzen, Adresse/Typ setzen; PC-Tool erhaelt sie automatisch ueber `PARAM_LIST`.
+- Neue Lograte: `LogRate` erweitern, feste Frequenz definieren, neue Liste + Divider. PC-Tool aktualisiert Rate-Auswahl.
+- Neue Kommandos: Parser in `comm.c` ergaenzen, PC-Tool UI anpassen.
+- Weitere Sensoren/Aktoren: `hw.c` ergaenzen; SPI/STM32-Schema erweitern.
+
+## Offene Punkte
+- Session-Key-Provisionierung (Pairing-Flow, Backup/Reset) und detaillierte Mehrfach-Client-Policy.
+- Feintuning Ringbuffer/MPMC-Größen, Burst-Handling und Drop-Counter-Spec.
+- Genauigkeit Zeitbasis: Quelle fuer `hw_get_timestamp_us()` (CLOCK_MONOTONIC_RAW, PTP?).
+- TOML-Parserauswahl (z. B. toml++/cpptoml) und Validierungsstrategie fuer `config.toml`/`parameters.toml`.
+- PC-Tool Tech-Stack (z. B. Qt/PySide/Electron) und automatisierte Tests.
+- Unit-/Integrationstests: `params_get/set`, Parser, Ringbuffer, Logging-Overflow, SPI-Mocking.

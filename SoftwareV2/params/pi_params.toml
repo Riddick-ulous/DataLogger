@@ -1,0 +1,38 @@
+[[parameters]]
+id = 1
+name = "nEngineSpeed"
+type = "f32"
+unit = "rpm"
+producer_loop = "rt_loop_1000"
+producer_source = "raspi"
+max_log_rate_hz = 500
+writable = false
+loggable = true
+default = 0.0
+category = "engine"
+
+[[parameters]]
+id = 2
+name = "pOil"
+type = "f32"
+unit = "bar"
+producer_loop = "rt_loop_100"
+producer_source = "raspi"
+max_log_rate_hz = 100
+writable = false
+loggable = true
+default = 2.5
+category = "engine"
+
+[[parameters]]
+id = 3
+name = "bLogManual"
+type = "bool"
+unit = "flag"
+producer_loop = "rt_loop_10"
+producer_source = "raspi"
+max_log_rate_hz = 10
+writable = true
+loggable = true
+default = false
+category = "control"

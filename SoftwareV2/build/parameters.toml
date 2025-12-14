@@ -1,0 +1,65 @@
+
+[[parameters]]
+id = 1
+name = "nEngineSpeed"
+type = "f32"
+unit = "rpm"
+producer_loop = "rt_loop_1000"
+producer_source = "raspi"
+max_log_rate_hz = 500
+writable = false
+loggable = true
+category = "engine"
+
+
+[[parameters]]
+id = 2
+name = "pOil"
+type = "f32"
+unit = "bar"
+producer_loop = "rt_loop_100"
+producer_source = "raspi"
+max_log_rate_hz = 100
+writable = false
+loggable = true
+category = "engine"
+
+
+[[parameters]]
+id = 3
+name = "bLogManual"
+type = "bool"
+unit = "flag"
+producer_loop = "rt_loop_10"
+producer_source = "raspi"
+max_log_rate_hz = 10
+writable = true
+loggable = true
+category = "control"
+
+
+[[parameters]]
+id = 101
+name = "pBrakeFront"
+type = "f32"
+unit = "bar"
+producer_loop = "rt_loop_200"
+producer_source = "stm32_front"
+max_log_rate_hz = 200
+writable = false
+loggable = true
+category = "brake"
+
+
+[[parameters]]
+id = 102
+name = "pBrakeRear"
+type = "f32"
+unit = "bar"
+producer_loop = "rt_loop_200"
+producer_source = "stm32_rear"
+max_log_rate_hz = 200
+writable = false
+loggable = true
+category = "brake"
+
