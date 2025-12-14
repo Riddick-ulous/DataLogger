@@ -4,6 +4,7 @@ import struct
 import math
 import random
 import sys
+import json
 from pathlib import Path
 from datetime import datetime
 
@@ -22,7 +23,63 @@ VERSION = 1
 
 def load_parameters(path: Path) -> list[dict]:
     data = simple_toml.load(path)
-    return [p for p in data.get("parameters", []) if p.get("loggable", True)]
+    return data.get("parameters", [])
+
+
+def load_log_layout(path: Path) -> list[dict]:
+    if not path.exists():
+        raise SystemExit(f"Log layout {path} not found. Run gen_log_layout.py first.")
+    data = simple_toml.load(path)
+    log_section = data.get("log", {})
+    entries = log_section.get("parameters", [])
+    if not entries:
+        raise SystemExit(f"No entries found in log layout {path}")
+    return entries
+
+
+def select_log_parameters(params: list[dict], layout: list[dict]) -> list[dict]:
+    by_id = {int(entry["id"]): entry for entry in params}
+    by_name = {entry["name"]: entry for entry in params}
+    selected: list[dict] = []
+    for item in layout:
+        if not item.get("enabled", True):
+            continue
+        resolved = None
+        if "id" in item:
+            resolved = by_id.get(int(item["id"]))
+        if resolved is None and "name" in item:
+            resolved = by_name.get(item["name"])
+        if resolved is None:
+            print(f"[warn] layout entry {item.get('name', item.get('id'))} not in parameters file")
+            continue
+        rate = float(item.get("rate_hz", resolved.get("max_log_rate_hz", 1)))
+        if rate <= 0:
+            rate = 1.0
+        selected.append(
+            {
+                "definition": resolved,
+                "requested_rate_hz": rate,
+            }
+        )
+    return selected
+
+
+def prepare_schedule(selected: list[dict]) -> int:
+    if not selected:
+        raise SystemExit("No enabled log entries found in log layout.")
+    base_rate = max(int(math.ceil(entry["requested_rate_hz"])) for entry in selected)
+    if base_rate < 1:
+        base_rate = 1
+    for entry in selected:
+        desired = entry["requested_rate_hz"]
+        if desired <= 0:
+            desired = 1.0
+        interval = max(1, int(round(base_rate / desired)))
+        entry["interval_cycles"] = interval
+        entry["next_cycle"] = 0
+        entry["sample_index"] = 0
+        entry["actual_rate_hz"] = base_rate / interval
+    return base_rate
 
 
 def load_config(path: Path) -> dict:
@@ -42,47 +99,94 @@ def next_log_counter(path: Path) -> int:
     return counter
 
 
-def simulate_values(param: dict, cycle: int) -> float:
+def simulate_values(param: dict, sample_index: int) -> float:
     name = param["name"]
-    if name == "nEngineSpeed":
-        return 1200.0 + 200.0 * math.sin(cycle / 10)
-    if name == "pOil":
-        return 3.5 + 0.2 * math.cos(cycle / 25)
-    if name == "bLogManual":
-        return 1.0 if (cycle // 30) % 2 == 0 else 0.0
+    t = float(sample_index)
+    if name == "cpuLoadPercent":
+        return 30.0 + 20.0 * math.sin(t / 8)
+    if name == "cpuTemperatureC":
+        return 50.0 + 5.0 * math.cos(t / 12)
+    if name == "memoryUsagePercent":
+        return 45.0 + 10.0 * math.sin(t / 20)
+    if name == "diskUsagePercent":
+        base = 55.0 + 5.0 * math.cos(t / 25)
+        return max(0.0, min(100.0, base + random.uniform(-2, 2)))
+    if name == "testCounter":
+        return float(sample_index)
     if name == "pBrakeFront":
-        return max(0.0, min(120.0, 60.0 + 20.0 * math.sin(cycle / 5) + random.uniform(-5, 5)))
+        return max(0.0, min(120.0, 60.0 + 20.0 * math.sin(t / 5) + random.uniform(-5, 5)))
     if name == "pBrakeRear":
-        return max(0.0, min(120.0, 40.0 + 15.0 * math.cos(cycle / 7) + random.uniform(-5, 5)))
+        return max(0.0, min(120.0, 40.0 + 15.0 * math.cos(t / 7) + random.uniform(-5, 5)))
+    if name == "bLogManual":
+        return 1.0 if (sample_index // 30) % 2 == 0 else 0.0
     return float(param.get("default", 0.0))
 
 
-def write_log(params: list[dict], output_dir: Path, counter_path: Path, cycles: int) -> Path:
+def build_metadata(selected: list[dict]) -> bytes:
+    meta = []
+    for entry in selected:
+        p = entry["definition"]
+        meta.append(
+            {
+                "id": int(p["id"]),
+                "name": p["name"],
+                "unit": p.get("unit", ""),
+                "type": p.get("type", "f32"),
+                "producer_loop": p.get("producer_loop", "unknown"),
+                "producer_source": p.get("producer_source", "unknown"),
+                "category": p.get("category", "uncategorized"),
+                "log_rate_hz": entry.get("actual_rate_hz", entry.get("requested_rate_hz", 1)),
+                "requested_rate_hz": entry.get("requested_rate_hz", 1),
+            }
+        )
+    meta_bytes = json.dumps(meta).encode("utf-8")
+    return meta_bytes
+
+
+def write_log(
+    selected: list[dict],
+    base_rate_hz: int,
+    output_dir: Path,
+    counter_path: Path,
+    cycles: int,
+) -> tuple[Path, int]:
     output_dir.mkdir(parents=True, exist_ok=True)
     abs_counter = next_log_counter(counter_path)
     timestamp = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
     logfile = output_dir / f"log_{timestamp}_{abs_counter}.dlg"
     entries: list[bytes] = []
-    rate_lookup = {p["name"]: int(p.get("max_log_rate_hz", 1)) for p in params}
+    entry_serial = abs_counter
     for cycle in range(cycles):
-        ts_us = cycle * 1000
-        for param in params:
-            value = simulate_values(param, cycle)
+        ts_us = int((cycle / base_rate_hz) * 1_000_000)
+        for entry in selected:
+            if cycle < entry["next_cycle"]:
+                continue
+            param = entry["definition"]
+            value = simulate_values(param, entry["sample_index"])
+            rate_byte = min(255, max(1, int(round(entry["actual_rate_hz"]))))
             entries.append(
                 ENTRY_STRUCT.pack(
                     ts_us,
                     int(param["id"]),
-                    min(255, rate_lookup[param["name"]]),
+                    rate_byte,
                     0,
                     float(value),
-                    abs_counter + cycle,
+                    entry_serial,
                 )
             )
-    header = HEADER_STRUCT.pack(MAGIC, VERSION, 0, len(entries), abs_counter)
+            entry["sample_index"] += 1
+            entry["next_cycle"] += entry["interval_cycles"]
+            entry_serial += 1
+    entry_count = len(entries)
+    header = HEADER_STRUCT.pack(MAGIC, VERSION, 0, entry_count, abs_counter)
+    metadata_bytes = build_metadata(selected)
+    metadata_length = struct.pack("<I", len(metadata_bytes))
     with logfile.open("wb") as fp:
         fp.write(header)
+        fp.write(metadata_length)
+        fp.write(metadata_bytes)
         fp.writelines(entries)
-    return logfile
+    return logfile, entry_count
 
 
 def update_laplist(logfile: Path, laplist: Path, log_counter: int) -> None:
@@ -101,6 +205,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Simulate logging runtime")
     parser.add_argument("--parameters", type=Path, default=Path("build/parameters.toml"))
     parser.add_argument("--config", type=Path, default=Path("build/config.toml"))
+    parser.add_argument("--log-layout", type=Path, default=Path("build/log_layout.toml"))
     parser.add_argument("--output-dir", type=Path, default=Path("logs"))
     parser.add_argument("--counter", type=Path, default=Path("build/log_counter.txt"))
     parser.add_argument("--laplist", type=Path, default=Path("logs/laplist.toml"))
@@ -109,11 +214,18 @@ def main() -> None:
 
     params = load_parameters(args.parameters)
     if not params:
-        raise SystemExit("No loggable parameters found. Run merge_params.py first.")
-    logfile = write_log(params, args.output_dir, args.counter, args.cycles)
+        raise SystemExit("Parameter file is empty. Run merge_params.py first.")
+    layout = load_log_layout(args.log_layout)
+    selected = select_log_parameters(params, layout)
+    base_rate_hz = prepare_schedule(selected)
+    _config = load_config(args.config)
+    logfile, entry_count = write_log(selected, base_rate_hz, args.output_dir, args.counter, args.cycles)
     log_counter = int(args.counter.read_text(encoding="utf-8"))
     update_laplist(logfile, args.laplist, log_counter)
-    print(f"Created log {logfile} with {len(params)*args.cycles} entries")
+    print(
+        f"Created log {logfile} at base_rate={base_rate_hz}Hz with "
+        f"{len(selected)} parameters and {entry_count} samples"
+    )
 
 
 if __name__ == "__main__":

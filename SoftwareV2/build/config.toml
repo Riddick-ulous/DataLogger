@@ -2,6 +2,3 @@
 [config]
 version = 1
 
-[[config.parameters]]
-name = "bLogManual"
-value = 0

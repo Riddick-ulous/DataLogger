@@ -1,3 +1,16 @@
+# Prerequisites & Quickstart
+- Python 3.9+ (no external deps yet; scripts use built-in modules plus the local `simple_toml.py` helper)
+- Run `python scripts/run_example.py` to execute the full simulation workflow: merge parameters, generate config, simulate `.dlg`, inspect log.
+- For a new AI session, share this prompt:
+  ```
+  You are joining the DataLogger SoftwareV2 project mid-stream. Key docs in the repo:
+  - ARCHITECTURE.md – overall system design (multi-loop logging, SysAdmin/SysInspector roles, streaming formats).
+  - IMPLEMENTATION_STATUS.md – current simulation prototype workflow (params merge, config generation, logging simulator, how to run `python scripts/run_example.py`).
+  - FUNCTION_LIBRARY.md – catalog of existing scripts/functions.
+  - DEPENDENCIES.md – environments steps (base + full debug).
+  Assume Python 3.9 environment. Continue implementation using these files and keep artifacts under SoftwareV2/.
+  ```
+
 # Datenlogger Software - Architektur-Entwurf
 
 ## Ziel & Scope

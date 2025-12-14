@@ -1,38 +1,70 @@
+
 [[parameters]]
 id = 1
-name = "nEngineSpeed"
+name = "cpuLoadPercent"
 type = "f32"
-unit = "rpm"
-producer_loop = "rt_loop_1000"
-producer_source = "raspi"
-max_log_rate_hz = 500
+unit = "%"
+producer_loop = "rt_loop_10"
+producer_source = "host_windows"
+max_log_rate_hz = 10
 writable = false
 loggable = true
+category = "system"
 default = 0.0
-category = "engine"
+
 
 [[parameters]]
 id = 2
-name = "pOil"
+name = "cpuTemperatureC"
 type = "f32"
-unit = "bar"
-producer_loop = "rt_loop_100"
-producer_source = "raspi"
-max_log_rate_hz = 100
+unit = "degC"
+producer_loop = "rt_loop_10"
+producer_source = "host_windows"
+max_log_rate_hz = 10
 writable = false
 loggable = true
-default = 2.5
-category = "engine"
+category = "system"
+default = 0.0
+
 
 [[parameters]]
 id = 3
-name = "bLogManual"
-type = "bool"
-unit = "flag"
-producer_loop = "rt_loop_10"
-producer_source = "raspi"
-max_log_rate_hz = 10
-writable = true
+name = "memoryUsagePercent"
+type = "f32"
+unit = "%"
+producer_loop = "rt_loop_5"
+producer_source = "host_windows"
+max_log_rate_hz = 5
+writable = false
 loggable = true
-default = false
-category = "control"
+category = "system"
+default = 0.0
+
+
+[[parameters]]
+id = 4
+name = "diskUsagePercent"
+type = "f32"
+unit = "%"
+producer_loop = "rt_loop_5"
+producer_source = "host_windows"
+max_log_rate_hz = 5
+writable = false
+loggable = true
+category = "system"
+default = 0.0
+
+
+[[parameters]]
+id = 5
+name = "testCounter"
+type = "f32"
+unit = "count"
+producer_loop = "rt_loop_1"
+producer_source = "host_windows"
+max_log_rate_hz = 1
+writable = false
+loggable = true
+category = "diagnostics"
+default = 0.0
+
