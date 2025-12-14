@@ -22,7 +22,7 @@ class BinaryLogWriter:
 
     def open(self) -> Path:
         self._directory.mkdir(parents=True, exist_ok=True)
-        timestamp = _dt.datetime.now(_dt.UTC).strftime("%Y%m%d_%H%M%S")
+        timestamp = _dt.datetime.now(_dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
         filename = f"{self._base_name}_{timestamp}.dlg"
         self.current_path = self._directory / filename
         header = build_header(self._metadata, self._session_id, self._start_ns)
