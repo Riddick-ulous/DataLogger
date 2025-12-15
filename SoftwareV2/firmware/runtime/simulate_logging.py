@@ -11,7 +11,7 @@ from datetime import datetime
 FIRMWARE_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = FIRMWARE_ROOT.parent
 SYSADMIN_ROOT = REPO_ROOT / "sysadmin"
-ARTEFACTS_ACTIVE = FIRMWARE_ROOT / "artefacts" / "active"
+DEFAULT_DEVICE_ROOT = REPO_ROOT / "devices" / "local-sim"
 SCRIPTS_DIR = SYSADMIN_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.append(str(SCRIPTS_DIR))
@@ -207,33 +207,35 @@ def update_laplist(logfile: Path, laplist: Path, log_counter: int) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Simulate logging runtime")
-    parser.add_argument(
-        "--parameters",
-        type=Path,
-        default=ARTEFACTS_ACTIVE / "parameters.toml",
-    )
-    parser.add_argument("--config", type=Path, default=ARTEFACTS_ACTIVE / "config.toml")
-    parser.add_argument(
-        "--log-layout",
-        type=Path,
-        default=ARTEFACTS_ACTIVE / "log_layout.toml",
-    )
-    parser.add_argument("--output-dir", type=Path, default=FIRMWARE_ROOT / "logs")
-    parser.add_argument("--counter", type=Path, default=FIRMWARE_ROOT / "state" / "log_counter.txt")
-    parser.add_argument("--laplist", type=Path, default=FIRMWARE_ROOT / "logs" / "laplist.toml")
+    parser.add_argument("--device-root", type=Path, default=DEFAULT_DEVICE_ROOT)
+    parser.add_argument("--parameters", type=Path)
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--log-layout", type=Path)
+    parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--counter", type=Path)
+    parser.add_argument("--laplist", type=Path)
     parser.add_argument("--cycles", type=int, default=100)
     args = parser.parse_args()
 
-    params = load_parameters(args.parameters)
+    device_root = args.device_root if args.device_root.is_absolute() else REPO_ROOT / args.device_root
+    artefact_dir = device_root / "artefacts" / "active"
+    parameters_path = args.parameters or (artefact_dir / "parameters.toml")
+    config_path = args.config or (artefact_dir / "config.toml")
+    log_layout_path = args.log_layout or (artefact_dir / "log_layout.toml")
+    output_dir = args.output_dir or (device_root / "logs")
+    counter_path = args.counter or (device_root / "state" / "log_counter.txt")
+    laplist_path = args.laplist or (device_root / "logs" / "laplist.toml")
+
+    params = load_parameters(parameters_path)
     if not params:
         raise SystemExit("Parameter file is empty. Run merge_params.py first.")
-    layout = load_log_layout(args.log_layout)
+    layout = load_log_layout(log_layout_path)
     selected = select_log_parameters(params, layout)
     base_rate_hz = prepare_schedule(selected)
-    _config = load_config(args.config)
-    logfile, entry_count = write_log(selected, base_rate_hz, args.output_dir, args.counter, args.cycles)
-    log_counter = int(args.counter.read_text(encoding="utf-8"))
-    update_laplist(logfile, args.laplist, log_counter)
+    _config = load_config(config_path)
+    logfile, entry_count = write_log(selected, base_rate_hz, output_dir, counter_path, args.cycles)
+    log_counter = int(counter_path.read_text(encoding="utf-8"))
+    update_laplist(logfile, laplist_path, log_counter)
     print(
         f"Created log {logfile} at base_rate={base_rate_hz}Hz with "
         f"{len(selected)} parameters and {entry_count} samples"

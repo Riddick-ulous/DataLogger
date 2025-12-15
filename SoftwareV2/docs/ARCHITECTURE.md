@@ -22,7 +22,8 @@
 - Top-Level-Struktur:
   - `docs/`: zentrale Architektur-/Implementierungs-/Dependency-Dokumente (diese Datei, Funktionskatalog, Statusberichte).
   - `sysadmin/`: PC-Tool + Build-Host. Beinhaltet Module (`sysadmin/modules`), Parameterquellen (`sysadmin/params`), Skripte (`sysadmin/scripts`), Tests (`sysadmin/tests`) und den Build-Output (`sysadmin/build`). Hier laufen Param-Makros, Config-/Loglayout-Generatoren, Deployment-/Flash-Skripte und spaeter die GUI (SysAdmin).
-  - `firmware/`: RasPi-Projektordner (Usercode, Runtime, State/Logs). `firmware/runtime` enthaelt aktuell den Python-Simulator; reale Builds landen hier ebenfalls. `firmware/logs` und `firmware/state` gehoeren exklusiv zum Geraet.
+  - `firmware/`: RasPi-Projektordner (Usercode, Runtime). `firmware/runtime` enthaelt aktuell den Python-Simulator; reale Builds landen hier ebenfalls.
+  - `devices/`: Deploy-Ziele (z. B. `devices/local-sim/` als Mock-Geraet) mit Unterordnern `artefacts/active`, `logs/`, `state/`.
   - `sysinspect/`: Analyse-/Diagnose-Tools (SysInspector). `sysinspect/tools` hostet CLI/GUI-Komponenten wie `inspect_log`, `dlg_to_json`, `view_log`, kuenftig Realtime-Stream-Listener, Plotter und Downloader.
 - Artefakt-Typen:
   1. **SW-Projekt (ProjectPackage)** – kompletter RasPi-Code inkl. generierter `parameters.toml`. Kann als Ordner archiviert werden; SysAdmin oeffnet/schliesst Projekte direkt aus diesem Verzeichnis und triggert Builds/Flash.
@@ -33,7 +34,7 @@
   - Der RasPi konsumiert ausschliesslich diese gelieferten Dateien; auf dem Ziel laufen keine Code-Generatoren. Ein Projektwechsel ist ein Ordnerwechsel: im SysAdmin-Tool Projekt auswaehlen -> Deploy -> Device erhaelt neue Firmware + TOMLs.
   - SysInspector besitzt keinen Zugriff auf Build-Systeme; stattdessen liest er `firmware/logs/laplist.toml`, laedt selektiv `.dlg`-Dateien, konvertiert sie (`dlg_to_json`), visualisiert sie (`view_log`/Plots) und verbindet sich auf Wunsch mit dem Realtime-Stream (UDP/TLV) oder Live-JSON (Read-Only Slots 1-7). Ein Modul fuer die Laplist-API sowie Realtime-Stream-Anbindung lebt deshalb im `sysinspect/`-Bereich.
 - CLI-Workflows (Simulation):
-  - `python sysadmin/scripts/deploy_project.py --project demo_project` – Build (Export/Merge/Config/Loglayout) + Kopie nach `firmware/artefacts/active`, Update von `firmware/state/device_info.json`.
+  - `python sysadmin/scripts/deploy_project.py --project demo_project --device-root devices/local-sim` – Build (Export/Merge/Config/Loglayout) + Kopie nach `<device-root>/artefacts/active`, Update von `<device-root>/state/device_info.json`.
   - `python sysadmin/scripts/discover_devices.py` – Discovery-Mock, zeigt Device-ID, Slots, Parameterhash.
   - `python firmware/runtime/simulate_logging.py --cycles 50` – erzeugt `.dlg` + `.json` in `firmware/logs/`, pflegt `laplist.toml`.
   - `python sysinspect/tools/list_laps.py` – Lapliste anzeigen; `python sysinspect/tools/download_logs.py --mode latest` – Download nach `sysinspect/logs/<device>/`.

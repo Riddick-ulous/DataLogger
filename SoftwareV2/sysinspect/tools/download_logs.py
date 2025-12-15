@@ -5,7 +5,7 @@ import shutil
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-FIRMWARE_ROOT = REPO_ROOT / "firmware"
+DEVICE_ROOT = REPO_ROOT / "devices" / "local-sim"
 SYSINSPECT_ROOT = REPO_ROOT / "sysinspect"
 
 import laplist_utils
@@ -46,7 +46,7 @@ def copy_log(entry: dict, destination: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Download logs from the firmware sandbox")
-    parser.add_argument("--laplist", type=Path, default=FIRMWARE_ROOT / "logs" / "laplist.toml")
+    parser.add_argument("--laplist", type=Path, default=DEVICE_ROOT / "logs" / "laplist.toml")
     parser.add_argument("--dest", type=Path, default=SYSINSPECT_ROOT / "logs" / "local-sim")
     parser.add_argument("--mode", choices=["prompt", "latest", "all"], default="prompt")
     args = parser.parse_args()

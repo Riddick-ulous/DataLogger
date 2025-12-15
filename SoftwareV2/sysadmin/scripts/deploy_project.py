@@ -10,7 +10,6 @@ from pathlib import Path
 
 SYSADMIN_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = SYSADMIN_ROOT.parent
-FIRMWARE_ROOT = REPO_ROOT / "firmware"
 
 BUILD_COMMANDS = [
     ["python", "scripts/export_module_params.py", "--module", "modules.windows_system", "--output", "params/pi_params.toml"],
@@ -46,8 +45,8 @@ def copy_artifacts(project_name: str, destination: Path) -> dict:
     return metadata
 
 
-def write_device_info(project_name: str, artifacts_meta: dict, device_name: str, device_id: str) -> None:
-    state_dir = FIRMWARE_ROOT / "state"
+def write_device_info(project_name: str, artifacts_meta: dict, device_name: str, device_id: str, device_root: Path) -> None:
+    state_dir = device_root / "state"
     state_dir.mkdir(parents=True, exist_ok=True)
     params_path = Path(artifacts_meta["artifacts"]["parameters.toml"])
     parameters_hash = hashlib.sha256(params_path.read_bytes()).hexdigest()
@@ -69,18 +68,21 @@ def write_device_info(project_name: str, artifacts_meta: dict, device_name: str,
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build and deploy artefacts to firmware sandbox")
+    parser = argparse.ArgumentParser(description="Build and deploy artefacts to a device sandbox")
     parser.add_argument("--project", default="demo_project", help="Project name to record in device info")
     parser.add_argument("--device-name", default="LocalRasPiSim")
     parser.add_argument("--device-id", default="local-sim")
+    parser.add_argument("--device-root", type=Path, default=REPO_ROOT / "devices" / "local-sim")
     parser.add_argument("--skip-build", action="store_true", help="Skip rebuilding artefacts before deploy")
     args = parser.parse_args()
 
+    device_root = args.device_root if args.device_root.is_absolute() else REPO_ROOT / args.device_root
+    device_root.mkdir(parents=True, exist_ok=True)
     if not args.skip_build:
         run_build()
-    metadata = copy_artifacts(args.project, FIRMWARE_ROOT)
-    write_device_info(args.project, metadata, args.device_name, args.device_id)
-    print(f"Deployed project '{args.project}' to {FIRMWARE_ROOT / 'artefacts' / 'active'}")
+    metadata = copy_artifacts(args.project, device_root)
+    write_device_info(args.project, metadata, args.device_name, args.device_id, device_root)
+    print(f"Deployed project '{args.project}' to {device_root / 'artefacts' / 'active'}")
 
 
 if __name__ == "__main__":

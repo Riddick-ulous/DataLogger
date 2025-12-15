@@ -6,7 +6,7 @@
   - SysAdmin (`sysadmin/…`): Parameterquellen (`params/pi_params.toml`, `params/stm_params.toml`), Module, Skripte (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `discover_devices.py`), Tests.
   - Firmware (`firmware/…`): Artefaktspeicher (`artefacts/active`), Runtime (`runtime/simulate_logging.py`), Logs (`logs/` + `laplist.toml`), State (`state/device_info.json`, `state/log_counter.txt`).
   - SysInspector (`sysinspect/tools`): CLI-Viewer (`inspect_log.py`, `view_log.py`), Konverter (`dlg_to_json.py`), Laplist-Utilities (`list_laps.py`, `download_logs.py`), Hilfsmodul (`laplist_utils.py`).
-- `python sysadmin/scripts/run_example.py` führt Build + Deploy durch, startet die Firmware-Simulation (die aus `firmware/artefacts/active` liest), inspiziert das neueste `.dlg`, erzeugt JSON und verifiziert den Test-Counter.
+- `python sysadmin/scripts/run_example.py` führt Build + Deploy durch, startet die Firmware-Simulation (die aus `<device-root>/artefacts/active` liest), inspiziert das neueste `.dlg`, erzeugt JSON und verifiziert den Test-Counter.
 
 ## Repository Structure
 - `docs/`: Architektur-, Status-, Abhängigkeits- und Funktionsdoku.
@@ -18,6 +18,7 @@
   - `runtime/`: `simulate_logging.py` (liest ausschließlich aus `artefacts/active`).
   - `logs/`: `.dlg` + `.json` + `laplist.toml`.
   - `state/`: `device_info.json`, `log_counter.txt`.
+- `devices/`: enthält gerätespezifische Deploy-Ziele (Standard `devices/local-sim/` wird von den CLI-Beispielen verwendet).
 - `sysinspect/`:
   - `tools/`: Analyse/Download (`inspect_log.py`, `dlg_to_json.py`, `view_log.py`, `list_laps.py`, `download_logs.py`, `laplist_utils.py`).
 
@@ -28,13 +29,13 @@
 
 ## Build & Deploy Pipeline
 1. Parameter pflegen (`sysadmin/params/...`), Module aktualisieren.
-2. `python sysadmin/scripts/deploy_project.py --project demo_project`:
+2. `python sysadmin/scripts/deploy_project.py --project demo_project --device-root devices/local-sim`:
    - ruft Export/Merge/Config/Loglayout automatisch auf (wenn `--skip-build` nicht gesetzt),
-   - kopiert `parameters/config/log_layout` nach `firmware/artefacts/active/`,
-   - aktualisiert `firmware/state/device_info.json` (Discovery-Mock).
-3. `python sysadmin/scripts/discover_devices.py` liest die Device-Info und zeigt Slots/Hashes an.
+   - kopiert `parameters/config/log_layout` nach `<device-root>/artefacts/active/`,
+   - aktualisiert `<device-root>/state/device_info.json` (Discovery-Mock).
+3. `python sysadmin/scripts/discover_devices.py --device-root devices/local-sim` liest die Device-Info und zeigt Slots/Hashes an.
 
-- Run via `python firmware/runtime/simulate_logging.py --cycles 100` (cycles = number of ticks at the highest requested log rate).
+- Run via `python firmware/runtime/simulate_logging.py --device-root devices/local-sim --cycles 100` (cycles = number of ticks at the highest requested log rate).
 - Steps:
   - Load `build/parameters.toml` plus `build/log_layout.toml`. The layout selects which parameters are active, their target rates, and whether they are enabled.
   - `select_log_parameters()` matches layout entries back to the canonical parameter definitions, then `prepare_schedule()` picks a base rate (max requested Hz) and per-parameter intervals so that each signal is sampled at its requested frequency (rounded to the base-rate grid).
@@ -43,18 +44,18 @@
   - Header format `<4s B B I Q>` stores magic `DLG2`, version, entry count, log counter (unchanged).
   - Metadata block remains `<u32 length><JSON array>`, but each entry now advertises `requested_rate_hz` and the actual `log_rate_hz` achieved on the base-rate grid.
   - Entry format `<I H B B f Q>` still stores timestamp, parameter id, effective rate byte (rounded, saturated at 255), value, and absolute entry counter.
-- On every run the simulator updates `firmware/state/log_counter.txt` and adds an entry to `firmware/logs/laplist.toml`.
+- On every run the simulator updates `<device-root>/state/log_counter.txt` and adds an entry to `<device-root>/logs/laplist.toml`.
 
 ## SysInspector CLI
-- `python sysinspect/tools/list_laps.py` – zeigt `firmware/logs/laplist.toml` mit Index/Größe an.
+- `python sysinspect/tools/list_laps.py --laplist devices/local-sim/logs/laplist.toml` – zeigt die Lapliste mit Index/Größe an.
 - `python sysinspect/tools/download_logs.py --mode latest` – kopiert ausgewählte Logs (und JSON) in `sysinspect/logs/<device>/`.
-- `python sysinspect/tools/inspect_log.py ...`, `dlg_to_json.py`, `view_log.py` funktionieren direkt auf den heruntergeladenen Dateien (oder direkt auf `firmware/logs`).
+- `python sysinspect/tools/inspect_log.py ...`, `dlg_to_json.py`, `view_log.py` funktionieren direkt auf den heruntergeladenen Dateien (oder direkt auf `<device-root>/logs`).
 - `python sysadmin/tests/verify_counter.py --log sysinspect/logs/<device>/<file>.dlg` verifiziert den Monotonic Counter.
 
 ## Orchestrated Test Run
 - `python sysadmin/scripts/run_example.py` chained workflow:
   1. `deploy_project.py` (inkl. Export/Merge/Config/Loglayout + Kopie nach `firmware/artefacts/active`).
-  2. `firmware/runtime/simulate_logging.py --cycles 50` (schreibt `.dlg` unter `firmware/logs`).
+  2. `firmware/runtime/simulate_logging.py --device-root devices/local-sim --cycles 50` (schreibt `.dlg` unter `<device-root>/logs`).
   3. `sysinspect/tools/inspect_log.py` + `dlg_to_json.py` auf dem neuesten File.
   4. `sysadmin/tests/verify_counter.py` prüft `testCounter`.
 - Expected console output: merge/config summaries, `Created log ...`, and a header dump similar to:
@@ -69,9 +70,9 @@
 | Param merge | Build combined parameter list | `python sysadmin/scripts/merge_params.py` | `sysadmin/build/parameters.toml` exists, IDs sorted |
 | Config generation | Emit defaults for `writable` parameters | `python sysadmin/scripts/gen_config.py` | `sysadmin/build/config.toml` lists writable defaults |
 | Log layout generation | Produce enabled log subset + rates | `python sysadmin/scripts/gen_log_layout.py` | `sysadmin/build/log_layout.toml` populated |
-| Deploy | Build + copy artefacts + update device info | `python sysadmin/scripts/deploy_project.py` | Files under `firmware/artefacts/active`, device info JSON updated |
-| Discover device | Show mock device info | `python sysadmin/scripts/discover_devices.py` | Prints ID/name/hash/slots |
-| Logging simulation | Produce `.dlg` and update laplist | `python firmware/runtime/simulate_logging.py --cycles 50` | `.dlg` created, laplist updated |
+| Deploy | Build + copy artefacts + update device info | `python sysadmin/scripts/deploy_project.py --device-root devices/local-sim` | Files under `<device-root>/artefacts/active`, device info JSON updated |
+| Discover device | Show mock device info | `python sysadmin/scripts/discover_devices.py --device-root devices/local-sim` | Prints ID/name/hash/slots |
+| Logging simulation | Produce `.dlg` and update laplist | `python firmware/runtime/simulate_logging.py --device-root devices/local-sim --cycles 50` | `.dlg` created, laplist updated |
 | Laplist view | Show available logs | `python sysinspect/tools/list_laps.py` | Enumerated list |
 | Download logs | Copy logs to SysInspector store | `python sysinspect/tools/download_logs.py --mode latest` | File copied to `sysinspect/logs/...` |
 | Header dump | Verify `.dlg` structure | `python sysinspect/tools/inspect_log.py sysinspect/logs/<device>/<file>.dlg` | Header/metadata printed |

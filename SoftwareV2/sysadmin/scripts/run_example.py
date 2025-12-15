@@ -5,18 +5,31 @@ from pathlib import Path
 SYSADMIN_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = SYSADMIN_ROOT.parent
 FIRMWARE_ROOT = REPO_ROOT / "firmware"
+DEVICE_ROOT = REPO_ROOT / "devices" / "local-sim"
 SYSINSPECT_ROOT = REPO_ROOT / "sysinspect"
 
 COMMANDS = [
-    (["python", "scripts/deploy_project.py", "--project", "demo_project"], SYSADMIN_ROOT),
-    (["python", str(FIRMWARE_ROOT / "runtime" / "simulate_logging.py"), "--cycles", "50"], FIRMWARE_ROOT),
+    ([
+        "python",
+        "scripts/deploy_project.py",
+        "--project", "demo_project",
+        "--device-root", str(DEVICE_ROOT),
+        "--device-name", "LocalRasPiSim",
+        "--device-id", "local-sim",
+    ], SYSADMIN_ROOT),
+    ([
+        "python",
+        str(FIRMWARE_ROOT / "runtime" / "simulate_logging.py"),
+        "--cycles", "50",
+        "--device-root", str(DEVICE_ROOT),
+    ], FIRMWARE_ROOT),
 ]
 
 def main() -> None:
     for cmd, cwd in COMMANDS:
         print("->", " ".join(cmd))
         subprocess.check_call(cmd, cwd=cwd)
-    log_dir = FIRMWARE_ROOT / "logs"
+    log_dir = DEVICE_ROOT / "logs"
     logs = sorted(log_dir.glob("*.dlg"))
     if not logs:
         raise SystemExit("No log generated")

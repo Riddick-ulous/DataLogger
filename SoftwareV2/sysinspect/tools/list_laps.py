@@ -4,14 +4,14 @@ import argparse
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-FIRMWARE_ROOT = REPO_ROOT / "firmware"
+DEVICE_ROOT = REPO_ROOT / "devices" / "local-sim"
 
 import laplist_utils
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="List logs known to a device")
-    parser.add_argument("--laplist", type=Path, default=FIRMWARE_ROOT / "logs" / "laplist.toml")
+    parser.add_argument("--laplist", type=Path, default=DEVICE_ROOT / "logs" / "laplist.toml")
     args = parser.parse_args()
 
     entries = laplist_utils.load_laplist(args.laplist)
