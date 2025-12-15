@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import importlib
 import struct
 import math
 import random
@@ -7,14 +8,17 @@ import sys
 import json
 from pathlib import Path
 from datetime import datetime
+from typing import Optional
 
 FIRMWARE_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = FIRMWARE_ROOT.parent
 SYSADMIN_ROOT = REPO_ROOT / "sysadmin"
+MODULES_DIR = SYSADMIN_ROOT / "modules"
 DEFAULT_DEVICE_ROOT = REPO_ROOT / "devices" / "local-sim"
 SCRIPTS_DIR = SYSADMIN_ROOT / "scripts"
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.append(str(SCRIPTS_DIR))
+for path in (SCRIPTS_DIR, MODULES_DIR):
+    if str(path) not in sys.path:
+        sys.path.append(str(path))
 
 import simple_toml
 
@@ -67,6 +71,24 @@ def select_log_parameters(params: list[dict], layout: list[dict]) -> list[dict]:
     return selected
 
 
+class MetricsSampler:
+    def __init__(self, collect_fn):
+        self.collect_fn = collect_fn
+        self.failed = False
+
+    def sample(self) -> dict:
+        if self.collect_fn is None:
+            return {}
+        try:
+            return self.collect_fn()
+        except Exception as exc:  # pragma: no cover
+            if not self.failed:
+                print(f"[warn] metrics provider failed: {exc}")
+            self.failed = True
+            self.collect_fn = None
+            return {}
+
+
 def prepare_schedule(selected: list[dict]) -> int:
     if not selected:
         raise SystemExit("No enabled log entries found in log layout.")
@@ -93,6 +115,27 @@ def load_config(path: Path) -> dict:
     return {entry["name"]: entry["value"] for entry in config_entries}
 
 
+def resolve_metrics_provider(source: str, module_name: str):
+    if source == "synthetic":
+        return None
+    if source == "windows":
+        module_path = module_name or "modules.windows_system"
+    else:  # auto
+        module_path = module_name or "modules.windows_system"
+    try:
+        module = importlib.import_module(module_path)
+    except Exception as exc:
+        if source != "auto":
+            print(f"[warn] failed to import metrics module {module_path}: {exc}")
+        return None
+    collect_fn = getattr(module, "collect_metrics", None)
+    if collect_fn is None:
+        if source != "auto":
+            print(f"[warn] module {module_path} does not define collect_metrics()")
+        return None
+    return MetricsSampler(collect_fn)
+
+
 def next_log_counter(path: Path) -> int:
     counter = 0
     if path.exists():
@@ -103,7 +146,28 @@ def next_log_counter(path: Path) -> int:
     return counter
 
 
-def simulate_values(param: dict, sample_index: int) -> float:
+def build_gain_offset_map(config: dict) -> dict[str, tuple[float, float]]:
+    gain_offsets: dict[str, tuple[float, float]] = {}
+    for key, value in config.items():
+        if key.endswith("Gain"):
+            base = key[:-4]
+            gain = float(value)
+            _, offset = gain_offsets.get(base, (1.0, 0.0))
+            gain_offsets[base] = (gain, offset)
+        elif key.endswith("Offset"):
+            base = key[:-6]
+            offset = float(value)
+            gain, _ = gain_offsets.get(base, (1.0, 0.0))
+            gain_offsets[base] = (gain, offset)
+    return gain_offsets
+
+
+def apply_gain_offset(name: str, value: float, gain_offsets: dict[str, tuple[float, float]]) -> float:
+    gain, offset = gain_offsets.get(name, (1.0, 0.0))
+    return value * gain + offset
+
+
+def simulate_synthetic_values(param: dict, sample_index: int) -> float:
     name = param["name"]
     t = float(sample_index)
     if name == "cpuLoadPercent":
@@ -147,12 +211,26 @@ def build_metadata(selected: list[dict]) -> bytes:
     return meta_bytes
 
 
+def resolve_param_value(param: dict, entry: dict, metrics: dict, sample_index: int) -> float:
+    name = param["name"]
+    if name == "testCounter":
+        return float(entry["sample_index"])
+    if name in metrics:
+        try:
+            return float(metrics[name])
+        except (TypeError, ValueError):
+            pass
+    return simulate_synthetic_values(param, sample_index)
+
+
 def write_log(
     selected: list[dict],
     base_rate_hz: int,
     output_dir: Path,
     counter_path: Path,
     cycles: int,
+    gain_offsets: dict[str, tuple[float, float]],
+    metrics_sampler: Optional[MetricsSampler],
 ) -> tuple[Path, int]:
     output_dir.mkdir(parents=True, exist_ok=True)
     abs_counter = next_log_counter(counter_path)
@@ -160,13 +238,17 @@ def write_log(
     logfile = output_dir / f"log_{timestamp}_{abs_counter}.dlg"
     entries: list[bytes] = []
     entry_serial = abs_counter
+    metrics_data: dict = {}
     for cycle in range(cycles):
+        if metrics_sampler:
+            metrics_data = metrics_sampler.sample()
         ts_us = int((cycle / base_rate_hz) * 1_000_000)
         for entry in selected:
             if cycle < entry["next_cycle"]:
                 continue
             param = entry["definition"]
-            value = simulate_values(param, entry["sample_index"])
+            raw_value = resolve_param_value(param, entry, metrics_data, entry["sample_index"])
+            value = apply_gain_offset(param["name"], raw_value, gain_offsets)
             rate_byte = min(255, max(1, int(round(entry["actual_rate_hz"]))))
             entries.append(
                 ENTRY_STRUCT.pack(
@@ -215,6 +297,8 @@ def main() -> None:
     parser.add_argument("--counter", type=Path)
     parser.add_argument("--laplist", type=Path)
     parser.add_argument("--cycles", type=int, default=100)
+    parser.add_argument("--metrics-source", choices=["auto", "synthetic", "windows"], default="auto")
+    parser.add_argument("--metrics-module", default="modules.windows_system")
     args = parser.parse_args()
 
     device_root = args.device_root if args.device_root.is_absolute() else REPO_ROOT / args.device_root
@@ -233,7 +317,19 @@ def main() -> None:
     selected = select_log_parameters(params, layout)
     base_rate_hz = prepare_schedule(selected)
     _config = load_config(config_path)
-    logfile, entry_count = write_log(selected, base_rate_hz, output_dir, counter_path, args.cycles)
+    gain_offsets = build_gain_offset_map(_config)
+    metrics_sampler = resolve_metrics_provider(args.metrics_source, args.metrics_module)
+    if args.metrics_source != "synthetic" and metrics_sampler is None:
+        print("[info] falling back to synthetic metrics")
+    logfile, entry_count = write_log(
+        selected,
+        base_rate_hz,
+        output_dir,
+        counter_path,
+        args.cycles,
+        gain_offsets,
+        metrics_sampler,
+    )
     log_counter = int(counter_path.read_text(encoding="utf-8"))
     update_laplist(logfile, laplist_path, log_counter)
     print(

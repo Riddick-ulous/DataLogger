@@ -16,6 +16,14 @@ PARAMETERS = [
     Parameter(3, "memoryUsagePercent", "f32", "%", "rt_loop_5", 5, "system", producer_source="host_windows").to_dict(),
     Parameter(4, "diskUsagePercent", "f32", "%", "rt_loop_5", 5, "system", producer_source="host_windows").to_dict(),
     Parameter(5, "testCounter", "f32", "count", "rt_loop_1", 1, "diagnostics", producer_source="host_windows").to_dict(),
+    Parameter(1001, "cpuLoadPercentGain", "f32", "", "rt_loop_1", 1, "calibration", writable=True, loggable=False, producer_source="host_windows", default=1.0).to_dict(),
+    Parameter(1002, "cpuLoadPercentOffset", "f32", "%", "rt_loop_1", 1, "calibration", writable=True, loggable=False, producer_source="host_windows", default=0.0).to_dict(),
+    Parameter(1003, "cpuTemperatureCGain", "f32", "", "rt_loop_1", 1, "calibration", writable=True, loggable=False, producer_source="host_windows", default=1.0).to_dict(),
+    Parameter(1004, "cpuTemperatureCOffset", "f32", "degC", "rt_loop_1", 1, "calibration", writable=True, loggable=False, producer_source="host_windows", default=0.0).to_dict(),
+    Parameter(1005, "memoryUsagePercentGain", "f32", "", "rt_loop_1", 1, "calibration", writable=True, loggable=False, producer_source="host_windows", default=1.0).to_dict(),
+    Parameter(1006, "memoryUsagePercentOffset", "f32", "%", "rt_loop_1", 1, "calibration", writable=True, loggable=False, producer_source="host_windows", default=0.0).to_dict(),
+    Parameter(1007, "diskUsagePercentGain", "f32", "", "rt_loop_1", 1, "calibration", writable=True, loggable=False, producer_source="host_windows", default=1.0).to_dict(),
+    Parameter(1008, "diskUsagePercentOffset", "f32", "%", "rt_loop_1", 1, "calibration", writable=True, loggable=False, producer_source="host_windows", default=0.0).to_dict(),
 ]
 
 

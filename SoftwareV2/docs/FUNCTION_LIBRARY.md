@@ -113,6 +113,7 @@
 | Function | Category | Description |
 |----------|----------|-------------|
 | `main()` | CLI | Lists lap entries with indices using `laplist_utils`. |
+| *(option)* | CLI | `--clean-missing` removes entries whose files were deleted and rewrites the laplist. |
 
 ## sysinspect/tools/download_logs.py  Downloader
 | Function | Category | Description |
@@ -120,5 +121,12 @@
 | `choose_entries(entries, mode)` | UI | Interactive selection or auto-select latest/all. |
 | `copy_log(entry, destination)` | IO | Copies `.dlg` (+`.json` if present) into `sysinspect/logs/<device>/`. |
 | `main()` | CLI | Glues laplist loading, selection, and copying together. |
+
+## sysinspect/tools/inspect_local.py  Interactive inspector
+| Function | Category | Description |
+|----------|----------|-------------|
+| `list_logs(log_dir)` | IO | Returns sorted `.dlg` files from a directory. |
+| `prompt_selection(logs)` | UI | Prompts for a log index; returns the chosen path or `None`. |
+| `main()` | CLI | Provides `--logs-dir`/`--auto-latest` and shells out to `inspect_log.py` for the selected file. |
 
 Use this list as a reference for the current prototype APIs. Extend it when new modules (streamers, GUIs, STM tooling) are added.

@@ -47,8 +47,9 @@
 - On every run the simulator updates `<device-root>/state/log_counter.txt` and adds an entry to `<device-root>/logs/laplist.toml`.
 
 ## SysInspector CLI
-- `python sysinspect/tools/list_laps.py --laplist devices/local-sim/logs/laplist.toml` – zeigt die Lapliste mit Index/Größe an.
+- `python sysinspect/tools/list_laps.py --laplist devices/local-sim/logs/laplist.toml --clean-missing` – zeigt/aufräumt die Lapliste.
 - `python sysinspect/tools/download_logs.py --mode latest` – kopiert ausgewählte Logs (und JSON) in `sysinspect/logs/<device>/`.
+- `python sysinspect/tools/inspect_local.py --logs-dir sysinspect/logs/local-sim` bietet eine interaktive Auswahl für heruntergeladene Dateien samt optionaler Zeitreihen-Ausgabe (`--no-series` unterdrückt das Prompt).
 - `python sysinspect/tools/inspect_log.py ...`, `dlg_to_json.py`, `view_log.py` funktionieren direkt auf den heruntergeladenen Dateien (oder direkt auf `<device-root>/logs`).
 - `python sysadmin/tests/verify_counter.py --log sysinspect/logs/<device>/<file>.dlg` verifiziert den Monotonic Counter.
 
@@ -79,6 +80,7 @@
 | DLG -> JSON | Convert `.dlg` to JSON | `python sysinspect/tools/dlg_to_json.py sysinspect/logs/<device>/<file>.dlg` | JSON created |
 | View values | Print table for parameter | `python sysinspect/tools/view_log.py sysinspect/logs/<device>/<file>.dlg --param cpuLoadPercent --limit 10` | Timestamp/value rows printed |
 | Counter verification | Ensure diagnostic counter increments | `python sysadmin/tests/verify_counter.py --log sysinspect/logs/<device>/<file>.dlg --param-name testCounter` | Script reports number of verified samples |
+| Local inspect | Interactive picker for downloaded logs | `python sysinspect/tools/inspect_local.py --logs-dir sysinspect/logs/local-sim --auto-latest` | Runs `inspect_log` for the selected file |
 | Orchestrated run | Full pipeline | `python sysadmin/scripts/run_example.py` | Deploy + simulate + inspect + verify succeed |
 
 ## Next Steps

@@ -28,9 +28,9 @@ python firmware/runtime/simulate_logging.py --device-root devices/local-sim --cy
 - Adjust `--cycles` to control recording length (cycles = ticks at max log rate).
 
 ## 3. SysInspector – Listing & Downloading Logs
-1. List available runs from the device laplist:
+1. List (and optionally clean) runs from the device laplist:
    ```powershell
-   python sysinspect/tools/list_laps.py --laplist devices/local-sim/logs/laplist.toml
+   python sysinspect/tools/list_laps.py --laplist devices/local-sim/logs/laplist.toml --clean-missing
    ```
 2. Download logs into `sysinspect/logs/<device>/`:
    ```powershell
@@ -53,6 +53,11 @@ python sysinspect/tools/view_log.py sysinspect/logs/local-sim/log_*.dlg --param 
 # Verify counter parameter
 python sysadmin/tests/verify_counter.py --log sysinspect/logs/local-sim/log_*.dlg --param-name testCounter
 ```
+Need a quick picker for downloaded logs (with optional time-series output)? Use:
+```powershell
+python sysinspect/tools/inspect_local.py --logs-dir sysinspect/logs/local-sim
+```
+Add `--auto-latest` to jump straight to the newest `.dlg`, `--no-series` to skip the time-series prompt.
 
 ## 5. Full Example Workflow
 For an end-to-end smoke test (build → deploy → simulate → inspect → verify):

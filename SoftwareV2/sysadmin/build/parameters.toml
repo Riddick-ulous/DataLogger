@@ -89,3 +89,107 @@ writable = false
 loggable = true
 category = "brake"
 
+
+[[parameters]]
+id = 1001
+name = "cpuLoadPercentGain"
+type = "f32"
+unit = ""
+producer_loop = "rt_loop_1"
+producer_source = "host_windows"
+max_log_rate_hz = 1
+writable = true
+loggable = false
+category = "calibration"
+
+
+[[parameters]]
+id = 1002
+name = "cpuLoadPercentOffset"
+type = "f32"
+unit = "%"
+producer_loop = "rt_loop_1"
+producer_source = "host_windows"
+max_log_rate_hz = 1
+writable = true
+loggable = false
+category = "calibration"
+
+
+[[parameters]]
+id = 1003
+name = "cpuTemperatureCGain"
+type = "f32"
+unit = ""
+producer_loop = "rt_loop_1"
+producer_source = "host_windows"
+max_log_rate_hz = 1
+writable = true
+loggable = false
+category = "calibration"
+
+
+[[parameters]]
+id = 1004
+name = "cpuTemperatureCOffset"
+type = "f32"
+unit = "degC"
+producer_loop = "rt_loop_1"
+producer_source = "host_windows"
+max_log_rate_hz = 1
+writable = true
+loggable = false
+category = "calibration"
+
+
+[[parameters]]
+id = 1005
+name = "memoryUsagePercentGain"
+type = "f32"
+unit = ""
+producer_loop = "rt_loop_1"
+producer_source = "host_windows"
+max_log_rate_hz = 1
+writable = true
+loggable = false
+category = "calibration"
+
+
+[[parameters]]
+id = 1006
+name = "memoryUsagePercentOffset"
+type = "f32"
+unit = "%"
+producer_loop = "rt_loop_1"
+producer_source = "host_windows"
+max_log_rate_hz = 1
+writable = true
+loggable = false
+category = "calibration"
+
+
+[[parameters]]
+id = 1007
+name = "diskUsagePercentGain"
+type = "f32"
+unit = ""
+producer_loop = "rt_loop_1"
+producer_source = "host_windows"
+max_log_rate_hz = 1
+writable = true
+loggable = false
+category = "calibration"
+
+
+[[parameters]]
+id = 1008
+name = "diskUsagePercentOffset"
+type = "f32"
+unit = "%"
+producer_loop = "rt_loop_1"
+producer_source = "host_windows"
+max_log_rate_hz = 1
+writable = true
+loggable = false
+category = "calibration"
+

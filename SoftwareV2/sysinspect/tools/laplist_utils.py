@@ -22,3 +22,19 @@ def format_entry(entry: dict) -> str:
     counter = entry.get("log_counter", "?")
     size = entry.get("size_bytes", "?")
     return f"[{counter}] {name} ({size} bytes)"
+
+
+def save_laplist(entries: list[dict], path: Path) -> None:
+    lines = []
+    for entry in entries:
+        lines.append("[[logs]]\n")
+        for key in ("path", "log_counter", "size_bytes"):
+            if key in entry:
+                value = entry[key]
+                if isinstance(value, str):
+                    lines.append(f'{key} = "{value}"\n')
+                else:
+                    lines.append(f"{key} = {value}\n")
+        lines.append("\n")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(lines), encoding="utf-8")
