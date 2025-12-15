@@ -1,13 +1,13 @@
 # Prerequisites & Quickstart
-- Python 3.9+ (no external deps yet; scripts use built-in modules plus the local `simple_toml.py` helper)
-- Run `python scripts/run_example.py` to execute the full simulation workflow: merge parameters, generate config, simulate `.dlg`, inspect log.
+- Python 3.9+ (no external deps yet; scripts use built-in modules plus the local `simple_toml.py` helper).
+- Run `python sysadmin/scripts/run_example.py` from the repo root to execute the full workflow: export module params, merge, build config + log layout, run the firmware simulator, inspect/convert the latest `.dlg`.
 - For a new AI session, share this prompt:
   ```
   You are joining the DataLogger SoftwareV2 project mid-stream. Key docs in the repo:
-  - ARCHITECTURE.md – overall system design (multi-loop logging, SysAdmin/SysInspector roles, streaming formats).
-  - IMPLEMENTATION_STATUS.md – current simulation prototype workflow (params merge, config generation, logging simulator, how to run `python scripts/run_example.py`).
-  - FUNCTION_LIBRARY.md – catalog of existing scripts/functions.
-  - DEPENDENCIES.md – environments steps (base + full debug).
+  - docs/ARCHITECTURE.md – overall system design (multi-loop logging, SysAdmin/SysInspector roles, streaming formats).
+  - docs/IMPLEMENTATION_STATUS.md – current simulation prototype workflow (params merge, config/log layout generation, logging simulator, how to run `python sysadmin/scripts/run_example.py`).
+  - docs/FUNCTION_LIBRARY.md – catalog of existing scripts/functions.
+  - docs/DEPENDENCIES.md – environment steps (base + full debug).
   Assume Python 3.9 environment. Continue implementation using these files and keep artifacts under SoftwareV2/.
   ```
 
@@ -17,6 +17,21 @@
 - Echtzeitfaehiger Datenlogger auf RasPi/Linux mit drei Tasks: RT-Loop (Steuerung), Logging (Persistenz/Streaming), Kommunikation (PC <-> Board).
 - Logging ist nur ein Teil: die Architektur umfasst auch ein PC-Tool fuer Konfiguration/Discovery/Live-Visualisierung sowie SPI-Anbindungen zu STM32-Boards fuer analoge Kanaele und CAN-Features.
 - Feste Lograten: 1000 Hz, 500 Hz, 200 Hz, 100 Hz, 50 Hz, 10 Hz, 1 Hz. Jede Rate ist einer Logliste zugeordnet und besitzt eine feste Modulo-Bedingung bezogen auf `loop_counter`.
+
+## Repository- & Artefakt-Trennung
+- Top-Level-Struktur:
+  - `docs/`: zentrale Architektur-/Implementierungs-/Dependency-Dokumente (diese Datei, Funktionskatalog, Statusberichte).
+  - `sysadmin/`: PC-Tool + Build-Host. Beinhaltet Module (`sysadmin/modules`), Parameterquellen (`sysadmin/params`), Skripte (`sysadmin/scripts`), Tests (`sysadmin/tests`) und den Build-Output (`sysadmin/build`). Hier laufen Param-Makros, Config-/Loglayout-Generatoren, Deployment-/Flash-Skripte und spaeter die GUI (SysAdmin).
+  - `firmware/`: RasPi-Projektordner (Usercode, Runtime, State/Logs). `firmware/runtime` enthaelt aktuell den Python-Simulator; reale Builds landen hier ebenfalls. `firmware/logs` und `firmware/state` gehoeren exklusiv zum Geraet.
+  - `sysinspect/`: Analyse-/Diagnose-Tools (SysInspector). `sysinspect/tools` hostet CLI/GUI-Komponenten wie `inspect_log`, `dlg_to_json`, `view_log`, kuenftig Realtime-Stream-Listener, Plotter und Downloader.
+- Artefakt-Typen:
+  1. **SW-Projekt (ProjectPackage)** – kompletter RasPi-Code inkl. generierter `parameters.toml`. Kann als Ordner archiviert werden; SysAdmin oeffnet/schliesst Projekte direkt aus diesem Verzeichnis und triggert Builds/Flash.
+  2. **ConfigSet** – eine oder mehrere `config_*.toml`, die nur beschreibbare Parameter enthalten (Teilmenge von `parameters.toml`). SysAdmin erzeugt/verwalten sie, pusht/pullt sie zum/vom Logger, RasPi liest die aktive Datei beim Boot.
+  3. **LogLayoutSet** – `log_layout.toml`, `realtime_layout.toml`, `live_layout_slotX.toml`. Jede Datei beschreibt ein Subset loggbarer Parameter nebst Rate; SysAdmin liefert diese Dateien gemeinsam mit dem Projekt, Logger wendet sie direkt an.
+- Ownership & Workflow:
+  - SysAdmin haelt das komplette Projekt (Code + Generatoren) lokal, startet Builds, erstellt `parameters.toml` aus dem Code (Makro-Lauf), generiert Config/Log-Tabellen und uebertraegt anschliessend **nur** die fertigen Artefakte (inkl. Firmware-Binary) in den `firmware/`-Ordner des Zieles (oder direkt aufs Ziel via Flash).
+  - Der RasPi konsumiert ausschliesslich diese gelieferten Dateien; auf dem Ziel laufen keine Code-Generatoren. Ein Projektwechsel ist ein Ordnerwechsel: im SysAdmin-Tool Projekt auswaehlen -> Deploy -> Device erhaelt neue Firmware + TOMLs.
+  - SysInspector besitzt keinen Zugriff auf Build-Systeme; stattdessen liest er `firmware/logs/laplist.toml`, laedt selektiv `.dlg`-Dateien, konvertiert sie (`dlg_to_json`), visualisiert sie (`view_log`/Plots) und verbindet sich auf Wunsch mit dem Realtime-Stream (UDP/TLV) oder Live-JSON (Read-Only Slots 1-7). Ein Modul fuer die Laplist-API sowie Realtime-Stream-Anbindung lebt deshalb im `sysinspect/`-Bereich.
 
 ## Systemuebersicht
 - Prozesse/Threads
@@ -44,7 +59,7 @@
 - `logging.c/h`: Loglisten fuer jede feste Rate, `log_collect_cycle()`, `log_buffer_push/pop()`, `logging_task()`, Weiterleitung an `comm_task`.
 - `hw.c/h`: Hardwareabstraktion (Sensor/Aktor, Timestamps, Sleep, SPI-Bridges, CAN/SPI Konnektoren, Weitergabe von Param-Updates an STM32).
 ### PC-Tool (Host-Projekt)
-- `pc_tool/`: GUI/CLI fuer Discovery, Config-Editor, LogConfig-Manager, Live-View, DBC-Importer, Parameter-Mapping zu STM32/CAN, Deployment von `config.toml`, `parameters.toml`, `log_layout_*.toml`.
+- `sysadmin/pc_tool`: GUI/CLI fuer Discovery, Config-Editor, LogConfig-Manager, Live-View, DBC-Importer, Parameter-Mapping zu STM32/CAN, Deployment von `config.toml`, `parameters.toml`, `log_layout_*.toml` sowie Flash/Projektwechsel.
 - Module: `discovery_client`, `config_editor`, `log_layout_designer`, `dbc_manager`, `live_viewer`, `firmware_bridge`.
 
 ## Datenmodelle & Strukturen
@@ -155,7 +170,10 @@ Gemeinsame Pufferstrategie:
 - `comm_task` bedient TCP (Session/Live), setzt ACKs/Keepsalive und liest Stats von `logging_task`. Realtime-Streamer arbeitet eigenständig (UDP) und benötigt `comm_task` nur für Konfiguration (`realtime_layout`).
 - Discovery-Events (z. B. Statusanfragen) laufen über `discovery_task`, das Statistiken vom `logging_task`/`comm_task` einsammelt und broadcastet.
 
-## PC-Tool Funktionsumfang
+## PC-Tools (SysAdmin & SysInspector)
+- Rollenaufteilung:
+  - **SysAdmin** (Slots 0-7, Slot 0 exklusiv für Writes) besitzt das komplette Projekt, generiert Artefakte, führt Discovery/Config/Loglayout/Live-Layout aus und bedient Flash/Deployment.
+  - **SysInspector** ist read-only (Slots 1-7) und fokussiert sich auf Downloads (`laplist.toml` -> `.dlg`), Realtime-Stream-Empfang und Datenauswertung; es benötigt lediglich die gelieferten Artefakte plus Analyse-Tools (`dlg_to_json`, Viewer, Plotter).
 - Discovery: Netzwerk-Scan via mDNS/UDP; zeigt Boards mit Name, Firmware, IP, Status.
 - Konfigurationseditor: Parameterliste, Suchfilter, Einheiten; schreibt Config-Datei und uebertraegt sie (GET/SET_CONFIG).
 - LogConfig-Designer: weisst Parameter den festen Raten zu, validiert Limits, synchronisiert mit Board.
@@ -201,7 +219,7 @@ Gemeinsame Pufferstrategie:
 - DBC-Manager: importiert `.dbc`, mappt CAN-Signale auf Parameter-IDs, generiert `dbc_map.toml`, schiebt Frames/Kommandos an Board/STM32.
 - Firmware- und SPI-Monitor: Diagnose fuer STM32-Bridges (Frame Counter, Fehlerstatus), Status der CAN-Schnittstellen.
 - Realtime-Streaming (SysInspector-Tool): Separates Tool (read-only) konsumiert den TLV-Multicast (Konfiguration `realtime_layout.toml`). Dient für Hochfrequenz-Analyse/LTE-Streaming, keine Gegenrichtung; Konfiguration erfolgt über SysAdmin (legt `realtime_layout` fest), Nutzung/Visualisierung im SysInspector.
-- Logfile-Verwaltung (SysInspector): Logger pflegt `laplist.toml` (Liste aller vorhandenen `.dlg`-Dateien mit `abs_counter`, Zeitstempel, Meta). SysInspector kann diese Liste abfragen, Downloads anfordern (nach `log_counter`/Index) und Transferstatus überwachen.
+- Logfile-Verwaltung (SysInspector): Logger pflegt `laplist.toml` (Liste aller vorhandenen `.dlg`-Dateien mit `abs_counter`, Zeitstempel, Meta). SysInspector kann diese Liste abfragen, Downloads anfordern (nach `log_counter`/Index) und Transferstatus überwachen sowie die Dateien strukturiert unter `sysinspect/logs/<device>/<abs_counter>.dlg` + `.json` ablegen.
 
 ### PC-Tool Architektur (Python-basiert)
 - Stack: Python 3 + Qt (PySide6/PyQt) fuer GUI, asyncio/Twisted fuer Netzwerk, `tomllib` oder `tomli` fuer TOML, `lxml` fuer XML.
@@ -230,7 +248,7 @@ Gemeinsame Pufferstrategie:
   1. User erstellt Seite, platziert Widgets via Palette (drag & drop). Parameterzuweisung mit Autocomplete aus `parameters.toml`.
   2. Speichern erzeugt XML; `LIVE_LAYOUT` extrahiert Parameterliste und sendet sie an den Logger (inkl. Slot-ID).
   3. Live-Viewer liest XML, rendert Widgets und aktualisiert sie basierend auf Streamdaten.
-- Realtime-Stream Listener: Python-Modul, das Multicast-UDP empfängt, optional aufzeichnet (JSON Lines) oder an LTE-Client weitergibt.
+- Realtime-Stream Listener: Python-Modul (im Repo `sysinspect/tools/realtime_stream.py`, später GUI), das Multicast-UDP empfängt, optional aufzeichnet (JSON Lines) oder an LTE-Client weitergibt.
 - Wizard: Editor selbst fungiert als Wizard; spaeter optional geführter Assistent, der Template-Sets (z. B. Standard-Motorseite) generiert.
 
 ## Wiederverwendung aus Vorgängerimplementierung

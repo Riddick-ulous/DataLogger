@@ -1,6 +1,6 @@
 # Function Library (Simulation Prototype)
 
-## scripts/simple_toml.py  Minimal parser
+## sysadmin/scripts/simple_toml.py  Minimal parser
 | Function | Category | Description |
 |----------|----------|-------------|
 | `parse_value(raw: str)` | Parsing | Converts literals (bool/int/float/quoted string) into Python types. |
@@ -8,7 +8,7 @@
 | `loads(text: str) -> dict` | Parser | Reads a small TOML subset (tables + table arrays) and returns a nested dict. |
 | `load(path: Path) -> dict` | IO | Convenience wrapper reading a file and calling `loads`. |
 
-## scripts/merge_params.py  Parameter merge
+## sysadmin/scripts/merge_params.py  Parameter merge
 | Function | Category | Description |
 |----------|----------|-------------|
 | `load_params(path)` | IO | Reads TOML via `simple_toml` and returns `parameters` list. |
@@ -16,27 +16,27 @@
 | `write_parameters(params, destination)` | Serialization | Emits consolidated TOML sorted by ID. |
 | `main()` | CLI | Parses arguments, loads pi + stm, checks ID collisions, writes `build/parameters.toml`. |
 
-## scripts/gen_config.py  Config generator
+## sysadmin/scripts/gen_config.py  Config generator
 | Function | Category | Description |
 |----------|----------|-------------|
 | `load_parameters(path)` | IO | Reads `build/parameters.toml`. |
 | `format_value(value)` | Formatting | Maps bools to `true/false`, leaves numeric values as-is. |
 | `main()` | CLI | Filters `writable` parameters and writes `[[config.parameters]]` blocks to `build/config.toml`. |
 
-## scripts/gen_log_layout.py  Log layout generator
+## sysadmin/scripts/gen_log_layout.py  Log layout generator
 | Function | Category | Description |
 |----------|----------|-------------|
 | `load_parameters(path)` | IO | Loads merged parameters from `build/parameters.toml`. |
 | `append_entry(lines, param)` | Serialization | Emits TOML snippets (`[[log.parameters]]`) containing id, name, rate, enabled flag, and provenance info. |
 | `main()` | CLI | Filters `loggable` parameters, writes `build/log_layout.toml` with default `rate_hz` values. |
 
-## scripts/export_module_params.py  Module exporter
+## sysadmin/scripts/export_module_params.py  Module exporter
 | Function | Category | Description |
 |----------|----------|-------------|
 | `serialize(entry)` | Formatting | Converts a parameter dict to TOML snippet, filling defaults. |
 | `main()` | CLI | Imports a module (e.g. `modules.windows_system`), reads `PARAMETERS`, and writes a TOML file supplied via `--output`. |
 
-## runtime/simulate_logging.py  Logging simulator
+## firmware/runtime/simulate_logging.py  Logging simulator
 | Function | Category | Description |
 |----------|----------|-------------|
 | `load_parameters(path)` | IO | Loads the canonical parameter list from `build/parameters.toml`. |
@@ -50,37 +50,37 @@
 | `update_laplist(logfile, laplist, log_counter)` | Metadata | Appends a block to `logs/laplist.toml` with path, counter, size. |
 | `main()` | CLI | Connects all steps, parses CLI arguments. |
 
-## pc_tool_sim/inspect_log.py  Log inspection
+## sysinspect/tools/inspect_log.py  Log inspection
 | Function | Category | Description |
 |----------|----------|-------------|
 | `read_log(path)` | Parser | Reads `.dlg`, validates magic/header, parses embedded metadata + entries. |
 | `main()` | CLI | Argument parsing plus printing header and first entries. |
 
-## pc_tool_sim/dlg_to_json.py  Log conversion
+## sysinspect/tools/dlg_to_json.py  Log conversion
 | Function | Category | Description |
 |----------|----------|-------------|
 | `convert(log_path, output)` | Conversion | Reads `.dlg` and writes JSON (`header`, `metadata`, `entries`). |
 | `main()` | CLI | Parses arguments (`--output`) and calls `convert`. |
 
-## pc_tool_sim/view_log.py - CLI viewer
+## sysinspect/tools/view_log.py - CLI viewer
 | Function | Category | Description |
 |----------|----------|-------------|
 | `load_log(path)` | Parser | Loads header, metadata map, and entries. |
 | `print_entries(meta_map, entries, filter_name, limit)` | Presentation | Prints timestamp/value rows, optionally filtered. |
 | `main()` | CLI | Provides `--param`/`--limit` to inspect logs interactively. |
 
-## scripts/run_example.py  Orchestrator
+## sysadmin/scripts/run_example.py  Orchestrator
 | Function | Category | Description |
 |----------|----------|-------------|
 | `main()` | Workflow | Runs merge -> config -> simulate -> inspect sequentially. |
 
-## modules/windows_system
+## sysadmin/modules/windows_system
 | Function | Category | Description |
 |----------|----------|-------------|
 | `PARAMETERS` | Data | List of parameter dictionaries (CPU load, temperature, memory, disk). Used by `export_module_params.py`. |
 | `collect_metrics()` | Data acquisition | Uses `psutil` to gather actual Windows system stats. Raises informative error if `psutil` is missing. |
 
-## tests/verify_counter.py
+## sysadmin/tests/verify_counter.py
 | Function | Category | Description |
 |----------|----------|-------------|
 | `load_params(path)` | IO | Reads parameter TOML to map ids to names. |

@@ -5,9 +5,9 @@ import importlib
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+SYSADMIN_ROOT = Path(__file__).resolve().parent.parent
+if str(SYSADMIN_ROOT) not in sys.path:
+    sys.path.insert(0, str(SYSADMIN_ROOT))
 
 TEMPLATE = """
 [[parameters]]
@@ -25,6 +25,12 @@ default = {default}
 """
 
 BOOL = {True: "true", False: "false"}
+
+
+def resolve_path(path: Path) -> Path:
+    if path.is_absolute():
+        return path
+    return SYSADMIN_ROOT / path
 
 def serialize(entry: dict) -> str:
     return TEMPLATE.format(
@@ -52,9 +58,10 @@ def main() -> None:
     params = getattr(module, "PARAMETERS", None)
     if not params:
         raise SystemExit(f"Module {args.module} does not expose a PARAMETERS list")
+    output_path = resolve_path(args.output)
     lines = [serialize(entry) for entry in params]
-    args.output.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"Exported {len(params)} parameters from {args.module} -> {args.output}")
+    output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"Exported {len(params)} parameters from {args.module} -> {output_path}")
 
 
 if __name__ == "__main__":

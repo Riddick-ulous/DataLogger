@@ -4,10 +4,18 @@ from pathlib import Path
 
 import simple_toml
 
+SYSADMIN_ROOT = Path(__file__).resolve().parent.parent
+
 HEADER = """[log]
 version = 1
 
 """
+
+
+def resolve_path(path: Path) -> Path:
+    if path.is_absolute():
+        return path
+    return SYSADMIN_ROOT / path
 
 
 def load_parameters(path: Path) -> list[dict]:
@@ -45,15 +53,16 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("build/log_layout.toml"))
     args = parser.parse_args()
 
-    params = load_parameters(args.parameters)
+    params = load_parameters(resolve_path(args.parameters))
     loggable = [p for p in params if p.get("loggable", True)]
     if not loggable:
         raise SystemExit("No loggable parameters available. Run merge_params.py first.")
     lines: list[str] = [HEADER]
     for param in loggable:
         append_entry(lines, param)
-    args.output.write_text("".join(lines), encoding="utf-8")
-    print(f"Wrote {len(loggable)} log entries to {args.output}")
+    output_path = resolve_path(args.output)
+    output_path.write_text("".join(lines), encoding="utf-8")
+    print(f"Wrote {len(loggable)} log entries to {output_path}")
 
 
 if __name__ == "__main__":

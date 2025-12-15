@@ -20,6 +20,6 @@ py -3.9 -m pip install psutil>=5.9
 Once installed, `collect_metrics()` can be wired into the runtime to replace the current synthetic values.
 
 ## Optional
-- Any Python-aware editor/IDE (VS Code, PyCharm) – not required by the scripts themselves.
+- Any Python-aware editor/IDE (VS Code, PyCharm) â€“ not required by the scripts themselves.
 
 Keep this file updated when new third-party dependencies are introduced.

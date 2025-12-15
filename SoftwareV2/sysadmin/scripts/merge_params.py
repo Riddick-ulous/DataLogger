@@ -4,6 +4,8 @@ from pathlib import Path
 
 import simple_toml
 
+SYSADMIN_ROOT = Path(__file__).resolve().parent.parent
+
 TEMPLATE = """
 [[parameters]]
 id = {id}
@@ -19,6 +21,12 @@ category = "{category}"
 """
 
 BOOL = {True: "true", False: "false"}
+
+
+def resolve_path(path: Path) -> Path:
+    if path.is_absolute():
+        return path
+    return SYSADMIN_ROOT / path
 
 def load_params(path: Path) -> list[dict]:
     if not path.exists():
@@ -68,8 +76,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("build/parameters.toml"))
     args = parser.parse_args()
 
-    pi_params = [normalize(p) for p in load_params(args.pi)]
-    stm_params = [normalize(p) for p in load_params(args.stm)]
+    pi_params = [normalize(p) for p in load_params(resolve_path(args.pi))]
+    stm_params = [normalize(p) for p in load_params(resolve_path(args.stm))]
     combined = pi_params + stm_params
     ids = {}
     for entry in combined:
@@ -78,9 +86,10 @@ def main() -> None:
             raise SystemExit(f"Duplicate parameter ID {entry_id} for {entry['name']} and {ids[entry_id]}")
         ids[entry_id] = entry["name"]
     combined.sort(key=lambda e: e["id"])
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    write_parameters(combined, args.output)
-    print(f"Wrote {len(combined)} parameters to {args.output}")
+    output_path = resolve_path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    write_parameters(combined, output_path)
+    print(f"Wrote {len(combined)} parameters to {output_path}")
 
 
 if __name__ == "__main__":

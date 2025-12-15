@@ -5,9 +5,10 @@ import sys
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT / "scripts") not in sys.path:
-    sys.path.append(str(ROOT / "scripts"))
+SYSADMIN_ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = SYSADMIN_ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.append(str(SCRIPTS_DIR))
 
 import simple_toml
 
@@ -57,7 +58,7 @@ def verify_counter(entries: list[dict], param_id: int) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Check monotonic counter parameter in log")
     parser.add_argument("--log", type=Path, required=True)
-    parser.add_argument("--parameters", type=Path, default=Path("build/parameters.toml"))
+    parser.add_argument("--parameters", type=Path, default=SYSADMIN_ROOT / "build" / "parameters.toml")
     parser.add_argument("--param-name", default="testCounter")
     args = parser.parse_args()
 

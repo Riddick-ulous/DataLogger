@@ -8,8 +8,10 @@ import json
 from pathlib import Path
 from datetime import datetime
 
-ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS_DIR = ROOT / "scripts"
+FIRMWARE_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = FIRMWARE_ROOT.parent
+SYSADMIN_ROOT = REPO_ROOT / "sysadmin"
+SCRIPTS_DIR = SYSADMIN_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.append(str(SCRIPTS_DIR))
 
@@ -95,6 +97,7 @@ def next_log_counter(path: Path) -> int:
     if path.exists():
         counter = int(path.read_text(encoding="utf-8").strip() or 0)
     counter += 1
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(str(counter), encoding="utf-8")
     return counter
 
@@ -203,12 +206,20 @@ def update_laplist(logfile: Path, laplist: Path, log_counter: int) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Simulate logging runtime")
-    parser.add_argument("--parameters", type=Path, default=Path("build/parameters.toml"))
-    parser.add_argument("--config", type=Path, default=Path("build/config.toml"))
-    parser.add_argument("--log-layout", type=Path, default=Path("build/log_layout.toml"))
-    parser.add_argument("--output-dir", type=Path, default=Path("logs"))
-    parser.add_argument("--counter", type=Path, default=Path("build/log_counter.txt"))
-    parser.add_argument("--laplist", type=Path, default=Path("logs/laplist.toml"))
+    parser.add_argument(
+        "--parameters",
+        type=Path,
+        default=SYSADMIN_ROOT / "build" / "parameters.toml",
+    )
+    parser.add_argument("--config", type=Path, default=SYSADMIN_ROOT / "build" / "config.toml")
+    parser.add_argument(
+        "--log-layout",
+        type=Path,
+        default=SYSADMIN_ROOT / "build" / "log_layout.toml",
+    )
+    parser.add_argument("--output-dir", type=Path, default=FIRMWARE_ROOT / "logs")
+    parser.add_argument("--counter", type=Path, default=FIRMWARE_ROOT / "state" / "log_counter.txt")
+    parser.add_argument("--laplist", type=Path, default=FIRMWARE_ROOT / "logs" / "laplist.toml")
     parser.add_argument("--cycles", type=int, default=100)
     args = parser.parse_args()
 
