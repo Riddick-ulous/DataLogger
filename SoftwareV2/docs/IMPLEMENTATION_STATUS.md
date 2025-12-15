@@ -3,7 +3,7 @@
 ## Overview
 - Ziel: End-to-end Flow ohne Hardware – SysAdmin baut und deployt Artefakte, Firmware-Sandbox loggt, SysInspector lädt `.dlg` herunter und inspiziert sie.
 - Komponenten:
-  - SysAdmin (`sysadmin/…`): Parameterquellen (`params/pi_params.toml`, `params/stm_params.toml`), Module, Skripte (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `discover_devices.py`), Tests.
+  - SysAdmin (`sysadmin/…`): Parameterquellen (`params/pi_params.toml`, `params/stm_params.toml`), Module, Skripte (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `push_artifacts.py`, `discover_devices.py`), Tests.
   - Firmware (`firmware/…`): Artefaktspeicher (`artefacts/active`), Runtime (`runtime/simulate_logging.py`), Logs (`logs/` + `laplist.toml`), State (`state/device_info.json`, `state/log_counter.txt`).
   - SysInspector (`sysinspect/tools`): CLI-Viewer (`inspect_log.py`, `view_log.py`), Konverter (`dlg_to_json.py`), Laplist-Utilities (`list_laps.py`, `download_logs.py`), Hilfsmodul (`laplist_utils.py`).
 - `python sysadmin/scripts/run_example.py` führt Build + Deploy durch, startet die Firmware-Simulation (die aus `<device-root>/artefacts/active` liest), inspiziert das neueste `.dlg`, erzeugt JSON und verifiziert den Test-Counter.
@@ -12,7 +12,7 @@
 - `docs/`: Architektur-, Status-, Abhängigkeits- und Funktionsdoku.
 - `sysadmin/` (Build + Deployment):
   - `modules/`, `params/`, `build/`, `tests/` wie oben.
-  - `scripts/`: Build/Deploy (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `discover_devices.py`, `run_example.py`, `simple_toml.py`).
+  - `scripts/`: Build/Deploy (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `push_artifacts.py`, `discover_devices.py`, `run_example.py`, `simple_toml.py`).
 - `firmware/`:
   - `artefacts/active`: per Deploy bereitgestellte TOMLs.
   - `runtime/`: `simulate_logging.py` (liest ausschließlich aus `artefacts/active`).
@@ -45,6 +45,8 @@
   - Metadata block remains `<u32 length><JSON array>`, but each entry now advertises `requested_rate_hz` and the actual `log_rate_hz` achieved on the base-rate grid.
   - Entry format `<I H B B f Q>` still stores timestamp, parameter id, effective rate byte (rounded, saturated at 255), value, and absolute entry counter.
 - On every run the simulator updates `<device-root>/state/log_counter.txt` and adds an entry to `<device-root>/logs/laplist.toml`.
+- Real measurements: `--metrics-source windows` (default `auto`) attempts to use `modules.windows_system.collect_metrics()` (requires `psutil`). Fall back to synthetic curves via `--metrics-source synthetic`.
+- Calibration: writable Gain/Offset-Parameter (z. B. `cpuTemperatureCGain`, `cpuTemperatureCOffset`) leben in `config.toml`. Vor dem Start pushen (`push_artifacts.py --config`), werden dann bei jedem Sample angewendet.
 
 ## SysInspector CLI
 - `python sysinspect/tools/list_laps.py --laplist devices/local-sim/logs/laplist.toml --clean-missing` – zeigt/aufräumt die Lapliste.
@@ -79,6 +81,7 @@
 | Header dump | Verify `.dlg` structure | `python sysinspect/tools/inspect_log.py sysinspect/logs/<device>/<file>.dlg` | Header/metadata printed |
 | DLG -> JSON | Convert `.dlg` to JSON | `python sysinspect/tools/dlg_to_json.py sysinspect/logs/<device>/<file>.dlg` | JSON created |
 | View values | Print table for parameter | `python sysinspect/tools/view_log.py sysinspect/logs/<device>/<file>.dlg --param cpuLoadPercent --limit 10` | Timestamp/value rows printed |
+| Partial artefact push | Copy config/log layout without full deploy | `python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --config --log-layout` | Selected TOMLs updated under `<device-root>/artefacts/active` |
 | Counter verification | Ensure diagnostic counter increments | `python sysadmin/tests/verify_counter.py --log sysinspect/logs/<device>/<file>.dlg --param-name testCounter` | Script reports number of verified samples |
 | Local inspect | Interactive picker for downloaded logs | `python sysinspect/tools/inspect_local.py --logs-dir sysinspect/logs/local-sim --auto-latest` | Runs `inspect_log` for the selected file |
 | Orchestrated run | Full pipeline | `python sysadmin/scripts/run_example.py` | Deploy + simulate + inspect + verify succeed |
