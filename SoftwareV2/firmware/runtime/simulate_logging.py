@@ -11,6 +11,7 @@ from datetime import datetime
 FIRMWARE_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = FIRMWARE_ROOT.parent
 SYSADMIN_ROOT = REPO_ROOT / "sysadmin"
+ARTEFACTS_ACTIVE = FIRMWARE_ROOT / "artefacts" / "active"
 SCRIPTS_DIR = SYSADMIN_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.append(str(SCRIPTS_DIR))
@@ -209,13 +210,13 @@ def main() -> None:
     parser.add_argument(
         "--parameters",
         type=Path,
-        default=SYSADMIN_ROOT / "build" / "parameters.toml",
+        default=ARTEFACTS_ACTIVE / "parameters.toml",
     )
-    parser.add_argument("--config", type=Path, default=SYSADMIN_ROOT / "build" / "config.toml")
+    parser.add_argument("--config", type=Path, default=ARTEFACTS_ACTIVE / "config.toml")
     parser.add_argument(
         "--log-layout",
         type=Path,
-        default=SYSADMIN_ROOT / "build" / "log_layout.toml",
+        default=ARTEFACTS_ACTIVE / "log_layout.toml",
     )
     parser.add_argument("--output-dir", type=Path, default=FIRMWARE_ROOT / "logs")
     parser.add_argument("--counter", type=Path, default=FIRMWARE_ROOT / "state" / "log_counter.txt")

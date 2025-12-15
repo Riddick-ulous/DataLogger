@@ -1,0 +1,865 @@
+{
+  "header": {
+    "version": 1,
+    "entry_count": 111,
+    "log_counter": 8
+  },
+  "metadata": [
+    {
+      "id": 1,
+      "name": "cpuLoadPercent",
+      "unit": "%",
+      "type": "f32",
+      "producer_loop": "rt_loop_10",
+      "producer_source": "host_windows",
+      "category": "system",
+      "log_rate_hz": 10.0,
+      "requested_rate_hz": 10.0
+    },
+    {
+      "id": 2,
+      "name": "cpuTemperatureC",
+      "unit": "degC",
+      "type": "f32",
+      "producer_loop": "rt_loop_10",
+      "producer_source": "host_windows",
+      "category": "system",
+      "log_rate_hz": 10.0,
+      "requested_rate_hz": 10.0
+    },
+    {
+      "id": 3,
+      "name": "memoryUsagePercent",
+      "unit": "%",
+      "type": "f32",
+      "producer_loop": "rt_loop_5",
+      "producer_source": "host_windows",
+      "category": "system",
+      "log_rate_hz": 5.0,
+      "requested_rate_hz": 5.0
+    },
+    {
+      "id": 4,
+      "name": "diskUsagePercent",
+      "unit": "%",
+      "type": "f32",
+      "producer_loop": "rt_loop_5",
+      "producer_source": "host_windows",
+      "category": "system",
+      "log_rate_hz": 5.0,
+      "requested_rate_hz": 5.0
+    },
+    {
+      "id": 5,
+      "name": "testCounter",
+      "unit": "count",
+      "type": "f32",
+      "producer_loop": "rt_loop_1",
+      "producer_source": "host_windows",
+      "category": "diagnostics",
+      "log_rate_hz": 1.0,
+      "requested_rate_hz": 1.0
+    },
+    {
+      "id": 101,
+      "name": "pBrakeFront",
+      "unit": "bar",
+      "type": "f32",
+      "producer_loop": "rt_loop_200",
+      "producer_source": "stm32_front",
+      "category": "brake",
+      "log_rate_hz": 200.0,
+      "requested_rate_hz": 200.0
+    },
+    {
+      "id": 102,
+      "name": "pBrakeRear",
+      "unit": "bar",
+      "type": "f32",
+      "producer_loop": "rt_loop_200",
+      "producer_source": "stm32_rear",
+      "category": "brake",
+      "log_rate_hz": 200.0,
+      "requested_rate_hz": 200.0
+    }
+  ],
+  "entries": [
+    {
+      "timestamp_us": 0,
+      "param_id": 1,
+      "rate_hint": 10,
+      "value": 30.0,
+      "abs_counter": 8
+    },
+    {
+      "timestamp_us": 0,
+      "param_id": 2,
+      "rate_hint": 10,
+      "value": 55.0,
+      "abs_counter": 9
+    },
+    {
+      "timestamp_us": 0,
+      "param_id": 3,
+      "rate_hint": 5,
+      "value": 45.0,
+      "abs_counter": 10
+    },
+    {
+      "timestamp_us": 0,
+      "param_id": 4,
+      "rate_hint": 5,
+      "value": 61.14076614379883,
+      "abs_counter": 11
+    },
+    {
+      "timestamp_us": 0,
+      "param_id": 5,
+      "rate_hint": 1,
+      "value": 0.0,
+      "abs_counter": 12
+    },
+    {
+      "timestamp_us": 0,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 63.681785583496094,
+      "abs_counter": 13
+    },
+    {
+      "timestamp_us": 0,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 51.00784683227539,
+      "abs_counter": 14
+    },
+    {
+      "timestamp_us": 5000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 62.15199279785156,
+      "abs_counter": 15
+    },
+    {
+      "timestamp_us": 5000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 58.886253356933594,
+      "abs_counter": 16
+    },
+    {
+      "timestamp_us": 10000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 70.41022491455078,
+      "abs_counter": 17
+    },
+    {
+      "timestamp_us": 10000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 49.72945022583008,
+      "abs_counter": 18
+    },
+    {
+      "timestamp_us": 15000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 72.534423828125,
+      "abs_counter": 19
+    },
+    {
+      "timestamp_us": 15000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 52.2133674621582,
+      "abs_counter": 20
+    },
+    {
+      "timestamp_us": 20000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 77.62509155273438,
+      "abs_counter": 21
+    },
+    {
+      "timestamp_us": 20000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 53.43165969848633,
+      "abs_counter": 22
+    },
+    {
+      "timestamp_us": 25000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 73.72338104248047,
+      "abs_counter": 23
+    },
+    {
+      "timestamp_us": 25000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 51.9942626953125,
+      "abs_counter": 24
+    },
+    {
+      "timestamp_us": 30000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 82.6019515991211,
+      "abs_counter": 25
+    },
+    {
+      "timestamp_us": 30000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 47.448036193847656,
+      "abs_counter": 26
+    },
+    {
+      "timestamp_us": 35000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 77.67192077636719,
+      "abs_counter": 27
+    },
+    {
+      "timestamp_us": 35000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 48.185585021972656,
+      "abs_counter": 28
+    },
+    {
+      "timestamp_us": 40000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 75.95085144042969,
+      "abs_counter": 29
+    },
+    {
+      "timestamp_us": 40000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 41.57176208496094,
+      "abs_counter": 30
+    },
+    {
+      "timestamp_us": 45000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 77.58048248291016,
+      "abs_counter": 31
+    },
+    {
+      "timestamp_us": 45000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 44.31435775756836,
+      "abs_counter": 32
+    },
+    {
+      "timestamp_us": 50000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 77.12725830078125,
+      "abs_counter": 33
+    },
+    {
+      "timestamp_us": 50000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 43.69716262817383,
+      "abs_counter": 34
+    },
+    {
+      "timestamp_us": 55000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 73.15476989746094,
+      "abs_counter": 35
+    },
+    {
+      "timestamp_us": 55000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 40.40048599243164,
+      "abs_counter": 36
+    },
+    {
+      "timestamp_us": 60000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 74.60590362548828,
+      "abs_counter": 37
+    },
+    {
+      "timestamp_us": 60000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 39.985618591308594,
+      "abs_counter": 38
+    },
+    {
+      "timestamp_us": 65000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 65.72431182861328,
+      "abs_counter": 39
+    },
+    {
+      "timestamp_us": 65000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 37.04891586303711,
+      "abs_counter": 40
+    },
+    {
+      "timestamp_us": 70000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 69.14230346679688,
+      "abs_counter": 41
+    },
+    {
+      "timestamp_us": 70000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 30.395801544189453,
+      "abs_counter": 42
+    },
+    {
+      "timestamp_us": 75000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 65.37440490722656,
+      "abs_counter": 43
+    },
+    {
+      "timestamp_us": 75000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 34.67109680175781,
+      "abs_counter": 44
+    },
+    {
+      "timestamp_us": 80000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 58.818660736083984,
+      "abs_counter": 45
+    },
+    {
+      "timestamp_us": 80000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 31.882484436035156,
+      "abs_counter": 46
+    },
+    {
+      "timestamp_us": 85000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 55.949806213378906,
+      "abs_counter": 47
+    },
+    {
+      "timestamp_us": 85000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 25.139263153076172,
+      "abs_counter": 48
+    },
+    {
+      "timestamp_us": 90000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 51.872276306152344,
+      "abs_counter": 49
+    },
+    {
+      "timestamp_us": 90000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 28.485261917114258,
+      "abs_counter": 50
+    },
+    {
+      "timestamp_us": 95000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 51.50636672973633,
+      "abs_counter": 51
+    },
+    {
+      "timestamp_us": 95000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 30.59140396118164,
+      "abs_counter": 52
+    },
+    {
+      "timestamp_us": 100000,
+      "param_id": 1,
+      "rate_hint": 10,
+      "value": 32.49349594116211,
+      "abs_counter": 53
+    },
+    {
+      "timestamp_us": 100000,
+      "param_id": 2,
+      "rate_hint": 10,
+      "value": 54.98265075683594,
+      "abs_counter": 54
+    },
+    {
+      "timestamp_us": 100000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 41.2243766784668,
+      "abs_counter": 55
+    },
+    {
+      "timestamp_us": 100000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 25.06793785095215,
+      "abs_counter": 56
+    },
+    {
+      "timestamp_us": 105000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 46.011924743652344,
+      "abs_counter": 57
+    },
+    {
+      "timestamp_us": 105000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 27.05834197998047,
+      "abs_counter": 58
+    },
+    {
+      "timestamp_us": 110000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 37.48929214477539,
+      "abs_counter": 59
+    },
+    {
+      "timestamp_us": 110000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 23.475753784179688,
+      "abs_counter": 60
+    },
+    {
+      "timestamp_us": 115000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 37.17390441894531,
+      "abs_counter": 61
+    },
+    {
+      "timestamp_us": 115000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 23.418119430541992,
+      "abs_counter": 62
+    },
+    {
+      "timestamp_us": 120000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 42.64285659790039,
+      "abs_counter": 63
+    },
+    {
+      "timestamp_us": 120000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 29.43173599243164,
+      "abs_counter": 64
+    },
+    {
+      "timestamp_us": 125000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 42.05751037597656,
+      "abs_counter": 65
+    },
+    {
+      "timestamp_us": 125000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 29.029300689697266,
+      "abs_counter": 66
+    },
+    {
+      "timestamp_us": 130000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 37.948631286621094,
+      "abs_counter": 67
+    },
+    {
+      "timestamp_us": 130000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 24.954505920410156,
+      "abs_counter": 68
+    },
+    {
+      "timestamp_us": 135000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 46.99823760986328,
+      "abs_counter": 69
+    },
+    {
+      "timestamp_us": 135000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 25.662643432617188,
+      "abs_counter": 70
+    },
+    {
+      "timestamp_us": 140000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 50.46653366088867,
+      "abs_counter": 71
+    },
+    {
+      "timestamp_us": 140000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 31.201313018798828,
+      "abs_counter": 72
+    },
+    {
+      "timestamp_us": 145000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 55.68386459350586,
+      "abs_counter": 73
+    },
+    {
+      "timestamp_us": 145000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 30.050525665283203,
+      "abs_counter": 74
+    },
+    {
+      "timestamp_us": 150000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 56.88228225708008,
+      "abs_counter": 75
+    },
+    {
+      "timestamp_us": 150000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 31.44083023071289,
+      "abs_counter": 76
+    },
+    {
+      "timestamp_us": 155000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 58.898902893066406,
+      "abs_counter": 77
+    },
+    {
+      "timestamp_us": 155000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 34.1758918762207,
+      "abs_counter": 78
+    },
+    {
+      "timestamp_us": 160000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 58.04365158081055,
+      "abs_counter": 79
+    },
+    {
+      "timestamp_us": 160000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 38.39467239379883,
+      "abs_counter": 80
+    },
+    {
+      "timestamp_us": 165000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 61.73431396484375,
+      "abs_counter": 81
+    },
+    {
+      "timestamp_us": 165000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 38.27028274536133,
+      "abs_counter": 82
+    },
+    {
+      "timestamp_us": 170000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 72.45632934570312,
+      "abs_counter": 83
+    },
+    {
+      "timestamp_us": 170000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 38.028419494628906,
+      "abs_counter": 84
+    },
+    {
+      "timestamp_us": 175000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 76.37120056152344,
+      "abs_counter": 85
+    },
+    {
+      "timestamp_us": 175000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 39.641578674316406,
+      "abs_counter": 86
+    },
+    {
+      "timestamp_us": 180000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 72.36572265625,
+      "abs_counter": 87
+    },
+    {
+      "timestamp_us": 180000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 49.78236389160156,
+      "abs_counter": 88
+    },
+    {
+      "timestamp_us": 185000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 74.35185241699219,
+      "abs_counter": 89
+    },
+    {
+      "timestamp_us": 185000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 49.91856384277344,
+      "abs_counter": 90
+    },
+    {
+      "timestamp_us": 190000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 82.46222686767578,
+      "abs_counter": 91
+    },
+    {
+      "timestamp_us": 190000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 53.46471405029297,
+      "abs_counter": 92
+    },
+    {
+      "timestamp_us": 195000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 82.6448745727539,
+      "abs_counter": 93
+    },
+    {
+      "timestamp_us": 195000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 53.08444595336914,
+      "abs_counter": 94
+    },
+    {
+      "timestamp_us": 200000,
+      "param_id": 1,
+      "rate_hint": 10,
+      "value": 34.94807815551758,
+      "abs_counter": 95
+    },
+    {
+      "timestamp_us": 200000,
+      "param_id": 2,
+      "rate_hint": 10,
+      "value": 54.93071746826172,
+      "abs_counter": 96
+    },
+    {
+      "timestamp_us": 200000,
+      "param_id": 3,
+      "rate_hint": 5,
+      "value": 45.49979019165039,
+      "abs_counter": 97
+    },
+    {
+      "timestamp_us": 200000,
+      "param_id": 4,
+      "rate_hint": 5,
+      "value": 61.98323059082031,
+      "abs_counter": 98
+    },
+    {
+      "timestamp_us": 200000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 80.4170150756836,
+      "abs_counter": 99
+    },
+    {
+      "timestamp_us": 200000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 49.15764617919922,
+      "abs_counter": 100
+    },
+    {
+      "timestamp_us": 205000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 82.14707946777344,
+      "abs_counter": 101
+    },
+    {
+      "timestamp_us": 205000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 53.35118865966797,
+      "abs_counter": 102
+    },
+    {
+      "timestamp_us": 210000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 80.59113311767578,
+      "abs_counter": 103
+    },
+    {
+      "timestamp_us": 210000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 49.68845748901367,
+      "abs_counter": 104
+    },
+    {
+      "timestamp_us": 215000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 72.93913269042969,
+      "abs_counter": 105
+    },
+    {
+      "timestamp_us": 215000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 58.914615631103516,
+      "abs_counter": 106
+    },
+    {
+      "timestamp_us": 220000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 73.78357696533203,
+      "abs_counter": 107
+    },
+    {
+      "timestamp_us": 220000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 58.3889045715332,
+      "abs_counter": 108
+    },
+    {
+      "timestamp_us": 225000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 68.1009750366211,
+      "abs_counter": 109
+    },
+    {
+      "timestamp_us": 225000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 58.503746032714844,
+      "abs_counter": 110
+    },
+    {
+      "timestamp_us": 230000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 60.13220977783203,
+      "abs_counter": 111
+    },
+    {
+      "timestamp_us": 230000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 56.81691360473633,
+      "abs_counter": 112
+    },
+    {
+      "timestamp_us": 235000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 56.59132385253906,
+      "abs_counter": 113
+    },
+    {
+      "timestamp_us": 235000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 58.314212799072266,
+      "abs_counter": 114
+    },
+    {
+      "timestamp_us": 240000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 53.658424377441406,
+      "abs_counter": 115
+    },
+    {
+      "timestamp_us": 240000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 56.78034591674805,
+      "abs_counter": 116
+    },
+    {
+      "timestamp_us": 245000,
+      "param_id": 101,
+      "rate_hint": 200,
+      "value": 55.42351531982422,
+      "abs_counter": 117
+    },
+    {
+      "timestamp_us": 245000,
+      "param_id": 102,
+      "rate_hint": 200,
+      "value": 54.5249137878418,
+      "abs_counter": 118
+    }
+  ]
+}

@@ -1,37 +1,39 @@
 # Implementation Status - Simulation Prototype
 
 ## Overview
-- Goal: end-to-end flow from parameter sources to a generated `.dlg` log without hardware.
-- Components: SysAdmin workspace (`sysadmin/…`) with parameter sources (`params/pi_params.toml`, `params/stm_params.toml`), merge/config/log-layout scripts, modules, and tests; firmware simulation (`firmware/runtime/simulate_logging.py`) that consumes the generated artefacts; SysInspector CLI tools (`sysinspect/tools`) for inspection/conversion.
-- Result: `python sysadmin/scripts/run_example.py` builds `sysadmin/build/parameters.toml`, `sysadmin/build/config.toml`, `sysadmin/build/log_layout.toml`, runs the firmware simulator (writing to `firmware/logs`), inspects/converts the latest `.dlg`, and verifies the diagnostic counter.
+- Ziel: End-to-end Flow ohne Hardware – SysAdmin baut und deployt Artefakte, Firmware-Sandbox loggt, SysInspector lädt `.dlg` herunter und inspiziert sie.
+- Komponenten:
+  - SysAdmin (`sysadmin/…`): Parameterquellen (`params/pi_params.toml`, `params/stm_params.toml`), Module, Skripte (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `discover_devices.py`), Tests.
+  - Firmware (`firmware/…`): Artefaktspeicher (`artefacts/active`), Runtime (`runtime/simulate_logging.py`), Logs (`logs/` + `laplist.toml`), State (`state/device_info.json`, `state/log_counter.txt`).
+  - SysInspector (`sysinspect/tools`): CLI-Viewer (`inspect_log.py`, `view_log.py`), Konverter (`dlg_to_json.py`), Laplist-Utilities (`list_laps.py`, `download_logs.py`), Hilfsmodul (`laplist_utils.py`).
+- `python sysadmin/scripts/run_example.py` führt Build + Deploy durch, startet die Firmware-Simulation (die aus `firmware/artefacts/active` liest), inspiziert das neueste `.dlg`, erzeugt JSON und verifiziert den Test-Counter.
 
 ## Repository Structure
-- `docs/`: architecture/status/dependency/function-library docs.
-- `sysadmin/` (build + deployment workspace):
-  - `modules/`: parameter declarations (e.g., `modules/windows_system.py`).
-  - `params/`: editable TOML sources (`pi_params.toml`, `stm_params.toml`).
-  - `scripts/`: CLI helpers (`simple_toml.py`, `export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `run_example.py` orchestrator).
-  - `build/`: generated artefacts (`parameters.toml`, `config.toml`, `log_layout.toml`).
-  - `tests/`: host-side tests (`verify_counter.py`).
-- `firmware/` (RasPi project sandbox):
-  - `runtime/`: simulator (`simulate_logging.py`) consuming artefacts from `sysadmin/build`.
-  - `logs/`: generated `.dlg` files + `laplist.toml`.
-  - `state/`: persistent counters (e.g., `log_counter.txt`).
-- `sysinspect/` (analysis tooling):
-  - `tools/`: `inspect_log.py`, `dlg_to_json.py`, `view_log.py` plus future realtime/laplist clients.
+- `docs/`: Architektur-, Status-, Abhängigkeits- und Funktionsdoku.
+- `sysadmin/` (Build + Deployment):
+  - `modules/`, `params/`, `build/`, `tests/` wie oben.
+  - `scripts/`: Build/Deploy (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `discover_devices.py`, `run_example.py`, `simple_toml.py`).
+- `firmware/`:
+  - `artefacts/active`: per Deploy bereitgestellte TOMLs.
+  - `runtime/`: `simulate_logging.py` (liest ausschließlich aus `artefacts/active`).
+  - `logs/`: `.dlg` + `.json` + `laplist.toml`.
+  - `state/`: `device_info.json`, `log_counter.txt`.
+- `sysinspect/`:
+  - `tools/`: Analyse/Download (`inspect_log.py`, `dlg_to_json.py`, `view_log.py`, `list_laps.py`, `download_logs.py`, `laplist_utils.py`).
 
 ## Dependencies / Setup
 - See `docs/DEPENDENCIES.md` for detailed instructions.
 - Base workflow: Python 3.9+ (built-in modules only). Verify via `python --version`.
 - Full system metrics (optional): install `psutil>=5.9` to enable `modules/windows_system.collect_metrics()` or other psutil-based modules.
 
-## Merge & Config Pipeline
-1. Maintain `sysadmin/params/pi_params.toml` (RasPi) und `sysadmin/params/stm_params.toml` (STM). IDs muessen eindeutig bleiben.
-2. `python sysadmin/scripts/merge_params.py` -> `sysadmin/build/parameters.toml` (normalisiert, sortiert, collision-check).
-3. `python sysadmin/scripts/gen_config.py` -> `sysadmin/build/config.toml` (nur `writable` Parameter erhalten Defaults).
-4. Pipeline intentionally small; extend parameter sets as more signals are simulated.
+## Build & Deploy Pipeline
+1. Parameter pflegen (`sysadmin/params/...`), Module aktualisieren.
+2. `python sysadmin/scripts/deploy_project.py --project demo_project`:
+   - ruft Export/Merge/Config/Loglayout automatisch auf (wenn `--skip-build` nicht gesetzt),
+   - kopiert `parameters/config/log_layout` nach `firmware/artefacts/active/`,
+   - aktualisiert `firmware/state/device_info.json` (Discovery-Mock).
+3. `python sysadmin/scripts/discover_devices.py` liest die Device-Info und zeigt Slots/Hashes an.
 
-## Logging Simulation
 - Run via `python firmware/runtime/simulate_logging.py --cycles 100` (cycles = number of ticks at the highest requested log rate).
 - Steps:
   - Load `build/parameters.toml` plus `build/log_layout.toml`. The layout selects which parameters are active, their target rates, and whether they are enabled.
@@ -43,21 +45,18 @@
   - Entry format `<I H B B f Q>` still stores timestamp, parameter id, effective rate byte (rounded, saturated at 255), value, and absolute entry counter.
 - On every run the simulator updates `firmware/state/log_counter.txt` and adds an entry to `firmware/logs/laplist.toml`.
 
-## SysInspector Simulation & Verification
-- Inspect: `python sysinspect/tools/inspect_log.py firmware/logs/<file>.dlg` prints header, metadata summary, and first samples.
-- Convert: `python sysinspect/tools/dlg_to_json.py firmware/logs/<file>.dlg --output firmware/logs/<file>.json` creates a JSON representation.
-- View: `python sysinspect/tools/view_log.py firmware/logs/<file>.dlg --param cpuLoadPercent --limit 25` lists timestamp/value rows (omit `--param` to list available names).
-- Verify: `python sysadmin/tests/verify_counter.py --log firmware/logs/<file>.dlg --param-name testCounter` ensures the diagnostic counter is present and monotonic.
-- `firmware/logs/laplist.toml` lists all recorded files (path, counter, size) for future SysInspector download logic and selective downloads.
+## SysInspector CLI
+- `python sysinspect/tools/list_laps.py` – zeigt `firmware/logs/laplist.toml` mit Index/Größe an.
+- `python sysinspect/tools/download_logs.py --mode latest` – kopiert ausgewählte Logs (und JSON) in `sysinspect/logs/<device>/`.
+- `python sysinspect/tools/inspect_log.py ...`, `dlg_to_json.py`, `view_log.py` funktionieren direkt auf den heruntergeladenen Dateien (oder direkt auf `firmware/logs`).
+- `python sysadmin/tests/verify_counter.py --log sysinspect/logs/<device>/<file>.dlg` verifiziert den Monotonic Counter.
 
 ## Orchestrated Test Run
-- Execute `python sysadmin/scripts/run_example.py` to perform all steps:
-  1. Export module parameters (`modules.windows_system`) into `params/pi_params.toml`.
-  2. Merge parameter sources.
-  3. Generate config defaults.
-  4. Build the log layout.
-  5. Run the logging simulator (default 50 cycles in this workflow).
-  6. Inspect and convert the latest `.dlg`, then run the counter test.
+- `python sysadmin/scripts/run_example.py` chained workflow:
+  1. `deploy_project.py` (inkl. Export/Merge/Config/Loglayout + Kopie nach `firmware/artefacts/active`).
+  2. `firmware/runtime/simulate_logging.py --cycles 50` (schreibt `.dlg` unter `firmware/logs`).
+  3. `sysinspect/tools/inspect_log.py` + `dlg_to_json.py` auf dem neuesten File.
+  4. `sysadmin/tests/verify_counter.py` prüft `testCounter`.
 - Expected console output: merge/config summaries, `Created log ...`, and a header dump similar to:
   ```
   Header: {'version': 1, 'entry_count': 250, 'log_counter': 1}
@@ -67,16 +66,19 @@
 ## Test Cases
 | Test | Description | Command | Expected Result |
 |------|-------------|---------|-----------------|
-| Param merge | Build combined parameter list | `python sysadmin/scripts/merge_params.py` | `sysadmin/build/parameters.toml` exists, IDs sorted, success message |
-| Config generation | Emit defaults for `writable` parameters | `python sysadmin/scripts/gen_config.py` | `sysadmin/build/config.toml` includes `[[config.parameters]]` blocks |
-| Log layout generation | Produce enabled log subset + rates | `python sysadmin/scripts/gen_log_layout.py` | `sysadmin/build/log_layout.toml` lists each loggable parameter with `rate_hz`/`enabled` |
-| Logging simulation | Produce `.dlg` and update laplist | `python firmware/runtime/simulate_logging.py --cycles 50` | `.dlg` file created, log counter increments |
-| SysInspector header dump | Verify `.dlg` structure | `python sysinspect/tools/inspect_log.py firmware/logs/<file>.dlg` | Header/metadata printed, entries look plausible |
-| DLG -> JSON | Convert `.dlg` to JSON | `python sysinspect/tools/dlg_to_json.py firmware/logs/<file>.dlg` | JSON sibling file created |
-| View values | Print table for a parameter | `python sysinspect/tools/view_log.py firmware/logs/<file>.dlg --param cpuLoadPercent --limit 10` | Timestamp/value rows printed |
-| Counter verification | Ensure diagnostic counter increments | `python sysadmin/tests/verify_counter.py --log firmware/logs/<file>.dlg --param-name testCounter` | Script reports number of verified samples |
-| Orchestrated run | Run full pipeline | `python sysadmin/scripts/run_example.py` | All above steps succeed sequentially |
-| Module export | Generate `pi_params` from a module | `python sysadmin/scripts/export_module_params.py --module modules.windows_system --output params/pi_params.toml` | `sysadmin/params/pi_params.toml` reflects module definitions |
+| Param merge | Build combined parameter list | `python sysadmin/scripts/merge_params.py` | `sysadmin/build/parameters.toml` exists, IDs sorted |
+| Config generation | Emit defaults for `writable` parameters | `python sysadmin/scripts/gen_config.py` | `sysadmin/build/config.toml` lists writable defaults |
+| Log layout generation | Produce enabled log subset + rates | `python sysadmin/scripts/gen_log_layout.py` | `sysadmin/build/log_layout.toml` populated |
+| Deploy | Build + copy artefacts + update device info | `python sysadmin/scripts/deploy_project.py` | Files under `firmware/artefacts/active`, device info JSON updated |
+| Discover device | Show mock device info | `python sysadmin/scripts/discover_devices.py` | Prints ID/name/hash/slots |
+| Logging simulation | Produce `.dlg` and update laplist | `python firmware/runtime/simulate_logging.py --cycles 50` | `.dlg` created, laplist updated |
+| Laplist view | Show available logs | `python sysinspect/tools/list_laps.py` | Enumerated list |
+| Download logs | Copy logs to SysInspector store | `python sysinspect/tools/download_logs.py --mode latest` | File copied to `sysinspect/logs/...` |
+| Header dump | Verify `.dlg` structure | `python sysinspect/tools/inspect_log.py sysinspect/logs/<device>/<file>.dlg` | Header/metadata printed |
+| DLG -> JSON | Convert `.dlg` to JSON | `python sysinspect/tools/dlg_to_json.py sysinspect/logs/<device>/<file>.dlg` | JSON created |
+| View values | Print table for parameter | `python sysinspect/tools/view_log.py sysinspect/logs/<device>/<file>.dlg --param cpuLoadPercent --limit 10` | Timestamp/value rows printed |
+| Counter verification | Ensure diagnostic counter increments | `python sysadmin/tests/verify_counter.py --log sysinspect/logs/<device>/<file>.dlg --param-name testCounter` | Script reports number of verified samples |
+| Orchestrated run | Full pipeline | `python sysadmin/scripts/run_example.py` | Deploy + simulate + inspect + verify succeed |
 
 ## Next Steps
 - Implement real TLV/JSON-Line streamers once the communication layer is ready.

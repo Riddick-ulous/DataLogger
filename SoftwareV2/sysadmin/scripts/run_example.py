@@ -8,10 +8,7 @@ FIRMWARE_ROOT = REPO_ROOT / "firmware"
 SYSINSPECT_ROOT = REPO_ROOT / "sysinspect"
 
 COMMANDS = [
-    (["python", "scripts/export_module_params.py", "--module", "modules.windows_system", "--output", "params/pi_params.toml"], SYSADMIN_ROOT),
-    (["python", "scripts/merge_params.py"], SYSADMIN_ROOT),
-    (["python", "scripts/gen_config.py"], SYSADMIN_ROOT),
-    (["python", "scripts/gen_log_layout.py"], SYSADMIN_ROOT),
+    (["python", "scripts/deploy_project.py", "--project", "demo_project"], SYSADMIN_ROOT),
     (["python", str(FIRMWARE_ROOT / "runtime" / "simulate_logging.py"), "--cycles", "50"], FIRMWARE_ROOT),
 ]
 

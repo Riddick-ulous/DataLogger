@@ -33,3 +33,8 @@ path = "E:/Privat/Git/DataLogger/SoftwareV2/firmware/logs/log_20251215T202537Z_7
 log_counter = 7
 size_bytes = 3658
 
+[[logs]]
+path = "E:/Privat/Git/DataLogger/SoftwareV2/firmware/logs/log_20251215T204506Z_8.dlg"
+log_counter = 8
+size_bytes = 3658
+

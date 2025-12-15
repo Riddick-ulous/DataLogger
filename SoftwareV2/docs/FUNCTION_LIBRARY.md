@@ -30,6 +30,21 @@
 | `append_entry(lines, param)` | Serialization | Emits TOML snippets (`[[log.parameters]]`) containing id, name, rate, enabled flag, and provenance info. |
 | `main()` | CLI | Filters `loggable` parameters, writes `build/log_layout.toml` with default `rate_hz` values. |
 
+## sysadmin/scripts/deploy_project.py  Build & deploy
+| Function | Category | Description |
+|----------|----------|-------------|
+| `run_build()` | Workflow | Executes Export/Merge/Config/Loglayout commands in order. |
+| `copy_artifacts(project_name, destination)` | IO | Copies `parameters/config/log_layout` into `firmware/artefacts/active`, returns metadata. |
+| `write_device_info(project_name, artifacts_meta, device_name, device_id)` | Metadata | Writes `firmware/state/device_info.json` with hash and slot info. |
+| `main()` | CLI | Handles `--project/--skip-build/--device-*` arguments and prints status. |
+
+## sysadmin/scripts/discover_devices.py  Discovery mock
+| Function | Category | Description |
+|----------|----------|-------------|
+| `load_device_info(path)` | IO | Reads `device_info.json`. |
+| `print_summary(info)` | Presentation | Prints human-friendly summary (hash, slots, artifacts). |
+| `main()` | CLI | Supports `--json` output or summary mode. |
+
 ## sysadmin/scripts/export_module_params.py  Module exporter
 | Function | Category | Description |
 |----------|----------|-------------|
@@ -72,7 +87,7 @@
 ## sysadmin/scripts/run_example.py  Orchestrator
 | Function | Category | Description |
 |----------|----------|-------------|
-| `main()` | Workflow | Runs merge -> config -> simulate -> inspect sequentially. |
+| `main()` | Workflow | Runs `deploy_project.py` (build + copy) -> firmware simulate -> sysinspect inspect/convert -> verify counter. |
 
 ## sysadmin/modules/windows_system
 | Function | Category | Description |
@@ -87,5 +102,23 @@
 | `read_log(path)` | Parser | Reads header/metadata/entries similar to the inspection tool. |
 | `verify_counter(entries, param_id)` | Validation | Ensures the specified parameter increments monotonically (0..n-1). |
 | `main()` | CLI | Parses arguments and executes the verification. |
+
+## sysinspect/tools/laplist_utils.py  Laplist helper
+| Function | Category | Description |
+|----------|----------|-------------|
+| `load_laplist(path)` | IO | Parses TOML laplist and returns the list of log entries. |
+| `format_entry(entry)` | Formatting | Renders a single lap entry string with counter/path/size. |
+
+## sysinspect/tools/list_laps.py  Laplist viewer
+| Function | Category | Description |
+|----------|----------|-------------|
+| `main()` | CLI | Lists lap entries with indices using `laplist_utils`. |
+
+## sysinspect/tools/download_logs.py  Downloader
+| Function | Category | Description |
+|----------|----------|-------------|
+| `choose_entries(entries, mode)` | UI | Interactive selection or auto-select latest/all. |
+| `copy_log(entry, destination)` | IO | Copies `.dlg` (+`.json` if present) into `sysinspect/logs/<device>/`. |
+| `main()` | CLI | Glues laplist loading, selection, and copying together. |
 
 Use this list as a reference for the current prototype APIs. Extend it when new modules (streamers, GUIs, STM tooling) are added.

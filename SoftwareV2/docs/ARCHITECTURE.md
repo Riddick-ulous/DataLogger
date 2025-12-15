@@ -32,6 +32,12 @@
   - SysAdmin haelt das komplette Projekt (Code + Generatoren) lokal, startet Builds, erstellt `parameters.toml` aus dem Code (Makro-Lauf), generiert Config/Log-Tabellen und uebertraegt anschliessend **nur** die fertigen Artefakte (inkl. Firmware-Binary) in den `firmware/`-Ordner des Zieles (oder direkt aufs Ziel via Flash).
   - Der RasPi konsumiert ausschliesslich diese gelieferten Dateien; auf dem Ziel laufen keine Code-Generatoren. Ein Projektwechsel ist ein Ordnerwechsel: im SysAdmin-Tool Projekt auswaehlen -> Deploy -> Device erhaelt neue Firmware + TOMLs.
   - SysInspector besitzt keinen Zugriff auf Build-Systeme; stattdessen liest er `firmware/logs/laplist.toml`, laedt selektiv `.dlg`-Dateien, konvertiert sie (`dlg_to_json`), visualisiert sie (`view_log`/Plots) und verbindet sich auf Wunsch mit dem Realtime-Stream (UDP/TLV) oder Live-JSON (Read-Only Slots 1-7). Ein Modul fuer die Laplist-API sowie Realtime-Stream-Anbindung lebt deshalb im `sysinspect/`-Bereich.
+- CLI-Workflows (Simulation):
+  - `python sysadmin/scripts/deploy_project.py --project demo_project` – Build (Export/Merge/Config/Loglayout) + Kopie nach `firmware/artefacts/active`, Update von `firmware/state/device_info.json`.
+  - `python sysadmin/scripts/discover_devices.py` – Discovery-Mock, zeigt Device-ID, Slots, Parameterhash.
+  - `python firmware/runtime/simulate_logging.py --cycles 50` – erzeugt `.dlg` + `.json` in `firmware/logs/`, pflegt `laplist.toml`.
+  - `python sysinspect/tools/list_laps.py` – Lapliste anzeigen; `python sysinspect/tools/download_logs.py --mode latest` – Download nach `sysinspect/logs/<device>/`.
+  - Nach Download stehen `sysinspect/tools/inspect_log.py`, `dlg_to_json.py`, `view_log.py` und `sysadmin/tests/verify_counter.py` auf die lokalen Dateien zur Verfuegung.
 
 ## Systemuebersicht
 - Prozesse/Threads
