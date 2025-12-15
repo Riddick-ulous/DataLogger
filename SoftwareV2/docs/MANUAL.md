@@ -4,7 +4,7 @@ Use this guide as the living quick reference for day-to-day tasks. All commands 
 
 ## 1. SysAdmin – Build & Deploy
 1. (Optional) edit modules or parameter sources under `sysadmin/modules/` and `sysadmin/params/`.
-2. Build + deploy artefacts into a device sandbox (default `devices/local-sim/`):
+2. Build + deploy artefacts in eine Device-Sandbox (default `devices/local-sim/`):
    ```powershell
    python sysadmin/scripts/deploy_project.py --project demo_project --device-root devices/local-sim
    ```
@@ -17,7 +17,15 @@ Use this guide as the living quick reference for day-to-day tasks. All commands 
    python sysadmin/scripts/discover_devices.py --device-root devices/local-sim
    ```
    Use `--json` for raw output.
-4. Nur Config oder Loglayout aktualisieren (ohne komplettes Deploy):
+4. Runtime liegt nach dem Deploy automatisch unter `devices/<device>/runtime/`. Falls du sie separat aktualisieren willst:
+   ```powershell
+   python sysadmin/scripts/sync_runtime.py --device-root devices/local-sim
+   ```
+   Der Simulator lässt sich direkt aus dem Device-Ordner starten:
+   ```powershell
+   python devices/local-sim/runtime/simulate_logging.py --device-root devices/local-sim --metrics-source windows
+   ```
+5. Nur Config oder Loglayout aktualisieren (ohne komplettes Deploy):
    ```powershell
    # Config pushen
    python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --config
@@ -35,8 +43,8 @@ python firmware/runtime/simulate_logging.py --device-root devices/local-sim --cy
 - Outputs `.dlg` + `.json` under `<device-root>/logs/`.
 - Updates `<device-root>/logs/laplist.toml` and `<device-root>/state/log_counter.txt`.
 - Adjust `--cycles` to control recording length (cycles = ticks at max log rate).
-- Real Systemdaten verwenden? Installiere `psutil` und füge `--metrics-source windows` (oder `auto`, Default) hinzu. Für reines Demo-Verhalten `--metrics-source synthetic` nutzen.
-- Kalibrierung via `config.toml`: Passe z. B. `cpuLoadPercentGain`/`Offset` an und pushe die Datei mit `push_artifacts.py`.
+- Real Systemdaten verwenden? Installiere `psutil` (und optional `wmi` für Temperatur-Fallback) und füge `--metrics-source windows` (oder `auto`, Default) hinzu. Für reines Demo-Verhalten `--metrics-source synthetic` nutzen.
+- Kalibrierung via `config.toml`: Passe z. B. `cpuLoadPercentGain`/`Offset` an und pushe die Datei mit `push_artifacts.py --config`.
 
 ## 3. SysInspector – Listing & Downloading Logs
 1. List (and optionally clean) runs from the device laplist:

@@ -67,6 +67,15 @@ def write_device_info(project_name: str, artifacts_meta: dict, device_name: str,
     print(f"Updated device info at {state_dir / 'device_info.json'}")
 
 
+def sync_runtime(device_root: Path) -> None:
+    runtime_src = REPO_ROOT / "firmware" / "runtime"
+    runtime_dst = device_root / "runtime"
+    if runtime_dst.exists():
+        shutil.rmtree(runtime_dst)
+    shutil.copytree(runtime_src, runtime_dst)
+    print(f"Copied runtime -> {runtime_dst}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build and deploy artefacts to a device sandbox")
     parser.add_argument("--project", default="demo_project", help="Project name to record in device info")
@@ -74,6 +83,7 @@ def main() -> None:
     parser.add_argument("--device-id", default="local-sim")
     parser.add_argument("--device-root", type=Path, default=REPO_ROOT / "devices" / "local-sim")
     parser.add_argument("--skip-build", action="store_true", help="Skip rebuilding artefacts before deploy")
+    parser.add_argument("--skip-runtime", action="store_true", help="Skip copying firmware/runtime to the device")
     args = parser.parse_args()
 
     device_root = args.device_root if args.device_root.is_absolute() else REPO_ROOT / args.device_root
@@ -82,6 +92,8 @@ def main() -> None:
         run_build()
     metadata = copy_artifacts(args.project, device_root)
     write_device_info(args.project, metadata, args.device_name, args.device_id, device_root)
+    if not args.skip_runtime:
+        sync_runtime(device_root)
     print(f"Deployed project '{args.project}' to {device_root / 'artefacts' / 'active'}")
 
 

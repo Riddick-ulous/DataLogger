@@ -12,7 +12,7 @@
 - `docs/`: Architektur-, Status-, Abhängigkeits- und Funktionsdoku.
 - `sysadmin/` (Build + Deployment):
   - `modules/`, `params/`, `build/`, `tests/` wie oben.
-  - `scripts/`: Build/Deploy (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `push_artifacts.py`, `discover_devices.py`, `run_example.py`, `simple_toml.py`).
+  - `scripts/`: Build/Deploy (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `push_artifacts.py`, `sync_runtime.py`, `discover_devices.py`, `run_example.py`, `simple_toml.py`).
 - `firmware/`:
   - `artefacts/active`: per Deploy bereitgestellte TOMLs.
   - `runtime/`: `simulate_logging.py` (liest ausschließlich aus `artefacts/active`).
@@ -32,7 +32,8 @@
 2. `python sysadmin/scripts/deploy_project.py --project demo_project --device-root devices/local-sim`:
    - ruft Export/Merge/Config/Loglayout automatisch auf (wenn `--skip-build` nicht gesetzt),
    - kopiert `parameters/config/log_layout` nach `<device-root>/artefacts/active/`,
-   - aktualisiert `<device-root>/state/device_info.json` (Discovery-Mock).
+   - aktualisiert `<device-root>/state/device_info.json` (Discovery-Mock),
+   - synchronisiert optional (`--skip-runtime` zum Überspringen) die Runtime nach `<device-root>/runtime/`.
 3. `python sysadmin/scripts/discover_devices.py --device-root devices/local-sim` liest die Device-Info und zeigt Slots/Hashes an.
 
 - Run via `python firmware/runtime/simulate_logging.py --device-root devices/local-sim --cycles 100` (cycles = number of ticks at the highest requested log rate).
@@ -81,6 +82,7 @@
 | Header dump | Verify `.dlg` structure | `python sysinspect/tools/inspect_log.py sysinspect/logs/<device>/<file>.dlg` | Header/metadata printed |
 | DLG -> JSON | Convert `.dlg` to JSON | `python sysinspect/tools/dlg_to_json.py sysinspect/logs/<device>/<file>.dlg` | JSON created |
 | View values | Print table for parameter | `python sysinspect/tools/view_log.py sysinspect/logs/<device>/<file>.dlg --param cpuLoadPercent --limit 10` | Timestamp/value rows printed |
+| Runtime sync | Copy firmware runtime into device sandbox | `python sysadmin/scripts/sync_runtime.py --device-root devices/local-sim` | `devices/<device>/runtime/` mirrors `firmware/runtime` |
 | Partial artefact push | Copy config/log layout without full deploy | `python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --config --log-layout` | Selected TOMLs updated under `<device-root>/artefacts/active` |
 | Counter verification | Ensure diagnostic counter increments | `python sysadmin/tests/verify_counter.py --log sysinspect/logs/<device>/<file>.dlg --param-name testCounter` | Script reports number of verified samples |
 | Local inspect | Interactive picker for downloaded logs | `python sysinspect/tools/inspect_local.py --logs-dir sysinspect/logs/local-sim --auto-latest` | Runs `inspect_log` for the selected file |

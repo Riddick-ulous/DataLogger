@@ -1,12 +1,17 @@
 """Windows system metrics module."""
 from __future__ import annotations
 import platform
-from typing import Dict
+from typing import Dict, Optional
 
 try:
     import psutil  # type: ignore
 except ImportError:  # pragma: no cover
     psutil = None  # type: ignore
+
+try:
+    import wmi  # type: ignore
+except ImportError:  # pragma: no cover
+    wmi = None  # type: ignore
 
 from modules.base import Parameter
 
@@ -27,21 +32,42 @@ PARAMETERS = [
 ]
 
 
+def _read_cpu_temp_psutil() -> Optional[float]:
+    if psutil is None or not hasattr(psutil, "sensors_temperatures"):  # pragma: no cover
+        return None
+    temps = psutil.sensors_temperatures()
+    for entry in temps.values():
+        if entry:
+            return float(entry[0].current)
+    return None
+
+
+def _read_cpu_temp_wmi() -> Optional[float]:
+    if wmi is None or platform.system() != "Windows":  # pragma: no cover
+        return None
+    try:
+        sensor = wmi.WMI(namespace="root\\WMI")
+        readings = sensor.MSAcpi_ThermalZoneTemperature()
+        for item in readings:
+            # value reported in tenths of Kelvin
+            return float(item.CurrentTemperature / 10.0 - 273.15)
+    except Exception:
+        return None
+    return None
+
+
 def collect_metrics() -> Dict[str, float]:
-    """Collect live metrics using psutil when available."""
-    if psutil is None:
+    """Collect live metrics using psutil/WMI when available."""
+    if psutil is None:  # pragma: no cover
         raise RuntimeError(
             "psutil is required for windows_system.collect_metrics(). "
             "Install via 'pip install psutil'."
         )
     metrics: Dict[str, float] = {}
     metrics["cpuLoadPercent"] = float(psutil.cpu_percent(interval=0))
-    temps = psutil.sensors_temperatures() if hasattr(psutil, "sensors_temperatures") else {}
-    cpu_temp = None
-    for entry in temps.values():
-        if entry:
-            cpu_temp = entry[0].current
-            break
+    cpu_temp = _read_cpu_temp_psutil()
+    if cpu_temp is None:
+        cpu_temp = _read_cpu_temp_wmi()
     metrics["cpuTemperatureC"] = float(cpu_temp if cpu_temp is not None else 0.0)
     metrics["memoryUsagePercent"] = float(psutil.virtual_memory().percent)
     disk = psutil.disk_usage("/") if platform.system() != "Windows" else psutil.disk_usage("C:/")

@@ -10,13 +10,21 @@ from pathlib import Path
 from datetime import datetime
 from typing import Optional
 
-FIRMWARE_ROOT = Path(__file__).resolve().parent.parent
-REPO_ROOT = FIRMWARE_ROOT.parent
+
+def detect_repo_root(script_path: Path) -> Path:
+    for parent in script_path.parents:
+        if (parent / "sysadmin").is_dir():
+            return parent
+    return script_path.parents[2]
+
+
+SCRIPT_PATH = Path(__file__).resolve()
+REPO_ROOT = detect_repo_root(SCRIPT_PATH)
+FIRMWARE_ROOT = REPO_ROOT / "firmware"
 SYSADMIN_ROOT = REPO_ROOT / "sysadmin"
-MODULES_DIR = SYSADMIN_ROOT / "modules"
 DEFAULT_DEVICE_ROOT = REPO_ROOT / "devices" / "local-sim"
 SCRIPTS_DIR = SYSADMIN_ROOT / "scripts"
-for path in (SCRIPTS_DIR, MODULES_DIR):
+for path in (SCRIPTS_DIR, SYSADMIN_ROOT):
     if str(path) not in sys.path:
         sys.path.append(str(path))
 

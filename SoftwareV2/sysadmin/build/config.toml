@@ -4,25 +4,25 @@ version = 1
 
 [[config.parameters]]
 name = "cpuLoadPercentGain"
-value = 1
+value = 0
 [[config.parameters]]
 name = "cpuLoadPercentOffset"
 value = 0
 [[config.parameters]]
 name = "cpuTemperatureCGain"
-value = 1
+value = 0
 [[config.parameters]]
 name = "cpuTemperatureCOffset"
 value = 0
 [[config.parameters]]
 name = "memoryUsagePercentGain"
-value = 1
+value = 0
 [[config.parameters]]
 name = "memoryUsagePercentOffset"
 value = 0
 [[config.parameters]]
 name = "diskUsagePercentGain"
-value = 1
+value = 0
 [[config.parameters]]
 name = "diskUsagePercentOffset"
 value = 0
