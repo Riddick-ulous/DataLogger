@@ -165,7 +165,14 @@
 ## sysadmin/scripts/sync_bootloader.py
 | Function | Category | Description |
 |----------|----------|-------------|
-| `main()` | CLI | Kopiert `firmware/runtime` (inkl. Bootloader/Receiver/Discovery) in eine Device-Sandbox (`devices/<name>/runtime`). |
+| `main()` | CLI | Kopiert eine Runtime (Default `firmware/runtime`, override via `--source-runtime`) in eine Device-Sandbox (`devices/<name>/runtime`). |
+
+## sysadmin/scripts/new_project.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `main()` | CLI | Legt unter `projects/<Name>/` einen neuen Workspace an (Artefakte, Runtime-Kopie, `project.json`). |
+| `copy_directory()` | IO | Kopiert `firmware/runtime` (optional ohne User-Module). |
+| `write_project_manifest()` | Metadata | Schreibt `project.json` mit Beschreibung, Artefakt-Referenzen und Flags. |
 
 ## findsys/service.py
 | Function | Category | Description |

@@ -1,0 +1,66 @@
+[log]
+version = 1
+
+[[log.parameters]]
+id = 1
+name = "cpuLoadPercent"
+rate_hz = 10
+enabled = true
+producer_loop = "rt_loop_10"
+producer_source = "host_windows"
+category = "system"
+
+[[log.parameters]]
+id = 2
+name = "cpuTemperatureC"
+rate_hz = 10
+enabled = true
+producer_loop = "rt_loop_10"
+producer_source = "host_windows"
+category = "system"
+
+[[log.parameters]]
+id = 3
+name = "memoryUsagePercent"
+rate_hz = 5
+enabled = true
+producer_loop = "rt_loop_5"
+producer_source = "host_windows"
+category = "system"
+
+[[log.parameters]]
+id = 4
+name = "diskUsagePercent"
+rate_hz = 5
+enabled = true
+producer_loop = "rt_loop_5"
+producer_source = "host_windows"
+category = "system"
+
+[[log.parameters]]
+id = 5
+name = "testCounter"
+rate_hz = 1
+enabled = true
+producer_loop = "rt_loop_1"
+producer_source = "host_windows"
+category = "diagnostics"
+
+[[log.parameters]]
+id = 101
+name = "pBrakeFront"
+rate_hz = 200
+enabled = true
+producer_loop = "rt_loop_200"
+producer_source = "stm32_front"
+category = "brake"
+
+[[log.parameters]]
+id = 102
+name = "pBrakeRear"
+rate_hz = 200
+enabled = true
+producer_loop = "rt_loop_200"
+producer_source = "stm32_rear"
+category = "brake"
+

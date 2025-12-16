@@ -12,7 +12,8 @@
 - `docs/`: Architektur-, Status-, Abhängigkeits- und Funktionsdoku.
 - `sysadmin/` (Build + Deployment):
   - `modules/`, `params/`, `build/`, `tests/` wie oben.
-  - `scripts/`: Build/Deploy (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `push_artifacts.py`, `sync_runtime.py`, `sync_bootloader.py`, `discover_devices.py`, `findsys.py`, `push_via_network.py`, `sysadmin_menu.py`, `run_example.py`, `simple_toml.py`).
+  - `scripts/`: Build/Deploy (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `push_artifacts.py`, `sync_runtime.py`, `sync_bootloader.py`, `discover_devices.py`, `findsys.py`, `push_via_network.py`, `sysadmin_menu.py`, `new_project.py`, `run_example.py`, `simple_toml.py`).
+  - `projects/`: Projekt-Workspaces (aktuelles Beispiel `PICU_A100/` mit `project.json`, `artefacts/...`).
 - `firmware/`:
   - `artefacts/active`: per Deploy bereitgestellte TOMLs.
   - `runtime/`: modularisierter Simulator (`logger_core` Package), Bootloader (`bootloader.py`), Netzwerk-Receiver (`network_receiver.py` mit Staging/Hash-Prüfung), Discovery-Sender (`discovery_sender.py`) und Power-On-Helfer (`power_on.py`) zum gleichzeitigen Start von Receiver + Discovery. `device_state.py` kapselt das Lesen/Schreiben von `device_info.json` und `network.toml`.
@@ -103,9 +104,17 @@
 
 ## Discovery & FindSys
 - `findsys` existiert jetzt als eigenes Modul mit Registry/Listener (`findsys/service.py`) plus CLI (`sysadmin/scripts/findsys.py`). Standardmäßig lauscht der Listener nur auf UDP-Multicast (`239.42.0.1:42042`); ein optionales `--devices-dir` erlaubt weiterhin das lokale Scannen von Sandboxes.
-- `sysadmin/state/findsys_devices.toml` dient als Shared-State-Datei (SysAdmin, SysInspect, CLI). Jeder Eintrag enthält Alias, Device-ID, IP, Host-IP, Port, Receiver-Status und Zeitstempel (`last_seen`).
+- `sysadmin/state/findsys_devices.toml` dient als Shared-State-Datei (SysAdmin, SysInspect, CLI). Jeder Eintrag enthält Alias, Device-ID, IP, Host-IP, Port, Receiver-Status, `last_seen` sowie `status`/`is_active`. FindSys behält Einträge sichtbar, auch wenn der Discovery-Sender stoppt, und markiert sie nach fünf verpassten Paketen als „offline“ (CLI-Ausgabe färbt ACTIVE grün, OFFLINE rot).
 - `firmware/runtime/discovery_sender.py` sendet die Discovery-Payload. `power_on.py` startet den Sender automatisch; falls nötig, lässt er sich auch separat ausführen.
 - `push_via_network.py --device <alias>` nutzt die Registry, um Host/Port zu ermitteln; fallback ist weiterhin `--host/--port`.
+
+## Projektmanagement
+- Projekte bündeln Firmware + Artefakte + Metadaten unter `projects/<Name>/`. Das erste produktive Projekt heißt `PICU_A100` (Projektbeschreibung + Default-Artefakte in `project.json`, `artefacts/configs/default.toml`, `artefacts/log_layouts/default.toml`).
+- `sysadmin/scripts/new_project.py` erzeugt neue Workspaces und kopiert auf Wunsch den aktuellen Runtime-Stand sowie Config-/Loglayout-Dateien. Flags:
+  - `--use-default-configs`: kopiert `sysadmin/build/config.toml` und `log_layout.toml` in das Projekt.
+  - `--include-user-modules`: kopiert auch User-Module beim Klonen der Firmware.
+- Das SysAdmin-Menü übernimmt die Projektwahl: ohne Flags erscheint beim Start ein Picker, Option „Change project“ wechselt später, Option 9 erzeugt neue Workspaces (gleicher Flow wie `new_project.py`). Power-On und FindSys startet das Menü in separaten Konsolen, sodass du sofort zur nächsten Aktion zurückspringen kannst.
+- Mehrere Artefakt-Sets (Configs, Loglayouts) liegen als TOMLs im Projektordner und lassen sich gezielt via `push_via_network.py --file` bzw. Menüoptionen auf das Gerät bringen.
 
 ## Live-Streaming-Raten
 - Live-Layouts behalten 5 Hz als Default. Pro Parameter (oder Slot) kann jedoch eine höhere Rate angefordert werden, solange die Producer-Loop die Frequenz erlaubt. Obergrenze für Live-JSON liegt bei 100 Hz, um gezielte Diagnosen zu ermöglichen.

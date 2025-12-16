@@ -1,0 +1,28 @@
+
+[config]
+version = 1
+
+[[config.parameters]]
+name = "cpuLoadPercentGain"
+value = 0
+[[config.parameters]]
+name = "cpuLoadPercentOffset"
+value = 0
+[[config.parameters]]
+name = "cpuTemperatureCGain"
+value = 0
+[[config.parameters]]
+name = "cpuTemperatureCOffset"
+value = 0
+[[config.parameters]]
+name = "memoryUsagePercentGain"
+value = 0
+[[config.parameters]]
+name = "memoryUsagePercentOffset"
+value = 0
+[[config.parameters]]
+name = "diskUsagePercentGain"
+value = 0
+[[config.parameters]]
+name = "diskUsagePercentOffset"
+value = 0

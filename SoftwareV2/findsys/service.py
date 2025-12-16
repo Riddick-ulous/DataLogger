@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import socket
 import sys
 import threading
@@ -19,11 +20,28 @@ import simple_toml  # type: ignore
 
 DEFAULT_MULTICAST = "239.42.0.1"
 DEFAULT_PORT = 42042
+ANSI_RESET = "\033[0m"
+ANSI_GREEN = "\033[32m"
+ANSI_RED = "\033[31m"
+ANSI_DIM = "\033[2m"
+ANSI_CLEAR = "\033[2J\033[H"
+ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def _toml_escape(value: str) -> str:
     escaped = value.replace("\\", "\\\\").replace('"', '\\"')
     return f'"{escaped}"'
+
+
+def _visible_len(value: str) -> int:
+    return len(ANSI_RE.sub("", value))
+
+
+def _pad_cell(value: str, width: int) -> str:
+    visible = _visible_len(value)
+    if visible >= width:
+        return value
+    return value + " " * (width - visible)
 
 
 def load_device_info(device_dir: Path) -> dict:
@@ -64,7 +82,7 @@ def collect_local_devices(devices_dir: Path) -> List[dict]:
         net = load_network_info(device_dir)
         alias = net.get("alias") or info.get("device_name") or device_dir.name
         receiver_status = net.get("receiver_status", "unknown")
-        last_seen = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc)
         entries.append(
             {
                 "alias": alias,
@@ -77,7 +95,8 @@ def collect_local_devices(devices_dir: Path) -> List[dict]:
                 "device_root": str(device_dir),
                 "slots": info.get("slots", []),
                 "last_deploy": info.get("last_deploy", "n/a"),
-                "last_seen": last_seen,
+                "last_seen": now.isoformat(),
+                "last_seen_ts": time.time(),
                 "source": "local",
             }
         )
@@ -116,6 +135,7 @@ class FindSysRegistry:
             "slots": payload.get("slots", []),
             "last_deploy": payload.get("last_deploy", "n/a"),
             "last_seen": datetime.now(timezone.utc).isoformat(),
+            "last_seen_ts": time.time(),
             "source": "network",
         }
         with self.lock:
@@ -125,10 +145,14 @@ class FindSysRegistry:
         with self.lock:
             return sorted(self.entries.values(), key=lambda item: item["alias"])
 
-    def write_registry(self) -> List[dict]:
+    def write_registry(self, status_timeout: float = 5.0) -> List[dict]:
         entries = self.snapshot()
+        now = time.time()
         lines = []
         for entry in entries:
+            status = self._compute_status(entry, now, status_timeout)
+            entry["status"] = status
+            entry["is_active"] = status == "active"
             lines.append("[[devices]]")
             lines.append(f"alias = {_toml_escape(entry['alias'])}")
             lines.append(f"device_id = {_toml_escape(entry['device_id'])}")
@@ -139,10 +163,21 @@ class FindSysRegistry:
             lines.append(f"device_root = {_toml_escape(entry['device_root'])}")
             lines.append(f"receiver_status = {_toml_escape(entry['receiver_status'])}")
             lines.append(f"last_seen = {_toml_escape(entry['last_seen'])}")
+            lines.append(f"status = {_toml_escape(status)}")
+            lines.append(f"is_active = {'true' if entry['is_active'] else 'false'}")
             lines.append("")
         self.output_path.parent.mkdir(parents=True, exist_ok=True)
         self.output_path.write_text("\n".join(lines), encoding="utf-8")
         return entries
+
+    @staticmethod
+    def _compute_status(entry: dict, now: float, timeout: float) -> str:
+        last_seen_ts = entry.get("last_seen_ts")
+        if not last_seen_ts:
+            return "unknown"
+        if now - last_seen_ts <= max(timeout, 1.0):
+            return "active"
+        return "offline"
 
 
 class DiscoveryListener(threading.Thread):
@@ -189,12 +224,23 @@ class DiscoveryListener(threading.Thread):
             return False
 
 
+def _format_status(entry: dict) -> str:
+    status = entry.get("status", "unknown").lower()
+    label = status.upper()
+    if status == "active":
+        return f"{ANSI_GREEN}{label}{ANSI_RESET}"
+    if status == "offline":
+        return f"{ANSI_RED}{label}{ANSI_RESET}"
+    return f"{ANSI_DIM}{label}{ANSI_RESET}"
+
+
 def render_table(entries: List[dict]) -> str:
-    headers = ["Alias", "Device", "IP", "Port", "Project", "Receiver", "Slots", "Last Deploy"]
+    headers = ["Status", "Alias", "Device", "IP", "Port", "Project", "Receiver", "Slots", "Last Deploy", "Last Seen"]
     rows = []
     for entry in entries:
         rows.append(
             [
+                _format_status(entry),
                 entry["alias"],
                 entry["device_id"],
                 entry["ip"],
@@ -203,25 +249,28 @@ def render_table(entries: List[dict]) -> str:
                 entry["receiver_status"],
                 summarize_slots(entry.get("slots", [])),
                 entry["last_deploy"],
+                entry.get("last_seen", "n/a"),
             ]
         )
     widths = [len(h) for h in headers]
     for row in rows:
         for idx, cell in enumerate(row):
-            widths[idx] = max(widths[idx], len(str(cell)))
-    header_line = "  ".join(h.ljust(widths[idx]) for idx, h in enumerate(headers))
+            widths[idx] = max(widths[idx], _visible_len(str(cell)))
+    header_line = "  ".join(_pad_cell(h, widths[idx]) for idx, h in enumerate(headers))
     lines = [header_line, "-" * len(header_line)]
     for row in rows:
-        lines.append("  ".join(str(cell).ljust(widths[idx]) for idx, cell in enumerate(row)))
+        formatted = [_pad_cell(str(cell), widths[idx]) for idx, cell in enumerate(row)]
+        lines.append("  ".join(formatted))
     return "\n".join(lines)
 
 
 def monitor_loop(registry: FindSysRegistry, interval: float, once: bool = False) -> None:
+    timeout = interval * 5 if interval > 0 else 5.0
     try:
         while True:
             registry.update_local()
-            entries = registry.write_registry()
-            print("\033[2J\033[H", end="")
+            entries = registry.write_registry(status_timeout=timeout)
+            print(ANSI_CLEAR, end="")
             print(render_table(entries))
             if once:
                 break
