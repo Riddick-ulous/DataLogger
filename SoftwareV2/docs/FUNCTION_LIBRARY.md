@@ -54,16 +54,7 @@
 ## firmware/runtime/simulate_logging.py  Logging simulator
 | Function | Category | Description |
 |----------|----------|-------------|
-| `load_parameters(path)` | IO | Loads the canonical parameter list from `build/parameters.toml`. |
-| `load_log_layout(path)` | IO | Reads `build/log_layout.toml` and returns layout entries. |
-| `select_log_parameters(params, layout)` | Planning | Matches layout entries back to canonical params, applying requested rates. |
-| `prepare_schedule(selected)` | Scheduler | Derives a base rate (max requested Hz) and interval counters so each parameter logs at its requested rate (rounded). |
-| `load_config(path)` | IO | Reads default values from `config.toml`. |
-| `next_log_counter(path)` | State | Maintains persistent log counter (`build/log_counter.txt`). |
-| `simulate_values(param, sample_index)` | Signals | Generates synthetic traces (sin/cos/toggle) keyed to per-parameter sample indices. |
-| `write_log(selected, base_rate_hz, output_dir, counter_path, cycles)` | Logger | Packs header, metadata (with requested/actual rates), and entries derived from the current schedule. |
-| `update_laplist(logfile, laplist, log_counter)` | Metadata | Appends a block to `logs/laplist.toml` with path, counter, size. |
-| `main()` | CLI | Connects all steps, parses CLI arguments. |
+| `main()` | CLI | Dünner Wrapper, der die Funktionen aus `logger_core` orchestriert (Artefakt-Lader, Scheduler, Writer, Laplist-Update). |
 
 ## sysinspect/tools/inspect_log.py  Log inspection
 | Function | Category | Description |
@@ -128,5 +119,81 @@
 | `list_logs(log_dir)` | IO | Returns sorted `.dlg` files from a directory. |
 | `prompt_selection(logs)` | UI | Prompts for a log index; returns the chosen path or `None`. |
 | `main()` | CLI | Provides `--logs-dir`/`--auto-latest` and shells out to `inspect_log.py` for the selected file. |
+
+## firmware/runtime/logger_core package
+| Module | Description |
+|--------|-------------|
+| `artefacts.py` | `load_parameters`, `load_log_layout`, `load_config`, `build_gain_offset_map` – kapseln den Zugriff auf TOML-Artefakte. |
+| `scheduler.py` | `select_log_parameters`, `prepare_schedule` – planen Sampling-Intervalle und Metadaten. |
+| `metrics.py` | `MetricsSampler`, `resolve_metrics_provider`, `simulate_synthetic_values`, `resolve_param_value` – abstrahiert psutil/Synthese. |
+| `writer.py` | `write_log`, `build_metadata`, `apply_gain_offset` – erzeugt `.dlg`-Dateien inklusive Header/Metadaten. |
+| `state.py` | `next_log_counter`, `update_laplist` – persistenter Counter + Laplist-Anhang. |
+
+## firmware/runtime/bootloader.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `Bootloader.stage_package(payload, sha, label)` | Validation | Prüft SHA-256 und verschiebt Pakete ins Staging. |
+| `Bootloader.apply_runtime_package(package)` | Runtime update | Entpackt Zip-Pakete, leert `runtime/` und kopiert neuen Inhalt hinein (inkl. Log-Eintrag). |
+
+## firmware/runtime/network_receiver.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `DeviceContext` | State | Enthält Device-Root, Bootloader und Inbox-Verzeichnisse. |
+| `TransferRequestHandler` | Networking | TCP-Handler, der JSON-Header (`command=put`) liest, Dateien empfängt, Hash prüft und sie in die Zielordner oder Bootloader übergibt. |
+| `DeviceServer` | Runner | Thin Wrapper um `socketserver.ThreadingTCPServer`. |
+| `main()` | CLI | Startet den Receiver (`--device-root`, `--host`, `--port`). |
+
+## sysadmin/scripts/push_via_network.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `create_zip_from_dir(path)` | Packaging | Packt ein Verzeichnis (z. B. `firmware/runtime`) in ein temporäres Zip für Runtime-Updates. |
+| `push_file(host, port, target, path, remote)` | Networking | Sendet Header + Datei, wartet auf Receiver-Response. |
+| `main()` | CLI | Stellt `--file`/`--zip-dir` + `--target` zur Verfügung, kann Host/Port optional aus `sysadmin/state/findsys_devices.toml` (`--device`) auslesen und erzeugt Statusmeldungen. |
+
+## sysadmin/scripts/sysadmin_menu.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `main()` | CLI | Startet ein interaktives Menü für häufige Aufgaben (Deploy, Bootloader-Sync, Power-On, FindSys, Netzwerk-Push, Simulator). |
+| `run_command()`/`quote_cmd()` | Helpers | Einheitliche Ausführung + Logging der aufgerufenen Skripte. |
+| Menü-Aktionen | Wrappers | Nutzen bestehende Skripte (`sync_bootloader.py`, `power_on.py`, `findsys.py`, `push_via_network.py`, `simulate_logging.py` usw.) mit vorkonfigurierten Parametern. |
+
+## sysadmin/scripts/findsys.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `main()` | CLI | Startet Registry + Discovery-Listener (`--listen/--port`), aktualisiert `sysadmin/state/findsys_devices.toml` und rendert eine Live-Tabelle. `--devices-dir` kann gesetzt werden, um zusätzlich lokale Sandboxes zu scannen. |
+
+## sysadmin/scripts/sync_bootloader.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `main()` | CLI | Kopiert `firmware/runtime` (inkl. Bootloader/Receiver/Discovery) in eine Device-Sandbox (`devices/<name>/runtime`). |
+
+## findsys/service.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `FindSysRegistry` | State | Aggregiert Discovery-Pakete (optional lokale Sandbox-Scans) und schreibt `sysadmin/state/findsys_devices.toml`. |
+| `DiscoveryListener` | Networking | UDP-Multicast/Broadcast Listener (Default `239.42.0.1:42042`), ruft `registry.update_from_packet`. |
+| `monitor_loop` | Workflow | Aktualisiert Registry aus Discovery (und optional lokalen Scans) und rendert Tabelle im Terminal. |
+| `find_device()` | Lookup | Liest `sysadmin/state/findsys_devices.toml` und findet einen Eintrag per Alias oder Device-ID (für CLI-Tools). |
+
+## firmware/runtime/device_state.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `load_device_info(device_root)` | IO | Lädt `state/device_info.json`. |
+| `load_network_info(device_root)` | IO | Parst `[network]` aus `state/network.toml`. |
+| `update_network_info(device_root, **changes)` | IO | Merged Aktualisierungen (IP, Port, Status) und schreibt `network.toml`. |
+
+## firmware/runtime/discovery_sender.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `build_payload(device_root)` | Metadata | Packt Device-ID, Alias, Projekt, Slots, Port etc. in ein JSON-Objekt. |
+| `send_discovery(device_root, address, port, interval)` | Networking | Sendet Payload zyklisch als UDP (Multicast oder Broadcast). |
+| `main()` | CLI | Startet den Sender (`--address`, `--port`, `--interval`). |
+
+## firmware/runtime/power_on.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `start_receiver(device_root, host, port)` | Runtime | Startet den Netzwerk-Receiver in einem Hintergrund-Thread und setzt `receiver_status = online`. |
+| `start_discovery(device_root, address, port, interval)` | Runtime | Startet den Discovery-Sender als Thread. |
+| `main()` | CLI | Simuliert das Einschalten eines Geräts (Receiver + Discovery), hält bis `Ctrl+C` und setzt den Status anschließend auf `offline`. |
 
 Use this list as a reference for the current prototype APIs. Extend it when new modules (streamers, GUIs, STM tooling) are added.

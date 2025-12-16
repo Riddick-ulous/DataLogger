@@ -12,10 +12,10 @@
 - `docs/`: Architektur-, Status-, Abhängigkeits- und Funktionsdoku.
 - `sysadmin/` (Build + Deployment):
   - `modules/`, `params/`, `build/`, `tests/` wie oben.
-  - `scripts/`: Build/Deploy (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `push_artifacts.py`, `sync_runtime.py`, `discover_devices.py`, `run_example.py`, `simple_toml.py`).
+  - `scripts/`: Build/Deploy (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `push_artifacts.py`, `sync_runtime.py`, `sync_bootloader.py`, `discover_devices.py`, `findsys.py`, `push_via_network.py`, `sysadmin_menu.py`, `run_example.py`, `simple_toml.py`).
 - `firmware/`:
   - `artefacts/active`: per Deploy bereitgestellte TOMLs.
-  - `runtime/`: `simulate_logging.py` (liest ausschließlich aus `artefacts/active`).
+  - `runtime/`: modularisierter Simulator (`logger_core` Package), Bootloader (`bootloader.py`), Netzwerk-Receiver (`network_receiver.py` mit Staging/Hash-Prüfung), Discovery-Sender (`discovery_sender.py`) und Power-On-Helfer (`power_on.py`) zum gleichzeitigen Start von Receiver + Discovery. `device_state.py` kapselt das Lesen/Schreiben von `device_info.json` und `network.toml`.
   - `logs/`: `.dlg` + `.json` + `laplist.toml`.
   - `state/`: `device_info.json`, `log_counter.txt`.
 - `devices/`: enthält gerätespezifische Deploy-Ziele (Standard `devices/local-sim/` wird von den CLI-Beispielen verwendet).
@@ -92,6 +92,30 @@
 - Implement real TLV/JSON-Line streamers once the communication layer is ready.
 - Replace demo STM params with actual exports generated from firmware.
 - Layer the real SysAdmin/SysInspector GUIs on top of these scripts to provide visualization and control.
+
+## Network Transfer Path (Prototype)
+- Auch wenn die aktuellen Skripte Dateien direkt ins Device-Verzeichnis kopieren, bleibt der Device-Sandbox-Pfad (`devices/<name>/…`) die einzige Wahrheit. Der Netzwerkpfad schreibt identische Artefakte in dieselben Unterordner – egal, ob sie per Kopie oder Receiver eintreffen.
+- `firmware/runtime/network_receiver.py` nimmt Transfers über eine TCP-Verbindung entgegen, legt sie zunächst im Inbox-Ordner ab, prüft SHA-256 und verschiebt sie anschließend in `artefacts/active`, `logs`, `state` oder ruft für Runtime-Pakete direkt den Bootloader auf.
+- `firmware/runtime/bootloader.py` entpackt Zip-Pakete und ersetzt danach den kompletten `runtime/`-Ordner. Staging-Logs landen unter `devices/<name>/state/bootloader/bootloader.log`. `sysadmin/scripts/sync_bootloader.py` kopiert Receiver/Bootloader/Discovery in eine Device-Sandbox.
+- `firmware/runtime/power_on.py` startet Receiver + Discovery-Sender gleichzeitig, aktualisiert `state/network.toml` (Host-IP, Port, Status) und blockiert bis `Ctrl+C`. Dadurch lässt sich das simulierte Gerät wie ein einzelner Prozess hochfahren.
+- Auf PC-Seite unterstützt `sysadmin/scripts/push_via_network.py` sowohl das Senden einzelner Dateien als auch Zip-Pakete und kann Host/Port direkt aus `sysadmin/state/findsys_devices.toml` ableiten (`--device <alias>`). Hashes werden automatisch berechnet, Fehler quittiert der Receiver direkt.
+- Authentifizierung bleibt an die Keys aus `hardconfig.toml` gekoppelt: Nach dem Discovery-Handschlag tauschen SysAdmin/SysInspector und Gerät ihre Slot-/Key-Informationen aus, bevor Dateien angenommen werden (Prototyp nutzt noch keine echten Keys, die Schnittstelle ist vorbereitet).
+
+## Discovery & FindSys
+- `findsys` existiert jetzt als eigenes Modul mit Registry/Listener (`findsys/service.py`) plus CLI (`sysadmin/scripts/findsys.py`). Standardmäßig lauscht der Listener nur auf UDP-Multicast (`239.42.0.1:42042`); ein optionales `--devices-dir` erlaubt weiterhin das lokale Scannen von Sandboxes.
+- `sysadmin/state/findsys_devices.toml` dient als Shared-State-Datei (SysAdmin, SysInspect, CLI). Jeder Eintrag enthält Alias, Device-ID, IP, Host-IP, Port, Receiver-Status und Zeitstempel (`last_seen`).
+- `firmware/runtime/discovery_sender.py` sendet die Discovery-Payload. `power_on.py` startet den Sender automatisch; falls nötig, lässt er sich auch separat ausführen.
+- `push_via_network.py --device <alias>` nutzt die Registry, um Host/Port zu ermitteln; fallback ist weiterhin `--host/--port`.
+
+## Live-Streaming-Raten
+- Live-Layouts behalten 5 Hz als Default. Pro Parameter (oder Slot) kann jedoch eine höhere Rate angefordert werden, solange die Producer-Loop die Frequenz erlaubt. Obergrenze für Live-JSON liegt bei 100 Hz, um gezielte Diagnosen zu ermöglichen.
+- Das zukünftige `live_layout_slotX.toml` erhält dafür zusätzliche Felder (`override_rate_hz`). Der Logger-Scheduler liefert weiterhin Vollrate an den `.dlg`-Writer; der Live-Pfad downsamplet entsprechend der angeforderten Rate.
+- Die geplante Kommunikationsschicht sendet die Live-Daten zunächst als JSON-Lines (alle 200 ms für schnelle Signale). Im Simulator wird dieses Verhalten nachgebildet, sobald der Distributor modularisiert ist.
+
+## Teststrategie (Erweiterung)
+- Aktuell existiert nur `sysadmin/tests/verify_counter.py`. Ziel ist eine klare Trennung zwischen lauffähigem Code und Tests (z. B. `tests/firmware/`, `tests/sysadmin/`) mit schneller Ausführung via `python -m pytest`.
+- Priorität: Scheduler-Unit-Tests (`prepare_schedule`), Log-Encoder/Decoder, CRC/Hash-Validatoren für den Netzwerkpfad sowie Parser (TOML/JSON) für neue Artefakte. Integrationstests nutzen den bestehenden Simulator (`simulate_logging.py --metrics-source synthetic`) und prüfen Log-Ausgabe, Live-Downsampling und Laplist-Updates.
+- Testläufe dürfen den Device-Ordner nicht verändern, außer sie arbeiten in einem temporären Sandbox-Gerät (`devices/test-sim/`). Damit bleiben Entwicklungsartefakte stabil, während Tests reproduzierbar bleiben.
 
 ## Example User Module
 - `sysadmin/modules/windows_system.py` declares system metrics plus a diagnostic `testCounter` parameter and exposes `collect_metrics()` (uses `psutil` when available).

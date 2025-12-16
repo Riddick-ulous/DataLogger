@@ -1,0 +1,245 @@
+from __future__ import annotations
+
+import json
+import socket
+import sys
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, List, Optional
+
+SCRIPT_PATH = Path(__file__).resolve()
+REPO_ROOT = SCRIPT_PATH.parent.parent
+SYSADMIN_SCRIPTS = REPO_ROOT / "sysadmin" / "scripts"
+if str(SYSADMIN_SCRIPTS) not in sys.path:
+    sys.path.append(str(SYSADMIN_SCRIPTS))
+
+import simple_toml  # type: ignore
+
+DEFAULT_MULTICAST = "239.42.0.1"
+DEFAULT_PORT = 42042
+
+
+def _toml_escape(value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+def load_device_info(device_dir: Path) -> dict:
+    info_path = device_dir / "state" / "device_info.json"
+    if not info_path.exists():
+        return {}
+    return json.loads(info_path.read_text(encoding="utf-8"))
+
+
+def load_network_info(device_dir: Path) -> dict:
+    net_path = device_dir / "state" / "network.toml"
+    if not net_path.exists():
+        return {}
+    data = simple_toml.load(net_path)
+    if "network" in data:
+        return data["network"]
+    return data
+
+
+def summarize_slots(slots: List[dict]) -> str:
+    if not slots:
+        return "n/a"
+    free = sum(1 for slot in slots if not slot.get("occupied", False))
+    total = len(slots)
+    return f"{free}/{total} free"
+
+
+def collect_local_devices(devices_dir: Path) -> List[dict]:
+    entries: List[dict] = []
+    if not devices_dir.exists():
+        return entries
+    for device_dir in sorted(devices_dir.iterdir()):
+        if not device_dir.is_dir():
+            continue
+        info = load_device_info(device_dir)
+        if not info:
+            continue
+        net = load_network_info(device_dir)
+        alias = net.get("alias") or info.get("device_name") or device_dir.name
+        receiver_status = net.get("receiver_status", "unknown")
+        last_seen = datetime.now(timezone.utc).isoformat()
+        entries.append(
+            {
+                "alias": alias,
+                "device_id": info.get("device_id", device_dir.name),
+                "project": info.get("project", "unknown"),
+                "ip": net.get("ip", "n/a"),
+                "host_ip": net.get("host_ip", "n/a"),
+                "port": net.get("port", 9030),
+                "receiver_status": receiver_status,
+                "device_root": str(device_dir),
+                "slots": info.get("slots", []),
+                "last_deploy": info.get("last_deploy", "n/a"),
+                "last_seen": last_seen,
+                "source": "local",
+            }
+        )
+    return entries
+
+
+class FindSysRegistry:
+    def __init__(self, output_path: Path, devices_dir: Optional[Path] = None):
+        self.devices_dir = devices_dir
+        self.output_path = output_path
+        self.entries: Dict[str, dict] = {}
+        self.lock = threading.Lock()
+
+    def update_local(self) -> None:
+        if not self.devices_dir:
+            return
+        entries = collect_local_devices(self.devices_dir)
+        with self.lock:
+            for entry in entries:
+                self.entries[entry["device_id"]] = entry
+
+    def update_from_packet(self, payload: dict) -> None:
+        device_id = payload.get("device_id")
+        if not device_id:
+            return
+        alias = payload.get("alias") or device_id
+        entry = {
+            "alias": alias,
+            "device_id": device_id,
+            "project": payload.get("project", "unknown"),
+            "ip": payload.get("ip", payload.get("host_ip", "n/a")),
+            "host_ip": payload.get("host_ip", "n/a"),
+            "port": payload.get("port", 9030),
+            "receiver_status": payload.get("receiver_status", "unknown"),
+            "device_root": payload.get("device_root", ""),
+            "slots": payload.get("slots", []),
+            "last_deploy": payload.get("last_deploy", "n/a"),
+            "last_seen": datetime.now(timezone.utc).isoformat(),
+            "source": "network",
+        }
+        with self.lock:
+            self.entries[device_id] = entry
+
+    def snapshot(self) -> List[dict]:
+        with self.lock:
+            return sorted(self.entries.values(), key=lambda item: item["alias"])
+
+    def write_registry(self) -> List[dict]:
+        entries = self.snapshot()
+        lines = []
+        for entry in entries:
+            lines.append("[[devices]]")
+            lines.append(f"alias = {_toml_escape(entry['alias'])}")
+            lines.append(f"device_id = {_toml_escape(entry['device_id'])}")
+            lines.append(f"project = {_toml_escape(entry['project'])}")
+            lines.append(f"ip = {_toml_escape(entry['ip'])}")
+            lines.append(f"host_ip = {_toml_escape(entry['host_ip'])}")
+            lines.append(f"port = {entry['port']}")
+            lines.append(f"device_root = {_toml_escape(entry['device_root'])}")
+            lines.append(f"receiver_status = {_toml_escape(entry['receiver_status'])}")
+            lines.append(f"last_seen = {_toml_escape(entry['last_seen'])}")
+            lines.append("")
+        self.output_path.parent.mkdir(parents=True, exist_ok=True)
+        self.output_path.write_text("\n".join(lines), encoding="utf-8")
+        return entries
+
+
+class DiscoveryListener(threading.Thread):
+    def __init__(self, registry: FindSysRegistry, host: str = DEFAULT_MULTICAST, port: int = DEFAULT_PORT):
+        super().__init__(daemon=True)
+        self.registry = registry
+        self.host = host
+        self.port = port
+        self._stop_event = threading.Event()
+
+    def stop(self) -> None:
+        self._stop_event.set()
+
+    def run(self) -> None:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        bind_host = "" if self._is_multicast(self.host) else self.host
+        sock.bind((bind_host, self.port))
+        if self._is_multicast(self.host):
+            group = socket.inet_aton(self.host)
+            mreq = group + socket.inet_aton("0.0.0.0")
+            sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
+        sock.settimeout(1.0)
+        while not self._stop_event.is_set():
+            try:
+                data, _addr = sock.recvfrom(4096)
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            try:
+                payload = json.loads(data.decode("utf-8"))
+            except json.JSONDecodeError:
+                continue
+            self.registry.update_from_packet(payload)
+        sock.close()
+
+    @staticmethod
+    def _is_multicast(address: str) -> bool:
+        try:
+            first = int(address.split(".")[0])
+            return 224 <= first <= 239
+        except Exception:
+            return False
+
+
+def render_table(entries: List[dict]) -> str:
+    headers = ["Alias", "Device", "IP", "Port", "Project", "Receiver", "Slots", "Last Deploy"]
+    rows = []
+    for entry in entries:
+        rows.append(
+            [
+                entry["alias"],
+                entry["device_id"],
+                entry["ip"],
+                str(entry["port"]),
+                entry["project"],
+                entry["receiver_status"],
+                summarize_slots(entry.get("slots", [])),
+                entry["last_deploy"],
+            ]
+        )
+    widths = [len(h) for h in headers]
+    for row in rows:
+        for idx, cell in enumerate(row):
+            widths[idx] = max(widths[idx], len(str(cell)))
+    header_line = "  ".join(h.ljust(widths[idx]) for idx, h in enumerate(headers))
+    lines = [header_line, "-" * len(header_line)]
+    for row in rows:
+        lines.append("  ".join(str(cell).ljust(widths[idx]) for idx, cell in enumerate(row)))
+    return "\n".join(lines)
+
+
+def monitor_loop(registry: FindSysRegistry, interval: float, once: bool = False) -> None:
+    try:
+        while True:
+            registry.update_local()
+            entries = registry.write_registry()
+            print("\033[2J\033[H", end="")
+            print(render_table(entries))
+            if once:
+                break
+            time.sleep(interval)
+    except KeyboardInterrupt:
+        pass
+
+
+def load_registry(registry_path: Path) -> List[dict]:
+    if not registry_path.exists():
+        return []
+    data = simple_toml.load(registry_path)
+    return data.get("devices", [])
+
+
+def find_device(registry_path: Path, alias_or_id: str) -> Optional[dict]:
+    alias_or_id = alias_or_id.lower()
+    for device in load_registry(registry_path):
+        if device.get("alias", "").lower() == alias_or_id or device.get("device_id", "").lower() == alias_or_id:
+            return device
+    return None

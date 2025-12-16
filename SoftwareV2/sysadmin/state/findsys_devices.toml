@@ -1,0 +1,10 @@
+[[devices]]
+alias = "LocalSim"
+device_id = "local-sim"
+project = "demo_project"
+ip = "127.0.0.1"
+host_ip = "127.0.0.1"
+port = 9030
+device_root = "E:\\Privat\\Git\\DataLogger\\SoftwareV2\\devices\\local-sim"
+receiver_status = "online"
+last_seen = "2025-12-16T20:58:35.531056+00:00"
