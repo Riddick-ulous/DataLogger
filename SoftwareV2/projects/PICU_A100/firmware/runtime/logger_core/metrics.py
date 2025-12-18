@@ -48,6 +48,13 @@ def resolve_metrics_provider(source: str, module_name: str) -> Optional[MetricsS
     return MetricsSampler(collect_fn)
 
 
+_PARAM_OVERRIDES: Dict[str, Callable[[], float]] = {}
+
+
+def register_param_override(name: str, provider: Callable[[], float]) -> None:
+    _PARAM_OVERRIDES[name] = provider
+
+
 def simulate_synthetic_values(param: dict, sample_index: int) -> float:
     """Generate deterministic synthetic values when no live metrics exist."""
     name = param["name"]
@@ -75,6 +82,12 @@ def simulate_synthetic_values(param: dict, sample_index: int) -> float:
 def resolve_param_value(param: dict, entry: dict, metrics: Dict, sample_index: int) -> float:
     """Pick the actual value for a parameter, preferring metrics over synthetic data."""
     name = param["name"]
+    override = _PARAM_OVERRIDES.get(name)
+    if override is not None:
+        try:
+            return float(override())
+        except Exception:
+            pass
     if name == "testCounter":
         return float(entry["sample_index"])
     if name in metrics:

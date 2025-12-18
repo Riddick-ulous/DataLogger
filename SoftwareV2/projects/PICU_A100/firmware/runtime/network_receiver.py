@@ -10,6 +10,8 @@ try:  # pragma: no cover - prefer package import when available
 except ImportError:  # pragma: no cover - fallback when run as script
     from bootloader import Bootloader
 from device_state import update_network_info
+from runtime_state import load_runtime_state, update_runtime_state
+from connection_state import merged_slots, reserve_slot, release_slot, validate_session
 
 
 def compute_sha256(path: Path) -> str:
@@ -30,12 +32,16 @@ def write_response(handler, status: str, message: str, extra: Optional[dict] = N
 
 
 class DeviceContext:
-    def __init__(self, device_root: Path):
+    def __init__(self, device_root: Path, runtime_manager=None, power_controller=None):
         self.device_root = device_root
         self.bootloader = Bootloader(device_root)
+        self.runtime_manager = runtime_manager
+        self.power_controller = power_controller
         self.log_path = device_root / "state" / "network_receiver.log"
+        self.control_log_path = device_root / "state" / "control.log"
         self.inbox_dir = device_root / "network_inbox"
         self.inbox_dir.mkdir(parents=True, exist_ok=True)
+        self.server = None
 
     def log(self, message: str) -> None:
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -64,6 +70,90 @@ class DeviceContext:
             updates["port"] = port
         update_network_info(self.device_root, **updates)
 
+    def attach_runtime_manager(self, runtime_manager) -> None:
+        self.runtime_manager = runtime_manager
+
+    def attach_server(self, server) -> None:
+        self.server = server
+
+    def _control_log(self, message: str) -> None:
+        self.control_log_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.control_log_path.open("a", encoding="utf-8") as fp:
+            fp.write(message + "\n")
+
+    def _require_runtime(self):
+        if self.runtime_manager is None:
+            raise RuntimeError("runtime manager is not available on this device")
+        return self.runtime_manager
+
+    def _validate_session(self, header: dict, action: str) -> Optional[dict]:
+        if action in {"status", "connect"}:
+            return None
+        slot = header.get("session_slot")
+        token = header.get("session_token")
+        if slot is None or not token:
+            raise RuntimeError("session credentials required")
+        return validate_session(self.device_root, int(slot), str(token))
+
+    def handle_control(self, action: str, payload: dict) -> dict:
+        self._control_log(f"{action} {payload}")
+        session_info = self._validate_session(payload, action)
+        if action == "status":
+            state = load_runtime_state(self.device_root)
+            return {"state": state, "slots": merged_slots(self.device_root)}
+        if action == "connect":
+            slot_id = payload.get("slot")
+            key = payload.get("key")
+            client_id = payload.get("client_id") or "client"
+            if slot_id is None or not key:
+                raise RuntimeError("slot and key required for connect")
+            session = reserve_slot(self.device_root, int(slot_id), str(client_id), str(key))
+            return {"session": session, "slots": merged_slots(self.device_root)}
+        if action == "disconnect":
+            if session_info is None:
+                raise RuntimeError("no active session")
+            slot = int(payload.get("session_slot"))
+            token = payload.get("session_token", "")
+            release_slot(self.device_root, slot, token)
+            return {"slots": merged_slots(self.device_root)}
+        if action == "start_logging":
+            manager = self._require_runtime()
+            manager.start_logging()
+            return {"state": load_runtime_state(self.device_root)}
+        if action == "stop_logging":
+            manager = self._require_runtime()
+            manager.stop_logging()
+            return {"state": load_runtime_state(self.device_root)}
+        if action == "pause_for_download":
+            manager = self._require_runtime()
+            was_logging = manager.pause_for_download()
+            return {"resumed": was_logging, "state": load_runtime_state(self.device_root)}
+        if action == "resume_after_download":
+            manager = self._require_runtime()
+            resumed = manager.resume_post_download()
+            return {"resumed": resumed, "state": load_runtime_state(self.device_root)}
+        if action == "clear_logs":
+            manager = self._require_runtime()
+            manager.clear_logs()
+            return {"state": load_runtime_state(self.device_root)}
+        if action == "enter_boot_mode":
+            update_runtime_state(self.device_root, boot_mode_request=True)
+            return {"state": load_runtime_state(self.device_root)}
+        if action == "start_runtime":
+            manager = self._require_runtime()
+            manager.start()
+            update_runtime_state(self.device_root, boot_mode_active=False)
+            return {"state": load_runtime_state(self.device_root)}
+        if action == "power_off":
+            if self.power_controller:
+                self.power_controller.request_shutdown()
+            return {"state": load_runtime_state(self.device_root)}
+        if action == "reboot":
+            if self.power_controller:
+                self.power_controller.request_reboot()
+            return {"state": load_runtime_state(self.device_root)}
+        raise RuntimeError(f"unknown control action {action}")
+
 
 class TransferRequestHandler(socketserver.StreamRequestHandler):
     def handle(self) -> None:
@@ -81,6 +171,18 @@ class TransferRequestHandler(socketserver.StreamRequestHandler):
                 write_response(self, "error", f"invalid header: {exc}")
                 return
             command = header.get("command")
+            if command == "control":
+                action = header.get("action")
+                if not action:
+                    write_response(self, "error", "missing control action")
+                    return
+                try:
+                    result = context.handle_control(action, header)
+                except Exception as exc:
+                    write_response(self, "error", str(exc))
+                else:
+                    write_response(self, "ok", f"{action} handled", result)
+                return
             if command != "put":
                 write_response(self, "error", f"unsupported command {command}")
                 return
@@ -90,6 +192,16 @@ class TransferRequestHandler(socketserver.StreamRequestHandler):
             target = header.get("target", "artefact")
             if not filename or size <= 0 or not sha256:
                 write_response(self, "error", "missing filename/size/sha256")
+                return
+            session_slot = header.get("session_slot")
+            session_token = header.get("session_token")
+            if session_slot is None or not session_token:
+                write_response(self, "error", "session credentials missing")
+                return
+            try:
+                validate_session(context.device_root, int(session_slot), str(session_token))
+            except Exception as exc:
+                write_response(self, "error", f"session rejected: {exc}")
                 return
             temp_path = context.inbox_dir / f"incoming_{filename}"
             with temp_path.open("wb") as fp:
@@ -108,6 +220,11 @@ class TransferRequestHandler(socketserver.StreamRequestHandler):
                 write_response(self, "error", f"hash mismatch (got {actual_hash})")
                 return
             if target in {"runtime", "boot"}:
+                runtime_state = load_runtime_state(context.device_root)
+                if not runtime_state.get("boot_mode_active"):
+                    temp_path.unlink(missing_ok=True)  # type: ignore[attr-defined]
+                    write_response(self, "error", "runtime update requires boot mode")
+                    return
                 try:
                     staged = context.bootloader.stage_package(temp_path, sha256, filename)
                     context.bootloader.apply_runtime_package(staged)

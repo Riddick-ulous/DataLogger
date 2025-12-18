@@ -3,35 +3,78 @@
 import argparse
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-DEVICE_ROOT = REPO_ROOT / "devices" / "local-sim"
-
 import laplist_utils
+from device_context import (  # type: ignore
+    DEFAULT_KEYS_FILE,
+    DEFAULT_SESSIONS_FILE,
+    derive_laplist_path,
+    ensure_findsys,
+    ensure_session,
+    pick_device,
+)
+
+
+def _abs(path: Path) -> Path:
+    return path if path.is_absolute() else Path.cwd() / path
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="List logs known to a device")
-    parser.add_argument("--laplist", type=Path, default=DEVICE_ROOT / "logs" / "laplist.toml")
+    parser.add_argument("--device", help="Device alias from FindSys (omit to select interactively)")
+    parser.add_argument("--registry", type=Path, default=Path("sysadmin/state/findsys_devices.toml"))
+    parser.add_argument("--devices-dir", type=Path, help="Optional sandbox path for FindSys (local discovery)")
+    parser.add_argument("--laplist", type=Path, help="Override laplist path (default from device entry)")
+    parser.add_argument("--sessions-file", type=Path, default=DEFAULT_SESSIONS_FILE)
+    parser.add_argument("--keys-file", type=Path, default=DEFAULT_KEYS_FILE)
+    parser.add_argument("--slot", type=int, help="Slot to reserve when auto-connecting")
+    parser.add_argument("--client-id", help="Client ID to use for auto-connect")
+    parser.add_argument("--no-auto-connect", action="store_true", help="Require an existing session (no prompts)")
+    parser.add_argument("--host", default="127.0.0.1", help="Fallback host if registry entry lacks IP")
+    parser.add_argument("--port", type=int, default=9030, help="Fallback port if registry entry lacks port")
     parser.add_argument("--clean-missing", action="store_true", help="Remove entries whose files are gone")
     args = parser.parse_args()
 
-    entries = laplist_utils.load_laplist(args.laplist)
+    ensure_findsys(args.registry, args.devices_dir)
+    alias, entry = pick_device(args.registry, args.device)
+
+    laplist_path = args.laplist or derive_laplist_path(entry)
+    laplist_path = _abs(laplist_path)
+    sessions_file = _abs(args.sessions_file)
+    keys_file = _abs(args.keys_file)
+
+    ensure_session(
+        alias,
+        args.registry,
+        sessions_file=sessions_file,
+        keys_file=keys_file,
+        slot_override=args.slot,
+        client_id_override=args.client_id,
+        allow_auto_connect=not args.no_auto_connect,
+        default_host=args.host,
+        default_port=args.port,
+    )
+
+    try:
+        entries = laplist_utils.load_laplist(laplist_path)
+    except FileNotFoundError as exc:
+        print(f"[error] {exc}")
+        return
     if not entries:
-        print(f"No entries found in {args.laplist}")
+        print(f"No entries found in {laplist_path}")
         return
 
     if args.clean_missing:
         cleaned = [entry for entry in entries if Path(entry.get("path", "")).exists()]
         removed = len(entries) - len(cleaned)
         if removed:
-            laplist_utils.save_laplist(cleaned, args.laplist)
-            print(f"Removed {removed} missing entries from {args.laplist}")
+            laplist_utils.save_laplist(cleaned, laplist_path)
+            print(f"Removed {removed} missing entries from {laplist_path}")
         entries = cleaned
         if not entries:
             print("Laplist is empty after cleanup.")
             return
 
-    print(f"Laplist: {args.laplist}")
+    print(f"Laplist: {laplist_path}")
     for idx, entry in enumerate(entries, start=1):
         print(f"{idx:>2}: {laplist_utils.format_entry(entry)}")
 

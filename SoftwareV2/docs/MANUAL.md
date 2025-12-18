@@ -1,207 +1,223 @@
-# MANUAL – Prototype Workflows
+# MANUAL – Day-To-Day Workflows
 
-Use this guide as the living quick reference for day-to-day tasks. All commands assume the repo root (`SoftwareV2/`) as the working directory unless noted otherwise, and Python 3.9 is on `PATH`.
+Use this guide as the quick reference for operating the DataLogger prototype. All commands assume the repo root (`SoftwareV2/`) as the working directory and Python 3.9 on `PATH`.
 
-## 1. SysAdmin-Menü & Device Prep (Discovery + Netzwerk)
+## 1. SysAdmin Menu & Device Prep
 
-### Schnellstart-Menü
+### Quickstart Menu
 
-Der SysAdmin-Helper kapselt alle typischen Aufgaben (Bootloader-Sync, Power-On, FindSys, Netzwerk-Push, Simulator). Gib nur noch Device-Angaben an – das Projekt wird interaktiv gewählt:
+The SysAdmin helper wraps all common actions (builds, discovery, runtime pushes, simulator, runtime control). It only needs the device alias plus the project you want to work on:
 
 ```powershell
 python sysadmin/scripts/sysadmin_menu.py --device-root devices/local-sim --device-alias local-sim
 ```
 
-- Beim Start fragt das Menü nach einem Projekt aus `projects/...`, sofern `--project-root` oder `--project-name` nicht gesetzt sind. Option „Change project“ erlaubt später den Wechsel, Option 8 legt neue Workspaces an.
-- Option 1 baut nur die Artefakte (Export → Merge → Config → Layout), ohne Dateien ins Device zu kopieren. Danach kannst du die Ergebnisse per Netzwerk oder Debug-Menu weiterverteilen.
-- Lang laufende Jobs (Power-On, FindSys) öffnen automatisch ein neues Terminalfenster. Dadurch bleiben Monitor und „Power-Up“ parallel sichtbar, während du im Hauptmenü weiterarbeitest.
-- Alle Aktionen ziehen Runtime + Artefakte aus dem gewählten Projekt. Pfadangaben dienen nur noch zur Referenz – du musst sie nicht mehr bei jedem Befehl eintippen.
-- Option 9 öffnet ein Debug-Submenü mit allen direkten File-Copy-Helfern (Deploy, Runtime-Sync, Bootloader-Sync). Diese Aktionen sind bewusst ausgelagert, um versehentliche Kopien an der Sandbox zu vermeiden.
+- At startup the menu lists projects under `projects/...` (unless `--project-root`/`--project-name` is pre-set). Option **12** switches projects later, option **8** creates a new workspace.
+- When no device is provided, the menu prompts for a FindSys entry right after the monitor starts (press **Enter** to skip). You can still operate without a project; option **12** binds one later. Commands that require either resource stay locked until the prerequisite is set (network pushes need device + project, runtime control only needs a device).
+- Option **1** runs the artefact build (Export -> Merge -> Config -> Layout) without copying anything to devices. Afterwards you can push the generated files via the network menu items.
+- Long-running jobs (power_on.py, findsys.py) automatically open in new terminal windows so the monitor keeps running while the main menu stays interactive.
+- The menu auto-spawns **FindSys** on launch (only if no monitor updated the registry within the last ~2 seconds) and the header line shows the live device status pulled from the registry (boot flag, log state, slot usage). Option **3** is still available if you want to relaunch the monitor manually.
+- Option **13** lets you pick a different device directly from the FindSys registry. When the entry exposes `device_root` the menu switches the sandbox path automatically; otherwise it keeps the current local device-root and only updates the alias for network actions.
+- All actions pull runtime + artefacts from the selected project. You no longer have to type the project paths for each command.
+- Option **9** -> "Debug: Direct File Copy" provides direct file-copy helpers (deploy, runtime sync, bootloader sync) for local tests. Keep them for manual interventions; the normal workflow should use the network receiver.
+- Option **10** -> "Connection / power options" handles the network handshake:
+  1. `connect` reserves a slot using the credentials in `sysadmin/state/device_keys.toml`. The resulting session token is stored in `sysadmin/state/device_sessions.toml`.
+  2. `disconnect` releases the slot when you are done.
+  3. `power off`/`reboot` ask the device to shut down or restart.
+- Option **11** -> "Runtime control" issues the logging/bootloader commands (start/stop logging, clear logs, enter/leave boot mode). These calls go through `sysadmin/scripts/device_control.py` and require an active session unless you request `status`.
+- When the menu exits (or is interrupted) it automatically disconnects the reserved slot so FindSys shows the slot as free again.
 
-### Projekte & Artefakt-Sets
+Separate terminals are required for **power on** and **FindSys** so that both stay active. Launch them once via the menu and leave them running while you perform pushes or runtime control from the main window.
 
-- Aktuelles Projekt: `PICU_A100` (unter `projects/PICU_A100/` mit `project.json`, `artefacts/configs/default.toml`, `artefacts/log_layouts/default.toml`, `firmware/runtime/`). Hier liegt der komplette Firmware-Stand, der auf das Gerät geschrieben wird.
-- Neues Projekt anlegen:
+## 2. Projects & Artefact Sets
 
-  ```powershell
-  python sysadmin/scripts/new_project.py PICU_A101 --description "Next iteration" --use-default-configs --include-user-modules
-  ```
+- Current reference project: `projects/PICU_A100/` with:
+  - `firmware/runtime/` – complete runtime/bootloader stack (source of truth; the legacy `firmware/` root was removed).
+  - `artefacts/configs/*.toml`, `artefacts/log_layouts/*.toml` – template sets ready to push.
+  - `project.json` – metadata (description, default artefacts, etc.).
+- Create a new workspace (option **8** in the menu or CLI below). By default it clones the runtime from `PICU_A100` so you can branch off a PICU_A101-type project:
 
-  Ohne `--include-user-modules` wird nur der Firmware-Kern kopiert – hilfreich, wenn du reine Core-Änderungen vorbereitest. Das SysAdmin-Menü ruft denselben Flow über „Create new project workspace“ (Option 9) auf.
+```powershell
+python sysadmin/scripts/new_project.py PICU_A101 --description "Next iteration" --use-default-configs --include-user-modules
+```
 
-- Mehrere Artefakt-Sets (Configs, Loglayouts usw.) verwaltest du direkt im Projektordner. Dateien kannst du gezielt mit `push_via_network.py --file … --target artefact` oder per Menüpunkt austauschen.
+`--include-user-modules` copies user code in addition to the core runtime. Without the flag you get a clean-core project for feature work.
 
-### Netzwerk-Pipeline (Fallback ohne Menü)
+- Multiple artefact sets (Configs, Log layouts, future live-layouts) live inside each project. Push them individually via menu options 4–6 or `sysadmin/scripts/push_via_network.py --file ... --target artefact`.
 
-1. Bootloader/Receiver/Discovery in die Device-Sandbox kopieren:
+## 3. Network Pipeline (Fallback without Menu)
+
+The menu wraps these commands; run them manually if you need more control.
+
+1. Copy bootloader/receiver/discovery into the device sandbox:
 
    ```powershell
    python sysadmin/scripts/sync_bootloader.py --device-root devices/local-sim --source-runtime projects/PICU_A100/firmware/runtime
    ```
 
-2. Simuliertes Gerät einschalten (Receiver + Discovery laufen aus dem kopierten Runtime-Verzeichnis):
+2. Power up the simulated device (Receiver + Discovery run from the project runtime):
 
    ```powershell
-   python devices/local-sim/runtime/power_on.py --device-root devices/local-sim --host 127.0.0.1 --port 9030 --discovery-address 239.42.0.1
+   python projects/PICU_A100/firmware/runtime/power_on.py --device-root devices/local-sim --host 127.0.0.1 --port 9030 --discovery-address 239.42.0.1
    ```
 
-   - Der Receiver validiert jede Datei via SHA-256 und verschiebt sie nach `artefacts/active`, `runtime/`, `logs/`, `state/`.
-   - `state/network.toml` spiegelt Host/IP/Port wider und setzt `receiver_status` beim Start auf „online“ – `Ctrl+C` bringt ihn sauber zurück auf „offline“.
+   - The receiver validates every file (SHA-256) and drops it into `artefacts/active`, `runtime/`, `logs/`, or `state/`.
+   - `devices/<name>/state/network.toml` records host/IP/port and marks the receiver as `online`. When you stop the process (Ctrl+C) it flips back to `offline`.
 
-3. FindSys-Monitor starten (falls er nicht bereits aus dem Menü läuft):
+3. Start the FindSys monitor (if not already running from the menu):
 
    ```powershell
    python sysadmin/scripts/findsys.py --output sysadmin/state/findsys_devices.toml
    ```
 
-   - Die Konsole bleibt statisch (ANSI-Clear) und zeigt jede Sekunde eine aktualisierte Tabelle.
-- `sysadmin/state/findsys_devices.toml` dient als gemeinsame Registry für SysAdmin, SysInspect und CLIs. FindSys ergänzt pro Gerät `status` (active/offline) und `is_active`. Einträge bleiben sichtbar, auch wenn das Gerät ausgeschaltet wird – nach fünf verpassten Discovery-Zyklen färbt der Monitor den Status rot („OFFLINE“), aktive Geräte sind grün markiert.
+   The UI clears/redraws once per second. Entries remain visible even when the device stops sending discovery (they switch to `OFFLINE` after five missed intervals). Active devices show up in green. Slot usage is reported as `7/8 free (in use: SysAdmin->SysAdmin)`.
 
-4. Dateien per Netzwerk übertragen:
+4. Transfer files through the receiver:
 
    ```powershell
-   # Artefakt (z. B. Config) pushen
-   python sysadmin/scripts/push_via_network.py --device local-sim --file projects/PICU_A100/artefacts/configs/default.toml --remote-name PICU_A100_config.toml --target artefact
+   # Push config into artefacts/active
+   python sysadmin/scripts/push_via_network.py --device local-sim --file projects/PICU_A100/artefacts/configs/default.toml --remote-name config.toml --target artefact
 
-   # Runtime als Zip-Paket aktualisieren
+   # Push runtime (zipped) – requires boot mode
    python sysadmin/scripts/push_via_network.py --device local-sim --zip-dir projects/PICU_A100/firmware/runtime --target runtime --remote-name PICU_A100_runtime.zip
    ```
 
-   - `--device <alias>` liest Host/Port aus `sysadmin/state/findsys_devices.toml`. Alternativ kannst du `--host` und `--port` manuell setzen.
-   - Bei `--target runtime` entpackt der Bootloader das Zip und ersetzt den kompletten `runtime/`-Ordner.
-   - Für lokale Tests darfst du weiterhin direkt Dateien im Device-Ordner überschreiben – Netzwerkpfad und manueller Kopierpfad landen im selben Sandbox-Verzeichnis.
+   `--device <alias>` resolves host/port via `sysadmin/state/findsys_devices.toml` and automatically attaches the session token from `sysadmin/state/device_sessions.toml`. Without an active session the receiver rejects the request, so always connect first.
 
-### Debug: Direkte File-Copy-Optionen
+## 4. SysAdmin Build & Deploy Pipeline
 
-Im SysAdmin-Menü findest du unter Option 9 die klassischen Kopierbefehle:
-
-1. Deploy project (build + Kopie aller Artefakte) – identisch zu `deploy_project.py`.
-2. Sync runtime aus dem Projekt in die Device-Sandbox.
-3. Sync bootloader/receiver/discovery (ruft `sync_bootloader.py`).
-
-Nutze diese Tools nur für lokale Tests; der Standardworkflow läuft über Netzwerk-Receiver und Bootloader.
-
-## 2. SysAdmin – Build & Deploy
-
-1. (Optional) Module oder Parameterquellen unter `sysadmin/modules/` und `sysadmin/params/` bearbeiten.
-2. Artefakte in eine Device-Sandbox bauen und deployen (default `devices/local-sim/`):
+1. Update modules (`sysadmin/modules/...`) or parameter sources (`sysadmin/params/...`) as needed.
+2. Deploy into a device sandbox (default `devices/local-sim/`):
 
    ```powershell
-   python sysadmin/scripts/deploy_project.py --project demo_project --device-root devices/local-sim
+   python sysadmin/scripts/deploy_project.py --project PICU_A100 --device-root devices/local-sim
    ```
 
-   - Führt export -> merge -> config -> log-layout aus.
-   - Kopiert `parameters.toml`, `config.toml`, `log_layout.toml` nach `<device-root>/artefacts/active/`.
-   - Aktualisiert `<device-root>/state/device_info.json` (Hash, Slots, Projektname). Mit `--skip-build` nutzt du vorhandene Artefakte.
+   - Runs export -> merge -> config -> log-layout unless `--skip-build` is set.
+   - Copies `parameters.toml`, `config.toml`, `log_layout.toml` into `<device-root>/artefacts/active/`.
+   - Updates `<device-root>/state/device_info.json` (hash, slots, project name).
+   - Copies the runtime from the selected project unless `--skip-runtime` is used.
 
-3. Discovery-Mock prüfen:
+3. Mock discovery summary:
 
    ```powershell
    python sysadmin/scripts/discover_devices.py --device-root devices/local-sim
    ```
 
-   `--json` liefert Rohdaten.
-
-4. Runtime nach Deploy:
+4. Simulator sync:
 
    ```powershell
-   python sysadmin/scripts/sync_runtime.py --device-root devices/local-sim
+   python sysadmin/scripts/sync_runtime.py --device-root devices/local-sim --project-root projects/PICU_A100
    ```
 
-   Der Simulator lässt sich direkt aus dem Device-Ordner starten:
+5. Manual partial artefact push (without deploy):
 
    ```powershell
-   python devices/local-sim/runtime/simulate_logging.py --device-root devices/local-sim --metrics-source windows
+   python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --config --log-layout
    ```
 
-5. Nur Config oder Loglayout aktualisieren (ohne komplettes Deploy):
+## 5. Firmware Simulation (Logger Runtime)
 
-   ```powershell
-   # Config pushen
-   python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --config
-
-   # Loglayout pushen
-   python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --log-layout
-   ```
-
-   Du kannst beide Flags kombinieren; Quellen sind `sysadmin/build/config.toml` bzw. `log_layout.toml`.
-
-## 3. Firmware Simulation (Logger Runtime)
-
-Den Logger-Simulator ausführen (liest deployte Artefakte, schreibt Logs und Laplist unter dem Device-Root):
+Run the simulator directly from the project runtime:
 
 ```powershell
-python devices/local-sim/runtime/simulate_logging.py --device-root devices/local-sim --cycles 50
+python projects/PICU_A100/firmware/runtime/simulate_logging.py --device-root devices/local-sim --cycles 50
 ```
 
-- Schreibt `.dlg` + `.json` nach `<device-root>/logs/`.
-- Aktualisiert `<device-root>/logs/laplist.toml` und `<device-root>/state/log_counter.txt`.
-- `--cycles` steuert die Aufnahmelänge (Zyklen = Ticks bei maximaler Log-Rate).
-- Reale Systemdaten? `psutil` (und optional `wmi`) installieren und `--metrics-source windows` setzen (`auto` ist Default). Für reine Demo-Werte `--metrics-source synthetic` verwenden.
-- Kalibrierung via `config.toml`: z. B. `cpuLoadPercentGain`/`Offset` anpassen und mit `push_artifacts.py --config` auf das Gerät bringen.
+- Logs `.dlg` + `.json` into `<device-root>/logs/`.
+- Updates `<device-root>/logs/laplist.toml` and `<device-root>/state/log_counter.txt`.
+- `--cycles` controls the recording length (cycles = ticks at max log rate).
+- Use `--metrics-source windows` (psutil + optional wmi) for real host data, or `--metrics-source synthetic` for deterministic signals.
+- Gain/Offset adjustments live in `artefacts/active/config.toml`. Push new configs via the network path before rerunning.
 
-## 4. SysInspector – Listing & Downloading Logs
+## 6. SysInspector - Listing & Downloading Logs
 
-1. Läufe aus der Device-Laplist anzeigen (und optional verwaiste Einträge entfernen):
+### Quick Menu
 
-   ```powershell
-   python sysinspect/tools/list_laps.py --laplist devices/local-sim/logs/laplist.toml --clean-missing
-   ```
-
-2. Logs nach `sysinspect/logs/<device>/` kopieren:
-
-   ```powershell
-   python sysinspect/tools/download_logs.py --laplist devices/local-sim/logs/laplist.toml --mode latest
-   ```
-
-   Modi: `latest`, `all` oder `prompt`. Optional vorhandene `.json`-Dateien werden mitkopiert.
-
-## 5. Inspecting / Converting / Testing Logs
-
-Mit Logs direkt aus `<device-root>/logs/` oder nach dem Download:
+Use the helper to mirror the SysAdmin workflow (device selection → connect → list/download):
 
 ```powershell
-# Header + erste Samples
-python sysinspect/tools/inspect_log.py devices/local-sim/logs/log_*.dlg
+python sysinspect/tools/sysinspect_menu.py --registry sysadmin/state/findsys_devices.toml
+```
 
-# Konvertierung nach JSON
+- The menu starts FindSys only if no fresh registry update is detected, so a single monitor window is reused between SysAdmin and SysInspector.
+- Option **1/2** connect or disconnect a slot (same control channel + key handling as SysAdmin).
+- Option **3** runs `list_laps.py` against the currently selected device (with an optional cleanup prompt).
+- Option **4** runs `download_logs.py` (mode + destination prompts included) and keeps the pause/resume safety net enabled by default.
+- Option **5** switches devices using the shared registry picker.
+- Both menus (SysAdmin + SysInspector) release their slots automatically when you close the program, so FindSys quickly reflects the free resources even after Ctrl+C.
+
+### Standalone CLI
+
+The underlying scripts still work independently if you need automation:
+
+1. List laps and optionally remove missing entries:
+
+   ```powershell
+   python sysinspect/tools/list_laps.py --device local-sim --clean-missing
+   ```
+
+   The lap list path is derived from the FindSys entry (`<device_root>/logs/laplist.toml`). Pass `--laplist` only for manual sandbox tests. Missing files now raise `[error] can not access lap list ...` instead of silently falling back to stale data.
+
+2. Download logs into `sysinspect/logs/<device>/`:
+
+   ```powershell
+   python sysinspect/tools/download_logs.py --device local-sim --mode latest
+   ```
+
+   - Default destination is `sysinspect/logs/<alias>/` (override with `--dest`).
+   - Modes: `latest`, `all`, or `prompt`.
+   - Unless `--no-control` is set the downloader pauses logging (`pause_for_download`), copies the selected `.dlg` (plus `.json` if present), resumes logging (`resume_after_download`), and increments the on-device log counter so the next capture starts in a fresh file.
+
+## 7. Inspecting / Converting / Testing Logs
+
+Once the logs reside under `sysinspect/logs/<device>/`:
+
+```powershell
+# Header + first samples
+python sysinspect/tools/inspect_log.py sysinspect/logs/local-sim/log_*.dlg
+
+# Convert to JSON
 python sysinspect/tools/dlg_to_json.py sysinspect/logs/local-sim/log_*.dlg
 
-# Parameter-Serie anzeigen
+# Display a parameter series
 python sysinspect/tools/view_log.py sysinspect/logs/local-sim/log_*.dlg --param cpuLoadPercent --limit 20
 
-# Counter prüfen
+# Verify the diagnostic counter
 python sysadmin/tests/verify_counter.py --log sysinspect/logs/local-sim/log_*.dlg --param-name testCounter
 ```
 
-Schneller Log-Picker (inkl. optionaler Zeitreihen-Ausgabe):
+Interactive picker (with optional time-series output):
 
 ```powershell
-python sysinspect/tools/inspect_local.py --logs-dir sysinspect/logs/local-sim
+python sysinspect/tools/inspect_local.py --logs-dir sysinspect/logs/local-sim --auto-latest
 ```
 
-`--auto-latest` springt direkt zur neuesten `.dlg`, `--no-series` unterdrückt den Zeitreihen-Dialog.
+## 8. Full Example Workflow
 
-## 6. Full Example Workflow
-
-End-to-End-Smoke-Test (build -> deploy -> simulate -> inspect -> verify):
+Smoke test (build -> deploy -> simulate -> inspect -> verify):
 
 ```powershell
 python sysadmin/scripts/run_example.py
 ```
 
-Der Ablauf führt `deploy_project.py` aus, startet den Simulator (50 Zyklen), druckt/exportiert das neueste Log und ruft den Counter-Test auf.
+The script deploys `PICU_A100`, runs the simulator (50 cycles), inspects the newest `.dlg`, converts it to JSON, and verifies `testCounter`.
 
-## 7. Troubleshooting Tips
+## 9. Troubleshooting
 
-- Artefakte fehlen? `deploy_project.py` ohne `--skip-build` neu ausführen.
-- Keine Logs? Sicherstellen, dass `simulate_logging.py --device-root …` lief und `<device-root>/logs/laplist.toml` existiert.
-- Anderes Projekt/Gerät? `--project`, `--device-name`, `--device-id`, `--device-root` an den Deploy-Skripten setzen – Discovery-Ausgabe und Download-Ordner spiegeln das wider.
+- Artefacts missing? Re-run `deploy_project.py` without `--skip-build`.
+- No logs? Make sure the simulator ran (`simulate_logging.py --device-root ...`) and `<device-root>/logs/laplist.toml` exists.
+- Session errors? Re-run `device_control.py connect --device <alias>`; `sysadmin/state/device_sessions.toml` must contain the current slot token before any network push.
+- Runtime update rejected? Enter boot mode (`enter_boot_mode`), reboot/power-cycle, and push the runtime zip again.
+- Downloader stuck? If the automatic pause/resume fails, check that the device is connected and the session token matches slot 0.
 
-## 8. Live-Streaming-Raten
+## 10. Live Streaming & GUI Roadmap
 
-- Live-Layouts (Slots 0-7) nutzen standardmäßig 5 Hz pro Parameter, damit Dashboards auch bei vielen Signalen flüssig laufen.
-- Für einzelne Debug-Signale dürfen höhere Raten (bis 100 Hz) angefordert werden. Die Rate landet später im jeweiligen `live_layout_slotX.toml`, sodass z. B. ein Parameter im Live-Window mit 100 Hz aktualisiert wird, während der Rest bei 5 Hz bleibt.
-- Der Firmware-Verteiler muss zwei Pfade bedienen: lokales Vollraten-Logging (`.dlg`) bleibt unverändert, Live-Signale werden entsprechend der angeforderten Rate downsampled. Der Simulator bildet dieses Verhalten schrittweise nach, sobald der Live-Pfad implementiert ist.
+- Live layouts (slots 0–7) default to 5 Hz per parameter so dashboards stay responsive. Individual signals may request up to 100 Hz; these rates will later live in `live_layout_slotX.toml`.
+- The runtime distributor must support two paths: full-rate `.dlg` logging and down-sampled live data. The simulator will model the live branch once the streaming channel is up.
+- Planned next steps:
+  1. Start a JSON-line live stream automatically after a successful handshake (every ~200 ms, down-sampled per parameter). Slots 1–7 remain read-only.
+  2. Build the SysAdmin/SysInspector GUI on top of TOML/XML descriptors. Widget templates (numeric displays, bars, lamps, trends, gauges, labels) stay editable without touching firmware; the GUI just reads the TOML + XML and subscribes to the live stream.
+  3. “Power on simulated device” action inside the menu that boots the runtime and opens the FindSys monitor in new windows before returning control to the main menu.
 
-Halte diese Datei aktuell, sobald sich Flags oder Workflows ändern.
+Keep this file up to date whenever workflows, CLI entry points, or authentication paths change.

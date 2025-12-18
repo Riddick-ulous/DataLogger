@@ -22,7 +22,7 @@
 - Top-Level-Struktur:
   - `docs/`: zentrale Architektur-/Implementierungs-/Dependency-Dokumente (diese Datei, Funktionskatalog, Statusberichte).
   - `sysadmin/`: PC-Tool + Build-Host. Beinhaltet Module (`sysadmin/modules`), Parameterquellen (`sysadmin/params`), Skripte (`sysadmin/scripts`), Tests (`sysadmin/tests`) und den Build-Output (`sysadmin/build`). Hier laufen Param-Makros, Config-/Loglayout-Generatoren, Deployment-/Flash-Skripte und spaeter die GUI (SysAdmin).
-  - `firmware/`: RasPi-Projektordner (Usercode, Runtime). `firmware/runtime` enthaelt aktuell den Python-Simulator; reale Builds landen hier ebenfalls.
+  - `projects/<Name>/firmware/`: RasPi-Projektordner je Projekt (Usercode, Runtime). `firmware/runtime` enthaelt aktuell den Python-Simulator; reale Builds landen hier ebenfalls.
   - `devices/`: Deploy-Ziele (z. B. `devices/local-sim/` als Mock-Geraet) mit Unterordnern `artefacts/active`, `logs/`, `state/`.
   - `sysinspect/`: Analyse-/Diagnose-Tools (SysInspector). `sysinspect/tools` hostet CLI/GUI-Komponenten wie `inspect_log`, `dlg_to_json`, `view_log`, kuenftig Realtime-Stream-Listener, Plotter und Downloader.
 - Artefakt-Typen:
@@ -30,13 +30,13 @@
   2. **ConfigSet** – eine oder mehrere `config_*.toml`, die nur beschreibbare Parameter enthalten (Teilmenge von `parameters.toml`). SysAdmin erzeugt/verwalten sie, pusht/pullt sie zum/vom Logger, RasPi liest die aktive Datei beim Boot.
   3. **LogLayoutSet** – `log_layout.toml`, `realtime_layout.toml`, `live_layout_slotX.toml`. Jede Datei beschreibt ein Subset loggbarer Parameter nebst Rate; SysAdmin liefert diese Dateien gemeinsam mit dem Projekt, Logger wendet sie direkt an.
 - Ownership & Workflow:
-  - SysAdmin haelt das komplette Projekt (Code + Generatoren) lokal, startet Builds, erstellt `parameters.toml` aus dem Code (Makro-Lauf), generiert Config/Log-Tabellen und uebertraegt anschliessend **nur** die fertigen Artefakte (inkl. Firmware-Binary) in den `firmware/`-Ordner des Zieles (oder direkt aufs Ziel via Flash).
+  - SysAdmin haelt das komplette Projekt (Code + Generatoren) lokal, startet Builds, erstellt `parameters.toml` aus dem Code (Makro-Lauf), generiert Config/Log-Tabellen und uebertraegt anschliessend **nur** die fertigen Artefakte (inkl. Firmware-Binary) ins Zielgeraet (`devices/<Name>/…`).
   - Der RasPi konsumiert ausschliesslich diese gelieferten Dateien; auf dem Ziel laufen keine Code-Generatoren. Ein Projektwechsel ist ein Ordnerwechsel: im SysAdmin-Tool Projekt auswaehlen -> Deploy -> Device erhaelt neue Firmware + TOMLs.
-  - SysInspector besitzt keinen Zugriff auf Build-Systeme; stattdessen liest er `firmware/logs/laplist.toml`, laedt selektiv `.dlg`-Dateien, konvertiert sie (`dlg_to_json`), visualisiert sie (`view_log`/Plots) und verbindet sich auf Wunsch mit dem Realtime-Stream (UDP/TLV) oder Live-JSON (Read-Only Slots 1-7). Ein Modul fuer die Laplist-API sowie Realtime-Stream-Anbindung lebt deshalb im `sysinspect/`-Bereich.
+  - SysInspector besitzt keinen Zugriff auf Build-Systeme; stattdessen liest er `<device>/logs/laplist.toml`, laedt selektiv `.dlg`-Dateien, konvertiert sie (`dlg_to_json`), visualisiert sie (`view_log`/Plots) und verbindet sich auf Wunsch mit dem Realtime-Stream (UDP/TLV) oder Live-JSON (Read-Only Slots 1-7). Ein Modul fuer die Laplist-API sowie Realtime-Stream-Anbindung lebt deshalb im `sysinspect/`-Bereich.
 - CLI-Workflows (Simulation):
   - `python sysadmin/scripts/deploy_project.py --project demo_project --device-root devices/local-sim` – Build (Export/Merge/Config/Loglayout) + Kopie nach `<device-root>/artefacts/active`, Update von `<device-root>/state/device_info.json`.
   - `python sysadmin/scripts/discover_devices.py` – Discovery-Mock, zeigt Device-ID, Slots, Parameterhash.
-  - `python firmware/runtime/simulate_logging.py --cycles 50` – erzeugt `.dlg` + `.json` in `firmware/logs/`, pflegt `laplist.toml`.
+  - `python projects/PICU_A100/firmware/runtime/simulate_logging.py --cycles 50` – erzeugt `.dlg` + `.json` in `<device>/logs/`, pflegt `laplist.toml`.
   - `python sysinspect/tools/list_laps.py` – Lapliste anzeigen; `python sysinspect/tools/download_logs.py --mode latest` – Download nach `sysinspect/logs/<device>/`.
   - Nach Download stehen `sysinspect/tools/inspect_log.py`, `dlg_to_json.py`, `view_log.py` und `sysadmin/tests/verify_counter.py` auf die lokalen Dateien zur Verfuegung.
 
@@ -137,11 +137,12 @@
 - Logverzeichnis: der Logger pflegt `laplist.toml` im Log-Ordner. Jede Zeile enthält `abs_counter`, Dateiname, Start-/Endzeit, Session-Meta-Hash und Dateigröße. SysInspector nutzt diese Liste, um gezielt `.dlg`-Dateien zum Download auszuwählen.
 
 ## Logging State & Trigger
-- State-Machine: `IDLE` (bereit), `ARMED` (wartet auf Trigger), `LOGGING` (aktiv), `STOPPING` (Flush), `ERROR` (z. B. Speicher voll). `logging_task` publiziert aktuellen Zustand + Fehlercode via `comm_task` (Nachricht `LOG_STATUS`).
+- State-Machine: `IDLE` (bereit), `LOGGING` (aktiv), `DOWNLOADING` (Streams gestoppt, Dateien werden kopiert), `BOOT` (Runtime deaktiviert). `runtime_state.toml` hält die Flags (`log_state`, `logging_enabled`, `boot_mode_request`, `boot_mode_active`) fest und wird sowohl vom `RuntimeManager` als auch vom Control-Channel aktualisiert.
 - Triggerquellen:
   - `bLogManual`: boolscher Parameter (Motionapplied-Prefix) den das PC-Tool setzt/cleart.
   - Zukunft: externe Trigger (GPIO, CAN-Event). Alle laufen ueber `log_trigger_request(source_id)`.
-- Start/Stop: Wenn `bLogManual` rising edge -> wechselt nach `ARMED`, initialisiert neue `.dlg`, schreibt Session-Metadaten, startet Abzaehlung. Stop -> `STOPPING` bis Ringbuffer leer, danach `IDLE`.
+- Start/Stop: `bLogManual` wird aktuell vom `RuntimeManager` überschrieben; `device_control.py start_logging/stop_logging` toggelt das Flag und setzt das State-Feld `logState`. Stop während `DOWNLOADING` wird automatisch ausgelöst, wenn `pause_for_download` angefordert wird. Nach `resume_after_download` wird ein neues `.dlg` erzeugt und der absolute Counter hochgezählt.
+- Boot-Mode: Der Bootloader liest `runtime_state.toml`. `enter_boot_mode` setzt `boot_mode_request=true`, beim nächsten Power-On läuft nur der Bootloader (Runtime bleibt gestoppt). `start_runtime` löscht `boot_mode_active` wieder oder ein Reboot ohne gesetztes Flag startet die Runtime automatisch.
 - PC-Tool zeigt Status (Ampel) und erlaubt manuelles Start/Stop nur wenn Session-Key aktiv ist.
 - Hardconfig enthaelt `log_counter` sowie Flags (z. B. `auto_start_on_power`), die definieren ob nach Boot automatisch geloggt wird.
 

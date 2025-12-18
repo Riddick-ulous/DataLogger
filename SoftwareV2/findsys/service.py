@@ -15,8 +15,14 @@ REPO_ROOT = SCRIPT_PATH.parent.parent
 SYSADMIN_SCRIPTS = REPO_ROOT / "sysadmin" / "scripts"
 if str(SYSADMIN_SCRIPTS) not in sys.path:
     sys.path.append(str(SYSADMIN_SCRIPTS))
+PROJECTS_DIR = REPO_ROOT / "projects"
+DEFAULT_PROJECT = "PICU_A100"
+DEFAULT_RUNTIME = PROJECTS_DIR / DEFAULT_PROJECT / "firmware" / "runtime"
+if DEFAULT_RUNTIME.exists() and str(DEFAULT_RUNTIME) not in sys.path:
+    sys.path.append(str(DEFAULT_RUNTIME))
 
 import simple_toml  # type: ignore
+from connection_state import merged_slots  # type: ignore
 
 DEFAULT_MULTICAST = "239.42.0.1"
 DEFAULT_PORT = 42042
@@ -61,12 +67,31 @@ def load_network_info(device_dir: Path) -> dict:
     return data
 
 
+def load_runtime_state(device_dir: Path) -> dict:
+    state_path = device_dir / "state" / "runtime_state.toml"
+    if not state_path.exists():
+        return {}
+    data = simple_toml.load(state_path)
+    if "runtime" in data:
+        return data["runtime"]
+    return data
+
+
 def summarize_slots(slots: List[dict]) -> str:
     if not slots:
         return "n/a"
     free = sum(1 for slot in slots if not slot.get("occupied", False))
     total = len(slots)
-    return f"{free}/{total} free"
+    in_use = []
+    for slot in slots:
+        if slot.get("occupied"):
+            label = slot.get("label") or f"slot{slot.get('id')}"
+            client = slot.get("client_id") or "unknown"
+            in_use.append(f"{label}->{client}")
+    summary = f"{free}/{total} free"
+    if in_use:
+        summary += f" (in use: {', '.join(in_use)})"
+    return summary
 
 
 def collect_local_devices(devices_dir: Path) -> List[dict]:
@@ -83,6 +108,12 @@ def collect_local_devices(devices_dir: Path) -> List[dict]:
         alias = net.get("alias") or info.get("device_name") or device_dir.name
         receiver_status = net.get("receiver_status", "unknown")
         now = datetime.now(timezone.utc)
+        runtime = load_runtime_state(device_dir)
+        slots = []
+        try:
+            slots = merged_slots(device_dir)
+        except Exception:
+            slots = info.get("slots", [])
         entries.append(
             {
                 "alias": alias,
@@ -93,10 +124,14 @@ def collect_local_devices(devices_dir: Path) -> List[dict]:
                 "port": net.get("port", 9030),
                 "receiver_status": receiver_status,
                 "device_root": str(device_dir),
-                "slots": info.get("slots", []),
+                "slots": slots,
                 "last_deploy": info.get("last_deploy", "n/a"),
                 "last_seen": now.isoformat(),
                 "last_seen_ts": time.time(),
+                "log_state": runtime.get("log_state", "unknown"),
+                "boot_mode_active": runtime.get("boot_mode_active", False),
+                "boot_mode_request": runtime.get("boot_mode_request", False),
+                "logging_enabled": runtime.get("logging_enabled", False),
                 "source": "local",
             }
         )
@@ -136,6 +171,10 @@ class FindSysRegistry:
             "last_deploy": payload.get("last_deploy", "n/a"),
             "last_seen": datetime.now(timezone.utc).isoformat(),
             "last_seen_ts": time.time(),
+            "log_state": payload.get("log_state", "unknown"),
+            "boot_mode_active": payload.get("boot_mode_active", False),
+            "boot_mode_request": payload.get("boot_mode_request", False),
+            "logging_enabled": payload.get("logging_enabled", False),
             "source": "network",
         }
         with self.lock:
@@ -163,6 +202,10 @@ class FindSysRegistry:
             lines.append(f"device_root = {_toml_escape(entry['device_root'])}")
             lines.append(f"receiver_status = {_toml_escape(entry['receiver_status'])}")
             lines.append(f"last_seen = {_toml_escape(entry['last_seen'])}")
+            lines.append(f"log_state = {_toml_escape(entry.get('log_state', 'unknown'))}")
+            lines.append(f"boot_mode_active = {'true' if entry.get('boot_mode_active') else 'false'}")
+            lines.append(f"boot_mode_request = {'true' if entry.get('boot_mode_request') else 'false'}")
+            lines.append(f"logging_enabled = {'true' if entry.get('logging_enabled') else 'false'}")
             lines.append(f"status = {_toml_escape(status)}")
             lines.append(f"is_active = {'true' if entry['is_active'] else 'false'}")
             lines.append("")
@@ -234,8 +277,23 @@ def _format_status(entry: dict) -> str:
     return f"{ANSI_DIM}{label}{ANSI_RESET}"
 
 
+def _runtime_status_label(entry: dict) -> str:
+    boot_mode = entry.get("boot_mode_active", False)
+    if boot_mode:
+        label = "BOOT-REQ" if entry.get("boot_mode_request") else "BOOT"
+        return f"{ANSI_RED}{label}{ANSI_RESET}"
+    if entry.get("boot_mode_request"):
+        return f"{ANSI_DIM}BOOT-REQ{ANSI_RESET}"
+    state = entry.get("log_state", "unknown")
+    if state == "logging":
+        return f"{ANSI_GREEN}LOGGING{ANSI_RESET}"
+    if state == "downloading":
+        return f"{ANSI_DIM}DOWNLOAD{ANSI_RESET}"
+    return state.upper()
+
+
 def render_table(entries: List[dict]) -> str:
-    headers = ["Status", "Alias", "Device", "IP", "Port", "Project", "Receiver", "Slots", "Last Deploy", "Last Seen"]
+    headers = ["Status", "Alias", "Device", "IP", "Port", "Project", "Receiver", "Runtime", "Slots", "Last Deploy", "Last Seen"]
     rows = []
     for entry in entries:
         rows.append(
@@ -247,6 +305,7 @@ def render_table(entries: List[dict]) -> str:
                 str(entry["port"]),
                 entry["project"],
                 entry["receiver_status"],
+                _runtime_status_label(entry),
                 summarize_slots(entry.get("slots", [])),
                 entry["last_deploy"],
                 entry.get("last_seen", "n/a"),

@@ -13,7 +13,6 @@ def detect_repo_root(script_path: Path) -> Path:
 
 SCRIPT_PATH = Path(__file__).resolve()
 REPO_ROOT = detect_repo_root(SCRIPT_PATH)
-FIRMWARE_ROOT = REPO_ROOT / "firmware"
 SYSADMIN_ROOT = REPO_ROOT / "sysadmin"
 DEFAULT_DEVICE_ROOT = REPO_ROOT / "devices" / "local-sim"
 SCRIPTS_DIR = SYSADMIN_ROOT / "scripts"

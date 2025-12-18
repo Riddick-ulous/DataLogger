@@ -29,6 +29,8 @@ PARAMETERS = [
     Parameter(1006, "memoryUsagePercentOffset", "f32", "%", "rt_loop_1", 1, "calibration", writable=True, loggable=False, producer_source="host_windows", default=0.0).to_dict(),
     Parameter(1007, "diskUsagePercentGain", "f32", "", "rt_loop_1", 1, "calibration", writable=True, loggable=False, producer_source="host_windows", default=1.0).to_dict(),
     Parameter(1008, "diskUsagePercentOffset", "f32", "%", "rt_loop_1", 1, "calibration", writable=True, loggable=False, producer_source="host_windows", default=0.0).to_dict(),
+    Parameter(1100, "bLogManual", "f32", "", "rt_loop_1", 1, "control", producer_source="runtime_control", loggable=True, default=0.0).to_dict(),
+    Parameter(1101, "logState", "f32", "", "rt_loop_1", 1, "control", producer_source="runtime_control", loggable=True, default=0.0).to_dict(),
 ]
 
 

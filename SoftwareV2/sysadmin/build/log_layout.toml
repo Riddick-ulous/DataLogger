@@ -64,3 +64,21 @@ producer_loop = "rt_loop_200"
 producer_source = "stm32_rear"
 category = "brake"
 
+[[log.parameters]]
+id = 1100
+name = "bLogManual"
+rate_hz = 1
+enabled = true
+producer_loop = "rt_loop_1"
+producer_source = "runtime_control"
+category = "control"
+
+[[log.parameters]]
+id = 1101
+name = "logState"
+rate_hz = 1
+enabled = true
+producer_loop = "rt_loop_1"
+producer_source = "runtime_control"
+category = "control"
+

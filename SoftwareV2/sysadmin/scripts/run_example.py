@@ -4,7 +4,10 @@ from pathlib import Path
 
 SYSADMIN_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = SYSADMIN_ROOT.parent
-FIRMWARE_ROOT = REPO_ROOT / "firmware"
+PROJECTS_DIR = REPO_ROOT / "projects"
+DEFAULT_PROJECT = "PICU_A100"
+PROJECT_ROOT = PROJECTS_DIR / DEFAULT_PROJECT
+RUNTIME_ROOT = PROJECT_ROOT / "firmware" / "runtime"
 DEVICE_ROOT = REPO_ROOT / "devices" / "local-sim"
 SYSINSPECT_ROOT = REPO_ROOT / "sysinspect"
 
@@ -12,17 +15,17 @@ COMMANDS = [
     ([
         "python",
         "scripts/deploy_project.py",
-        "--project", "demo_project",
+        "--project", DEFAULT_PROJECT,
         "--device-root", str(DEVICE_ROOT),
         "--device-name", "LocalRasPiSim",
         "--device-id", "local-sim",
     ], SYSADMIN_ROOT),
     ([
         "python",
-        str(FIRMWARE_ROOT / "runtime" / "simulate_logging.py"),
+        str(RUNTIME_ROOT / "simulate_logging.py"),
         "--cycles", "50",
         "--device-root", str(DEVICE_ROOT),
-    ], FIRMWARE_ROOT),
+    ], RUNTIME_ROOT),
 ]
 
 def main() -> None:

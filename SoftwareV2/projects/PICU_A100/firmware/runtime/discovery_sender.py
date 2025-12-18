@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Optional
 
 from device_state import load_device_info, load_network_info, update_network_info
+from runtime_state import load_runtime_state
+from connection_state import merged_slots
 
 DEFAULT_MULTICAST = "239.42.0.1"
 DEFAULT_PORT = 42042
@@ -17,6 +19,7 @@ DEFAULT_PORT = 42042
 def build_payload(device_root: Path) -> dict:
     info = load_device_info(device_root)
     network = load_network_info(device_root)
+    runtime = load_runtime_state(device_root)
     payload = {
         "device_id": info.get("device_id", device_root.name),
         "alias": network.get("alias", info.get("device_name", device_root.name)),
@@ -26,8 +29,12 @@ def build_payload(device_root: Path) -> dict:
         "port": network.get("port", 9030),
         "receiver_status": network.get("receiver_status", "unknown"),
         "device_root": str(device_root),
-        "slots": info.get("slots", []),
+        "slots": merged_slots(device_root),
         "last_deploy": info.get("last_deploy", "n/a"),
+        "log_state": runtime.get("log_state", "idle"),
+        "boot_mode_active": runtime.get("boot_mode_active", False),
+        "boot_mode_request": runtime.get("boot_mode_request", False),
+        "logging_enabled": runtime.get("logging_enabled", False),
     }
     return payload
 

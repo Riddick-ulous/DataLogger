@@ -180,3 +180,31 @@ loggable = false
 category = "calibration"
 default = 0.0
 
+
+[[parameters]]
+id = 1100
+name = "bLogManual"
+type = "f32"
+unit = ""
+producer_loop = "rt_loop_1"
+producer_source = "runtime_control"
+max_log_rate_hz = 1
+writable = false
+loggable = true
+category = "control"
+default = 0.0
+
+
+[[parameters]]
+id = 1101
+name = "logState"
+type = "f32"
+unit = ""
+producer_loop = "rt_loop_1"
+producer_source = "runtime_control"
+max_log_rate_hz = 1
+writable = false
+loggable = true
+category = "control"
+default = 0.0
+

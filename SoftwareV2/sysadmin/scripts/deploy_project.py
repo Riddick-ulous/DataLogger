@@ -7,9 +7,12 @@ import shutil
 import subprocess
 from datetime import datetime
 from pathlib import Path
+from typing import Optional
 
 SYSADMIN_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = SYSADMIN_ROOT.parent
+PROJECTS_DIR = REPO_ROOT / "projects"
+DEFAULT_PROJECT = "PICU_A100"
 
 BUILD_COMMANDS = [
     ["python", "scripts/export_module_params.py", "--module", "modules.windows_system", "--output", "params/pi_params.toml"],
@@ -67,9 +70,17 @@ def write_device_info(project_name: str, artifacts_meta: dict, device_name: str,
     print(f"Updated device info at {state_dir / 'device_info.json'}")
 
 
-def sync_runtime(device_root: Path) -> None:
-    runtime_src = REPO_ROOT / "firmware" / "runtime"
+def resolve_project_root(project_name: str, explicit_root: Optional[Path]) -> Path:
+    if explicit_root:
+        return explicit_root if explicit_root.is_absolute() else REPO_ROOT / explicit_root
+    target = project_name or DEFAULT_PROJECT
+    return PROJECTS_DIR / target
+
+
+def sync_runtime(device_root: Path, runtime_src: Path) -> None:
     runtime_dst = device_root / "runtime"
+    if not runtime_src.exists():
+        raise SystemExit(f"Runtime source not found: {runtime_src}")
     if runtime_dst.exists():
         shutil.rmtree(runtime_dst)
     shutil.copytree(runtime_src, runtime_dst)
@@ -78,22 +89,25 @@ def sync_runtime(device_root: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build and deploy artefacts to a device sandbox")
-    parser.add_argument("--project", default="demo_project", help="Project name to record in device info")
+    parser.add_argument("--project", default=DEFAULT_PROJECT, help="Project name to record in device info")
+    parser.add_argument("--project-root", type=Path, help="Override project root (defaults to projects/<project>)")
     parser.add_argument("--device-name", default="LocalRasPiSim")
     parser.add_argument("--device-id", default="local-sim")
     parser.add_argument("--device-root", type=Path, default=REPO_ROOT / "devices" / "local-sim")
     parser.add_argument("--skip-build", action="store_true", help="Skip rebuilding artefacts before deploy")
-    parser.add_argument("--skip-runtime", action="store_true", help="Skip copying firmware/runtime to the device")
+    parser.add_argument("--skip-runtime", action="store_true", help="Skip copying the project runtime to the device")
     args = parser.parse_args()
 
     device_root = args.device_root if args.device_root.is_absolute() else REPO_ROOT / args.device_root
     device_root.mkdir(parents=True, exist_ok=True)
+    project_root = resolve_project_root(args.project, args.project_root)
+    runtime_src = project_root / "firmware" / "runtime"
     if not args.skip_build:
         run_build()
     metadata = copy_artifacts(args.project, device_root)
     write_device_info(args.project, metadata, args.device_name, args.device_id, device_root)
     if not args.skip_runtime:
-        sync_runtime(device_root)
+        sync_runtime(device_root, runtime_src)
     print(f"Deployed project '{args.project}' to {device_root / 'artefacts' / 'active'}")
 
 

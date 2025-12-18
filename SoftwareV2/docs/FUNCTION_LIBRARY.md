@@ -34,8 +34,8 @@
 | Function | Category | Description |
 |----------|----------|-------------|
 | `run_build()` | Workflow | Executes Export/Merge/Config/Loglayout commands in order. |
-| `copy_artifacts(project_name, destination)` | IO | Copies `parameters/config/log_layout` into `firmware/artefacts/active`, returns metadata. |
-| `write_device_info(project_name, artifacts_meta, device_name, device_id)` | Metadata | Writes `firmware/state/device_info.json` with hash and slot info. |
+| `copy_artifacts(project_name, destination)` | IO | Copies `parameters/config/log_layout` into `<device-root>/artefacts/active`, returns metadata. |
+| `write_device_info(project_name, artifacts_meta, device_name, device_id)` | Metadata | Writes `<device-root>/state/device_info.json` with hash and slot info. |
 | `main()` | CLI | Handles `--project/--skip-build/--device-*` arguments and prints status. |
 
 ## sysadmin/scripts/discover_devices.py  Discovery mock
@@ -111,7 +111,7 @@
 |----------|----------|-------------|
 | `choose_entries(entries, mode)` | UI | Interactive selection or auto-select latest/all. |
 | `copy_log(entry, destination)` | IO | Copies `.dlg` (+`.json` if present) into `sysinspect/logs/<device>/`. |
-| `main()` | CLI | Glues laplist loading, selection, and copying together. |
+| `main()` | CLI | Loads laplists, pauses logging via the control channel, copies files, and resumes logging (use `--no-control` to skip pausing). |
 
 ## sysinspect/tools/inspect_local.py  Interactive inspector
 | Function | Category | Description |
@@ -146,9 +146,18 @@
 ## sysadmin/scripts/push_via_network.py
 | Function | Category | Description |
 |----------|----------|-------------|
-| `create_zip_from_dir(path)` | Packaging | Packt ein Verzeichnis (z. B. `firmware/runtime`) in ein temporäres Zip für Runtime-Updates. |
+| `create_zip_from_dir(path)` | Packaging | Packt ein Verzeichnis (z. B. `projects/PICU_A100/firmware/runtime`) in ein temporäres Zip für Runtime-Updates. |
 | `push_file(host, port, target, path, remote)` | Networking | Sendet Header + Datei, wartet auf Receiver-Response. |
-| `main()` | CLI | Stellt `--file`/`--zip-dir` + `--target` zur Verfügung, kann Host/Port optional aus `sysadmin/state/findsys_devices.toml` (`--device`) auslesen und erzeugt Statusmeldungen. |
+| `main()` | CLI | Stellt `--file`/`--zip-dir` + `--target` zur Verfügung, löst Host/Port optional über `--device` aus `findsys_devices.toml` und hängt automatisch die Session-Credentials aus `sysadmin/state/device_sessions.toml` an. |
+
+## sysadmin/scripts/session_state.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `load_key_entries(path)` | IO | Reads `device_keys.toml` and returns stored slot credentials. |
+| `find_key_entry(device_id, slot=None)` | Lookup | Finds the matching entry for a device/slot combination. |
+| `get_session(device_id)` | Lookup | Reads `device_sessions.toml` and returns the cached session token. |
+| `set_session(device_id, session)` | IO | Stores slot + client info after a successful handshake. |
+| `clear_session(device_id)` | IO | Removes the stored session when disconnecting. |
 
 ## sysadmin/scripts/sysadmin_menu.py
 | Function | Category | Description |
@@ -165,13 +174,13 @@
 ## sysadmin/scripts/sync_bootloader.py
 | Function | Category | Description |
 |----------|----------|-------------|
-| `main()` | CLI | Kopiert eine Runtime (Default `firmware/runtime`, override via `--source-runtime`) in eine Device-Sandbox (`devices/<name>/runtime`). |
+| `main()` | CLI | Kopiert eine Runtime (Default `projects/PICU_A100/firmware/runtime`, override via `--source-runtime`) in eine Device-Sandbox (`devices/<name>/runtime`). |
 
 ## sysadmin/scripts/new_project.py
 | Function | Category | Description |
 |----------|----------|-------------|
 | `main()` | CLI | Legt unter `projects/<Name>/` einen neuen Workspace an (Artefakte, Runtime-Kopie, `project.json`). |
-| `copy_directory()` | IO | Kopiert `firmware/runtime` (optional ohne User-Module). |
+| `copy_directory()` | IO | Kopiert `projects/<template>/firmware/runtime` (optional ohne User-Module). |
 | `write_project_manifest()` | Metadata | Schreibt `project.json` mit Beschreibung, Artefakt-Referenzen und Flags. |
 
 ## findsys/service.py
@@ -181,6 +190,28 @@
 | `DiscoveryListener` | Networking | UDP-Multicast/Broadcast Listener (Default `239.42.0.1:42042`), ruft `registry.update_from_packet`. |
 | `monitor_loop` | Workflow | Aktualisiert Registry aus Discovery (und optional lokalen Scans) und rendert Tabelle im Terminal. |
 | `find_device()` | Lookup | Liest `sysadmin/state/findsys_devices.toml` und findet einen Eintrag per Alias oder Device-ID (für CLI-Tools). |
+| `summarize_slots()` | Presentation | Formats the slot list (free count + in-use labels) for the console view and registry. |
+
+## firmware/runtime/connection_state.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `load_hardconfig(device_root)` | IO | Reads slot/key definitions from `state/hardconfig.toml`. |
+| `merged_slots(device_root)` | Helpers | Combines static slot definitions with the current connection state for discovery/monitoring. |
+| `reserve_slot(device_root, slot, client_id, key)` | Control | Validates the key, marks the slot as occupied, and issues a session token. |
+| `release_slot(device_root, slot, token)` | Control | Clears a session if the provided token matches. |
+| `validate_session(device_root, slot, token)` | Control | Ensures that incoming `put`/control commands originate from the active session. |
+
+## firmware/runtime/runtime_state.py
+| Function | Category | Description |
+|----------|----------|-------------|
+| `load_runtime_state(device_root)` | IO | Reads/merges `state/runtime_state.toml` with defaults. |
+| `save_runtime_state(device_root, state)` | IO | Persists the full state file. |
+| `update_runtime_state(device_root, **changes)` | Helpers | Loads, patches, and writes the runtime state in one call. |
+
+## firmware/runtime/runtime_manager.py
+| Class | Description |
+|-------|-------------|
+| `RuntimeManager` | Background worker handling the logging loop. Tracks logging state, registers overrides for `bLogManual`/`logState`, pauses/resumes for downloads, clears logs, and exposes `start()/start_logging()/stop_logging()/pause_for_download()/resume_post_download()/clear_logs()`. |
 
 ## firmware/runtime/device_state.py
 | Function | Category | Description |

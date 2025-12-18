@@ -2,13 +2,30 @@
 """Download one or more logs from the firmware sandbox into sysinspect/logs."""
 import argparse
 import shutil
+import sys
 from pathlib import Path
+from typing import Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-DEVICE_ROOT = REPO_ROOT / "devices" / "local-sim"
 SYSINSPECT_ROOT = REPO_ROOT / "sysinspect"
+SYSADMIN_SCRIPTS = REPO_ROOT / "sysadmin" / "scripts"
+if str(SYSADMIN_SCRIPTS) not in sys.path:
+    sys.path.append(str(SYSADMIN_SCRIPTS))
 
 import laplist_utils
+from device_control import send_control_command  # type: ignore
+from device_context import (  # type: ignore
+    DEFAULT_KEYS_FILE,
+    DEFAULT_SESSIONS_FILE,
+    derive_laplist_path,
+    ensure_findsys,
+    ensure_session,
+    pick_device,
+)
+
+
+def _abs(path: Path) -> Path:
+    return path if path.is_absolute() else Path.cwd() / path
 
 
 def choose_entries(entries: list[dict], mode: str) -> list[dict]:
@@ -46,21 +63,86 @@ def copy_log(entry: dict, destination: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Download logs from the firmware sandbox")
-    parser.add_argument("--laplist", type=Path, default=DEVICE_ROOT / "logs" / "laplist.toml")
-    parser.add_argument("--dest", type=Path, default=SYSINSPECT_ROOT / "logs" / "local-sim")
+    parser.add_argument("--device", help="Device alias from FindSys (omit to select interactively)")
+    parser.add_argument("--registry", type=Path, default=Path("sysadmin/state/findsys_devices.toml"))
+    parser.add_argument("--devices-dir", type=Path, help="Optional sandbox path for FindSys (local discovery)")
+    parser.add_argument("--laplist", type=Path, help="Override laplist path (default from device entry)")
+    parser.add_argument("--dest", type=Path, help="Destination directory (defaults to sysinspect/logs/<alias>)")
     parser.add_argument("--mode", choices=["prompt", "latest", "all"], default="prompt")
+    parser.add_argument(
+        "--no-control",
+        action="store_true",
+        help="Skip automatic pause/resume over the network (default: enabled)",
+    )
+    parser.add_argument("--control-host", default="127.0.0.1", help="Fallback host if registry lacks an IP")
+    parser.add_argument("--control-port", type=int, default=9030, help="Fallback port if registry lacks a port")
+    parser.add_argument(
+        "--sessions-file",
+        type=Path,
+        default=DEFAULT_SESSIONS_FILE,
+        help="Session cache for control commands",
+    )
+    parser.add_argument("--keys-file", type=Path, default=DEFAULT_KEYS_FILE, help="Key store for auto-connect")
+    parser.add_argument("--slot", type=int, help="Slot to reserve when auto-connecting")
+    parser.add_argument("--client-id", help="Client ID to use during auto-connect")
+    parser.add_argument("--no-auto-connect", action="store_true", help="Require an existing session (no prompts)")
     args = parser.parse_args()
 
-    entries = laplist_utils.load_laplist(args.laplist)
-    if not entries:
-        print("No logs available to download.")
+    ensure_findsys(args.registry, args.devices_dir)
+    alias, entry = pick_device(args.registry, args.device)
+
+    laplist_path = args.laplist or derive_laplist_path(entry)
+    laplist_path = _abs(laplist_path)
+    sessions_file = _abs(args.sessions_file)
+    keys_file = _abs(args.keys_file)
+    dest_dir = _abs(args.dest) if args.dest else SYSINSPECT_ROOT / "logs" / alias
+
+    session, host, port, device_id = ensure_session(
+        alias,
+        args.registry,
+        sessions_file=sessions_file,
+        keys_file=keys_file,
+        slot_override=args.slot,
+        client_id_override=args.client_id,
+        allow_auto_connect=not args.no_auto_connect,
+        default_host=args.control_host,
+        default_port=args.control_port,
+    )
+
+    try:
+        entries = laplist_utils.load_laplist(laplist_path)
+    except FileNotFoundError as exc:
+        print(f"[error] {exc}")
         return
+    if not entries:
+        print(f"No logs available to download from {laplist_path}.")
+        return
+
     selected = choose_entries(entries, args.mode)
     if not selected:
         print("No entries selected.")
         return
-    for entry in selected:
-        copy_log(entry, args.dest)
+
+    control_endpoint: Optional[Tuple[str, int, dict]] = None
+    if not args.no_control:
+        try:
+            send_control_command(host, port, "pause_for_download", session=session)
+            control_endpoint = (host, port, session)
+            print("[sysinspect] Logging paused for download.")
+        except Exception as exc:
+            print(f"[warn] pause_for_download failed: {exc}")
+            control_endpoint = None
+
+    try:
+        for entry in selected:
+            copy_log(entry, dest_dir)
+    finally:
+        if control_endpoint:
+            try:
+                send_control_command(control_endpoint[0], control_endpoint[1], "resume_after_download", session=control_endpoint[2])
+                print("[sysinspect] Logging resumed.")
+            except Exception as exc:
+                print(f"[warn] resume_after_download failed: {exc}")
 
 
 if __name__ == "__main__":

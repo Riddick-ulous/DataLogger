@@ -15,6 +15,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from findsys import find_device  # type: ignore  # noqa: E402
+from session_state import DEFAULT_SESSIONS_FILE, get_session  # type: ignore  # noqa: E402
 
 
 def compute_sha256(path: Path) -> str:
@@ -37,7 +38,7 @@ def create_zip_from_dir(source_dir: Path, remote_name: Optional[str] = None) -> 
     return temp_path, remote
 
 
-def push_file(host: str, port: int, target: str, source_path: Path, remote_name: str) -> dict:
+def push_file(host: str, port: int, target: str, source_path: Path, remote_name: str, session: dict) -> dict:
     payload_size = source_path.stat().st_size
     sha256 = compute_sha256(source_path)
     header = {
@@ -46,6 +47,8 @@ def push_file(host: str, port: int, target: str, source_path: Path, remote_name:
         "filename": remote_name,
         "size": payload_size,
         "sha256": sha256,
+        "session_slot": session["slot"],
+        "session_token": session["session_token"],
     }
     with socket.create_connection((host, port)) as sock:
         sock.sendall(json.dumps(header).encode("utf-8") + b"\n")
@@ -57,7 +60,7 @@ def push_file(host: str, port: int, target: str, source_path: Path, remote_name:
         raise RuntimeError("Device did not send a response")
     response = json.loads(response_line.decode("utf-8"))
     if response.get("status") != "ok":
-        raise RuntimeError(f"Device error: {response}")
+        raise RuntimeError(response.get("message", "device reported an error"))
     return response
 
 
@@ -71,6 +74,14 @@ def main() -> None:
     parser.add_argument("--remote-name", help="Override filename used on the device")
     parser.add_argument("--device", help="Alias/ID from findsys registry (overrides --host/--port)")
     parser.add_argument("--registry", type=Path, default=Path("sysadmin/state/findsys_devices.toml"))
+    parser.add_argument(
+        "--sessions-file",
+        type=Path,
+        default=DEFAULT_SESSIONS_FILE,
+        help="Session cache with active device connections",
+    )
+    parser.add_argument("--session-slot", type=int, help="Session slot (only if --device is omitted)")
+    parser.add_argument("--session-token", help="Session token (only if --device is omitted)")
     args = parser.parse_args()
 
     if not args.file and not args.zip_dir:
@@ -87,6 +98,9 @@ def main() -> None:
             raise SystemExit("--file required unless --zip-dir is used.")
         source_path = args.file.resolve()
         remote_name = args.remote_name or source_path.name
+    session: Optional[dict] = None
+    sessions_path = args.sessions_file if args.sessions_file.is_absolute() else Path.cwd() / args.sessions_file
+
     if args.device:
         registry_path = args.registry if args.registry.is_absolute() else Path.cwd() / args.registry
         entry = find_device(registry_path, args.device)
@@ -94,14 +108,27 @@ def main() -> None:
             raise SystemExit(f"Device '{args.device}' not found in {registry_path}")
         host = entry.get("ip") if entry.get("ip") not in {"n/a", ""} else entry.get("host_ip", args.host)
         port = int(entry.get("port", args.port))
-        print(f"[info] resolved device {args.device} -> {host}:{port}")
+        device_id = entry.get("device_id", args.device)
+        session = get_session(device_id, sessions_path)
+        if not session:
+            raise SystemExit(f"No active session for device '{device_id}'. Run device_control.py connect first.")
+        print(f"[info] resolved device {args.device} -> {host}:{port} (slot {session['slot']})")
     else:
         host = args.host
         port = args.port
+        if args.session_slot is None or not args.session_token:
+            raise SystemExit("Session credentials required when --device is omitted.")
+        session = {"slot": args.session_slot, "session_token": args.session_token}
+
+    if session is None:
+        raise SystemExit("Session credentials missing.")
 
     try:
-        response = push_file(host, port, args.target, source_path, remote_name)
+        response = push_file(host, port, args.target, source_path, remote_name, session)
         print(f"Transfer successful: {response.get('message','ok')}")
+    except RuntimeError as exc:
+        print(f"[error] {exc}")
+        sys.exit(1)
     finally:
         if temp_zip and temp_zip.exists():
             temp_zip.unlink()

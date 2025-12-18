@@ -1,0 +1,5 @@
+[[sessions]]
+device_id = "local-sim"
+slot = 1
+client_id = "SysInspect"
+session_token = "4eb3cd52b96344e79232756843a5ac1e"

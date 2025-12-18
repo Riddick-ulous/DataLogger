@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import argparse
+import atexit
+import json
 import os
 import shlex
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Optional
 
 SCRIPT_PATH = Path(__file__).resolve()
 REPO_ROOT = SCRIPT_PATH.parents[2]
@@ -15,6 +18,15 @@ SYSADMIN_SCRIPTS = REPO_ROOT / "sysadmin" / "scripts"
 PROJECTS_DIR = REPO_ROOT / "projects"
 DEFAULT_PROJECT_NAME = "PICU_A100"
 DEFAULT_REGISTRY = REPO_ROOT / "sysadmin" / "state" / "findsys_devices.toml"
+
+from session_state import DEFAULT_SESSIONS_FILE, get_session as load_session  # type: ignore
+from findsys_helpers import (  # type: ignore
+    load_registry_entries,
+    prompt_for_device,
+    start_findsys_monitor,
+)
+
+SESSIONS_FILE = DEFAULT_SESSIONS_FILE if DEFAULT_SESSIONS_FILE.is_absolute() else REPO_ROOT / DEFAULT_SESSIONS_FILE
 
 try:
     from deploy_project import run_build as run_build_pipeline  # type: ignore
@@ -34,6 +46,131 @@ def run_command(cmd: list[str]) -> None:
         print("[info] command interrupted by user")
     except subprocess.CalledProcessError as exc:
         print(f"[error] command failed with exit code {exc.returncode}")
+
+
+def run_device_control(action: str, args, extra: list[str] | None = None, capture_output: bool = False):
+    cmd = [
+        sys.executable,
+        str(SYSADMIN_SCRIPTS / "device_control.py"),
+        action,
+        "--registry",
+        str(args.registry),
+    ]
+    if args.device_alias:
+        cmd.extend(["--device", args.device_alias])
+    else:
+        cmd.extend(["--host", args.host, "--port", str(args.port)])
+    if extra:
+        cmd.extend(extra)
+    if capture_output:
+        try:
+            result = subprocess.run(cmd, capture_output=True, text=True)
+        except KeyboardInterrupt:
+            print("[info] command interrupted by user")
+            return None
+        if result.returncode != 0:
+            output = result.stdout.strip() or result.stderr.strip()
+            if output:
+                print(output)
+            return result
+        return result
+    run_command(cmd)
+    return None
+
+
+def get_active_session(device_key: Optional[str]) -> Optional[dict]:
+    if not device_key:
+        return None
+    try:
+        return load_session(device_key, SESSIONS_FILE)
+    except Exception:
+        return None
+
+
+def find_registry_entry(registry_path: Path, alias: Optional[str]) -> Optional[dict]:
+    if not alias:
+        return None
+    alias_lower = alias.lower()
+    for entry in load_registry_entries(registry_path):
+        entry_alias = (entry.get("alias") or "").lower()
+        entry_id = (entry.get("device_id") or "").lower()
+        if alias_lower in (entry_alias, entry_id):
+            return entry
+    return None
+
+
+def _maybe_update_device_root(args, device_root: Path, entry: Optional[dict]) -> Path:
+    if not entry:
+        return device_root
+    new_root = entry.get("device_root")
+    if new_root and not getattr(args, "device_root_locked", False):
+        path = Path(new_root)
+        print(f"[sysadmin] device root switched to {path}")
+        return path
+    if not new_root:
+        print("[info] Selected device did not expose a device_root path; keeping current sandbox.")
+    return device_root
+
+
+def ensure_device_alias(args, device_root: Path) -> Path:
+    if not args.device_alias:
+        args.device_id = None
+        return device_root
+    entry = find_registry_entry(args.registry, args.device_alias)
+    if not entry:
+        print(f"[warn] Device '{args.device_alias}' not found in registry {args.registry}")
+        args.device_id = None
+        return device_root
+    args.device_id = entry.get("device_id") or args.device_alias
+    return _maybe_update_device_root(args, device_root, entry)
+
+
+def require_device(args) -> bool:
+    if not args.device_alias:
+        print("[warn] select a device first (option 13).")
+        return False
+    return True
+
+
+def require_project(project_root: Optional[Path], label: str = "this action") -> bool:
+    if not project_root:
+        print(f"[warn] {label} requires a project. Use option 12 to select one.")
+        return False
+    return True
+
+
+def _format_slot_usage(slots: list[dict]) -> str:
+    if not slots:
+        return "n/a"
+    free = sum(1 for slot in slots if not slot.get("occupied"))
+    total = len(slots)
+    in_use = []
+    for slot in slots:
+        if slot.get("occupied"):
+            label = slot.get("label") or f"slot{slot.get('id')}"
+            client = slot.get("client_id", "unknown")
+            in_use.append(f"{label}->{client}")
+    summary = f"{free}/{total} free"
+    if in_use:
+        summary += f" (in use: {', '.join(in_use)})"
+    return summary
+
+
+def _print_status_summary(payload: dict) -> None:
+    state = payload.get("state", {})
+    log_state = state.get("log_state", "unknown")
+    boot_active = state.get("boot_mode_active", False)
+    boot_request = state.get("boot_mode_request", False)
+    logging_flag = state.get("logging_enabled", False)
+    print(
+        f"Log state: {log_state} | logging={logging_flag} | boot_active={boot_active} | boot_request={boot_request}"
+    )
+    last_log = state.get("last_logfile", "")
+    if last_log:
+        print(f"Last logfile: {last_log}")
+    slots = payload.get("slots", [])
+    if slots:
+        print(f"Slots: {_format_slot_usage(slots)}")
 
 
 def launch_detached(cmd: list[str], label: str) -> None:
@@ -77,7 +214,7 @@ def sync_project_bootloader(project_runtime: Path, device_root: Path) -> None:
     run_command(cmd)
 
 
-def deploy_project(device_root: Path, project: str) -> None:
+def deploy_project(device_root: Path, project: str, project_root: Optional[Path] = None) -> None:
     cmd = [
         sys.executable,
         str(SYSADMIN_SCRIPTS / "deploy_project.py"),
@@ -86,6 +223,8 @@ def deploy_project(device_root: Path, project: str) -> None:
         "--device-root",
         str(device_root),
     ]
+    if project_root is not None:
+        cmd.extend(["--project-root", str(project_root)])
     run_command(cmd)
 
 
@@ -110,13 +249,6 @@ def start_power_on(device_root: Path, host: str, port: int, discovery_addr: str,
         str(discovery_interval),
     ]
     launch_detached(cmd, "power_on.py")
-
-
-def start_findsys(output_path: Path, devices_dir: Path | None) -> None:
-    cmd = [sys.executable, str(SYSADMIN_SCRIPTS / "findsys.py"), "--output", str(output_path)]
-    if devices_dir is not None:
-        cmd.extend(["--devices-dir", str(devices_dir)])
-    launch_detached(cmd, "findsys.py")
 
 
 def push_file_via_network(
@@ -208,9 +340,10 @@ def build_project_artifacts() -> None:
 
 
 def debug_menu(device_root: Path, project_runtime: Path, args) -> None:
+    project_root = project_runtime.parent.parent
     while True:
         actions = {
-            "1": ("Deploy project (build + copy artefacts)", lambda: deploy_project(device_root, args.project_name)),
+            "1": ("Deploy project (build + copy artefacts)", lambda: deploy_project(device_root, args.project_name, project_root)),
             "2": ("Sync runtime from project into device", lambda: sync_project_runtime(project_runtime, device_root)),
             "3": ("Sync bootloader/receiver/discovery into device", lambda: sync_project_bootloader(project_runtime, device_root)),
         }
@@ -228,17 +361,108 @@ def debug_menu(device_root: Path, project_runtime: Path, args) -> None:
         action[1]()
 
 
-def show_menu(device_root: Path, project_root: Path, args) -> None:
+def connection_menu(args) -> None:
     while True:
-        project_runtime = project_root / "firmware" / "runtime"
-        config_path = args.config_path or (project_root / "artefacts" / "configs" / "default.toml")
-        log_path = args.log_layout_path or (project_root / "artefacts" / "log_layouts" / "default.toml")
+        session = get_active_session(args.device_id or args.device_alias)
+        print("\n--- Connection / Power ---")
+        if session:
+            print(f"[info] Active session: slot {session['slot']} ({session.get('client_id', 'client')})")
+        else:
+            print("[info] Active session: none")
+        print("1. Show status")
+        print("2. Connect (reserve slot)")
+        print("3. Disconnect (release slot)")
+        print("4. Power off device")
+        print("5. Reboot device")
+        print("6. Back")
+        choice = input("Select connection option: ").strip()
+        if choice == "6":
+            break
+        if choice == "1":
+            result = run_device_control("status", args, capture_output=True)
+            if result and result.returncode == 0 and result.stdout:
+                try:
+                    payload = json.loads(result.stdout)
+                    _print_status_summary(payload)
+                except json.JSONDecodeError:
+                    print(result.stdout.strip())
+            continue
+        if choice == "2":
+            extra: list[str] = []
+            slot = input("Slot ID [auto]: ").strip()
+            if slot:
+                extra.extend(["--slot", slot])
+            result = run_device_control("connect", args, extra=extra, capture_output=True)
+            if result and result.returncode == 0:
+                session = get_active_session(args.device_id or args.device_alias)
+                if session:
+                    print(
+                        f"[sysadmin] Connection established on slot {session['slot']} ({session.get('client_id', 'client')})"
+                    )
+            continue
+        if choice == "3":
+            if not session:
+                print("[warn] No active session stored. Nothing to disconnect.")
+                continue
+            result = run_device_control("disconnect", args, capture_output=True)
+            if result and result.returncode == 0:
+                print("[sysadmin] Session released.")
+            continue
+        if choice == "4":
+            result = run_device_control("power_off", args, capture_output=True)
+            if result and result.returncode == 0:
+                print("[sysadmin] Power-off request sent.")
+            continue
+        if choice == "5":
+            result = run_device_control("reboot", args, capture_output=True)
+            if result and result.returncode == 0:
+                print("[sysadmin] Reboot request sent.")
+            continue
+        print("Unknown option, try again.")
+
+
+def runtime_control_menu(args) -> None:
+    actions = {
+        "1": ("Start logging", lambda: run_device_control("start_logging", args)),
+        "2": ("Stop logging", lambda: run_device_control("stop_logging", args)),
+        "3": ("Show status", lambda: run_device_control("status", args)),
+        "4": ("Clear logs / laplist", lambda: run_device_control("clear_logs", args)),
+        "5": ("Enter boot mode (set flag, requires reboot)", lambda: run_device_control("enter_boot_mode", args)),
+        "6": ("Start runtime (exit boot mode)", lambda: run_device_control("start_runtime", args)),
+    }
+    while True:
+        print("\n--- Runtime Control ---")
+        for key in sorted(actions):
+            print(f"{key}. {actions[key][0]}")
+        print("7. Back")
+        choice = input("Select runtime-control option: ").strip()
+        if choice == "7":
+            break
+        action = actions.get(choice)
+        if not action:
+            print("Unknown option, try again.")
+            continue
+        action[1]()
+
+
+def show_menu(device_root: Path, project_root: Optional[Path], args) -> None:
+    while True:
+        project_runtime = None
+        config_path = None
+        log_path = None
+        if project_root:
+            project_runtime = project_root / "firmware" / "runtime"
+            config_path = args.config_path or (project_root / "artefacts" / "configs" / "default.toml")
+            log_path = args.log_layout_path or (project_root / "artefacts" / "log_layouts" / "default.toml")
+
+        registry_entry = find_registry_entry(args.registry, args.device_alias)
 
         actions = {
-            "1": ("Build artefacts (no copy)", build_project_artifacts),
+            "1": ("Build artefacts (no copy)", lambda: require_project(project_root, "Building artefacts") and build_project_artifacts()),
             "2": (
                 "Start device power_on (receiver + discovery)",
-                lambda: start_power_on(
+                lambda: require_project(project_root, "Power on")
+                and start_power_on(
                     device_root,
                     args.host,
                     args.port,
@@ -250,11 +474,13 @@ def show_menu(device_root: Path, project_root: Path, args) -> None:
             ),
             "3": (
                 "Start FindSys monitor",
-                lambda: start_findsys(args.registry, args.devices_dir if args.devices_dir else None),
+                lambda: start_findsys_monitor(args.registry, args.devices_dir if args.devices_dir else None),
             ),
             "4": (
                 "Push config via network",
-                lambda: ensure_exists(config_path)
+                lambda: require_device(args)
+                and require_project(project_root, "Pushing config")
+                and ensure_exists(config_path)
                 and push_file_via_network(
                     args.device_alias,
                     args.registry,
@@ -265,7 +491,9 @@ def show_menu(device_root: Path, project_root: Path, args) -> None:
             ),
             "5": (
                 "Push log layout via network",
-                lambda: ensure_exists(log_path)
+                lambda: require_device(args)
+                and require_project(project_root, "Pushing log layout")
+                and ensure_exists(log_path)
                 and push_file_via_network(
                     args.device_alias,
                     args.registry,
@@ -276,7 +504,9 @@ def show_menu(device_root: Path, project_root: Path, args) -> None:
             ),
             "6": (
                 "Push runtime via network (zip project runtime)",
-                lambda: ensure_exists(project_runtime)
+                lambda: require_device(args)
+                and require_project(project_root, "Pushing runtime")
+                and ensure_exists(project_runtime)
                 and push_file_via_network(
                     args.device_alias,
                     args.registry,
@@ -285,29 +515,63 @@ def show_menu(device_root: Path, project_root: Path, args) -> None:
                     target="runtime",
                 ),
             ),
-            "7": ("Run firmware simulator (simulate_logging)", lambda: run_simulator(device_root, project_runtime)),
+            "7": (
+                "Run firmware simulator (simulate_logging)",
+                lambda: require_project(project_root, "Running simulator") and run_simulator(device_root, project_runtime),
+            ),
             "8": (
                 "Create new project workspace",
                 lambda: create_project_workspace(args.include_user_modules),
             ),
-            "9": ("Debug options (direct file copy)", lambda: debug_menu(device_root, project_runtime, args)),
+            "9": (
+                "Debug options (direct file copy)",
+                lambda: require_project(project_root, "Debug file copy") and debug_menu(device_root, project_runtime, args),
+            ),
+            "10": ("Connection / power options", lambda: require_device(args) and connection_menu(args)),
+            "11": ("Runtime control (logging/boot)", lambda: require_device(args) and runtime_control_menu(args)),
         }
 
         print("\n=== SysAdmin Menu ===")
         print(f"Device root : {device_root}")
-        print(f"Device alias: {args.device_alias}")
+        print(f"Device alias: {args.device_alias or '[none]'}")
         print(f"Registry    : {args.registry}")
-        print(f"Project     : {project_root}")
+        print(f"Project     : {project_root if project_root else '[none]'}")
+        session = get_active_session(args.device_id or args.device_alias)
+        if session:
+            print(f"Connection  : slot {session['slot']} ({session.get('client_id', 'client')})")
+        else:
+            print("Connection  : none")
+        if registry_entry:
+            status = registry_entry.get("status", "unknown")
+            runtime_label = registry_entry.get("log_state", "unknown")
+            if registry_entry.get("boot_mode_active"):
+                runtime_label = "boot"
+            elif registry_entry.get("boot_mode_request"):
+                runtime_label = "boot-request"
+            slots = registry_entry.get("slots", [])
+            print(f"Device state: status={status} runtime={runtime_label} slots={_format_slot_usage(slots)}")
+        else:
+            print("[info] Device not found in registry right now.")
         for key in sorted(actions):
             print(f"{key}. {actions[key][0]}")
-        print("10. Change project")
-        print("11. Exit")
+        print("12. Change project")
+        print("13. Change device")
+        print("14. Exit")
 
         choice = input("Select option: ").strip()
-        if choice == "11":
+        if choice == "14":
             print("Bye.")
             break
-        if choice == "10":
+        if choice == "13":
+            alias, entry = prompt_for_device(args.registry)
+            if not alias:
+                print("[warn] Device selection aborted.")
+                continue
+            args.device_alias = alias
+            args.device_id = entry.get("device_id") or alias
+            device_root = _maybe_update_device_root(args, device_root, entry)
+            continue
+        if choice == "12":
             args.project_name, project_root = select_project()
             continue
         action = actions.get(choice)
@@ -322,7 +586,7 @@ def show_menu(device_root: Path, project_root: Path, args) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Interactive SysAdmin helper menu")
     parser.add_argument("--device-root", type=Path, default=REPO_ROOT / "devices" / "local-sim")
-    parser.add_argument("--device-alias", default="local-sim")
+    parser.add_argument("--device-alias")
     parser.add_argument("--project-name", help="Project name inside 'projects/' (omit to pick interactively)")
     parser.add_argument("--project-root", type=Path, help="Explicit project root (skip picker)")
     parser.add_argument("--host", default="127.0.0.1")
@@ -336,7 +600,9 @@ def main() -> None:
     parser.add_argument("--log-layout-path", type=Path, help="Override log layout path (defaults to project artefact)")
     parser.add_argument("--include-user-modules", action="store_true", help="Include user modules when cloning projects")
     args = parser.parse_args()
+    args.device_id = None
 
+    device_root_flag = any(arg.startswith("--device-root") for arg in sys.argv[1:])
     device_root = args.device_root if args.device_root.is_absolute() else Path.cwd() / args.device_root
     if args.project_root:
         project_root = args.project_root if args.project_root.is_absolute() else Path.cwd() / args.project_root
@@ -355,6 +621,26 @@ def main() -> None:
         args.config_path = Path.cwd() / args.config_path
     if args.log_layout_path and not args.log_layout_path.is_absolute():
         args.log_layout_path = Path.cwd() / args.log_layout_path
+
+    args.device_root_locked = device_root_flag
+    start_findsys_monitor(args.registry, args.devices_dir if args.devices_dir else None)
+    if args.device_alias:
+        device_root = ensure_device_alias(args, device_root)
+    else:
+        alias, entry = prompt_for_device(args.registry, allow_skip=True)
+        if alias and entry:
+            args.device_alias = alias
+            args.device_id = entry.get("device_id") or alias
+            device_root = _maybe_update_device_root(args, device_root, entry)
+
+    def _auto_disconnect() -> None:
+        if not args.device_alias:
+            return
+        session = get_active_session(args.device_id or args.device_alias)
+        if session:
+            run_device_control("disconnect", args, capture_output=True)
+
+    atexit.register(_auto_disconnect)
 
     show_menu(device_root, project_root, args)
 

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 import argparse
+import os
+import sys
 import threading
 import time
 from pathlib import Path
@@ -7,12 +9,36 @@ from pathlib import Path
 from device_state import update_network_info
 from discovery_sender import send_discovery
 from network_receiver import DeviceContext, DeviceServer, TransferRequestHandler
+from runtime_manager import RuntimeManager
+from runtime_state import load_runtime_state, update_runtime_state
+
+SCRIPT_PATH = Path(__file__).resolve()
 
 
-def start_receiver(device_root: Path, host: str, port: int) -> tuple[DeviceServer, threading.Thread]:
-    context = DeviceContext(device_root)
+class PowerController:
+    def __init__(self) -> None:
+        self.shutdown_event = threading.Event()
+        self.reboot_event = threading.Event()
+
+    def request_shutdown(self) -> None:
+        self.shutdown_event.set()
+
+    def request_reboot(self) -> None:
+        self.shutdown_event.set()
+        self.reboot_event.set()
+
+
+def start_receiver(
+    device_root: Path,
+    host: str,
+    port: int,
+    runtime_manager: RuntimeManager,
+    power_controller: PowerController,
+) -> tuple[DeviceServer, threading.Thread]:
+    context = DeviceContext(device_root, runtime_manager=runtime_manager, power_controller=power_controller)
     context.set_receiver_status("online", host=host, port=port)
     server = DeviceServer((host, port), TransferRequestHandler, context)
+    context.attach_server(server)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     return server, thread
@@ -43,21 +69,43 @@ def main() -> None:
         receiver_status="starting",
     )
 
-    server, _thread = start_receiver(device_root, args.host, args.port)
+    state = load_runtime_state(device_root)
+    boot_mode_request = state.get("boot_mode_request", False)
+    boot_mode_active = state.get("boot_mode_active", False)
+    if boot_mode_request:
+        update_runtime_state(device_root, boot_mode_request=False, boot_mode_active=True)
+        boot_mode_active = True
+    else:
+        update_runtime_state(device_root, boot_mode_active=False)
+        boot_mode_active = False
+
+    runtime_manager = RuntimeManager(device_root)
+    if not boot_mode_active:
+        runtime_manager.start()
+    else:
+        print("[power_on] boot mode active: runtime not started")
+
+    power_controller = PowerController()
+    server, _thread = start_receiver(device_root, args.host, args.port, runtime_manager, power_controller)
     discovery_thread = start_discovery(device_root, args.discovery_address, args.discovery_port, args.discovery_interval)
     print(
         f"[power_on] Device at {device_root} running receiver on {args.host}:{args.port} "
         f"and discovery at {args.discovery_address}:{args.discovery_port}"
     )
     try:
-        while True:
+        while not power_controller.shutdown_event.is_set():
             time.sleep(1)
     except KeyboardInterrupt:
         print("[power_on] shutting down")
+        power_controller.request_shutdown()
     finally:
         server.shutdown()
         server.server_close()
+        runtime_manager.shutdown()
         update_network_info(device_root, receiver_status="offline")
+        if power_controller.reboot_event.is_set():
+            print("[power_on] reboot requested")
+            os.execv(sys.executable, [sys.executable, str(SCRIPT_PATH), *sys.argv[1:]])
 
 
 if __name__ == "__main__":

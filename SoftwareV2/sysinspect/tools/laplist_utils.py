@@ -12,7 +12,7 @@ import simple_toml
 
 def load_laplist(path: Path) -> list[dict]:
     if not path.exists():
-        return []
+        raise FileNotFoundError(f"can not access lap list at {path}")
     data = simple_toml.load(path)
     return data.get("logs", [])
 
