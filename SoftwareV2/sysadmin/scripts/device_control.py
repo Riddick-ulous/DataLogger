@@ -81,6 +81,7 @@ def main() -> None:
             "clear_logs",
             "enter_boot_mode",
             "start_runtime",
+            "heartbeat",
             "power_off",
             "reboot",
         ],

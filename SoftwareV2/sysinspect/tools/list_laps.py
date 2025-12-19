@@ -34,8 +34,11 @@ def main() -> None:
     parser.add_argument("--clean-missing", action="store_true", help="Remove entries whose files are gone")
     args = parser.parse_args()
 
-    ensure_findsys(args.registry, args.devices_dir)
+    ensure_findsys(args.registry, args.devices_dir, sessions_path=args.sessions_file)
     alias, entry = pick_device(args.registry, args.device)
+    if not alias or not entry:
+        print("[error] device selection required.")
+        return
 
     laplist_path = args.laplist or derive_laplist_path(entry)
     laplist_path = _abs(laplist_path)

@@ -208,6 +208,25 @@ class FindSysRegistry:
             lines.append(f"logging_enabled = {'true' if entry.get('logging_enabled') else 'false'}")
             lines.append(f"status = {_toml_escape(status)}")
             lines.append(f"is_active = {'true' if entry['is_active'] else 'false'}")
+            for slot in entry.get("slots", []):
+                lines.append("[[device_slots]]")
+                lines.append(f"device_id = {_toml_escape(entry['device_id'])}")
+                lines.append(f"id = {int(slot.get('id', -1))}")
+                label = slot.get("label", "")
+                if label:
+                    lines.append(f"label = {_toml_escape(label)}")
+                lines.append(f"mode = {_toml_escape(slot.get('mode', 'ro'))}")
+                lines.append(f"occupied = {'true' if slot.get('occupied') else 'false'}")
+                client_id = slot.get("client_id", "")
+                if client_id:
+                    lines.append(f"client_id = {_toml_escape(client_id)}")
+                session = slot.get("session_token", "")
+                if session:
+                    lines.append(f"session_token = {_toml_escape(session)}")
+                updated = slot.get("updated", "")
+                if updated:
+                    lines.append(f"updated = {_toml_escape(updated)}")
+                lines.append("")
             lines.append("")
         self.output_path.parent.mkdir(parents=True, exist_ok=True)
         self.output_path.write_text("\n".join(lines), encoding="utf-8")
@@ -342,7 +361,20 @@ def load_registry(registry_path: Path) -> List[dict]:
     if not registry_path.exists():
         return []
     data = simple_toml.load(registry_path)
-    return data.get("devices", [])
+    devices = data.get("devices", [])
+    slot_map: dict[str, List[dict]] = {}
+    for slot in data.get("device_slots", []):
+        device_id = slot.get("device_id")
+        if not device_id:
+            continue
+        slot_copy = dict(slot)
+        slot_copy.pop("device_id", None)
+        slot_map.setdefault(device_id, []).append(slot_copy)
+    for entry in devices:
+        dev_id = entry.get("device_id")
+        if dev_id and dev_id in slot_map:
+            entry["slots"] = slot_map[dev_id]
+    return devices
 
 
 def find_device(registry_path: Path, alias_or_id: str) -> Optional[dict]:

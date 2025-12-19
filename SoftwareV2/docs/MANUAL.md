@@ -13,19 +13,19 @@ python sysadmin/scripts/sysadmin_menu.py --device-root devices/local-sim --devic
 ```
 
 - At startup the menu lists projects under `projects/...` (unless `--project-root`/`--project-name` is pre-set). Option **12** switches projects later, option **8** creates a new workspace.
-- When no device is provided, the menu prompts for a FindSys entry right after the monitor starts (press **Enter** to skip). You can still operate without a project; option **12** binds one later. Commands that require either resource stay locked until the prerequisite is set (network pushes need device + project, runtime control only needs a device).
+- When no device is provided, the header shows `[none]`. Use option **10** → “Connection / power options” to pick a device once FindSys is running, and option **12** to bind a project. Commands stay locked until the required context is available.
 - Option **1** runs the artefact build (Export -> Merge -> Config -> Layout) without copying anything to devices. Afterwards you can push the generated files via the network menu items.
 - Long-running jobs (power_on.py, findsys.py) automatically open in new terminal windows so the monitor keeps running while the main menu stays interactive.
 - The menu auto-spawns **FindSys** on launch (only if no monitor updated the registry within the last ~2 seconds) and the header line shows the live device status pulled from the registry (boot flag, log state, slot usage). Option **3** is still available if you want to relaunch the monitor manually.
-- Option **13** lets you pick a different device directly from the FindSys registry. When the entry exposes `device_root` the menu switches the sandbox path automatically; otherwise it keeps the current local device-root and only updates the alias for network actions.
 - All actions pull runtime + artefacts from the selected project. You no longer have to type the project paths for each command.
 - Option **9** -> "Debug: Direct File Copy" provides direct file-copy helpers (deploy, runtime sync, bootloader sync) for local tests. Keep them for manual interventions; the normal workflow should use the network receiver.
 - Option **10** -> "Connection / power options" handles the network handshake:
-  1. `connect` reserves a slot using the credentials in `sysadmin/state/device_keys.toml`. The resulting session token is stored in `sysadmin/state/device_sessions.toml`.
-  2. `disconnect` releases the slot when you are done.
-  3. `power off`/`reboot` ask the device to shut down or restart.
+  1. Pick a device from the FindSys registry (option 1 inside the sub-menu). If the registry entry exposes `device_root`, the SysAdmin menu switches the sandbox path automatically; otherwise it keeps the current local device-root.
+  2. `connect` reserves a slot using the credentials in `sysadmin/state/device_keys.toml`. The resulting session token is stored in `sysadmin/state/device_sessions.toml`.
+  3. `disconnect` releases the slot when you are done.
+  4. `power off`/`reboot` ask the device to shut down or restart.
 - Option **11** -> "Runtime control" issues the logging/bootloader commands (start/stop logging, clear logs, enter/leave boot mode). These calls go through `sysadmin/scripts/device_control.py` and require an active session unless you request `status`.
-- When the menu exits (or is interrupted) it automatically disconnects the reserved slot so FindSys shows the slot as free again.
+- When the menu exits (or is interrupted) it automatically disconnects the reserved slot so FindSys shows the slot as free again. Idle sessions on the receiver time out automatically after ~10 s of silence, so stale reservations disappear even if a client crashes.
 
 Separate terminals are required for **power on** and **FindSys** so that both stay active. Launch them once via the menu and leave them running while you perform pushes or runtime control from the main window.
 
@@ -71,6 +71,7 @@ The menu wraps these commands; run them manually if you need more control.
    ```
 
    The UI clears/redraws once per second. Entries remain visible even when the device stops sending discovery (they switch to `OFFLINE` after five missed intervals). Active devices show up in green. Slot usage is reported as `7/8 free (in use: SysAdmin->SysAdmin)`.
+   Closing the monitor (Ctrl+C) removes the registry file so stale entries never linger between sessions. Start the monitor again whenever you need fresh discovery data.
 
 4. Transfer files through the receiver:
 
@@ -134,17 +135,16 @@ python projects/PICU_A100/firmware/runtime/simulate_logging.py --device-root dev
 
 ### Quick Menu
 
-Use the helper to mirror the SysAdmin workflow (device selection → connect → list/download):
+Use the helper to mirror the SysAdmin workflow:
 
 ```powershell
 python sysinspect/tools/sysinspect_menu.py --registry sysadmin/state/findsys_devices.toml
 ```
 
-- The menu starts FindSys only if no fresh registry update is detected, so a single monitor window is reused between SysAdmin and SysInspector.
-- Option **1/2** connect or disconnect a slot (same control channel + key handling as SysAdmin).
-- Option **3** runs `list_laps.py` against the currently selected device (with an optional cleanup prompt).
-- Option **4** runs `download_logs.py` (mode + destination prompts included) and keeps the pause/resume safety net enabled by default.
-- Option **5** switches devices using the shared registry picker.
+- The header shows the current project, device alias and connection state. They stay at `[none]` until you elect to pick a project or device.
+- Option **1** opens the connection sub-menu (select device via FindSys, show status, connect/disconnect slots). Device handling lives entirely inside this menu so the main view stays uncluttered.
+- Options **2/3** (list/download) remain locked until an active session exists; they call the CLI tools with `--no-auto-connect`, so all safety checks apply.
+- Option **4** switches projects (handy when you are analysing different firmware sets).
 - Both menus (SysAdmin + SysInspector) release their slots automatically when you close the program, so FindSys quickly reflects the free resources even after Ctrl+C.
 
 ### Standalone CLI

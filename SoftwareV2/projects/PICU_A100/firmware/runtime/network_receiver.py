@@ -2,6 +2,7 @@
 import argparse
 import json
 import socketserver
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -11,7 +12,7 @@ except ImportError:  # pragma: no cover - fallback when run as script
     from bootloader import Bootloader
 from device_state import update_network_info
 from runtime_state import load_runtime_state, update_runtime_state
-from connection_state import merged_slots, reserve_slot, release_slot, validate_session
+from connection_state import expire_sessions, merged_slots, reserve_slot, release_slot, validate_session
 
 
 def compute_sha256(path: Path) -> str:
@@ -31,6 +32,23 @@ def write_response(handler, status: str, message: str, extra: Optional[dict] = N
     handler.wfile.write(json.dumps(payload).encode("utf-8") + b"\n")
 
 
+class SessionMonitor(threading.Thread):
+    def __init__(self, device_root: Path, timeout: float = 10.0, interval: float = 1.0):
+        super().__init__(daemon=True)
+        self.device_root = device_root
+        self.timeout = timeout
+        self.interval = interval
+        self._stop_event = threading.Event()
+
+    def stop(self) -> None:
+        self._stop_event.set()
+
+    def run(self) -> None:
+        while not self._stop_event.is_set():
+            expire_sessions(self.device_root, self.timeout)
+            self._stop_event.wait(self.interval)
+
+
 class DeviceContext:
     def __init__(self, device_root: Path, runtime_manager=None, power_controller=None):
         self.device_root = device_root
@@ -42,6 +60,8 @@ class DeviceContext:
         self.inbox_dir = device_root / "network_inbox"
         self.inbox_dir.mkdir(parents=True, exist_ok=True)
         self.server = None
+        self.session_monitor: Optional[SessionMonitor] = None
+        expire_sessions(self.device_root, timeout_seconds=0.0)
 
     def log(self, message: str) -> None:
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -76,6 +96,18 @@ class DeviceContext:
     def attach_server(self, server) -> None:
         self.server = server
 
+    def start_session_monitor(self, timeout: float = 10.0, interval: float = 1.0) -> None:
+        if self.session_monitor:
+            return
+        self.session_monitor = SessionMonitor(self.device_root, timeout=timeout, interval=interval)
+        self.session_monitor.start()
+
+    def stop_session_monitor(self) -> None:
+        if self.session_monitor:
+            self.session_monitor.stop()
+            self.session_monitor.join(timeout=2.0)
+            self.session_monitor = None
+
     def _control_log(self, message: str) -> None:
         self.control_log_path.parent.mkdir(parents=True, exist_ok=True)
         with self.control_log_path.open("a", encoding="utf-8") as fp:
@@ -96,6 +128,7 @@ class DeviceContext:
         return validate_session(self.device_root, int(slot), str(token))
 
     def handle_control(self, action: str, payload: dict) -> dict:
+        expire_sessions(self.device_root)
         self._control_log(f"{action} {payload}")
         session_info = self._validate_session(payload, action)
         if action == "status":
@@ -115,6 +148,9 @@ class DeviceContext:
             slot = int(payload.get("session_slot"))
             token = payload.get("session_token", "")
             release_slot(self.device_root, slot, token)
+            return {"slots": merged_slots(self.device_root)}
+        if action == "heartbeat":
+            # validate_session already refreshed the timestamp, just mirror current state
             return {"slots": merged_slots(self.device_root)}
         if action == "start_logging":
             manager = self._require_runtime()
@@ -198,6 +234,7 @@ class TransferRequestHandler(socketserver.StreamRequestHandler):
             if session_slot is None or not session_token:
                 write_response(self, "error", "session credentials missing")
                 return
+            expire_sessions(context.device_root)
             try:
                 validate_session(context.device_root, int(session_slot), str(session_token))
             except Exception as exc:
@@ -259,6 +296,7 @@ def main() -> None:
     device_root = args.device_root if args.device_root.is_absolute() else Path.cwd() / args.device_root
     context = DeviceContext(device_root)
     context.set_receiver_status("online", host=args.host, port=args.port)
+    context.start_session_monitor()
     with DeviceServer((args.host, args.port), TransferRequestHandler, context) as server:
         print(f"[receiver] listening on {args.host}:{args.port} for device-root {device_root}")
         try:
@@ -266,6 +304,7 @@ def main() -> None:
         except KeyboardInterrupt:
             print("[receiver] shutting down")
         finally:
+            context.stop_session_monitor()
             context.set_receiver_status("offline")
 
 

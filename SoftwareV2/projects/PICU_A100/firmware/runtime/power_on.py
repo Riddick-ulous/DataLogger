@@ -39,6 +39,7 @@ def start_receiver(
     context.set_receiver_status("online", host=host, port=port)
     server = DeviceServer((host, port), TransferRequestHandler, context)
     context.attach_server(server)
+    context.start_session_monitor()
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     return server, thread
@@ -101,6 +102,10 @@ def main() -> None:
     finally:
         server.shutdown()
         server.server_close()
+        try:
+            server.context.stop_session_monitor()  # type: ignore[attr-defined]
+        except Exception:
+            pass
         runtime_manager.shutdown()
         update_network_info(device_root, receiver_status="offline")
         if power_controller.reboot_event.is_set():

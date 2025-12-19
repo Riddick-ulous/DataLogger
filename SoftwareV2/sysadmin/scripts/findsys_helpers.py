@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import json
 import os
+import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
-from typing import List, Optional, Tuple
+from datetime import datetime, timezone
+from typing import Dict, List, Optional, Tuple
 
 SCRIPT_PATH = Path(__file__).resolve()
 SYSADMIN_ROOT = SCRIPT_PATH.parent.parent
@@ -18,8 +22,16 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import simple_toml  # type: ignore
+from session_state import (  # type: ignore
+    DEFAULT_SESSIONS_FILE,
+    clear_session,
+    load_sessions,
+    touch_session,
+    decrement_session,
+)
 
 _findsys_started = False
+_session_watch_started = False
 
 
 def resolve_path(path: Path) -> Path:
@@ -36,13 +48,13 @@ def _registry_recent(path: Path, freshness: float = 2.5) -> bool:
     return (time.time() - mtime) < freshness
 
 
-def start_findsys_monitor(output_path: Path, devices_dir: Optional[Path] = None) -> None:
+def start_findsys_monitor(output_path: Path, devices_dir: Optional[Path] = None, force: bool = False) -> None:
     """Launch the findsys monitor once per session (unless a recent instance is already updating the registry)."""
     global _findsys_started
     output_path = resolve_path(output_path)
-    if _findsys_started:
+    if _findsys_started and not force:
         return
-    if _registry_recent(output_path):
+    if not force and _registry_recent(output_path):
         # Registry is being updated right now -> assume another monitor instance is alive.
         return
     cmd = [
@@ -64,7 +76,145 @@ def load_registry_entries(registry_path: Path) -> List[dict]:
     if not registry_path.exists():
         return []
     data = simple_toml.load(registry_path)
-    return data.get("devices", [])
+    devices = data.get("devices", [])
+    slot_map: dict[str, List[dict]] = {}
+    for slot in data.get("device_slots", []):
+        device_id = slot.get("device_id")
+        if not device_id:
+            continue
+        slot_copy = dict(slot)
+        slot_copy.pop("device_id", None)
+        slot_map.setdefault(device_id, []).append(slot_copy)
+    for entry in devices:
+        dev_id = entry.get("device_id")
+        if dev_id and dev_id in slot_map:
+            entry["slots"] = slot_map[dev_id]
+    return devices
+
+
+def _send_heartbeat(entry: dict, session: dict, timeout: float = 3.0) -> bool:
+    host = entry.get("ip") or entry.get("host_ip") or "127.0.0.1"
+    port = int(entry.get("port", 9030))
+    slot = session.get("slot")
+    token = session.get("session_token")
+    if slot is None or not token:
+        return False
+    header = {
+        "command": "control",
+        "action": "heartbeat",
+        "session_slot": slot,
+        "session_token": token,
+    }
+    try:
+        with socket.create_connection((host, port), timeout=timeout) as sock:
+            sock.sendall(json.dumps(header).encode("utf-8") + b"\n")
+            response_line = sock.makefile("rb").readline()
+    except OSError:
+        return False
+    if not response_line:
+        return False
+    try:
+        payload = json.loads(response_line.decode("utf-8"))
+    except json.JSONDecodeError:
+        return False
+    return payload.get("status") == "ok"
+
+
+def _session_age_seconds(session: dict) -> Optional[float]:
+    stamp = session.get("updated")
+    if not stamp:
+        return None
+    try:
+        updated = datetime.fromisoformat(stamp)
+    except ValueError:
+        return None
+    if updated.tzinfo is None:
+        updated = updated.replace(tzinfo=timezone.utc)
+    now = datetime.now(timezone.utc)
+    return max(0.0, (now - updated).total_seconds())
+
+
+def start_session_watchdog(
+    registry_path: Path,
+    sessions_path: Optional[Path] = None,
+    interval: float = 1.0,
+    *,
+    enabled: bool = True,
+) -> None:
+    """Background task that keeps session cache aligned with the registry."""
+    global _session_watch_started
+    if _session_watch_started or not enabled:
+        return
+    registry_path = resolve_path(registry_path)
+    sessions_path = resolve_path(sessions_path or DEFAULT_SESSIONS_FILE)
+    last_notice: Dict[str, str] = {}
+
+    def _loop() -> None:
+        while True:
+            try:
+                entries = load_registry_entries(registry_path)
+                entry_index: Dict[str, dict] = {}
+                for entry in entries:
+                    device_id = (entry.get("device_id") or "").lower()
+                    if device_id:
+                        entry_index[device_id] = entry
+                sessions = load_sessions(sessions_path)
+                for device_id, session in list(sessions.items()):
+                    key = device_id.lower()
+                    entry = entry_index.get(key)
+                    reason = ""
+                    heartbeat_ok = True
+                    if entry:
+                        heartbeat_ok = _send_heartbeat(entry, session)
+                    if not entry:
+                        reason = "device missing from registry"
+                    elif not heartbeat_ok:
+                        reason = "heartbeat failed"
+                    else:
+                        status = entry.get("receiver_status", "").lower()
+                        if status not in {"online", "starting"}:
+                            reason = f"receiver {status or 'offline'}"
+                        else:
+                            entry_slots = entry.get("slots", [])
+                            slot_id = session.get("slot")
+                            expected = (session.get("client_id") or "").lower()
+                            match = False
+                            takeover_desc = ""
+                            for slot in entry_slots:
+                                if int(slot.get("id", -1)) == int(slot_id):
+                                    if slot.get("occupied"):
+                                        current_client = (slot.get("client_id") or "").lower()
+                                        if not expected or expected == current_client:
+                                            match = True
+                                        else:
+                                            takeover_desc = slot.get("client_id") or "unknown"
+                                    break
+                            if not match:
+                                reason = f"slot {slot_id} released"
+                                if takeover_desc:
+                                    reason = f"slot {slot_id} now used by {takeover_desc}"
+                    age = _session_age_seconds(session)
+                    if reason:
+                        if age is not None and age < 10:
+                            continue
+                        remaining = decrement_session(device_id, sessions_path)
+                        if remaining is not None and remaining <= 0:
+                            clear_session(device_id, sessions_path)
+                            if last_notice.get(device_id) != reason:
+                                print(f"[warn] connection to {device_id} lost ({reason})")
+                                last_notice[device_id] = reason
+                        else:
+                            last_notice[device_id] = reason
+                        continue
+                    touch_session(device_id, sessions_path)
+                    last_notice.pop(device_id, None)
+            except Exception:
+                pass
+            time.sleep(max(interval, 0.5))
+
+    thread = threading.Thread(target=_loop, daemon=True)
+    thread.start()
+    _session_watch_started = True
 
 
 def summarize_slots(slots: List[dict]) -> str:

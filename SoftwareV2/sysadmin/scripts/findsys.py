@@ -32,6 +32,8 @@ def main() -> None:
     if args.devices_dir:
         devices_dir = args.devices_dir if args.devices_dir.is_absolute() else Path.cwd() / args.devices_dir
     output_path = args.output if args.output.is_absolute() else Path.cwd() / args.output
+    if output_path.exists():
+        output_path.unlink()
     registry = FindSysRegistry(output_path, devices_dir)
 
     listener = None
@@ -43,6 +45,7 @@ def main() -> None:
     finally:
         if listener:
             listener.stop()
+        output_path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

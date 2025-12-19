@@ -19,14 +19,24 @@ PROJECTS_DIR = REPO_ROOT / "projects"
 DEFAULT_PROJECT_NAME = "PICU_A100"
 DEFAULT_REGISTRY = REPO_ROOT / "sysadmin" / "state" / "findsys_devices.toml"
 
-from session_state import DEFAULT_SESSIONS_FILE, get_session as load_session  # type: ignore
+from session_state import (
+    DEFAULT_KEYS_FILE,
+    DEFAULT_SESSIONS_FILE,
+    get_session as load_session,
+    clear_session,
+    set_session,
+    touch_session,
+    decrement_session,
+)  # type: ignore
 from findsys_helpers import (  # type: ignore
     load_registry_entries,
     prompt_for_device,
     start_findsys_monitor,
+    start_session_watchdog,
 )
 
 SESSIONS_FILE = DEFAULT_SESSIONS_FILE if DEFAULT_SESSIONS_FILE.is_absolute() else REPO_ROOT / DEFAULT_SESSIONS_FILE
+KEYS_FILE = DEFAULT_KEYS_FILE if DEFAULT_KEYS_FILE.is_absolute() else REPO_ROOT / DEFAULT_KEYS_FILE
 
 try:
     from deploy_project import run_build as run_build_pipeline  # type: ignore
@@ -60,6 +70,8 @@ def run_device_control(action: str, args, extra: list[str] | None = None, captur
         cmd.extend(["--device", args.device_alias])
     else:
         cmd.extend(["--host", args.host, "--port", str(args.port)])
+    cmd.extend(["--sessions-file", str(SESSIONS_FILE)])
+    cmd.extend(["--keys-file", str(KEYS_FILE)])
     if extra:
         cmd.extend(extra)
     if capture_output:
@@ -97,6 +109,23 @@ def find_registry_entry(registry_path: Path, alias: Optional[str]) -> Optional[d
         if alias_lower in (entry_alias, entry_id):
             return entry
     return None
+
+
+def require_device(args) -> bool:
+    if not args.device_alias:
+        print("[warn] select a device first (Connection / power options -> Select device).")
+        return False
+    return True
+
+
+def require_session(args) -> bool:
+    if not require_device(args):
+        return False
+    session = get_active_session(args.device_id or args.device_alias)
+    if not session:
+        print("[warn] no active session. Connect via Connection / power options -> Connect.")
+        return False
+    return True
 
 
 def _maybe_update_device_root(args, device_root: Path, entry: Optional[dict]) -> Path:
@@ -314,12 +343,12 @@ def create_project_workspace(include_user_modules: bool) -> None:
     run_command(cmd)
 
 
-def select_project() -> tuple[str, Path]:
+def select_project() -> tuple[Optional[str], Optional[Path]]:
     projects = [p for p in PROJECTS_DIR.iterdir() if p.is_dir() and (p / "firmware" / "runtime").exists()]
     projects.sort()
     if not projects:
         print(f"[warn] no projects found in {PROJECTS_DIR}")
-        return DEFAULT_PROJECT_NAME, PROJECTS_DIR / DEFAULT_PROJECT_NAME
+        return None, None
     print("Available projects:")
     for idx, proj in enumerate(projects, 1):
         print(f"{idx}. {proj.name}")
@@ -361,24 +390,52 @@ def debug_menu(device_root: Path, project_runtime: Path, args) -> None:
         action[1]()
 
 
-def connection_menu(args) -> None:
+def connection_menu(device_root: Path, args) -> Path:
+    updated_root = device_root
     while True:
-        session = get_active_session(args.device_id or args.device_alias)
+        entry = find_registry_entry(args.registry, args.device_alias) if args.device_alias else None
+        session, entry = sync_session_state(args, entry)
         print("\n--- Connection / Power ---")
+        print(f"Device : {args.device_alias or '[none]'}")
+        if entry:
+            status = entry.get("status", "unknown")
+            runtime = entry.get("log_state", "unknown")
+            if entry.get("boot_mode_active"):
+                runtime = "boot"
+            elif entry.get("boot_mode_request"):
+                runtime = "boot-request"
+            print(f"Runtime: {runtime} ({status})")
+            print(f"Slots  : {_format_slot_usage(entry.get('slots', []))}")
+        else:
+            print("Runtime: n/a")
+            print("Slots  : (device not in registry snapshot)")
         if session:
             print(f"[info] Active session: slot {session['slot']} ({session.get('client_id', 'client')})")
         else:
             print("[info] Active session: none")
-        print("1. Show status")
-        print("2. Connect (reserve slot)")
-        print("3. Disconnect (release slot)")
-        print("4. Power off device")
-        print("5. Reboot device")
-        print("6. Back")
+        print("1. Select device")
+        print("2. Show status")
+        print("3. Connect (reserve slot)")
+        print("4. Disconnect (release slot)")
+        print("5. Power off device")
+        print("6. Reboot device")
+        print("7. Back")
         choice = input("Select connection option: ").strip()
-        if choice == "6":
+        if choice == "7":
             break
         if choice == "1":
+            alias, entry = prompt_for_device(args.registry, allow_skip=True)
+            if not alias or not entry:
+                print("[warn] Device selection aborted.")
+                continue
+            args.device_alias = alias
+            args.device_id = entry.get("device_id") or alias
+            updated_root = _maybe_update_device_root(args, updated_root, entry)
+            continue
+        if choice == "2":
+            if not args.device_alias:
+                print("[warn] Select a device first.")
+                continue
             result = run_device_control("status", args, capture_output=True)
             if result and result.returncode == 0 and result.stdout:
                 try:
@@ -387,20 +444,35 @@ def connection_menu(args) -> None:
                 except json.JSONDecodeError:
                     print(result.stdout.strip())
             continue
-        if choice == "2":
+        if choice == "3":
+            if not args.device_alias:
+                print("[warn] Select a device first.")
+                continue
             extra: list[str] = []
             slot = input("Slot ID [auto]: ").strip()
             if slot:
                 extra.extend(["--slot", slot])
             result = run_device_control("connect", args, extra=extra, capture_output=True)
             if result and result.returncode == 0:
-                session = get_active_session(args.device_id or args.device_alias)
+                session = None
+                if result.stdout:
+                    try:
+                        payload = json.loads(result.stdout)
+                        session_payload = payload.get("session")
+                        device_key = args.device_id or args.device_alias
+                        if session_payload and device_key:
+                            set_session(device_key, session_payload, SESSIONS_FILE)
+                            session = session_payload
+                    except json.JSONDecodeError:
+                        pass
+                if not session:
+                    session = get_active_session(args.device_id or args.device_alias)
                 if session:
                     print(
                         f"[sysadmin] Connection established on slot {session['slot']} ({session.get('client_id', 'client')})"
                     )
             continue
-        if choice == "3":
+        if choice == "4":
             if not session:
                 print("[warn] No active session stored. Nothing to disconnect.")
                 continue
@@ -408,27 +480,34 @@ def connection_menu(args) -> None:
             if result and result.returncode == 0:
                 print("[sysadmin] Session released.")
             continue
-        if choice == "4":
+        if choice == "5":
+            if not args.device_alias:
+                print("[warn] Select a device first.")
+                continue
             result = run_device_control("power_off", args, capture_output=True)
             if result and result.returncode == 0:
                 print("[sysadmin] Power-off request sent.")
             continue
-        if choice == "5":
+        if choice == "6":
+            if not args.device_alias:
+                print("[warn] Select a device first.")
+                continue
             result = run_device_control("reboot", args, capture_output=True)
             if result and result.returncode == 0:
                 print("[sysadmin] Reboot request sent.")
             continue
         print("Unknown option, try again.")
+    return updated_root
 
 
 def runtime_control_menu(args) -> None:
     actions = {
-        "1": ("Start logging", lambda: run_device_control("start_logging", args)),
-        "2": ("Stop logging", lambda: run_device_control("stop_logging", args)),
-        "3": ("Show status", lambda: run_device_control("status", args)),
-        "4": ("Clear logs / laplist", lambda: run_device_control("clear_logs", args)),
-        "5": ("Enter boot mode (set flag, requires reboot)", lambda: run_device_control("enter_boot_mode", args)),
-        "6": ("Start runtime (exit boot mode)", lambda: run_device_control("start_runtime", args)),
+        "1": ("Start logging", lambda: require_session(args) and run_device_control("start_logging", args)),
+        "2": ("Stop logging", lambda: require_session(args) and run_device_control("stop_logging", args)),
+        "3": ("Show status", lambda: require_device(args) and run_device_control("status", args)),
+        "4": ("Clear logs / laplist", lambda: require_session(args) and run_device_control("clear_logs", args)),
+        "5": ("Enter boot mode (set flag, requires reboot)", lambda: require_session(args) and run_device_control("enter_boot_mode", args)),
+        "6": ("Start runtime (exit boot mode)", lambda: require_session(args) and run_device_control("start_runtime", args)),
     }
     while True:
         print("\n--- Runtime Control ---")
@@ -456,6 +535,7 @@ def show_menu(device_root: Path, project_root: Optional[Path], args) -> None:
             log_path = args.log_layout_path or (project_root / "artefacts" / "log_layouts" / "default.toml")
 
         registry_entry = find_registry_entry(args.registry, args.device_alias)
+        session, registry_entry = sync_session_state(args, registry_entry)  # type: ignore[name-defined]
 
         actions = {
             "1": ("Build artefacts (no copy)", lambda: require_project(project_root, "Building artefacts") and build_project_artifacts()),
@@ -474,7 +554,7 @@ def show_menu(device_root: Path, project_root: Optional[Path], args) -> None:
             ),
             "3": (
                 "Start FindSys monitor",
-                lambda: start_findsys_monitor(args.registry, args.devices_dir if args.devices_dir else None),
+                lambda: start_findsys_monitor(args.registry, args.devices_dir if args.devices_dir else None, force=True),
             ),
             "4": (
                 "Push config via network",
@@ -527,7 +607,7 @@ def show_menu(device_root: Path, project_root: Optional[Path], args) -> None:
                 "Debug options (direct file copy)",
                 lambda: require_project(project_root, "Debug file copy") and debug_menu(device_root, project_runtime, args),
             ),
-            "10": ("Connection / power options", lambda: require_device(args) and connection_menu(args)),
+            "10": ("Connection / power options", lambda: connection_menu(device_root, args)),
             "11": ("Runtime control (logging/boot)", lambda: require_device(args) and runtime_control_menu(args)),
         }
 
@@ -536,7 +616,6 @@ def show_menu(device_root: Path, project_root: Optional[Path], args) -> None:
         print(f"Device alias: {args.device_alias or '[none]'}")
         print(f"Registry    : {args.registry}")
         print(f"Project     : {project_root if project_root else '[none]'}")
-        session = get_active_session(args.device_id or args.device_alias)
         if session:
             print(f"Connection  : slot {session['slot']} ({session.get('client_id', 'client')})")
         else:
@@ -555,30 +634,28 @@ def show_menu(device_root: Path, project_root: Optional[Path], args) -> None:
         for key in sorted(actions):
             print(f"{key}. {actions[key][0]}")
         print("12. Change project")
-        print("13. Change device")
-        print("14. Exit")
+        print("13. Exit")
 
         choice = input("Select option: ").strip()
-        if choice == "14":
+        if choice == "13":
             print("Bye.")
             break
-        if choice == "13":
-            alias, entry = prompt_for_device(args.registry)
-            if not alias:
-                print("[warn] Device selection aborted.")
-                continue
-            args.device_alias = alias
-            args.device_id = entry.get("device_id") or alias
-            device_root = _maybe_update_device_root(args, device_root, entry)
-            continue
         if choice == "12":
-            args.project_name, project_root = select_project()
+            name, path = select_project()
+            if name and path:
+                args.project_name = name
+                project_root = path
+            else:
+                print("[warn] project selection aborted.")
             continue
         action = actions.get(choice)
         if not action:
             print("Unknown option, try again.")
             continue
         result = action[1]()
+        if isinstance(result, Path):
+            device_root = result
+            continue
         if result is False:
             print("[warn] action skipped.")
 
@@ -599,21 +676,24 @@ def main() -> None:
     parser.add_argument("--config-path", type=Path, help="Override config path (defaults to project artefact)")
     parser.add_argument("--log-layout-path", type=Path, help="Override log layout path (defaults to project artefact)")
     parser.add_argument("--include-user-modules", action="store_true", help="Include user modules when cloning projects")
+    parser.add_argument("--no-watchdog", action="store_true", help="Disable session watchdog/heartbeat loop")
     args = parser.parse_args()
     args.device_id = None
 
     device_root_flag = any(arg.startswith("--device-root") for arg in sys.argv[1:])
     device_root = args.device_root if args.device_root.is_absolute() else Path.cwd() / args.device_root
+    project_root = None
     if args.project_root:
         project_root = args.project_root if args.project_root.is_absolute() else Path.cwd() / args.project_root
         if not args.project_name:
             args.project_name = project_root.name
     elif args.project_name:
-        project_root = PROJECTS_DIR / args.project_name
-    else:
-        args.project_name, project_root = select_project()
-    if not project_root.exists():
-        print(f"[warn] project root {project_root} not found; run option 9 to create it.")
+        candidate = PROJECTS_DIR / args.project_name
+        if candidate.exists():
+            project_root = candidate
+        else:
+            print(f"[warn] project {args.project_name} not found under {PROJECTS_DIR}")
+            args.project_name = None
     args.registry = args.registry if args.registry.is_absolute() else Path.cwd() / args.registry
     if args.devices_dir and not args.devices_dir.is_absolute():
         args.devices_dir = Path.cwd() / args.devices_dir
@@ -624,14 +704,9 @@ def main() -> None:
 
     args.device_root_locked = device_root_flag
     start_findsys_monitor(args.registry, args.devices_dir if args.devices_dir else None)
+    start_session_watchdog(args.registry, SESSIONS_FILE, enabled=not args.no_watchdog)
     if args.device_alias:
         device_root = ensure_device_alias(args, device_root)
-    else:
-        alias, entry = prompt_for_device(args.registry, allow_skip=True)
-        if alias and entry:
-            args.device_alias = alias
-            args.device_id = entry.get("device_id") or alias
-            device_root = _maybe_update_device_root(args, device_root, entry)
 
     def _auto_disconnect() -> None:
         if not args.device_alias:
@@ -643,6 +718,46 @@ def main() -> None:
     atexit.register(_auto_disconnect)
 
     show_menu(device_root, project_root, args)
+
+
+def sync_session_state(args, entry: Optional[dict]) -> tuple[Optional[dict], Optional[dict]]:
+    session = get_active_session(args.device_id or args.device_alias)
+    if not session:
+        if entry:
+            return None, entry
+        return None, entry
+    if getattr(args, "no_watchdog", False):
+        return session, entry
+    valid = False
+    reason = ""
+    if entry:
+        slot_id = session.get("slot")
+        client_id = (session.get("client_id") or "").lower()
+        for slot in entry.get("slots", []):
+            if int(slot.get("id", -1)) == int(slot_id) and slot.get("occupied"):
+                slot_client = (slot.get("client_id") or "").lower()
+                if not client_id or client_id == slot_client:
+                    valid = True
+                    break
+        if not valid:
+            reason = "slot released by device"
+    if not entry:
+        valid = False
+        reason = "device missing from registry"
+    if not valid:
+        key = args.device_id or args.device_alias
+        if key:
+            remaining = decrement_session(key, SESSIONS_FILE)
+            if remaining is None or remaining <= 0:
+                clear_session(key, SESSIONS_FILE)
+                detail = reason or "session invalidated"
+                print(f"[warn] connection lost ({detail}) - please reconnect.")
+                return None, entry
+        return session, entry
+    key = args.device_id or args.device_alias
+    if key:
+        touch_session(key, SESSIONS_FILE)
+    return session, entry
 
 
 if __name__ == "__main__":

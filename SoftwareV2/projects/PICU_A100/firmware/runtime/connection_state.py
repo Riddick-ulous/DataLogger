@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -112,11 +112,51 @@ def merged_slots(device_root: Path) -> List[dict]:
     return merged
 
 
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
 def _timestamp() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return _now().isoformat()
+
+
+def expire_sessions(device_root: Path, timeout_seconds: float = 10.0) -> bool:
+    """Release slots that have not sent a heartbeat within the timeout."""
+    connections = load_connections(device_root)
+    if not connections:
+        return False
+    now = _now()
+    changed = False
+    for slot_id, info in connections.items():
+        if not info.get("occupied"):
+            continue
+        updated = info.get("updated")
+        expired = False
+        if updated:
+            try:
+                stamp = datetime.fromisoformat(updated)
+            except ValueError:
+                expired = True
+            else:
+                if (now - stamp) > timedelta(seconds=timeout_seconds):
+                    expired = True
+        else:
+            expired = True
+        if expired:
+            connections[slot_id] = {
+                "occupied": False,
+                "client_id": "",
+                "session_token": "",
+                "updated": _timestamp(),
+            }
+            changed = True
+    if changed:
+        save_connections(device_root, connections)
+    return changed
 
 
 def reserve_slot(device_root: Path, slot_id: int, client_id: str, key: str) -> dict:
+    expire_sessions(device_root)
     hardconfig = load_hardconfig(device_root)
     matches = [slot for slot in hardconfig.get("slots", []) if int(slot["id"]) == slot_id]
     if not matches:
@@ -162,10 +202,14 @@ def release_slot(device_root: Path, slot_id: int, session_token: str) -> None:
 
 
 def validate_session(device_root: Path, slot_id: int, session_token: str) -> dict:
+    expire_sessions(device_root)
     connections = load_connections(device_root)
     info = connections.get(slot_id)
     if not info or not info.get("occupied"):
         raise ValueError("no active session for slot")
     if info.get("session_token") != session_token:
         raise ValueError("invalid session token")
+    info["updated"] = _timestamp()
+    connections[slot_id] = info
+    save_connections(device_root, connections)
     return info

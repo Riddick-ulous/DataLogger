@@ -11,7 +11,12 @@ if str(REPO_ROOT) not in sys.path:
 if str(SYSADMIN_SCRIPTS) not in sys.path:
     sys.path.append(str(SYSADMIN_SCRIPTS))
 
-from findsys_helpers import load_registry_entries, prompt_for_device, start_findsys_monitor  # type: ignore
+from findsys_helpers import (
+    load_registry_entries,
+    prompt_for_device,
+    start_findsys_monitor,
+    start_session_watchdog,
+)  # type: ignore
 from session_state import (  # type: ignore
     DEFAULT_KEYS_FILE,
     DEFAULT_SESSIONS_FILE,
@@ -32,9 +37,14 @@ def _get_optional_path(path: Optional[Path]) -> Optional[Path]:
     return _abs(path)
 
 
-def ensure_findsys(registry: Path, devices_dir: Optional[Path]) -> None:
+def ensure_findsys(registry: Path, devices_dir: Optional[Path], *, sessions_path: Optional[Path] = None) -> None:
     """Ensure the FindSys monitor is running (spawns a detached console once)."""
-    start_findsys_monitor(_abs(registry), _get_optional_path(devices_dir))
+    registry_abs = _abs(registry)
+    start_findsys_monitor(registry_abs, _get_optional_path(devices_dir))
+    if sessions_path:
+        start_session_watchdog(registry_abs, _abs(sessions_path))
+    else:
+        start_session_watchdog(registry_abs)
 
 
 def _entry_matches(entry: dict, alias_or_id: str) -> bool:
