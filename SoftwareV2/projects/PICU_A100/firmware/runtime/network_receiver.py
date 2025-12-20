@@ -3,6 +3,7 @@ import argparse
 import json
 import socketserver
 import threading
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -10,9 +11,21 @@ try:  # pragma: no cover - prefer package import when available
     from .bootloader import Bootloader
 except ImportError:  # pragma: no cover - fallback when run as script
     from bootloader import Bootloader
-from device_state import update_network_info
+from device_state import load_network_info, update_network_info
 from runtime_state import load_runtime_state, update_runtime_state
 from connection_state import expire_sessions, merged_slots, reserve_slot, release_slot, validate_session
+from discovery_sender import send_discovery_once
+
+SCRIPT_PATH = Path(__file__).resolve()
+PROJECT_ROOT = SCRIPT_PATH.parents[2]
+REPO_ROOT = SCRIPT_PATH.parents[4]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from config_loader import load_project_config  # type: ignore
+
+PROJECT_CONFIG = load_project_config(PROJECT_ROOT)
+PROJECT_NETWORK = PROJECT_CONFIG["network"]
+DEFAULT_DEVICE_ROOT = Path(PROJECT_CONFIG["project"]["device_root"])
 
 
 def compute_sha256(path: Path) -> str:
@@ -50,7 +63,7 @@ class SessionMonitor(threading.Thread):
 
 
 class DeviceContext:
-    def __init__(self, device_root: Path, runtime_manager=None, power_controller=None):
+    def __init__(self, device_root: Path, runtime_manager=None, power_controller=None, *, discovery_address: Optional[str] = None, discovery_port: Optional[int] = None):
         self.device_root = device_root
         self.bootloader = Bootloader(device_root)
         self.runtime_manager = runtime_manager
@@ -60,6 +73,8 @@ class DeviceContext:
         self.inbox_dir = device_root / "network_inbox"
         self.inbox_dir.mkdir(parents=True, exist_ok=True)
         self.server = None
+        self.discovery_address = discovery_address
+        self.discovery_port = discovery_port
         self.session_monitor: Optional[SessionMonitor] = None
         expire_sessions(self.device_root, timeout_seconds=0.0)
 
@@ -95,6 +110,25 @@ class DeviceContext:
 
     def attach_server(self, server) -> None:
         self.server = server
+
+    def _discovery_endpoint(self) -> Optional[tuple[str, int]]:
+        if self.discovery_address and self.discovery_port:
+            return self.discovery_address, int(self.discovery_port)
+        info = load_network_info(self.device_root)
+        address = info.get("discovery_address")
+        port = info.get("discovery_port")
+        if address and port:
+            return str(address), int(port)
+        return None
+
+    def _notify_state_change(self) -> None:
+        endpoint = self._discovery_endpoint()
+        if not endpoint:
+            return
+        try:
+            send_discovery_once(self.device_root, endpoint[0], endpoint[1])
+        except Exception:
+            pass
 
     def start_session_monitor(self, timeout: float = 10.0, interval: float = 1.0) -> None:
         if self.session_monitor:
@@ -155,31 +189,42 @@ class DeviceContext:
         if action == "start_logging":
             manager = self._require_runtime()
             manager.start_logging()
+            self._notify_state_change()
             return {"state": load_runtime_state(self.device_root)}
         if action == "stop_logging":
             manager = self._require_runtime()
             manager.stop_logging()
+            self._notify_state_change()
             return {"state": load_runtime_state(self.device_root)}
         if action == "pause_for_download":
             manager = self._require_runtime()
             was_logging = manager.pause_for_download()
+            self._notify_state_change()
             return {"resumed": was_logging, "state": load_runtime_state(self.device_root)}
         if action == "resume_after_download":
             manager = self._require_runtime()
             resumed = manager.resume_post_download()
+            self._notify_state_change()
             return {"resumed": resumed, "state": load_runtime_state(self.device_root)}
         if action == "clear_logs":
             manager = self._require_runtime()
             manager.clear_logs()
+            self._notify_state_change()
             return {"state": load_runtime_state(self.device_root)}
         if action == "enter_boot_mode":
             update_runtime_state(self.device_root, boot_mode_request=True)
+            self._notify_state_change()
             return {"state": load_runtime_state(self.device_root)}
         if action == "start_runtime":
             manager = self._require_runtime()
             manager.start()
-            update_runtime_state(self.device_root, boot_mode_active=False)
-            return {"state": load_runtime_state(self.device_root)}
+            state = update_runtime_state(
+                self.device_root,
+                boot_mode_active=False,
+                boot_mode_request=False,
+            )
+            self._notify_state_change()
+            return {"state": state}
         if action == "power_off":
             if self.power_controller:
                 self.power_controller.request_shutdown()
@@ -289,9 +334,9 @@ class DeviceServer(socketserver.ThreadingTCPServer):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Device network receiver prototype")
-    parser.add_argument("--device-root", type=Path, default=Path("devices/local-sim"))
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=9030)
+    parser.add_argument("--device-root", type=Path, default=DEFAULT_DEVICE_ROOT)
+    parser.add_argument("--host", default=PROJECT_NETWORK["default_host"])
+    parser.add_argument("--port", type=int, default=int(PROJECT_NETWORK["control_port"]))
     args = parser.parse_args()
     device_root = args.device_root if args.device_root.is_absolute() else Path.cwd() / args.device_root
     context = DeviceContext(device_root)

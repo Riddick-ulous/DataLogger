@@ -5,6 +5,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Optional
 
 from device_state import update_network_info
 from discovery_sender import send_discovery
@@ -13,6 +14,15 @@ from runtime_manager import RuntimeManager
 from runtime_state import load_runtime_state, update_runtime_state
 
 SCRIPT_PATH = Path(__file__).resolve()
+PROJECT_ROOT = SCRIPT_PATH.parents[2]
+REPO_ROOT = SCRIPT_PATH.parents[4]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from config_loader import load_project_config  # type: ignore
+
+PROJECT_CONFIG = load_project_config(PROJECT_ROOT)
+PROJECT_NETWORK = PROJECT_CONFIG["network"]
+DEFAULT_DEVICE_ROOT = Path(PROJECT_CONFIG["project"]["device_root"])
 
 
 class PowerController:
@@ -34,8 +44,16 @@ def start_receiver(
     port: int,
     runtime_manager: RuntimeManager,
     power_controller: PowerController,
+    discovery_address: Optional[str] = None,
+    discovery_port: Optional[int] = None,
 ) -> tuple[DeviceServer, threading.Thread]:
-    context = DeviceContext(device_root, runtime_manager=runtime_manager, power_controller=power_controller)
+    context = DeviceContext(
+        device_root,
+        runtime_manager=runtime_manager,
+        power_controller=power_controller,
+        discovery_address=discovery_address,
+        discovery_port=discovery_port,
+    )
     context.set_receiver_status("online", host=host, port=port)
     server = DeviceServer((host, port), TransferRequestHandler, context)
     context.attach_server(server)
@@ -53,11 +71,11 @@ def start_discovery(device_root: Path, address: str, port: int, interval: float)
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Simulated device power-on (receiver + discovery)")
-    parser.add_argument("--device-root", type=Path, default=Path("devices/local-sim"))
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=9030)
-    parser.add_argument("--discovery-address", default="239.42.0.1")
-    parser.add_argument("--discovery-port", type=int, default=42042)
+    parser.add_argument("--device-root", type=Path, default=DEFAULT_DEVICE_ROOT)
+    parser.add_argument("--host", default=PROJECT_NETWORK["default_host"])
+    parser.add_argument("--port", type=int, default=PROJECT_NETWORK["control_port"])
+    parser.add_argument("--discovery-address", default=PROJECT_NETWORK["discovery_address"])
+    parser.add_argument("--discovery-port", type=int, default=PROJECT_NETWORK["discovery_port"])
     parser.add_argument("--discovery-interval", type=float, default=1.0)
     args = parser.parse_args()
     device_root = args.device_root if args.device_root.is_absolute() else Path.cwd() / args.device_root
@@ -68,6 +86,8 @@ def main() -> None:
         host_ip=args.host,
         port=args.port,
         receiver_status="starting",
+        discovery_address=args.discovery_address,
+        discovery_port=args.discovery_port,
     )
 
     state = load_runtime_state(device_root)
@@ -87,7 +107,15 @@ def main() -> None:
         print("[power_on] boot mode active: runtime not started")
 
     power_controller = PowerController()
-    server, _thread = start_receiver(device_root, args.host, args.port, runtime_manager, power_controller)
+    server, _thread = start_receiver(
+        device_root,
+        args.host,
+        args.port,
+        runtime_manager,
+        power_controller,
+        discovery_address=args.discovery_address,
+        discovery_port=args.discovery_port,
+    )
     discovery_thread = start_discovery(device_root, args.discovery_address, args.discovery_port, args.discovery_interval)
     print(
         f"[power_on] Device at {device_root} running receiver on {args.host}:{args.port} "

@@ -13,12 +13,14 @@ def detect_repo_root(script_path: Path) -> Path:
 
 SCRIPT_PATH = Path(__file__).resolve()
 REPO_ROOT = detect_repo_root(SCRIPT_PATH)
+PROJECT_ROOT = SCRIPT_PATH.parents[2]
 SYSADMIN_ROOT = REPO_ROOT / "sysadmin"
-DEFAULT_DEVICE_ROOT = REPO_ROOT / "devices" / "local-sim"
 SCRIPTS_DIR = SYSADMIN_ROOT / "scripts"
 for path in (SCRIPTS_DIR, SYSADMIN_ROOT):
     if str(path) not in sys.path:
         sys.path.append(str(path))
+
+from config_loader import load_project_config  # type: ignore
 
 from logger_core import (  # noqa: E402
     build_gain_offset_map,
@@ -31,7 +33,10 @@ from logger_core import (  # noqa: E402
     update_laplist,
     write_log,
 )
+from logger_core.metrics import configure_synthetic_signals  # noqa: E402
 
+PROJECT_CONFIG = load_project_config(PROJECT_ROOT)
+DEFAULT_DEVICE_ROOT = Path(PROJECT_CONFIG["project"]["device_root"])
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Simulate logging runtime")
@@ -55,6 +60,9 @@ def main() -> None:
     output_dir = args.output_dir or (device_root / "logs")
     counter_path = args.counter or (device_root / "state" / "log_counter.txt")
     laplist_path = args.laplist or (device_root / "logs" / "laplist.toml")
+
+    synthetic_path = artefact_dir / "synthetic_signals.toml"
+    configure_synthetic_signals(synthetic_path)
 
     params = load_parameters(parameters_path)
     if not params:

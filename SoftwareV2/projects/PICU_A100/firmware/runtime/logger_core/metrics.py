@@ -3,7 +3,10 @@ from __future__ import annotations
 import importlib
 import math
 import random
+from pathlib import Path
 from typing import Callable, Dict, Optional
+
+import simple_toml  # type: ignore
 
 
 class MetricsSampler:
@@ -49,33 +52,121 @@ def resolve_metrics_provider(source: str, module_name: str) -> Optional[MetricsS
 
 
 _PARAM_OVERRIDES: Dict[str, Callable[[], float]] = {}
+_DEFAULT_SYNTHETIC_SIGNALS: Dict[str, dict] = {
+    "cpuLoadPercent": {"mode": "sin", "offset": 30.0, "amplitude": 20.0, "divisor": 8.0},
+    "cpuTemperatureC": {"mode": "cos", "offset": 50.0, "amplitude": 5.0, "divisor": 12.0},
+    "memoryUsagePercent": {"mode": "sin", "offset": 45.0, "amplitude": 10.0, "divisor": 20.0},
+    "diskUsagePercent": {
+        "mode": "cos",
+        "offset": 55.0,
+        "amplitude": 5.0,
+        "divisor": 25.0,
+        "noise": 2.0,
+        "clamp_min": 0.0,
+        "clamp_max": 100.0,
+    },
+    "testCounter": {"mode": "counter", "step": 1.0},
+    "pBrakeFront": {
+        "mode": "sin",
+        "offset": 60.0,
+        "amplitude": 20.0,
+        "divisor": 5.0,
+        "noise": 5.0,
+        "clamp_min": 0.0,
+        "clamp_max": 120.0,
+    },
+    "pBrakeRear": {
+        "mode": "cos",
+        "offset": 40.0,
+        "amplitude": 15.0,
+        "divisor": 7.0,
+        "noise": 5.0,
+        "clamp_min": 0.0,
+        "clamp_max": 120.0,
+    },
+    "bLogManual": {"mode": "toggle", "period": 30, "high": 1.0, "low": 0.0},
+}
+_SYNTHETIC_SIGNALS: Dict[str, dict] = dict(_DEFAULT_SYNTHETIC_SIGNALS)
 
 
 def register_param_override(name: str, provider: Callable[[], float]) -> None:
     _PARAM_OVERRIDES[name] = provider
 
 
+def configure_synthetic_signals(path: Optional[Path | str]) -> None:
+    """Load project-provided synthetic signal definitions."""
+    global _SYNTHETIC_SIGNALS
+    _SYNTHETIC_SIGNALS = dict(_DEFAULT_SYNTHETIC_SIGNALS)
+    if path is None:
+        return
+    candidate = Path(path)
+    if not candidate.exists():
+        return
+    try:
+        data = simple_toml.load(candidate)
+    except Exception as exc:  # pragma: no cover - config errors bubble as warnings
+        print(f"[warn] failed to read synthetic signals {candidate}: {exc}")
+        return
+    signals = []
+    if "signals" in data:
+        signals = data.get("signals", [])
+    elif "synthetic" in data:
+        signals = data["synthetic"].get("signals", [])
+    for entry in signals:
+        name = entry.get("name")
+        if not name:
+            continue
+        _SYNTHETIC_SIGNALS[name] = entry
+
+
+def _apply_profile(profile: dict, sample_index: int) -> float:
+    mode = (profile.get("mode") or "sin").lower()
+    offset = float(profile.get("offset", 0.0))
+    amplitude = float(profile.get("amplitude", 0.0))
+    divisor = float(profile.get("divisor", 1.0))
+    divisor = divisor if divisor > 0 else 1.0
+    noise = float(profile.get("noise", 0.0))
+    clamp_min = profile.get("clamp_min")
+    clamp_max = profile.get("clamp_max")
+
+    if mode == "counter":
+        step = float(profile.get("step", 1.0))
+        value = offset + sample_index * step
+    elif mode == "toggle":
+        period = int(profile.get("period", 1))
+        period = period if period > 0 else 1
+        high = float(profile.get("high", 1.0))
+        low = float(profile.get("low", 0.0))
+        state = 0 if ((sample_index // period) % 2 == 0) else 1
+        value = high if state == 0 else low
+    else:
+        angle = sample_index / divisor
+        if mode == "cos":
+            base = math.cos(angle)
+        else:
+            base = math.sin(angle)
+        value = offset + amplitude * base
+
+    if noise > 0:
+        value += random.uniform(-noise, noise)
+    if clamp_min is not None:
+        value = max(float(clamp_min), value)
+    if clamp_max is not None:
+        value = min(float(clamp_max), value)
+    return value
+
+
 def simulate_synthetic_values(param: dict, sample_index: int) -> float:
     """Generate deterministic synthetic values when no live metrics exist."""
     name = param["name"]
-    t = float(sample_index)
-    if name == "cpuLoadPercent":
-        return 30.0 + 20.0 * math.sin(t / 8)
-    if name == "cpuTemperatureC":
-        return 50.0 + 5.0 * math.cos(t / 12)
-    if name == "memoryUsagePercent":
-        return 45.0 + 10.0 * math.sin(t / 20)
-    if name == "diskUsagePercent":
-        base = 55.0 + 5.0 * math.cos(t / 25)
-        return max(0.0, min(100.0, base + random.uniform(-2, 2)))
+    profile = _SYNTHETIC_SIGNALS.get(name)
+    if profile:
+        try:
+            return _apply_profile(profile, sample_index)
+        except Exception:
+            pass
     if name == "testCounter":
         return float(sample_index)
-    if name == "pBrakeFront":
-        return max(0.0, min(120.0, 60.0 + 20.0 * math.sin(t / 5) + random.uniform(-5, 5)))
-    if name == "pBrakeRear":
-        return max(0.0, min(120.0, 40.0 + 15.0 * math.cos(t / 7) + random.uniform(-5, 5)))
-    if name == "bLogManual":
-        return 1.0 if (sample_index // 30) % 2 == 0 else 0.0
     return float(param.get("default", 0.0))
 
 

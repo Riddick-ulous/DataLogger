@@ -28,7 +28,7 @@ def run_build() -> None:
         subprocess.check_call(cmd, cwd=SYSADMIN_ROOT)
 
 
-def copy_artifacts(project_name: str, destination: Path) -> dict:
+def copy_artifacts(project_name: str, destination: Path, project_root: Path) -> dict:
     source = SYSADMIN_ROOT / "build"
     active_dir = destination / "artefacts" / "active"
     active_dir.mkdir(parents=True, exist_ok=True)
@@ -40,6 +40,11 @@ def copy_artifacts(project_name: str, destination: Path) -> dict:
         dst = active_dir / filename
         shutil.copy2(src, dst)
         artifacts[filename] = str(dst)
+    synthetic_src = project_root / "artefacts" / "synthetic_signals.toml"
+    if synthetic_src.exists():
+        dst = active_dir / "synthetic_signals.toml"
+        shutil.copy2(synthetic_src, dst)
+        artifacts["synthetic_signals.toml"] = str(dst)
     metadata = {
         "project": project_name,
         "artifacts": artifacts,
@@ -104,7 +109,7 @@ def main() -> None:
     runtime_src = project_root / "firmware" / "runtime"
     if not args.skip_build:
         run_build()
-    metadata = copy_artifacts(args.project, device_root)
+    metadata = copy_artifacts(args.project, device_root, project_root)
     write_device_info(args.project, metadata, args.device_name, args.device_id, device_root)
     if not args.skip_runtime:
         sync_runtime(device_root, runtime_src)

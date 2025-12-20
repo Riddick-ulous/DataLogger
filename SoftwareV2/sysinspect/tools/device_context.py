@@ -19,12 +19,17 @@ from findsys_helpers import (
 )  # type: ignore
 from session_state import (  # type: ignore
     DEFAULT_KEYS_FILE,
-    DEFAULT_SESSIONS_FILE,
     find_key_entry,
     get_session,
+    clear_session,
     set_session,
 )
 from device_control import resolve_endpoint, send_control_command  # type: ignore
+from config_loader import load_sysadmin_config  # type: ignore
+
+SYSINSPECT_STATE = REPO_ROOT / "sysinspect" / "state"
+SYSINSPECT_STATE.mkdir(parents=True, exist_ok=True)
+DEFAULT_SESSIONS_FILE = SYSINSPECT_STATE / "device_sessions.toml"
 
 
 def _abs(path: Path) -> Path:
@@ -41,10 +46,8 @@ def ensure_findsys(registry: Path, devices_dir: Optional[Path], *, sessions_path
     """Ensure the FindSys monitor is running (spawns a detached console once)."""
     registry_abs = _abs(registry)
     start_findsys_monitor(registry_abs, _get_optional_path(devices_dir))
-    if sessions_path:
-        start_session_watchdog(registry_abs, _abs(sessions_path))
-    else:
-        start_session_watchdog(registry_abs)
+    session_file = _abs(sessions_path) if sessions_path else DEFAULT_SESSIONS_FILE
+    start_session_watchdog(registry_abs, session_file)
 
 
 def _entry_matches(entry: dict, alias_or_id: str) -> bool:
@@ -84,6 +87,14 @@ def derive_laplist_path(entry: dict) -> Path:
     return Path(root) / "logs" / "laplist.toml"
 
 
+def _send_heartbeat(host: str, port: int, session: dict) -> bool:
+    try:
+        send_control_command(host, port, "heartbeat", session=session)
+        return True
+    except Exception:
+        return False
+
+
 def ensure_session(
     alias: str,
     registry: Path,
@@ -93,8 +104,8 @@ def ensure_session(
     slot_override: Optional[int] = None,
     client_id_override: Optional[str] = None,
     allow_auto_connect: bool = True,
-    default_host: str = "127.0.0.1",
-    default_port: int = 9030,
+    default_host: Optional[str] = None,
+    default_port: Optional[int] = None,
 ) -> Tuple[dict, str, int, str]:
     """
     Make sure a session is available for the selected device.
@@ -104,17 +115,26 @@ def ensure_session(
     sessions_file = _abs(sessions_file)
     keys_file = _abs(keys_file)
 
+    cfg = load_sysadmin_config()
+    host_value = default_host or cfg["network"]["default_host"]
+    port_value = default_port or int(cfg["network"]["control_port"])
+
     host, port, device_id = resolve_endpoint(
         device=alias,
         registry=registry,
-        host=default_host,
-        port=default_port,
+        host=host_value,
+        port=port_value,
     )
     if not device_id:
         raise SystemExit("Device alias did not resolve to a device_id.")
     session = get_session(device_id, sessions_file)
     if session:
-        return session, host, port, device_id
+        if not _send_heartbeat(host, port, session):
+            clear_session(device_id, sessions_file)
+            if not allow_auto_connect:
+                raise SystemExit(f"Stored session for {device_id} expired. Connect first.")
+        else:
+            return session, host, port, device_id
     if not allow_auto_connect:
         raise SystemExit(f"No active session cached for {device_id}. Connect via sysadmin first.")
 
@@ -144,7 +164,14 @@ def ensure_session(
     session = response.get("session")
     if not session:
         raise RuntimeError("Device did not return session information after connect.")
-    set_session(device_id, session, sessions_file)
+    set_session(
+        device_id,
+        session,
+        sessions_file,
+        host=host,
+        port=port,
+        alias=alias,
+    )
     print(f"[sysinspect] Session established on slot {session['slot']} ({client_id}).")
     return session, host, port, device_id
 

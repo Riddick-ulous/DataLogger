@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import socket
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,21 +13,33 @@ from device_state import load_device_info, load_network_info, update_network_inf
 from runtime_state import load_runtime_state
 from connection_state import merged_slots
 
-DEFAULT_MULTICAST = "239.42.0.1"
-DEFAULT_PORT = 42042
+SCRIPT_PATH = Path(__file__).resolve()
+PROJECT_ROOT = SCRIPT_PATH.parents[2]
+REPO_ROOT = SCRIPT_PATH.parents[4]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from config_loader import load_project_config  # type: ignore
+
+PROJECT_CONFIG = load_project_config(PROJECT_ROOT)
+PROJECT_NETWORK = PROJECT_CONFIG["network"]
+DEFAULT_DEVICE_ROOT = Path(PROJECT_CONFIG["project"]["device_root"])
+DEFAULT_MULTICAST = PROJECT_NETWORK["discovery_address"]
+DEFAULT_PORT = PROJECT_NETWORK["discovery_port"]
 
 
 def build_payload(device_root: Path) -> dict:
     info = load_device_info(device_root)
     network = load_network_info(device_root)
     runtime = load_runtime_state(device_root)
+    fallback_host = PROJECT_NETWORK["default_host"]
+    fallback_port = PROJECT_NETWORK["control_port"]
     payload = {
         "device_id": info.get("device_id", device_root.name),
         "alias": network.get("alias", info.get("device_name", device_root.name)),
         "project": info.get("project", "unknown"),
-        "ip": network.get("ip", network.get("host_ip", "127.0.0.1")),
-        "host_ip": network.get("host_ip", "127.0.0.1"),
-        "port": network.get("port", 9030),
+        "ip": network.get("ip", network.get("host_ip", fallback_host)),
+        "host_ip": network.get("host_ip", fallback_host),
+        "port": network.get("port", fallback_port),
         "receiver_status": network.get("receiver_status", "unknown"),
         "device_root": str(device_root),
         "slots": merged_slots(device_root),
@@ -39,6 +52,13 @@ def build_payload(device_root: Path) -> dict:
     return payload
 
 
+def _send_payload(device_root: Path, address: str, port: int, sock: socket.socket) -> None:
+    payload = build_payload(device_root)
+    payload["timestamp"] = datetime.now(timezone.utc).isoformat()
+    data = json.dumps(payload).encode("utf-8")
+    sock.sendto(data, (address, port))
+
+
 def send_discovery(device_root: Path, address: str, port: int, interval: float) -> None:
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     if _is_multicast(address):
@@ -46,11 +66,20 @@ def send_discovery(device_root: Path, address: str, port: int, interval: float) 
     else:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     while True:
-        payload = build_payload(device_root)
-        payload["timestamp"] = datetime.now(timezone.utc).isoformat()
-        data = json.dumps(payload).encode("utf-8")
-        sock.sendto(data, (address, port))
+        _send_payload(device_root, address, port, sock)
         time.sleep(interval)
+
+
+def send_discovery_once(device_root: Path, address: str, port: int) -> None:
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    try:
+        if _is_multicast(address):
+            sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)
+        else:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        _send_payload(device_root, address, port, sock)
+    finally:
+        sock.close()
 
 
 def _is_multicast(address: str) -> bool:
@@ -63,7 +92,7 @@ def _is_multicast(address: str) -> bool:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Discovery sender prototype")
-    parser.add_argument("--device-root", type=Path, default=Path("devices/local-sim"))
+    parser.add_argument("--device-root", type=Path, default=DEFAULT_DEVICE_ROOT)
     parser.add_argument("--address", default=DEFAULT_MULTICAST)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--interval", type=float, default=1.0)

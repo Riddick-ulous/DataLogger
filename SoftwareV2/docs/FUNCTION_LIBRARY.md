@@ -34,7 +34,7 @@
 | Function | Category | Description |
 |----------|----------|-------------|
 | `run_build()` | Workflow | Executes Export/Merge/Config/Loglayout commands in order. |
-| `copy_artifacts(project_name, destination)` | IO | Copies `parameters/config/log_layout` into `<device-root>/artefacts/active`, returns metadata. |
+| `copy_artifacts(project_name, destination, project_root)` | IO | Copies `parameters/config/log_layout` plus optional `artefacts/synthetic_signals.toml` into `<device-root>/artefacts/active`, returns metadata. |
 | `write_device_info(project_name, artifacts_meta, device_name, device_id)` | Metadata | Writes `<device-root>/state/device_info.json` with hash and slot info. |
 | `main()` | CLI | Handles `--project/--skip-build/--device-*` arguments and prints status. |
 
@@ -55,6 +55,14 @@
 | Function | Category | Description |
 |----------|----------|-------------|
 | `main()` | CLI | Dünner Wrapper, der die Funktionen aus `logger_core` orchestriert (Artefakt-Lader, Scheduler, Writer, Laplist-Update). |
+
+## firmware/runtime/logger_core/metrics.py  Metrics helpers
+| Function | Category | Description |
+|----------|----------|-------------|
+| `configure_synthetic_signals(path)` | Config | Loads `synthetic_signals.toml` from the artefact directory (if present) so simulator/runtime can override the fallback curves. |
+| `register_param_override(name, provider)` | Runtime | Registers firmware-level overrides (e.g. `bLogManual`, `logState`). |
+| `simulate_synthetic_values(param, sample_index)` | Fallback | Uses the configured synthetic profile (or the built-in defaults) when no live metrics are available. |
+| `resolve_param_value(param, entry, metrics, sample_index)` | Sampling | Picks the final value per parameter, preferring live metrics, then overrides, then the synthetic profile. |
 
 ## sysinspect/tools/inspect_log.py  Log inspection
 | Function | Category | Description |
@@ -156,8 +164,10 @@
 | `load_key_entries(path)` | IO | Reads `device_keys.toml` and returns stored slot credentials. |
 | `find_key_entry(device_id, slot=None)` | Lookup | Finds the matching entry for a device/slot combination. |
 | `get_session(device_id)` | Lookup | Reads `device_sessions.toml` and returns the cached session token. |
-| `set_session(device_id, session)` | IO | Stores slot + client info after a successful handshake. |
+| `set_session(device_id, session, host, port)` | IO | Stores slot/client plus the resolved host/port (used for watchdog heartbeats). |
 | `clear_session(device_id)` | IO | Removes the stored session when disconnecting. |
+| `load_foreign_slots(path)` | Lookup | Returns the cached slot owners pulled from the latest FindSys snapshot. |
+| `store_foreign_slots(entries, path)` | IO | Writes the `foreign_slots` section based on the registry output so UIs can warn about conflicts. |
 
 ## sysadmin/scripts/sysadmin_menu.py
 | Function | Category | Description |
@@ -179,15 +189,15 @@
 ## sysadmin/scripts/new_project.py
 | Function | Category | Description |
 |----------|----------|-------------|
-| `main()` | CLI | Legt unter `projects/<Name>/` einen neuen Workspace an (Artefakte, Runtime-Kopie, `project.json`). |
+| `main()` | CLI | Legt unter `projects/<Name>/` einen neuen Workspace an (Artefakte, Runtime-Kopie, `project.toml`). |
 | `copy_directory()` | IO | Kopiert `projects/<template>/firmware/runtime` (optional ohne User-Module). |
-| `write_project_manifest()` | Metadata | Schreibt `project.json` mit Beschreibung, Artefakt-Referenzen und Flags. |
+| `write_project_manifest()` | Metadata | Schreibt `project.toml` mit Beschreibung, Artefakt-Referenzen und Flags. |
 
 ## findsys/service.py
 | Function | Category | Description |
 |----------|----------|-------------|
 | `FindSysRegistry` | State | Aggregiert Discovery-Pakete (optional lokale Sandbox-Scans) und schreibt `sysadmin/state/findsys_devices.toml`. |
-| `DiscoveryListener` | Networking | UDP-Multicast/Broadcast Listener (Default `239.42.0.1:42042`), ruft `registry.update_from_packet`. |
+| `DiscoveryListener` | Networking | UDP-Multicast/Broadcast Listener (Defaults from `sysadmin/state/findsys_config.toml`, previously `239.42.0.1:42042`), ruft `registry.update_from_packet`. |
 | `monitor_loop` | Workflow | Aktualisiert Registry aus Discovery (und optional lokalen Scans) und rendert Tabelle im Terminal. |
 | `find_device()` | Lookup | Liest `sysadmin/state/findsys_devices.toml` und findet einen Eintrag per Alias oder Device-ID (für CLI-Tools). |
 | `summarize_slots()` | Presentation | Formats the slot list (free count + in-use labels) for the console view and registry. |

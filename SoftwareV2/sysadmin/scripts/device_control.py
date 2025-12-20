@@ -25,6 +25,7 @@ from session_state import (  # type: ignore
     get_session,
     set_session,
 )
+from config_loader import load_sysadmin_config
 
 DEFAULT_REGISTRY = Path("sysadmin/state/findsys_devices.toml")
 
@@ -87,9 +88,9 @@ def main() -> None:
         ],
     )
     parser.add_argument("--device", help="Alias/ID from FindSys registry")
-    parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=9030)
+    parser.add_argument("--registry", type=Path)
+    parser.add_argument("--host")
+    parser.add_argument("--port", type=int)
     parser.add_argument("--slot", type=int, help="Slot to reserve when connecting (overrides key file)")
     parser.add_argument("--key", help="Slot key for connect (overrides key file)")
     parser.add_argument("--client-id", help="Client identifier (defaults to key file entry)")
@@ -97,9 +98,13 @@ def main() -> None:
     parser.add_argument("--sessions-file", type=Path, default=DEFAULT_SESSIONS_FILE)
     args = parser.parse_args()
 
-    registry = args.registry if args.registry.is_absolute() else Path.cwd() / args.registry
+    sysadmin_config = load_sysadmin_config()
+    registry_path = args.registry if args.registry else Path(sysadmin_config["paths"]["registry"])
+    registry = registry_path if registry_path.is_absolute() else Path.cwd() / registry_path
     sessions_path = args.sessions_file if args.sessions_file.is_absolute() else Path.cwd() / args.sessions_file
-    host, port, device_id = resolve_endpoint(device=args.device, registry=registry, host=args.host, port=args.port)
+    default_host = args.host or sysadmin_config["network"]["default_host"]
+    default_port = args.port or int(sysadmin_config["network"]["control_port"])
+    host, port, device_id = resolve_endpoint(device=args.device, registry=registry, host=default_host, port=default_port)
 
     def require_device_id() -> str:
         if not device_id:
@@ -127,7 +132,14 @@ def main() -> None:
             session = response.get("session")
             if not session:
                 raise RuntimeError("device did not return session info")
-            set_session(device_id, session, sessions_path)
+            set_session(
+                device_id,
+                session,
+                sessions_path,
+                host=host,
+                port=port,
+                alias=args.device or device_id,
+            )
             print(json.dumps(response, indent=2))
             return
 

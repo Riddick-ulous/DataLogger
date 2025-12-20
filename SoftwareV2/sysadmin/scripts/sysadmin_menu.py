@@ -18,16 +18,19 @@ SYSADMIN_SCRIPTS = REPO_ROOT / "sysadmin" / "scripts"
 PROJECTS_DIR = REPO_ROOT / "projects"
 DEFAULT_PROJECT_NAME = "PICU_A100"
 DEFAULT_REGISTRY = REPO_ROOT / "sysadmin" / "state" / "findsys_devices.toml"
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 from session_state import (
     DEFAULT_KEYS_FILE,
     DEFAULT_SESSIONS_FILE,
     get_session as load_session,
     clear_session,
-    set_session,
     touch_session,
     decrement_session,
+    load_foreign_slots,
 )  # type: ignore
+from config_loader import load_project_config, load_sysadmin_config
 from findsys_helpers import (  # type: ignore
     load_registry_entries,
     prompt_for_device,
@@ -200,6 +203,21 @@ def _print_status_summary(payload: dict) -> None:
     slots = payload.get("slots", [])
     if slots:
         print(f"Slots: {_format_slot_usage(slots)}")
+
+
+def _slot_conflict(device_id: Optional[str], slot_id: Optional[int]) -> Optional[dict]:
+    if not device_id or slot_id is None:
+        return None
+    foreign = load_foreign_slots(SESSIONS_FILE)
+    entries = foreign.get(device_id.lower(), [])
+    for entry in entries:
+        try:
+            current = int(entry.get("slot", -1))
+        except Exception:
+            continue
+        if current == slot_id:
+            return entry
+    return None
 
 
 def launch_detached(cmd: list[str], label: str) -> None:
@@ -451,22 +469,20 @@ def connection_menu(device_root: Path, args) -> Path:
             extra: list[str] = []
             slot = input("Slot ID [auto]: ").strip()
             if slot:
-                extra.extend(["--slot", slot])
+                try:
+                    slot_id = int(slot)
+                except ValueError:
+                    print("[warn] Invalid slot id.")
+                    continue
+                conflict = _slot_conflict(args.device_id or args.device_alias, slot_id)
+                if conflict:
+                    owner = conflict.get("client_id") or conflict.get("alias") or "another client"
+                    print(f"[warn] Slot {slot_id} is currently reserved by {owner}. Disconnect it first or pick another slot.")
+                    continue
+                extra.extend(["--slot", str(slot_id)])
             result = run_device_control("connect", args, extra=extra, capture_output=True)
             if result and result.returncode == 0:
-                session = None
-                if result.stdout:
-                    try:
-                        payload = json.loads(result.stdout)
-                        session_payload = payload.get("session")
-                        device_key = args.device_id or args.device_alias
-                        if session_payload and device_key:
-                            set_session(device_key, session_payload, SESSIONS_FILE)
-                            session = session_payload
-                    except json.JSONDecodeError:
-                        pass
-                if not session:
-                    session = get_active_session(args.device_id or args.device_alias)
+                session = get_active_session(args.device_id or args.device_alias)
                 if session:
                     print(
                         f"[sysadmin] Connection established on slot {session['slot']} ({session.get('client_id', 'client')})"
@@ -662,16 +678,16 @@ def show_menu(device_root: Path, project_root: Optional[Path], args) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Interactive SysAdmin helper menu")
-    parser.add_argument("--device-root", type=Path, default=REPO_ROOT / "devices" / "local-sim")
+    parser.add_argument("--device-root", type=Path)
     parser.add_argument("--device-alias")
     parser.add_argument("--project-name", help="Project name inside 'projects/' (omit to pick interactively)")
     parser.add_argument("--project-root", type=Path, help="Explicit project root (skip picker)")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=9030)
-    parser.add_argument("--discovery-address", default="239.42.0.1")
-    parser.add_argument("--discovery-port", type=int, default=42042)
+    parser.add_argument("--host")
+    parser.add_argument("--port", type=int)
+    parser.add_argument("--discovery-address")
+    parser.add_argument("--discovery-port", type=int)
     parser.add_argument("--discovery-interval", type=float, default=1.0)
-    parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+    parser.add_argument("--registry", type=Path)
     parser.add_argument("--devices-dir", type=Path, help="Optional sandbox path for FindSys (omit for pure discovery)")
     parser.add_argument("--config-path", type=Path, help="Override config path (defaults to project artefact)")
     parser.add_argument("--log-layout-path", type=Path, help="Override log layout path (defaults to project artefact)")
@@ -680,27 +696,53 @@ def main() -> None:
     args = parser.parse_args()
     args.device_id = None
 
-    device_root_flag = any(arg.startswith("--device-root") for arg in sys.argv[1:])
-    device_root = args.device_root if args.device_root.is_absolute() else Path.cwd() / args.device_root
-    project_root = None
+    def _resolve_path(value: Path) -> Path:
+        return value if value.is_absolute() else Path.cwd() / value
+
+    sysadmin_config = load_sysadmin_config()
+
+    if args.registry:
+        args.registry = _resolve_path(args.registry)
+    else:
+        args.registry = Path(sysadmin_config["paths"]["registry"]).resolve()
+
+    project_root: Optional[Path] = None
     if args.project_root:
-        project_root = args.project_root if args.project_root.is_absolute() else Path.cwd() / args.project_root
+        project_root = _resolve_path(args.project_root)
         if not args.project_name:
             args.project_name = project_root.name
     elif args.project_name:
         candidate = PROJECTS_DIR / args.project_name
         if candidate.exists():
-            project_root = candidate
+            project_root = candidate.resolve()
         else:
             print(f"[warn] project {args.project_name} not found under {PROJECTS_DIR}")
             args.project_name = None
-    args.registry = args.registry if args.registry.is_absolute() else Path.cwd() / args.registry
+    if project_root is None:
+        args.project_name = args.project_name or DEFAULT_PROJECT_NAME
+        project_root = (PROJECTS_DIR / (args.project_name or DEFAULT_PROJECT_NAME)).resolve()
+
+    project_config = load_project_config(project_root)
+    project_network = project_config["network"]
+    sysadmin_network = sysadmin_config["network"]
+
+    args.host = args.host or project_network.get("default_host") or sysadmin_network["default_host"]
+    args.port = args.port or int(project_network.get("control_port", sysadmin_network["control_port"]))
+    args.discovery_address = args.discovery_address or project_network.get("discovery_address") or sysadmin_network["discovery_address"]
+    args.discovery_port = args.discovery_port or int(project_network.get("discovery_port", sysadmin_network["discovery_port"]))
+
+    device_root_flag = args.device_root is not None
+    if args.device_root:
+        device_root = _resolve_path(args.device_root)
+    else:
+        device_root = Path(project_config["project"]["device_root"])
+
     if args.devices_dir and not args.devices_dir.is_absolute():
-        args.devices_dir = Path.cwd() / args.devices_dir
+        args.devices_dir = _resolve_path(args.devices_dir)
     if args.config_path and not args.config_path.is_absolute():
-        args.config_path = Path.cwd() / args.config_path
+        args.config_path = _resolve_path(args.config_path)
     if args.log_layout_path and not args.log_layout_path.is_absolute():
-        args.log_layout_path = Path.cwd() / args.log_layout_path
+        args.log_layout_path = _resolve_path(args.log_layout_path)
 
     args.device_root_locked = device_root_flag
     start_findsys_monitor(args.registry, args.devices_dir if args.devices_dir else None)

@@ -13,6 +13,8 @@ from typing import Dict, List, Optional
 SCRIPT_PATH = Path(__file__).resolve()
 REPO_ROOT = SCRIPT_PATH.parent.parent
 SYSADMIN_SCRIPTS = REPO_ROOT / "sysadmin" / "scripts"
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 if str(SYSADMIN_SCRIPTS) not in sys.path:
     sys.path.append(str(SYSADMIN_SCRIPTS))
 PROJECTS_DIR = REPO_ROOT / "projects"
@@ -23,9 +25,11 @@ if DEFAULT_RUNTIME.exists() and str(DEFAULT_RUNTIME) not in sys.path:
 
 import simple_toml  # type: ignore
 from connection_state import merged_slots  # type: ignore
+from config_loader import load_findsys_config  # type: ignore
 
-DEFAULT_MULTICAST = "239.42.0.1"
-DEFAULT_PORT = 42042
+_findsys_config = load_findsys_config()
+DEFAULT_MULTICAST = _findsys_config["listener"]["multicast"]
+DEFAULT_PORT = int(_findsys_config["listener"]["port"])
 ANSI_RESET = "\033[0m"
 ANSI_GREEN = "\033[32m"
 ANSI_RED = "\033[31m"

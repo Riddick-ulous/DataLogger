@@ -1,0 +1,5 @@
+[listener]
+multicast = "239.42.0.1"
+port = 42042
+registry = "sysadmin/state/findsys_devices.toml"
+

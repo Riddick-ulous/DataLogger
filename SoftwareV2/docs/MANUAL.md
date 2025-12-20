@@ -9,7 +9,7 @@ Use this guide as the quick reference for operating the DataLogger prototype. Al
 The SysAdmin helper wraps all common actions (builds, discovery, runtime pushes, simulator, runtime control). It only needs the device alias plus the project you want to work on:
 
 ```powershell
-python sysadmin/scripts/sysadmin_menu.py --device-root devices/local-sim --device-alias local-sim
+python sysadmin/scripts/sysadmin_menu.py --device-alias local-sim
 ```
 
 - At startup the menu lists projects under `projects/...` (unless `--project-root`/`--project-name` is pre-set). Option **12** switches projects later, option **8** creates a new workspace.
@@ -20,12 +20,15 @@ python sysadmin/scripts/sysadmin_menu.py --device-root devices/local-sim --devic
 - All actions pull runtime + artefacts from the selected project. You no longer have to type the project paths for each command.
 - Option **9** -> "Debug: Direct File Copy" provides direct file-copy helpers (deploy, runtime sync, bootloader sync) for local tests. Keep them for manual interventions; the normal workflow should use the network receiver.
 - Option **10** -> "Connection / power options" handles the network handshake:
+  - Sessions merken sich jetzt Host/Port aus der erfolgreichen Verbindung, so dass Heartbeats den Slot auch dann halten, wenn die FindSys-Konsole einmal keine Daten liefert.
   1. Pick a device from the FindSys registry (option 1 inside the sub-menu). If the registry entry exposes `device_root`, the SysAdmin menu switches the sandbox path automatically; otherwise it keeps the current local device-root.
   2. `connect` reserves a slot using the credentials in `sysadmin/state/device_keys.toml`. The resulting session token is stored in `sysadmin/state/device_sessions.toml`.
   3. `disconnect` releases the slot when you are done.
   4. `power off`/`reboot` ask the device to shut down or restart.
+- Slotkonflikte: bevor `connect` ausgelöst wird, vergleicht das Menü die FindSys-Snapshot-Daten. Wenn der gewünschte Slot laut Discovery bereits von einem anderen Tool (z. B. SysInspect) belegt ist, wird der Versuch blockiert und du bekommst den Besitzer angezeigt.
 - Option **11** -> "Runtime control" issues the logging/bootloader commands (start/stop logging, clear logs, enter/leave boot mode). These calls go through `sysadmin/scripts/device_control.py` and require an active session unless you request `status`.
 - When the menu exits (or is interrupted) it automatically disconnects the reserved slot so FindSys shows the slot as free again. Idle sessions on the receiver time out automatically after ~10 s of silence, so stale reservations disappear even if a client crashes.
+- Global network defaults live in `sysadmin/state/sysadmin_config.toml`; per-project overrides (device root, preferred host/port and discovery address) live in `projects/<name>/project.toml`. Adjust those files instead of editing scripts when the topology changes.
 
 Separate terminals are required for **power on** and **FindSys** so that both stay active. Launch them once via the menu and leave them running while you perform pushes or runtime control from the main window.
 
@@ -34,7 +37,8 @@ Separate terminals are required for **power on** and **FindSys** so that both st
 - Current reference project: `projects/PICU_A100/` with:
   - `firmware/runtime/` – complete runtime/bootloader stack (source of truth; the legacy `firmware/` root was removed).
   - `artefacts/configs/*.toml`, `artefacts/log_layouts/*.toml` – template sets ready to push.
-  - `project.json` – metadata (description, default artefacts, etc.).
+  - `artefacts/synthetic_signals.toml` - definitions for the deterministic fallback metrics used by simulator/runtime.
+  - `project.toml` – metadata (description, default artefacts, device root, network hints).
 - Create a new workspace (option **8** in the menu or CLI below). By default it clones the runtime from `PICU_A100` so you can branch off a PICU_A101-type project:
 
 ```powershell
@@ -58,11 +62,12 @@ The menu wraps these commands; run them manually if you need more control.
 2. Power up the simulated device (Receiver + Discovery run from the project runtime):
 
    ```powershell
-   python projects/PICU_A100/firmware/runtime/power_on.py --device-root devices/local-sim --host 127.0.0.1 --port 9030 --discovery-address 239.42.0.1
+   python projects/PICU_A100/firmware/runtime/power_on.py
    ```
 
    - The receiver validates every file (SHA-256) and drops it into `artefacts/active`, `runtime/`, `logs/`, or `state/`.
    - `devices/<name>/state/network.toml` records host/IP/port and marks the receiver as `online`. When you stop the process (Ctrl+C) it flips back to `offline`.
+   - Host/port/discovery defaults are pulled from project.toml (per project) and sysadmin/state/sysadmin_config.toml (global fallback). Override them via CLI flags only when you need multiple sandboxes at once.
 
 3. Start the FindSys monitor (if not already running from the menu):
 
@@ -129,6 +134,7 @@ python projects/PICU_A100/firmware/runtime/simulate_logging.py --device-root dev
 - Updates `<device-root>/logs/laplist.toml` and `<device-root>/state/log_counter.txt`.
 - `--cycles` controls the recording length (cycles = ticks at max log rate).
 - Use `--metrics-source windows` (psutil + optional wmi) for real host data, or `--metrics-source synthetic` for deterministic signals.
+- Synthetic fallback curves come from <device-root>/artefacts/active/synthetic_signals.toml. Edit the project template (projects/<name>/artefacts/synthetic_signals.toml) and redeploy/push artefacts to change those waveforms.
 - Gain/Offset adjustments live in `artefacts/active/config.toml`. Push new configs via the network path before rerunning.
 
 ## 6. SysInspector - Listing & Downloading Logs
@@ -138,13 +144,18 @@ python projects/PICU_A100/firmware/runtime/simulate_logging.py --device-root dev
 Use the helper to mirror the SysAdmin workflow:
 
 ```powershell
-python sysinspect/tools/sysinspect_menu.py --registry sysadmin/state/findsys_devices.toml
+python sysinspect/tools/sysinspect_menu.py
 ```
 
 - The header shows the current project, device alias and connection state. They stay at `[none]` until you elect to pick a project or device.
+- SysInspect pflegt sein eigenes Session-Cache unter `sysinspect/state/device_sessions.toml`; die Datei enthält sowohl die eigene Verbindung als auch den zuletzt bekannten Slot-Status aus FindSys.
 - Option **1** opens the connection sub-menu (select device via FindSys, show status, connect/disconnect slots). Device handling lives entirely inside this menu so the main view stays uncluttered.
+- When connecting, the menu checks the FindSys snapshot and refuses to grab slots that are already marked as occupied (so you never steal SysAdmin's slot by accident).
 - Options **2/3** (list/download) remain locked until an active session exists; they call the CLI tools with `--no-auto-connect`, so all safety checks apply.
-- Option **4** switches projects (handy when you are analysing different firmware sets).
+- When you choose **Download logs**, the menu now pulls the current lap list, lets you pick individual entries (single numbers, comma/range syntax), writes the temporary selection, and then hands everything over to `download_logs.py`. That script still performs pause/resume and copies the `.dlg`/`.json` files, but you never have to retype the indices.
+- Before listing or downloading laps the menu automatically sends a heartbeat. Expired sessions are detected immediately, so you never run a "lap download" without a real connection.
+- Option **4** prints the default logs directory (`sysinspect/logs/<device>/`). When no device is selected yet, it offers a list of available log folders so you can pick one manually. The menu then lists the newest `.dlg` files and lets you either open a specific entry immediately (via `inspect_log.py`) or press Enter to launch the interactive picker (`inspect_local.py`). After opening a single log you can type parameter names (comma-separated) to stream those series through `view_log.py` without leaving the menu.
+- Option **5** switches projects (handy when you are analysing different firmware sets).
 - Both menus (SysAdmin + SysInspector) release their slots automatically when you close the program, so FindSys quickly reflects the free resources even after Ctrl+C.
 
 ### Standalone CLI

@@ -13,9 +13,10 @@
 - `sysadmin/` (Build + Deployment):
   - `modules/`, `params/`, `build/`, `tests/` wie oben.
   - `scripts/`: Build/Deploy (`export_module_params.py`, `merge_params.py`, `gen_config.py`, `gen_log_layout.py`, `deploy_project.py`, `push_artifacts.py`, `sync_runtime.py`, `sync_bootloader.py`, `discover_devices.py`, `findsys.py`, `push_via_network.py`, `device_control.py`, `sysadmin_menu.py`, `new_project.py`, `run_example.py`, `simple_toml.py`).
-  - `projects/`: Projekt-Workspaces (aktuelles Beispiel `PICU_A100/` mit `project.json`, `artefacts/...`).
+  - `projects/`: Projekt-Workspaces (aktuelles Beispiel `PICU_A100/` mit `project.toml`, `artefacts/...`).
 - `projects/<Name>/firmware/`:
   - `artefacts/active`: per Deploy bereitgestellte TOMLs.
+  - `artefacts/synthetic_signals.toml`: shapes for the deterministic fallback metrics (deploy_project copies the file into <device-root>/artefacts/active).
   - `runtime/`: modularisierter Simulator (`logger_core` Package), Bootloader (`bootloader.py`), Netzwerk-Receiver (`network_receiver.py` mit Staging/Hash-Prüfung + Control-Channel), Discovery-Sender (`discovery_sender.py`), Power-On-Helfer (`power_on.py`) sowie `runtime_manager.py`/`runtime_state.py` für die dauerhaft laufende Logger-Loop (State-Machine, `bLogManual`, `logState`). `device_state.py` kapselt das Lesen/Schreiben von `device_info.json` und `network.toml`.
   - `logs/`: `.dlg` + `.json` + `laplist.toml`.
   - `state/`: `device_info.json`, `log_counter.txt`.
@@ -32,7 +33,7 @@
 1. Parameter pflegen (`sysadmin/params/...`), Module aktualisieren.
 2. `python sysadmin/scripts/deploy_project.py --project demo_project --device-root devices/local-sim`:
    - ruft Export/Merge/Config/Loglayout automatisch auf (wenn `--skip-build` nicht gesetzt),
-   - kopiert `parameters/config/log_layout` nach `<device-root>/artefacts/active/`,
+   - kopiert `parameters/config/log_layout` nach `<device-root>/artefacts/active/` und übernimmt (falls vorhanden) auch `artefacts/synthetic_signals.toml`,
    - aktualisiert `<device-root>/state/device_info.json` (Discovery-Mock),
    - synchronisiert optional (`--skip-runtime` zum Überspringen) die Runtime nach `<device-root>/runtime/`.
 3. `python sysadmin/scripts/discover_devices.py --device-root devices/local-sim` liest die Device-Info und zeigt Slots/Hashes an.
@@ -87,6 +88,7 @@
 | View values | Print table for parameter | `python sysinspect/tools/view_log.py sysinspect/logs/<device>/<file>.dlg --param cpuLoadPercent --limit 10` | Timestamp/value rows printed |
 | Runtime sync | Copy project runtime into device sandbox | `python sysadmin/scripts/sync_runtime.py --device-root devices/local-sim --project-root projects/PICU_A100` | `devices/<device>/runtime/` mirrors `projects/<project>/firmware/runtime` |
 | Partial artefact push | Copy config/log layout without full deploy | `python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --config --log-layout` | Selected TOMLs updated under `<device-root>/artefacts/active` |
+| Session cache | Verify host/port persistence + foreign-slot snapshots | `python -m unittest sysadmin.tests.test_session_state` | Ensures `device_sessions.toml` stores our own session plus the current FindSys slot usage for conflict checks |
 | Counter verification | Ensure diagnostic counter increments | `python sysadmin/tests/verify_counter.py --log sysinspect/logs/<device>/<file>.dlg --param-name testCounter` | Script reports number of verified samples |
 | Local inspect | Interactive picker for downloaded logs | `python sysinspect/tools/inspect_local.py --logs-dir sysinspect/logs/local-sim --auto-latest` | Runs `inspect_log` for the selected file |
 | Orchestrated run | Full pipeline | `python sysadmin/scripts/run_example.py` | Deploy + simulate + inspect + verify succeed |
@@ -118,7 +120,7 @@
 - `push_via_network.py --device <alias>` nutzt die Registry, um Host/Port zu ermitteln; fallback ist weiterhin `--host/--port`.
 
 ## Projektmanagement
-- Projekte bündeln Firmware + Artefakte + Metadaten unter `projects/<Name>/`. Das erste produktive Projekt heißt `PICU_A100` (Projektbeschreibung + Default-Artefakte in `project.json`, `artefacts/configs/default.toml`, `artefacts/log_layouts/default.toml`).
+- Projekte bündeln Firmware + Artefakte + Metadaten unter `projects/<Name>/`. Das erste produktive Projekt heißt `PICU_A100` (Projektbeschreibung + Default-Artefakte in `project.toml`, `artefacts/configs/default.toml`, `artefacts/log_layouts/default.toml`).
 - `sysadmin/scripts/new_project.py` erzeugt neue Workspaces und kopiert auf Wunsch den aktuellen Runtime-Stand sowie Config-/Loglayout-Dateien. Flags:
   - `--use-default-configs`: kopiert `sysadmin/build/config.toml` und `log_layout.toml` in das Projekt.
   - `--include-user-modules`: kopiert auch User-Module beim Klonen der Firmware.

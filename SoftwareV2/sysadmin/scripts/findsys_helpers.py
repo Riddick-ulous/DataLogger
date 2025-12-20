@@ -28,10 +28,15 @@ from session_state import (  # type: ignore
     load_sessions,
     touch_session,
     decrement_session,
+    store_foreign_slots,
 )
+from config_loader import load_sysadmin_config  # type: ignore
 
 _findsys_started = False
 _session_watch_started = False
+_sysadmin_cfg = load_sysadmin_config()
+_DEFAULT_HOST = _sysadmin_cfg["network"]["default_host"]
+_DEFAULT_PORT = int(_sysadmin_cfg["network"]["control_port"])
 
 
 def resolve_path(path: Path) -> Path:
@@ -92,9 +97,27 @@ def load_registry_entries(registry_path: Path) -> List[dict]:
     return devices
 
 
-def _send_heartbeat(entry: dict, session: dict, timeout: float = 3.0) -> bool:
-    host = entry.get("ip") or entry.get("host_ip") or "127.0.0.1"
-    port = int(entry.get("port", 9030))
+
+def _resolve_endpoint(entry: Optional[dict], session: Optional[dict]) -> tuple[str, int]:
+    host = None
+    port = None
+    if entry:
+        host = entry.get("ip") or entry.get("host_ip")
+        port = entry.get("port")
+    if (not host or host in {"n/a", ""}) and session:
+        host = session.get("host")
+    if (not port or port == "n/a") and session:
+        port = session.get("port")
+    host = host or _DEFAULT_HOST
+    try:
+        port_value = int(port) if port is not None else _DEFAULT_PORT
+    except Exception:
+        port_value = _DEFAULT_PORT
+    return host, port_value
+
+
+def _send_heartbeat(entry: Optional[dict], session: dict, timeout: float = 3.0) -> bool:
+    host, port = _resolve_endpoint(entry, session)
     slot = session.get("slot")
     token = session.get("session_token")
     if slot is None or not token:
@@ -153,6 +176,7 @@ def start_session_watchdog(
         while True:
             try:
                 entries = load_registry_entries(registry_path)
+                store_foreign_slots(entries, sessions_path)
                 entry_index: Dict[str, dict] = {}
                 for entry in entries:
                     device_id = (entry.get("device_id") or "").lower()
@@ -163,14 +187,13 @@ def start_session_watchdog(
                     key = device_id.lower()
                     entry = entry_index.get(key)
                     reason = ""
-                    heartbeat_ok = True
-                    if entry:
-                        heartbeat_ok = _send_heartbeat(entry, session)
-                    if not entry:
-                        reason = "device missing from registry"
-                    elif not heartbeat_ok:
-                        reason = "heartbeat failed"
-                    else:
+                    heartbeat_ok = _send_heartbeat(entry, session)
+                    if not heartbeat_ok:
+                        if entry:
+                            reason = "heartbeat failed"
+                        else:
+                            reason = "device missing from registry"
+                    elif entry:
                         status = entry.get("receiver_status", "").lower()
                         if status not in {"online", "starting"}:
                             reason = f"receiver {status or 'offline'}"

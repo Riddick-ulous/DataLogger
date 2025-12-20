@@ -16,6 +16,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from findsys import find_device  # type: ignore  # noqa: E402
 from session_state import DEFAULT_SESSIONS_FILE, get_session  # type: ignore  # noqa: E402
+from config_loader import load_sysadmin_config  # type: ignore  # noqa: E402
 
 
 def compute_sha256(path: Path) -> str:
@@ -66,14 +67,14 @@ def push_file(host: str, port: int, target: str, source_path: Path, remote_name:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Push files into the device network receiver")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=9030)
+    parser.add_argument("--host")
+    parser.add_argument("--port", type=int)
     parser.add_argument("--target", default="artefact", help="artefact/config/logs/state/runtime")
     parser.add_argument("--file", type=Path, help="Source file to send")
     parser.add_argument("--zip-dir", type=Path, help="Zip a directory before sending (use for runtime)")
     parser.add_argument("--remote-name", help="Override filename used on the device")
     parser.add_argument("--device", help="Alias/ID from findsys registry (overrides --host/--port)")
-    parser.add_argument("--registry", type=Path, default=Path("sysadmin/state/findsys_devices.toml"))
+    parser.add_argument("--registry", type=Path)
     parser.add_argument(
         "--sessions-file",
         type=Path,
@@ -86,6 +87,7 @@ def main() -> None:
 
     if not args.file and not args.zip_dir:
         raise SystemExit("You must provide --file or --zip-dir.")
+    sysadmin_config = load_sysadmin_config()
     temp_zip: Optional[Path] = None
     source_path: Path
     remote_name: str
@@ -100,22 +102,23 @@ def main() -> None:
         remote_name = args.remote_name or source_path.name
     session: Optional[dict] = None
     sessions_path = args.sessions_file if args.sessions_file.is_absolute() else Path.cwd() / args.sessions_file
+    registry_value = args.registry if args.registry else Path(sysadmin_config["paths"]["registry"])
+    registry_path = registry_value if registry_value.is_absolute() else Path.cwd() / registry_value
 
     if args.device:
-        registry_path = args.registry if args.registry.is_absolute() else Path.cwd() / args.registry
         entry = find_device(registry_path, args.device)
         if not entry:
             raise SystemExit(f"Device '{args.device}' not found in {registry_path}")
-        host = entry.get("ip") if entry.get("ip") not in {"n/a", ""} else entry.get("host_ip", args.host)
-        port = int(entry.get("port", args.port))
+        host = entry.get("ip") if entry.get("ip") not in {"n/a", ""} else entry.get("host_ip", args.host or sysadmin_config["network"]["default_host"])
+        port = int(entry.get("port", args.port or sysadmin_config["network"]["control_port"]))
         device_id = entry.get("device_id", args.device)
         session = get_session(device_id, sessions_path)
         if not session:
             raise SystemExit(f"No active session for device '{device_id}'. Run device_control.py connect first.")
         print(f"[info] resolved device {args.device} -> {host}:{port} (slot {session['slot']})")
     else:
-        host = args.host
-        port = args.port
+        host = args.host or sysadmin_config["network"]["default_host"]
+        port = args.port or sysadmin_config["network"]["control_port"]
         if args.session_slot is None or not args.session_token:
             raise SystemExit("Session credentials required when --device is omitted.")
         session = {"slot": args.session_slot, "session_token": args.session_token}

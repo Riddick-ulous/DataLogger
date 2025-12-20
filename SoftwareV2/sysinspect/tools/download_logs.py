@@ -22,6 +22,7 @@ from device_context import (  # type: ignore
     ensure_session,
     pick_device,
 )
+from config_loader import load_sysadmin_config  # type: ignore
 
 
 def _abs(path: Path) -> Path:
@@ -64,7 +65,7 @@ def copy_log(entry: dict, destination: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Download logs from the firmware sandbox")
     parser.add_argument("--device", help="Device alias from FindSys (omit to select interactively)")
-    parser.add_argument("--registry", type=Path, default=Path("sysadmin/state/findsys_devices.toml"))
+    parser.add_argument("--registry", type=Path)
     parser.add_argument("--devices-dir", type=Path, help="Optional sandbox path for FindSys (local discovery)")
     parser.add_argument("--laplist", type=Path, help="Override laplist path (default from device entry)")
     parser.add_argument("--dest", type=Path, help="Destination directory (defaults to sysinspect/logs/<alias>)")
@@ -74,8 +75,8 @@ def main() -> None:
         action="store_true",
         help="Skip automatic pause/resume over the network (default: enabled)",
     )
-    parser.add_argument("--control-host", default="127.0.0.1", help="Fallback host if registry lacks an IP")
-    parser.add_argument("--control-port", type=int, default=9030, help="Fallback port if registry lacks a port")
+    parser.add_argument("--control-host", help="Fallback host if registry lacks an IP")
+    parser.add_argument("--control-port", type=int, help="Fallback port if registry lacks a port")
     parser.add_argument(
         "--sessions-file",
         type=Path,
@@ -88,8 +89,13 @@ def main() -> None:
     parser.add_argument("--no-auto-connect", action="store_true", help="Require an existing session (no prompts)")
     args = parser.parse_args()
 
-    ensure_findsys(args.registry, args.devices_dir, sessions_path=args.sessions_file)
-    alias, entry = pick_device(args.registry, args.device)
+    config = load_sysadmin_config()
+    registry_value = args.registry if args.registry else Path(config["paths"]["registry"])
+    registry = registry_value if registry_value.is_absolute() else Path.cwd() / registry_value
+    devices_dir = args.devices_dir if not args.devices_dir else (args.devices_dir if args.devices_dir.is_absolute() else Path.cwd() / args.devices_dir)
+
+    ensure_findsys(registry, devices_dir, sessions_path=args.sessions_file)
+    alias, entry = pick_device(registry, args.device)
     if not alias or not entry:
         print("[error] device selection required.")
         return
@@ -100,16 +106,19 @@ def main() -> None:
     keys_file = _abs(args.keys_file)
     dest_dir = _abs(args.dest) if args.dest else SYSINSPECT_ROOT / "logs" / alias
 
+    fallback_host = args.control_host or config["network"]["default_host"]
+    fallback_port = args.control_port or int(config["network"]["control_port"])
+
     session, host, port, device_id = ensure_session(
         alias,
-        args.registry,
+        registry,
         sessions_file=sessions_file,
         keys_file=keys_file,
         slot_override=args.slot,
         client_id_override=args.client_id,
         allow_auto_connect=not args.no_auto_connect,
-        default_host=args.control_host,
-        default_port=args.control_port,
+        default_host=fallback_host,
+        default_port=fallback_port,
     )
 
     try:
