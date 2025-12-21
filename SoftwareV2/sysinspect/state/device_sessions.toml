@@ -1,8 +1,0 @@
-[[foreign_slots]]
-device_id = "local-sim"
-slot = 0
-client_id = "SysAdmin"
-label = "SysAdmin"
-alias = "LocalSim"
-source = "registry"
-updated = "2025-12-20T21:01:36.328412+00:00"

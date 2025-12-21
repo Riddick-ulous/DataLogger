@@ -43,11 +43,38 @@ def load_sysadmin_config(path: Optional[Path] = None) -> Dict:
         "paths": {
             "registry": "sysadmin/state/findsys_devices.toml",
         },
+        "project": {
+            "name": "PICU_A100",
+            "root": "projects/PICU_A100",
+        },
     }
     network = {**defaults["network"], **data.get("network", {})}
     paths = {**defaults["paths"], **data.get("paths", {})}
     paths["registry"] = str(_resolve_path(paths["registry"]))
-    return {"network": network, "paths": paths}
+    project_section = data.get("project", {})
+    project_name = project_section.get("name", defaults["project"]["name"])
+    project_root_value = project_section.get("root")
+    if project_root_value:
+        project_root = _resolve_path(project_root_value)
+    else:
+        project_root = _resolve_path(Path("projects") / project_name)
+    project_cfg = {"name": project_name, "root": str(project_root)}
+    return {"network": network, "paths": paths, "project": project_cfg}
+
+
+def get_default_project_info() -> tuple[str, Path]:
+    cfg = load_sysadmin_config()
+    project = cfg.get("project", {})
+    name = project.get("name", "PICU_A100")
+    root_str = project.get("root", str(_resolve_path(Path("projects") / name)))
+    root = Path(root_str)
+    return name, root
+
+
+def get_default_device_root() -> Path:
+    _, project_root = get_default_project_info()
+    project_cfg = load_project_config(project_root)
+    return Path(project_cfg["project"]["device_root"])
 
 
 def load_findsys_config(path: Optional[Path] = None) -> Dict:

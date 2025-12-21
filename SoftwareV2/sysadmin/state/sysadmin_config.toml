@@ -7,3 +7,6 @@ discovery_port = 42042
 [paths]
 registry = "sysadmin/state/findsys_devices.toml"
 
+[project]
+name = "PICU_A100"
+root = "projects/PICU_A100"

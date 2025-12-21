@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
 import subprocess
+import sys
 from pathlib import Path
 
 SYSADMIN_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = SYSADMIN_ROOT.parent
-PROJECTS_DIR = REPO_ROOT / "projects"
-DEFAULT_PROJECT = "PICU_A100"
-PROJECT_ROOT = PROJECTS_DIR / DEFAULT_PROJECT
+
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from config_loader import get_default_project_info, load_project_config  # type: ignore
+
+PROJECT_NAME, PROJECT_ROOT = get_default_project_info()
+PROJECT_CFG = load_project_config(PROJECT_ROOT)
 RUNTIME_ROOT = PROJECT_ROOT / "firmware" / "runtime"
-DEVICE_ROOT = REPO_ROOT / "devices" / "local-sim"
+DEVICE_ROOT = Path(PROJECT_CFG["project"]["device_root"])
 SYSINSPECT_ROOT = REPO_ROOT / "sysinspect"
 
 COMMANDS = [
     ([
         "python",
         "scripts/deploy_project.py",
-        "--project", DEFAULT_PROJECT,
+        "--project", PROJECT_NAME,
         "--device-root", str(DEVICE_ROOT),
         "--device-name", "LocalRasPiSim",
         "--device-id", "local-sim",

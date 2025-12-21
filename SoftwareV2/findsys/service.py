@@ -17,15 +17,16 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 if str(SYSADMIN_SCRIPTS) not in sys.path:
     sys.path.append(str(SYSADMIN_SCRIPTS))
-PROJECTS_DIR = REPO_ROOT / "projects"
-DEFAULT_PROJECT = "PICU_A100"
-DEFAULT_RUNTIME = PROJECTS_DIR / DEFAULT_PROJECT / "firmware" / "runtime"
+
+import simple_toml  # type: ignore
+from config_loader import get_default_project_info, load_findsys_config  # type: ignore
+
+_default_project_name, _default_project_root = get_default_project_info()
+DEFAULT_RUNTIME = _default_project_root / "firmware" / "runtime"
 if DEFAULT_RUNTIME.exists() and str(DEFAULT_RUNTIME) not in sys.path:
     sys.path.append(str(DEFAULT_RUNTIME))
 
-import simple_toml  # type: ignore
 from connection_state import merged_slots  # type: ignore
-from config_loader import load_findsys_config  # type: ignore
 
 _findsys_config = load_findsys_config()
 DEFAULT_MULTICAST = _findsys_config["listener"]["multicast"]

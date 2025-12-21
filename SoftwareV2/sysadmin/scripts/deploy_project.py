@@ -5,6 +5,7 @@ import hashlib
 import json
 import shutil
 import subprocess
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -12,7 +13,14 @@ from typing import Optional
 SYSADMIN_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = SYSADMIN_ROOT.parent
 PROJECTS_DIR = REPO_ROOT / "projects"
-DEFAULT_PROJECT = "PICU_A100"
+
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from config_loader import get_default_project_info, load_project_config  # type: ignore
+
+DEFAULT_PROJECT_NAME, DEFAULT_PROJECT_ROOT = get_default_project_info()
+DEFAULT_DEVICE_ROOT = Path(load_project_config(DEFAULT_PROJECT_ROOT)["project"]["device_root"])
 
 BUILD_COMMANDS = [
     ["python", "scripts/export_module_params.py", "--module", "modules.windows_system", "--output", "params/pi_params.toml"],
@@ -78,7 +86,9 @@ def write_device_info(project_name: str, artifacts_meta: dict, device_name: str,
 def resolve_project_root(project_name: str, explicit_root: Optional[Path]) -> Path:
     if explicit_root:
         return explicit_root if explicit_root.is_absolute() else REPO_ROOT / explicit_root
-    target = project_name or DEFAULT_PROJECT
+    target = project_name or DEFAULT_PROJECT_NAME
+    if target == DEFAULT_PROJECT_NAME:
+        return DEFAULT_PROJECT_ROOT
     return PROJECTS_DIR / target
 
 
@@ -94,11 +104,11 @@ def sync_runtime(device_root: Path, runtime_src: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build and deploy artefacts to a device sandbox")
-    parser.add_argument("--project", default=DEFAULT_PROJECT, help="Project name to record in device info")
+    parser.add_argument("--project", default=DEFAULT_PROJECT_NAME, help="Project name to record in device info")
     parser.add_argument("--project-root", type=Path, help="Override project root (defaults to projects/<project>)")
     parser.add_argument("--device-name", default="LocalRasPiSim")
     parser.add_argument("--device-id", default="local-sim")
-    parser.add_argument("--device-root", type=Path, default=REPO_ROOT / "devices" / "local-sim")
+    parser.add_argument("--device-root", type=Path, default=DEFAULT_DEVICE_ROOT)
     parser.add_argument("--skip-build", action="store_true", help="Skip rebuilding artefacts before deploy")
     parser.add_argument("--skip-runtime", action="store_true", help="Skip copying the project runtime to the device")
     args = parser.parse_args()

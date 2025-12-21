@@ -16,7 +16,8 @@ SCRIPT_PATH = Path(__file__).resolve()
 REPO_ROOT = SCRIPT_PATH.parents[2]
 SYSADMIN_SCRIPTS = REPO_ROOT / "sysadmin" / "scripts"
 PROJECTS_DIR = REPO_ROOT / "projects"
-DEFAULT_PROJECT_NAME = "PICU_A100"
+from config_loader import load_project_config, load_sysadmin_config, get_default_project_info
+DEFAULT_PROJECT_NAME, DEFAULT_PROJECT_ROOT = get_default_project_info()
 DEFAULT_REGISTRY = REPO_ROOT / "sysadmin" / "state" / "findsys_devices.toml"
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -30,7 +31,6 @@ from session_state import (
     decrement_session,
     load_foreign_slots,
 )  # type: ignore
-from config_loader import load_project_config, load_sysadmin_config
 from findsys_helpers import (  # type: ignore
     load_registry_entries,
     prompt_for_device,
@@ -719,8 +719,17 @@ def main() -> None:
             print(f"[warn] project {args.project_name} not found under {PROJECTS_DIR}")
             args.project_name = None
     if project_root is None:
-        args.project_name = args.project_name or DEFAULT_PROJECT_NAME
-        project_root = (PROJECTS_DIR / (args.project_name or DEFAULT_PROJECT_NAME)).resolve()
+        if args.project_name:
+            candidate = PROJECTS_DIR / args.project_name
+            if candidate.exists():
+                project_root = candidate.resolve()
+            else:
+                print(f"[warn] project {args.project_name} not found under {PROJECTS_DIR}, falling back to default.")
+                args.project_name = DEFAULT_PROJECT_NAME
+                project_root = DEFAULT_PROJECT_ROOT
+        else:
+            args.project_name = DEFAULT_PROJECT_NAME
+            project_root = DEFAULT_PROJECT_ROOT
 
     project_config = load_project_config(project_root)
     project_network = project_config["network"]
