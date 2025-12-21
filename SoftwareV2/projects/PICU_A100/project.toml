@@ -8,4 +8,5 @@ default_host = "127.0.0.1"
 control_port = 9030
 discovery_address = "239.42.0.1"
 discovery_port = 42042
-
+live_port = 9041
+live_enabled = false

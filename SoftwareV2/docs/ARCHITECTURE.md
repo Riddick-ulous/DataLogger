@@ -28,7 +28,7 @@
 - Artefakt-Typen:
   1. **SW-Projekt (ProjectPackage)** – kompletter RasPi-Code inkl. generierter `parameters.toml`. Kann als Ordner archiviert werden; SysAdmin oeffnet/schliesst Projekte direkt aus diesem Verzeichnis und triggert Builds/Flash.
   2. **ConfigSet** – eine oder mehrere `config_*.toml`, die nur beschreibbare Parameter enthalten (Teilmenge von `parameters.toml`). SysAdmin erzeugt/verwalten sie, pusht/pullt sie zum/vom Logger, RasPi liest die aktive Datei beim Boot.
-  3. **LogLayoutSet** – `log_layout.toml`, `realtime_layout.toml`, `live_layout_slotX.toml`. Jede Datei beschreibt ein Subset loggbarer Parameter nebst Rate; SysAdmin liefert diese Dateien gemeinsam mit dem Projekt, Logger wendet sie direkt an.
+3. **LogLayoutSet** – `log_layout.toml`, `realtime_layout.toml`, `dynamic_table_<page>.toml`. Jede Datei beschreibt ein Subset loggbarer Parameter nebst Rate; SysAdmin liefert diese Dateien gemeinsam mit dem Projekt, Logger wendet sie direkt an.
 - Ownership & Workflow:
   - SysAdmin haelt das komplette Projekt (Code + Generatoren) lokal, startet Builds, erstellt `parameters.toml` aus dem Code (Makro-Lauf), generiert Config/Log-Tabellen und uebertraegt anschliessend **nur** die fertigen Artefakte (inkl. Firmware-Binary) ins Zielgeraet (`devices/<Name>/…`).
   - Der RasPi konsumiert ausschliesslich diese gelieferten Dateien; auf dem Ziel laufen keine Code-Generatoren. Ein Projektwechsel ist ein Ordnerwechsel: im SysAdmin-Tool Projekt auswaehlen -> Deploy -> Device erhaelt neue Firmware + TOMLs.
@@ -115,7 +115,7 @@
     - `0x02 SET_LOG_CFG { uint16_t id; uint8_t rate }`
     - `0x03 GET_PARAM_LIST {}` -> Antwort `0x83 PARAM_LIST` (Sequenz aller `ParamDesc`).
     - `0x04 GET_CONFIG {}` / `0x05 SET_CONFIG { blob }` fuer Persistenz.
-  - `0x06 LIVE_LAYOUT { slot_id, count, [param_id, rate]... }` – liste der vom PC-Tool berechneten Parameter (aus `live_layout_slotX.toml`). Keine XML-Daten im Protokoll.
+  - `0x06 LIVE_LAYOUT { slot_id, count, [param_id, rate]... }` - Liste der vom PC-Tool berechneten Parameter (Dynamic-Table pro Page/Slot). Keine XML-Daten im Protokoll.
     - `0x10 LIVE_DATA { repeated LogEntry }` (nur TX vom Board, verschiedene Raten moeglich).
     - `0x11 SET_REALTIME_LAYOUT { stream_id, count, [param_id]... }` – SysAdmin sendet Realtime-Liste (z. B. für SysInspector). Logger bestätigt mit `0x91`.
 - Backpressure: Wenn Queues voll sind -> Drop mit Countern (`comm_stats_dropped`, `log_stats_overflow`). PC-Tool liest Counters ueber Diagnose-Nachricht.
@@ -149,7 +149,12 @@
 ## Datenpfade: Logging vs. Realtime vs. Live
 - **Onboard Logging (`.dlg`)**: Hochfrequent, lokal auf SD/Flash. Steuerung via `log_layout_*.toml`. Streams nur an PC bei Bedarf (Datei-Transfer).
 - **Realtime Stream**: Separate Liste `realtime_layout.toml` (Parameter + Rate). Logger verschickt kontinuierlichen Multicast/UDP-Stream mit hohem Durchsatz (bis 20k-30k Werte/s). Format: Binäres TLV (kompakt, feste Header). Kein lokales Speichern; Host entscheidet ueber Recording. Enthält Session-Metadaten + `abs_counter`.
-- **Live Tabs (Slot-basiert)**: Auf PC-Seite beschreibt der SysAdmin ein XML-Seitenlayout (Widgets) und erzeugt dazu automatisch `live_layout_slotX.toml` (Parameterliste + Rate). Dieses TOML geht an den Logger (per `LIVE_LAYOUT`), der lediglich einen Live-Thread besitzt und die dort aufgeführten IDs als JSON Lines (1–5 Hz, 100–200 Parameter) über die jeweilige TCP-Session streamt. Das PC-Tool (SysAdmin) nutzt die JSON Lines, um seine Widgets fortlaufend zu aktualisieren. Layoutwechsel erfolgen ausschließlich am PC: Beim Umschalten auf einen anderen Tab sendet das Tool das neue `live_layout_slotX.toml`, der Logger bestätigt und startet mit dem neuen Set. Priorität: `.dlg` > Realtime > Live.
+- **Live Tabs (Slot-basiert)**:
+  - Auf PC-Seite beschreibt SysAdmin die Widgets deklarativ und erzeugt daraus `dynamic_table_<page>.toml` (Parameterliste + Rate).
+  - Das Dynamic-Table-File geht per `LIVE_LAYOUT` an den Logger, der – falls `network.live_enabled = true` ist – einen eigenen Live-Thread (`runtime/live_stream.py`, TCP-Port `network.live_port`, Default 9041) startet und die IDs als JSON Lines (1-5 Hz, 100-200 Parameter) über die Slot-Verbindung streamt. Ist das Flag deaktiviert, bleibt der Thread aus und der Discovery-Eintrag veröffentlicht `live_port = 0`.
+  - PC-Tools (SysAdmin/SysInspector) starten die Live-spezifische Pipeline erst, wenn sie selbst mit `--enable-live` laufen und der Discovery-Eintrag einen gültigen `live_port` meldet. Ohne diese Voraussetzungen bleiben Dynamic-Table-Pushes und GUI-Aufrufe No-Ops, damit der restliche Workflow unbeeinflusst bleibt.
+  - Das PC-Tool aktualisiert seine Widgets auf Basis derselben Layout-Definitionen. Beim Tab-Wechsel schickt es sofort das neue Dynamic-Table-Set; der Logger best?tigt und verwendet es f?r den Slot.
+  - Priorit?t bleibt `.dlg` > Realtime > Live, damit der Live-Stream immer nachrangig zu Recording und Realtime-Verbindung ist.
 - **Rollen**: Live-Layouts/Config liegen beim SysAdmin (PC-Tool). Der Realtime-Stream kann zusätzlich von einem SysInspector-Tool konsumiert werden (reine Datenanalyse, read-only). Nur der Live-Stream ist bidirektional (PC sendet Layout, Logger sendet Daten). Realtime und `.dlg` sind unidirektional (Logger -> PC).
 
 Gemeinsame Pufferstrategie:
@@ -161,7 +166,7 @@ Gemeinsame Pufferstrategie:
 - Sinks führen eigene Downsampler aus:
   - `.dlg`: exakt den Loglisten folgend (keine zusätzliche Rate-Anpassung).
   - Realtime: Filter aus `realtime_layout`, kurzer Zwischenspeicher, bündelt TLVs.
-  - Live: pro Slot Filter (IDs aus `live_layout_slotX.toml`), Timer 1–5 Hz.
+  - Live: pro Slot Filter (IDs aus `dynamic_table_<page>.toml`), Timer 1–5 Hz.
 - Drop-Policy & Priorität:
   - `.dlg`: darf nicht droppen; bei Überlast → kritischer Fehler, optional Notfall-Drop mit Statusmeldung (z. B. `LOG_STATUS`, diag-Parameter, loggable `pLogErrors`).
   - Realtime: kleiner Buffer bündelt TLVs; bei Überlauf droppen, Counter `realtime_drops` erhöhen (als Parameter exportiert).
@@ -170,7 +175,7 @@ Gemeinsame Pufferstrategie:
 
 ### Streaming-Formate
 - **TLV (Realtime)**: Ein UDP-Paket enthält einen gemeinsamen Header (`magic`, `version`, `stream_id`, `timestamp_us`, `seq`). Danach folgen mehrere TLVs: `[param_id:u16][type:u8][len:u8/16][value:bytes]`. Alle Werte im Paket beziehen sich auf denselben Timestamp; der Empfänger muss nicht für jedes Sample eine Zeit senden. Datentyp-Codierung entspricht `ParamType`. TLVs können optional eine `rate_flags`-Bitmaske enthalten, um Ratewechsel anzuzeigen.
-- **JSON Lines (Live)**: Jede TCP-Nachricht ist ein JSON-Objekt `{ "slot": 0, "ts_us": 123456, "entries": [ { "id": 12, "value": 1.23 }, ... ] }`. Timestamp pro Paket, nicht pro Parameter. Layoutwechsel signalisiert das PC-Tool implizit durch das Senden eines neuen `live_layout_slotX.toml`; Logger bestätigt mit `LIVE_LAYOUT_ACK`.
+- **JSON Lines (Live)**: Jede TCP-Nachricht ist ein JSON-Objekt `{ "slot": 0, "ts_us": 123456, "entries": [ { "id": 12, "value": 1.23 }, ... ] }`. Timestamp pro Paket, nicht pro Parameter. Layoutwechsel signalisiert das PC-Tool implizit durch das Senden eines neuen `dynamic_table_<page>.toml`; Logger bestätigt mit `LIVE_LAYOUT_ACK`.
 
 ## Ringbuffer-Interaktion & Datenpfad
 - Jeder RT-Loop besitzt einen eigenen Produzenten-Handle (`log_sink[loop_id]`) mit vorkonfigurierten Ringbuffern je Rate. `log_collect_cycle()` schreibt nur in diesen Puffer (SPSC).
@@ -185,44 +190,12 @@ Gemeinsame Pufferstrategie:
 - Discovery: Netzwerk-Scan via mDNS/UDP; zeigt Boards mit Name, Firmware, IP, Status.
 - Konfigurationseditor: Parameterliste, Suchfilter, Einheiten; schreibt Config-Datei und uebertraegt sie (GET/SET_CONFIG).
 - LogConfig-Designer: weisst Parameter den festen Raten zu, validiert Limits, synchronisiert mit Board.
-- Tab-basiertes Live-GUI (SysAdmin-Tool): Nutzer definiert XML-Seiten (reines Frontend-Layout) und exportiert daraus `live_layout_slotX.toml` Dateien (Parameter + Rate). Nur das TOML wird zum Logger geschickt (`LIVE_LAYOUT`), während das XML lokal bleibt und die JSON-Lines befüllen. Standard-Widgets erhalten XML-Templates:
-  - Numeric Display (`widgets/numeric.xml`):
-    ```xml
-    <widget-template type="numeric">
-      <style font="Roboto Mono" precision="2" unit="bar"/>
-      <range min="0" max="10"/>
-      <colors normal="#00FF00" warning="#FFA500" alarm="#FF0000"/>
-    </widget-template>
-    ```
-  - Bargraph (`widgets/bar.xml`):
-    ```xml
-    <widget-template type="bargraph">
-      <style orientation="vertical" height="80" width="20"/>
-      <range min="0" max="1"/>
-      <zones>
-        <zone from="0" to="0.6" color="#00FF00"/>
-        <zone from="0.6" to="0.8" color="#FFA500"/>
-        <zone from="0.8" to="1.0" color="#FF0000"/>
-      </zones>
-    </widget-template>
-    ```
-  - Boolean Lamp (`widgets/lamp.xml`):
-    ```xml
-    <widget-template type="lamp">
-      <style shape="circle" diameter="16"/>
-      <colors on="#00FF00" off="#333333"/>
-      <labels on="ON" off="OFF"/>
-    </widget-template>
-    ```
-  - Trend/Sparkline (`widgets/trend.xml`):
-    ```xml
-    <widget-template type="trend">
-      <style width="120" height="40"/>
-      <history seconds="10"/>
-      <line color="#00BFFF" thickness="2"/>
-    </widget-template>
-    ```
-  - Gauge (`widgets/gauge.xml`) und Text Label analog.
+- Tab-basiertes Live-GUI (SysAdmin-Tool):
+  - Deklarative Layout-Verzeichnisse unter `sysadmin/layouts/<layout_id>/`, Manifest `sysadmin/layouts/layout_manager.toml`, Templates unter `sysadmin/layouts/templates/*.toml`. `layout.toml` beschreibt Metadaten/Bindings; jede Page liegt als eigene TOML unter `pages/<page_id>.toml` und kann Widgets/Container (inklusive `children`) verschachteln.
+  - `sysadmin/layouts/layout_loader.py` validiert Templates/Binds und erzeugt automatisch das Binding-Subset (`dynamic_table_<page>.toml`). Diese Datei enthält exakt die Parameter/Raten, die der Live-Stream liefern muss.
+  - Beim Seitenwechsel oder nach einem Connect sendet SysAdmin das Dynamic-Table-File über `device_control.py update_live_layout`. Der Receiver legt die Datei unter `devices/<alias>/state/live_layouts/` ab und aktiviert das Set für den Slot.
+  - Für lokale Tests existieren `sysadmin/live/live_gui.py` (PySide6-Vorschau) und `sysadmin/live/dummy_stream.py` (JSON-Line-Generator). Beide lesen dieselben Layout-/Dynamic-Table-Artefakte, sodass Layout und Bindings ohne echtes Gerät validiert werden können.
+  - Priorität: `.dlg` > Realtime > Live. Die Live-Widgets laufen bewusst mit niedrigen Hz (Standard 5 Hz, einzelne Widgets optional schneller), damit Netzwerk + GUI schlank bleiben.
 - Live-Viewer: rendert die via XML definierten Seiten, wechselt ueber Tabs, aktualisiert Widgets mit Streamingdaten, unterstuetzt templating fuer wiederkehrende Layouts.
 - DBC-Manager: importiert `.dbc`, mappt CAN-Signale auf Parameter-IDs, generiert `dbc_map.toml`, schiebt Frames/Kommandos an Board/STM32.
 - Firmware- und SPI-Monitor: Diagnose fuer STM32-Bridges (Frame Counter, Fehlerstatus), Status der CAN-Schnittstellen.
@@ -235,27 +208,27 @@ Gemeinsame Pufferstrategie:
   - `core/session.py`: Slotwahl, SESSION_REQUEST/ACCEPT/BUSY, Keepalive, Slot-Freigabe.
   - `net/transport.py`: TCP-Client (Config/Live), UDP-Multicast Listener (Realtime), `.dlg` Downloader.
   - `config/toml_manager.py`: Lesen/Schreiben von `config.toml`, `realtime_layout.toml`, `session_meta.toml`, `parameters.toml`.
-  - `live/layout_xml.py`: Parser/Serializer fuer Seiten-XML und Widget-Templates.
+  - `live/layout_loader.py`: Parser/Validator fuer Layout-TOMLs und Widget-Templates (bindet `sysadmin/layouts/layout_loader.py`).
   - `ui/main_window.py`: Hauptfenster mit Slot-Panel, Tab-Ansicht, Statusanzeige.
   - `ui/tab_editor.py`: visueller Editor/Wizard fuer Seiten, drag & drop.
   - `ui/widget_palette.py`: Palette definierter Widgets (Numeric Display, Balkendiagramm, Trend/Sparkline, Boolean-Lampe, Gauge, Text).
-- XML-Struktur:
-  - Seiten-Datei `page_engine.xml`:
-    ```xml
-    <page name="Engine">
-      <widget type="numeric" template="widgets/numeric.xml" x="10" y="10">
-        <param id="pOil"/>
-      </widget>
-      <widget type="bargraph" template="widgets/bar.xml" x="10" y="80">
-        <param id="tCoolant"/>
-      </widget>
-    </page>
+- Layout-/Template-Struktur:
+  - `sysadmin/layouts/sysadmin_default/layout.toml`:
+    ```toml
+    layout_id = "sysadmin_default"
+    [[pages]]
+    id = "overview"
+
+      [[pages.widgets]]
+      id = "cpu_load"
+      template = "numeric_large"
+      binding = "cpu_load"
     ```
-  - Widget-Template `widgets/numeric.xml` enthaelt Layout/Styling (Min/Max, Farben, Einheiten).
+  - `sysadmin/layouts/sysadmin_default/pages/overview.toml` enth?lt die eigentliche Page/Bildschirmkonfiguration. Widget-Template `sysadmin/layouts/templates/numeric_large.toml` definiert Defaults (Min/Max, Farben, Einheiten). Container-Templates erlauben `children`, andere Widgets ber?cksichtigen z.?B. `display`, `style`, `position`.
 - Workflow:
-  1. User erstellt Seite, platziert Widgets via Palette (drag & drop). Parameterzuweisung mit Autocomplete aus `parameters.toml`.
-  2. Speichern erzeugt XML; `LIVE_LAYOUT` extrahiert Parameterliste und sendet sie an den Logger (inkl. Slot-ID).
-  3. Live-Viewer liest XML, rendert Widgets und aktualisiert sie basierend auf Streamdaten.
+  1. User bearbeitet `sysadmin/layouts/<name>.toml` (oder kuenftig per Editor) und definiert Seiten, Widgets, Container sowie Bindings. Templates liefern Defaults; Override-Felder (`display`, `style`, `position`) bleiben problemlos editierbar im Klartext.
+2. Beim Aktivieren einer Seite lädt das Tool das Layout-TOML, validiert es (Template-Versionen, Bindings) und erzeugt automatisch das Binding-Subset (`dynamic_table_<page>.toml`) für den verbundenen Slot.
+  3. Renderer und Netzwerkpfad teilen sich dieselbe Layout-Struktur: Renderer zeigt Widgets lokal an, der Netzwerkpfad schickt das Binding-Subset als `LIVE_LAYOUT` an das Geraet und startet den JSON-Line-Stream fuer genau diese Parameter.
 - Realtime-Stream Listener: Python-Modul (im Repo `sysinspect/tools/realtime_stream.py`, später GUI), das Multicast-UDP empfängt, optional aufzeichnet (JSON Lines) oder an LTE-Client weitergibt.
 - Wizard: Editor selbst fungiert als Wizard; spaeter optional geführter Assistent, der Template-Sets (z. B. Standard-Motorseite) generiert.
 

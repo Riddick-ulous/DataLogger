@@ -127,6 +127,7 @@ def collect_local_devices(devices_dir: Path) -> List[dict]:
                 "ip": net.get("ip", "n/a"),
                 "host_ip": net.get("host_ip", "n/a"),
                 "port": net.get("port", 9030),
+                "live_port": net.get("live_port", 9041),
                 "receiver_status": receiver_status,
                 "device_root": str(device_dir),
                 "slots": slots,
@@ -170,6 +171,7 @@ class FindSysRegistry:
             "ip": payload.get("ip", payload.get("host_ip", "n/a")),
             "host_ip": payload.get("host_ip", "n/a"),
             "port": payload.get("port", 9030),
+            "live_port": payload.get("live_port", 9041),
             "receiver_status": payload.get("receiver_status", "unknown"),
             "device_root": payload.get("device_root", ""),
             "slots": payload.get("slots", []),
@@ -204,6 +206,8 @@ class FindSysRegistry:
             lines.append(f"ip = {_toml_escape(entry['ip'])}")
             lines.append(f"host_ip = {_toml_escape(entry['host_ip'])}")
             lines.append(f"port = {entry['port']}")
+            if entry.get("live_port"):
+                lines.append(f"live_port = {int(entry['live_port'])}")
             lines.append(f"device_root = {_toml_escape(entry['device_root'])}")
             lines.append(f"receiver_status = {_toml_escape(entry['receiver_status'])}")
             lines.append(f"last_seen = {_toml_escape(entry['last_seen'])}")

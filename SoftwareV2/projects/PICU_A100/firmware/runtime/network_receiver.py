@@ -5,7 +5,8 @@ import socketserver
 import threading
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
+from datetime import datetime, timezone
 
 try:  # pragma: no cover - prefer package import when available
     from .bootloader import Bootloader
@@ -13,7 +14,7 @@ except ImportError:  # pragma: no cover - fallback when run as script
     from bootloader import Bootloader
 from device_state import load_network_info, update_network_info
 from runtime_state import load_runtime_state, update_runtime_state
-from connection_state import expire_sessions, merged_slots, reserve_slot, release_slot, validate_session
+from connection_state import expire_sessions, merged_slots, reserve_slot, release_slot, validate_session, update_slot_layout
 from discovery_sender import send_discovery_once
 
 SCRIPT_PATH = Path(__file__).resolve()
@@ -72,6 +73,7 @@ class DeviceContext:
         self.control_log_path = device_root / "state" / "control.log"
         self.inbox_dir = device_root / "network_inbox"
         self.inbox_dir.mkdir(parents=True, exist_ok=True)
+        self.live_layout_dir = device_root / "state" / "live_layouts"
         self.server = None
         self.discovery_address = discovery_address
         self.discovery_port = discovery_port
@@ -130,6 +132,32 @@ class DeviceContext:
         except Exception:
             pass
 
+    def _sanitize_name(self, value: Optional[str], fallback: str) -> str:
+        text = value or fallback
+        safe = "".join(ch if ch.isalnum() or ch in {"-", "_"} else "_" for ch in text)
+        return safe or fallback
+
+    def _store_live_layout(self, entries: List[dict], slot: Optional[int], layout_id: Optional[str], page_id: Optional[str]) -> Path:
+        self.live_layout_dir.mkdir(parents=True, exist_ok=True)
+        safe_layout = self._sanitize_name(layout_id, "layout")
+        safe_page = self._sanitize_name(page_id, "page")
+        slot_label = f"slot{slot}" if slot is not None else "slotX"
+        target = self.live_layout_dir / f"{safe_layout}_{safe_page}_{slot_label}.toml"
+        lines = []
+        for entry in entries:
+            lines.append("[[entries]]")
+            for key, value in entry.items():
+                if isinstance(value, str):
+                    escaped = value.replace('"', '\\"')
+                    lines.append(f'{key} = "{escaped}"')
+                elif isinstance(value, bool):
+                    lines.append(f"{key} = {'true' if value else 'false'}")
+                else:
+                    lines.append(f"{key} = {value}")
+            lines.append("")
+        target.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
+        return target
+
     def start_session_monitor(self, timeout: float = 10.0, interval: float = 1.0) -> None:
         if self.session_monitor:
             return
@@ -145,7 +173,7 @@ class DeviceContext:
     def _control_log(self, message: str) -> None:
         self.control_log_path.parent.mkdir(parents=True, exist_ok=True)
         with self.control_log_path.open("a", encoding="utf-8") as fp:
-            fp.write(message + "\n")
+            fp.write(f"{datetime.now(timezone.utc).isoformat()} {message}\n")
 
     def _require_runtime(self):
         if self.runtime_manager is None:
@@ -175,6 +203,7 @@ class DeviceContext:
             if slot_id is None or not key:
                 raise RuntimeError("slot and key required for connect")
             session = reserve_slot(self.device_root, int(slot_id), str(client_id), str(key))
+            self._notify_state_change()
             return {"session": session, "slots": merged_slots(self.device_root)}
         if action == "disconnect":
             if session_info is None:
@@ -182,10 +211,39 @@ class DeviceContext:
             slot = int(payload.get("session_slot"))
             token = payload.get("session_token", "")
             release_slot(self.device_root, slot, token)
+            self._notify_state_change()
             return {"slots": merged_slots(self.device_root)}
         if action == "heartbeat":
             # validate_session already refreshed the timestamp, just mirror current state
             return {"slots": merged_slots(self.device_root)}
+        if action == "update_live_layout":
+            if session_info is None:
+                raise RuntimeError("session credentials required")
+            entries = payload.get("entries")
+            if not isinstance(entries, list) or not entries:
+                raise RuntimeError("entries payload missing")
+            layout_id = payload.get("layout_id")
+            page_id = payload.get("page_id")
+            slot = payload.get("session_slot")
+            target = self._store_live_layout(entries, slot, layout_id, page_id)
+            if slot is not None:
+                try:
+                    update_slot_layout(
+                        self.device_root,
+                        int(slot),
+                        layout_path=str(target),
+                        layout_id=str(layout_id or ""),
+                        layout_page=str(page_id or ""),
+                    )
+                except Exception:
+                    pass
+            self._notify_state_change()
+            return {
+                "path": target.as_posix(),
+                "entries_count": len(entries),
+                "layout_id": layout_id,
+                "page_id": page_id,
+            }
         if action == "start_logging":
             manager = self._require_runtime()
             manager.start_logging()

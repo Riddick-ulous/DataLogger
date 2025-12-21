@@ -39,6 +39,8 @@ def load_sysadmin_config(path: Optional[Path] = None) -> Dict:
             "control_port": 9030,
             "discovery_address": "239.42.0.1",
             "discovery_port": 42042,
+            "live_port": 9041,
+            "live_enabled": False,
         },
         "paths": {
             "registry": "sysadmin/state/findsys_devices.toml",
@@ -46,6 +48,10 @@ def load_sysadmin_config(path: Optional[Path] = None) -> Dict:
         "project": {
             "name": "PICU_A100",
             "root": "projects/PICU_A100",
+        },
+        "layout": {
+            "default_id": "sysadmin_default",
+            "default_page": "overview",
         },
     }
     network = {**defaults["network"], **data.get("network", {})}
@@ -59,7 +65,12 @@ def load_sysadmin_config(path: Optional[Path] = None) -> Dict:
     else:
         project_root = _resolve_path(Path("projects") / project_name)
     project_cfg = {"name": project_name, "root": str(project_root)}
-    return {"network": network, "paths": paths, "project": project_cfg}
+    layout_section = data.get("layout", {})
+    layout_cfg = {
+        "default_id": layout_section.get("default_id", defaults["layout"]["default_id"]),
+        "default_page": layout_section.get("default_page", defaults["layout"]["default_page"]),
+    }
+    return {"network": network, "paths": paths, "project": project_cfg, "layout": layout_cfg}
 
 
 def get_default_project_info() -> tuple[str, Path]:
@@ -75,6 +86,14 @@ def get_default_device_root() -> Path:
     _, project_root = get_default_project_info()
     project_cfg = load_project_config(project_root)
     return Path(project_cfg["project"]["device_root"])
+
+
+def get_default_layout_info() -> tuple[str, str]:
+    cfg = load_sysadmin_config()
+    layout = cfg.get("layout", {})
+    layout_id = layout.get("default_id", "sysadmin_default")
+    page_id = layout.get("default_page", "overview")
+    return layout_id, page_id
 
 
 def load_findsys_config(path: Optional[Path] = None) -> Dict:
@@ -105,6 +124,8 @@ def load_project_config(project_root: Path) -> Dict:
             "control_port": 9030,
             "discovery_address": "239.42.0.1",
             "discovery_port": 42042,
+            "live_port": 9041,
+            "live_enabled": False,
         },
     }
     project = {**defaults["project"], **data.get("project", {})}

@@ -31,6 +31,7 @@ from session_state import (  # type: ignore
     store_foreign_slots,
 )
 from config_loader import load_sysadmin_config  # type: ignore
+from sysadmin.debug_log import log_event  # type: ignore
 
 _findsys_started = False
 _session_watch_started = False
@@ -97,6 +98,22 @@ def load_registry_entries(registry_path: Path) -> List[dict]:
     return devices
 
 
+def _log_watchdog_event(device_id: str, event: str, session: Optional[dict], *, reason: Optional[str] = None) -> None:
+    payload = {"device_id": device_id}
+    if session:
+        payload.update(
+            {
+                "slot": session.get("slot"),
+                "client_id": session.get("client_id"),
+            }
+        )
+    if reason:
+        payload["reason"] = reason
+    try:
+        log_event(event, **payload)
+    except Exception:
+        pass
+
 
 def _resolve_endpoint(entry: Optional[dict], session: Optional[dict]) -> tuple[str, int]:
     host = None
@@ -116,31 +133,46 @@ def _resolve_endpoint(entry: Optional[dict], session: Optional[dict]) -> tuple[s
     return host, port_value
 
 
-def _send_heartbeat(entry: Optional[dict], session: dict, timeout: float = 3.0) -> bool:
+def _send_heartbeat(
+    entry: Optional[dict],
+    session: dict,
+    timeout: float = 5.0,
+) -> tuple[bool, Optional[str], tuple[str, int]]:
     host, port = _resolve_endpoint(entry, session)
     slot = session.get("slot")
     token = session.get("session_token")
     if slot is None or not token:
-        return False
+        return False, "missing slot/token", (host, port)
     header = {
         "command": "control",
         "action": "heartbeat",
         "session_slot": slot,
         "session_token": token,
     }
-    try:
-        with socket.create_connection((host, port), timeout=timeout) as sock:
-            sock.sendall(json.dumps(header).encode("utf-8") + b"\n")
-            response_line = sock.makefile("rb").readline()
-    except OSError:
-        return False
-    if not response_line:
-        return False
-    try:
-        payload = json.loads(response_line.decode("utf-8"))
-    except json.JSONDecodeError:
-        return False
-    return payload.get("status") == "ok"
+    attempts = 2
+    last_error = None
+    for _ in range(attempts):
+        try:
+            with socket.create_connection((host, port), timeout=timeout) as sock:
+                with sock.makefile("rb") as fp:
+                    sock.sendall(json.dumps(header).encode("utf-8") + b"\n")
+                    response_line = fp.readline()
+        except OSError as exc:
+            last_error = f"socket error: {exc}"
+            continue
+        if not response_line:
+            last_error = "no response"
+            continue
+        try:
+            payload = json.loads(response_line.decode("utf-8"))
+        except json.JSONDecodeError:
+            last_error = "invalid response"
+            continue
+        if payload.get("status") != "ok":
+            last_error = payload.get("message", "device rejected heartbeat")
+            continue
+        return True, None, (host, port)
+    return False, last_error or "heartbeat attempt failed", (host, port)
 
 
 def _session_age_seconds(session: dict) -> Optional[float]:
@@ -187,10 +219,12 @@ def start_session_watchdog(
                     key = device_id.lower()
                     entry = entry_index.get(key)
                     reason = ""
-                    heartbeat_ok = _send_heartbeat(entry, session)
+                    heartbeat_ok, heartbeat_error, endpoint = _send_heartbeat(entry, session)
                     if not heartbeat_ok:
                         if entry:
-                            reason = "heartbeat failed"
+                            host, port = endpoint
+                            detail = f" {heartbeat_error}" if heartbeat_error else ""
+                            reason = f"heartbeat failed via {host}:{port}{detail}"
                         else:
                             reason = "device missing from registry"
                     elif entry:
@@ -217,15 +251,23 @@ def start_session_watchdog(
                                 if takeover_desc:
                                     reason = f"slot {slot_id} now used by {takeover_desc}"
                     age = _session_age_seconds(session)
+                    previous = last_notice.get(device_id)
+                    if reason:
+                        if previous != reason:
+                            _log_watchdog_event(device_id, "watchdog_warning", session, reason=reason)
+                            last_notice[device_id] = reason
+                    else:
+                        if previous:
+                            _log_watchdog_event(device_id, "watchdog_recovered", session)
+                            last_notice.pop(device_id, None)
                     if reason:
                         if age is not None and age < 10:
                             continue
                         remaining = decrement_session(device_id, sessions_path)
                         if remaining is not None and remaining <= 0:
+                            _log_watchdog_event(device_id, "watchdog_disconnect", session, reason=reason)
                             clear_session(device_id, sessions_path)
-                            if last_notice.get(device_id) != reason:
-                                print(f"[warn] connection to {device_id} lost ({reason})")
-                                last_notice[device_id] = reason
+                            print(f"[warn] connection to {device_id} lost ({reason})")
                         else:
                             last_notice[device_id] = reason
                         continue

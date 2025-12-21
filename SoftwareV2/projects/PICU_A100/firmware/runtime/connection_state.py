@@ -47,6 +47,9 @@ def _default_connections(slots: List[dict]) -> Dict[int, dict]:
             "client_id": "",
             "session_token": "",
             "updated": "",
+            "layout_path": "",
+            "layout_id": "",
+            "layout_page": "",
         }
     return default
 
@@ -68,6 +71,9 @@ def load_connections(device_root: Path, hardconfig: Optional[Dict[str, Any]] = N
                     "client_id": entry.get("client_id", ""),
                     "session_token": entry.get("session_token", ""),
                     "updated": entry.get("updated", ""),
+                    "layout_path": entry.get("layout_path", ""),
+                    "layout_id": entry.get("layout_id", ""),
+                    "layout_page": entry.get("layout_page", ""),
                 }
             )
     return base
@@ -87,6 +93,16 @@ def save_connections(device_root: Path, connections: Dict[int, dict]) -> None:
         lines.append(f'client_id = "{client_id}"')
         lines.append(f'session_token = "{session_token}"')
         lines.append(f'updated = "{updated}"')
+        layout_path = info.get("layout_path", "")
+        if layout_path:
+            escaped = layout_path.replace("\\", "\\\\")
+            lines.append(f'layout_path = "{escaped}"')
+        layout_id = info.get("layout_id", "")
+        if layout_id:
+            lines.append(f'layout_id = "{layout_id}"')
+        layout_page = info.get("layout_page", "")
+        if layout_page:
+            lines.append(f'layout_page = "{layout_page}"')
         lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
 
@@ -148,6 +164,9 @@ def expire_sessions(device_root: Path, timeout_seconds: float = 10.0) -> bool:
                 "client_id": "",
                 "session_token": "",
                 "updated": _timestamp(),
+                "layout_path": "",
+                "layout_id": "",
+                "layout_page": "",
             }
             changed = True
     if changed:
@@ -175,6 +194,9 @@ def reserve_slot(device_root: Path, slot_id: int, client_id: str, key: str) -> d
         "client_id": client_id,
         "session_token": token,
         "updated": _timestamp(),
+        "layout_path": "",
+        "layout_id": "",
+        "layout_page": "",
     }
     save_connections(device_root, connections)
     return {
@@ -197,6 +219,9 @@ def release_slot(device_root: Path, slot_id: int, session_token: str) -> None:
         "client_id": "",
         "session_token": "",
         "updated": _timestamp(),
+        "layout_path": "",
+        "layout_id": "",
+        "layout_page": "",
     }
     save_connections(device_root, connections)
 
@@ -213,3 +238,22 @@ def validate_session(device_root: Path, slot_id: int, session_token: str) -> dic
     connections[slot_id] = info
     save_connections(device_root, connections)
     return info
+
+
+def update_slot_layout(
+    device_root: Path,
+    slot_id: int,
+    *,
+    layout_path: str,
+    layout_id: str = "",
+    layout_page: str = "",
+) -> None:
+    connections = load_connections(device_root)
+    info = connections.get(slot_id)
+    if not info:
+        return
+    info["layout_path"] = layout_path
+    info["layout_id"] = layout_id
+    info["layout_page"] = layout_page
+    connections[slot_id] = info
+    save_connections(device_root, connections)

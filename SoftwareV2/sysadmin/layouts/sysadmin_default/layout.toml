@@ -1,0 +1,11 @@
+layout_id = "sysadmin_default"
+layout_version = 1
+title = "SysAdmin - Runtime Overview"
+default_page = "overview"
+
+[metadata]
+description = "Default SysAdmin dashboard covering runtime health, host metrics, and brake channels."
+
+[streams.telemetry]
+target = "dynamic_table"
+transport = "network"

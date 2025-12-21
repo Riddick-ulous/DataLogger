@@ -1,0 +1,41 @@
+[[entries]]
+parameter = "cpuLoadPercent"
+stream = "telemetry"
+label = "CPU Load"
+unit = "%"
+rate_hz = 5.0
+
+[[entries]]
+parameter = "cpuTemperatureC"
+stream = "telemetry"
+label = "CPU Temp"
+unit = "degC"
+rate_hz = 5.0
+
+[[entries]]
+parameter = "memoryUsagePercent"
+stream = "telemetry"
+label = "Memory"
+unit = "%"
+rate_hz = 5.0
+
+[[entries]]
+parameter = "diskUsagePercent"
+stream = "telemetry"
+label = "Disk"
+unit = "%"
+rate_hz = 5.0
+
+[[entries]]
+parameter = "pBrakeFront"
+stream = "telemetry"
+label = "Front Brake"
+unit = "bar"
+rate_hz = 50.0
+
+[[entries]]
+parameter = "pBrakeRear"
+stream = "telemetry"
+label = "Rear Brake"
+unit = "bar"
+rate_hz = 50.0

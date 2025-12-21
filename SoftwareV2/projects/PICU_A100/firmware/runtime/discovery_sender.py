@@ -33,6 +33,7 @@ def build_payload(device_root: Path) -> dict:
     runtime = load_runtime_state(device_root)
     fallback_host = PROJECT_NETWORK["default_host"]
     fallback_port = PROJECT_NETWORK["control_port"]
+    fallback_live_port = PROJECT_NETWORK.get("live_port", 9041)
     payload = {
         "device_id": info.get("device_id", device_root.name),
         "alias": network.get("alias", info.get("device_name", device_root.name)),
@@ -40,6 +41,7 @@ def build_payload(device_root: Path) -> dict:
         "ip": network.get("ip", network.get("host_ip", fallback_host)),
         "host_ip": network.get("host_ip", fallback_host),
         "port": network.get("port", fallback_port),
+        "live_port": network.get("live_port", fallback_live_port),
         "receiver_status": network.get("receiver_status", "unknown"),
         "device_root": str(device_root),
         "slots": merged_slots(device_root),

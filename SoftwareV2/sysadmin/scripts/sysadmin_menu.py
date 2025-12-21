@@ -16,11 +16,12 @@ SCRIPT_PATH = Path(__file__).resolve()
 REPO_ROOT = SCRIPT_PATH.parents[2]
 SYSADMIN_SCRIPTS = REPO_ROOT / "sysadmin" / "scripts"
 PROJECTS_DIR = REPO_ROOT / "projects"
-from config_loader import load_project_config, load_sysadmin_config, get_default_project_info
-DEFAULT_PROJECT_NAME, DEFAULT_PROJECT_ROOT = get_default_project_info()
-DEFAULT_REGISTRY = REPO_ROOT / "sysadmin" / "state" / "findsys_devices.toml"
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+from config_loader import load_project_config, load_sysadmin_config, get_default_project_info, get_default_layout_info
+DEFAULT_PROJECT_NAME, DEFAULT_PROJECT_ROOT = get_default_project_info()
+DEFAULT_REGISTRY = REPO_ROOT / "sysadmin" / "state" / "findsys_devices.toml"
+STATE_DIR = REPO_ROOT / "sysadmin" / "state"
 
 from session_state import (
     DEFAULT_KEYS_FILE,
@@ -37,6 +38,8 @@ from findsys_helpers import (  # type: ignore
     start_findsys_monitor,
     start_session_watchdog,
 )
+from sysadmin.live.layout_runtime import LayoutManager  # type: ignore
+from sysadmin.debug_log import log_event, capture_registry_entry, capture_connections_state  # type: ignore
 
 SESSIONS_FILE = DEFAULT_SESSIONS_FILE if DEFAULT_SESSIONS_FILE.is_absolute() else REPO_ROOT / DEFAULT_SESSIONS_FILE
 KEYS_FILE = DEFAULT_KEYS_FILE if DEFAULT_KEYS_FILE.is_absolute() else REPO_ROOT / DEFAULT_KEYS_FILE
@@ -45,6 +48,79 @@ try:
     from deploy_project import run_build as run_build_pipeline  # type: ignore
 except Exception:  # pragma: no cover - optional import
     run_build_pipeline = None
+
+
+def _ensure_layout_manager(args) -> LayoutManager:
+    manager = getattr(args, "layout_manager", None)
+    if manager is None:
+        layout_id, page_id = get_default_layout_info()
+        manager = LayoutManager(layout_id=layout_id, default_page=page_id)
+        args.layout_manager = manager
+        args.layout_page = manager.current_page_id
+    return manager
+
+
+def _dynamic_table_path(page_id: str) -> Path:
+    safe = page_id.replace("/", "_")
+    return STATE_DIR / f"dynamic_table_{safe}.toml"
+
+
+def regenerate_dynamic_table(args, page_id: Optional[str] = None, announce: bool = True) -> Optional[Path]:
+    manager = _ensure_layout_manager(args)
+    if page_id:
+        try:
+            manager.set_current_page(page_id)
+        except ValueError as exc:
+            print(f"[warn] {exc}")
+            return None
+        args.layout_page = manager.current_page_id
+    if not manager.current_page_id:
+        print("[warn] Layout has no active page configured.")
+        return None
+    target = _dynamic_table_path(manager.current_page_id)
+    artifact = manager.build_dynamic_table()
+    artifact.write(target)
+    args.dynamic_table_path = target
+    if announce:
+        print(f"[live] dynamic table for page '{manager.current_page_id}' written to {target}")
+    _push_live_layout(args, manager, target)
+    return target
+
+
+def _push_live_layout(args, manager: LayoutManager, table_path: Path) -> None:
+    if not getattr(args, "live_enabled", False):
+        return
+    device_key = args.device_id or args.device_alias
+    if not device_key or not table_path.exists():
+        return
+    session = get_active_session(device_key)
+    if not session:
+        return
+    extra = ["--dynamic-table", str(table_path)]
+    if manager.layout.layout_id:
+        extra.extend(["--layout-id", manager.layout.layout_id])
+    if manager.current_page_id:
+        extra.extend(["--page-id", manager.current_page_id])
+    result = run_device_control("update_live_layout", args, extra=extra, capture_output=True)
+    if result and result.returncode == 0:
+        output = (result.stdout or "").strip()
+        if output:
+            try:
+                payload = json.loads(output)
+                count = payload.get("entries_count")
+                desc = f"{count} entries" if count is not None else "ok"
+                print(f"[live] pushed dynamic table ({desc})")
+                log_event(
+                    "live_layout_pushed",
+                    device=args.device_alias,
+                    device_id=args.device_id,
+                    layout_id=manager.layout.layout_id if manager else None,
+                    page_id=manager.current_page_id,
+                    entries=count,
+                    table=str(table_path),
+                )
+            except json.JSONDecodeError:
+                print(output)
 
 
 def quote_cmd(cmd: list[str]) -> str:
@@ -100,6 +176,62 @@ def get_active_session(device_key: Optional[str]) -> Optional[dict]:
         return load_session(device_key, SESSIONS_FILE)
     except Exception:
         return None
+
+
+def _mask_token(token: Optional[str]) -> Optional[str]:
+    if not token:
+        return None
+    if len(token) <= 6:
+        return token
+    return f"{token[:4]}…{token[-2:]}"
+
+
+def _log_snapshot(args, entry: Optional[dict], session: Optional[dict], *, event: str = "sysadmin_snapshot", extra: Optional[dict] = None) -> None:
+    manager = getattr(args, "layout_manager", None)
+    payload = {
+        "device_alias": args.device_alias,
+        "device_id": getattr(args, "device_id", None),
+        "project": getattr(args, "project_name", None),
+        "host": getattr(args, "host", None),
+        "port": getattr(args, "port", None),
+        "live_port": getattr(args, "live_port", None),
+        "layout_id": manager.layout.layout_id if manager else None,
+        "layout_page": getattr(args, "layout_page", None),
+        "dynamic_table": str(getattr(args, "dynamic_table_path", "")) if getattr(args, "dynamic_table_path", None) else None,
+    }
+    if session:
+        payload.update(
+            {
+                "session_slot": session.get("slot"),
+                "session_client": session.get("client_id"),
+                "session_token": _mask_token(session.get("session_token")),
+            }
+        )
+    if entry:
+        payload.update(
+            {
+                "device_status": entry.get("status"),
+                "runtime": entry.get("log_state"),
+                "boot_active": bool(entry.get("boot_mode_active")),
+                "boot_request": bool(entry.get("boot_mode_request")),
+                "slots": entry.get("slots"),
+                "live_port_device": entry.get("live_port"),
+                "receiver_status": entry.get("receiver_status"),
+                "last_seen": entry.get("last_seen"),
+            }
+        )
+    registry_snapshot = capture_registry_entry(getattr(args, "registry", None), args.device_alias)
+    if registry_snapshot:
+        payload["registry_snapshot"] = registry_snapshot
+    device_root_ref = getattr(args, "_device_root_current", None)
+    connections_snapshot = capture_connections_state(device_root_ref)
+    if connections_snapshot:
+        payload["connections_snapshot"] = connections_snapshot
+    if extra:
+        payload.update(extra)
+    # remove None values to keep log compact
+    payload = {k: v for k, v in payload.items() if v not in (None, "")}
+    log_event(event, **payload)
 
 
 def find_registry_entry(registry_path: Path, alias: Optional[str]) -> Optional[dict]:
@@ -275,7 +407,7 @@ def deploy_project(device_root: Path, project: str, project_root: Optional[Path]
     run_command(cmd)
 
 
-def start_power_on(device_root: Path, host: str, port: int, discovery_addr: str, discovery_port: int, discovery_interval: float, runtime_root: Path) -> None:
+def start_power_on(device_root: Path, host: str, port: int, live_port: int, discovery_addr: str, discovery_port: int, discovery_interval: float, runtime_root: Path, live_enabled: bool) -> None:
     power_on = runtime_root / "power_on.py"
     if not ensure_exists(power_on):
         return
@@ -288,6 +420,8 @@ def start_power_on(device_root: Path, host: str, port: int, discovery_addr: str,
         host,
         "--port",
         str(port),
+        "--live-port",
+        str(live_port),
         "--discovery-address",
         discovery_addr,
         "--discovery-port",
@@ -295,6 +429,10 @@ def start_power_on(device_root: Path, host: str, port: int, discovery_addr: str,
         "--discovery-interval",
         str(discovery_interval),
     ]
+    if live_enabled:
+        cmd.append("--live-enabled")
+    else:
+        cmd.append("--no-live")
     launch_detached(cmd, "power_on.py")
 
 
@@ -411,6 +549,7 @@ def debug_menu(device_root: Path, project_runtime: Path, args) -> None:
 def connection_menu(device_root: Path, args) -> Path:
     updated_root = device_root
     while True:
+        args._device_root_current = device_root
         entry = find_registry_entry(args.registry, args.device_alias) if args.device_alias else None
         session, entry = sync_session_state(args, entry)
         print("\n--- Connection / Power ---")
@@ -487,6 +626,12 @@ def connection_menu(device_root: Path, args) -> Path:
                     print(
                         f"[sysadmin] Connection established on slot {session['slot']} ({session.get('client_id', 'client')})"
                     )
+                    if getattr(args, "live_enabled", False):
+                        regenerate_dynamic_table(args)
+                    else:
+                        print("[info] Live streaming is disabled; skipping dynamic-table push.")
+                    entry_snapshot = find_registry_entry(args.registry, args.device_alias)
+                    _log_snapshot(args, entry_snapshot, session, event="session_connected")
             continue
         if choice == "4":
             if not session:
@@ -495,6 +640,8 @@ def connection_menu(device_root: Path, args) -> Path:
             result = run_device_control("disconnect", args, capture_output=True)
             if result and result.returncode == 0:
                 print("[sysadmin] Session released.")
+                entry_snapshot = find_registry_entry(args.registry, args.device_alias) if args.device_alias else entry
+                _log_snapshot(args, entry_snapshot, None, event="session_disconnected")
             continue
         if choice == "5":
             if not args.device_alias:
@@ -514,6 +661,127 @@ def connection_menu(device_root: Path, args) -> Path:
             continue
         print("Unknown option, try again.")
     return updated_root
+
+
+def live_layout_menu(args) -> None:
+    manager = _ensure_layout_manager(args)
+    while True:
+        current_page = manager.current_page_id or "[none]"
+        print("\n--- Live Layout ---")
+        print(f"Active page : {current_page}")
+        print(f"Layout ID   : {manager.layout.layout_id}")
+        print(f"Live stream : {'enabled' if getattr(args, 'live_enabled', False) else 'disabled'}")
+        if getattr(args, "dynamic_table_path", None):
+            print(f"Dynamic tbl : {args.dynamic_table_path}")
+        pages = manager.list_pages()
+        print("Pages:", ", ".join(pages))
+        print("1. Select page")
+        print("2. Regenerate dynamic table")
+        print("3. Show page description")
+        print("4. Launch GUI preview (PySide6)")
+        print("5. Back")
+        choice = input("Select live-layout option: ").strip()
+        if choice == "5":
+            break
+        if choice == "3":
+            print()
+            print(manager.describe_page())
+            continue
+        if choice == "2":
+            if not getattr(args, "live_enabled", False):
+                print("[info] Live streaming is disabled. Use --enable-live to push layouts.")
+                continue
+            regenerate_dynamic_table(args)
+            continue
+        if choice == "1":
+            if not pages:
+                print("[warn] layout has no pages defined.")
+                continue
+            for idx, page_id in enumerate(pages, 1):
+                marker = " (active)" if page_id == current_page else ""
+                print(f"{idx}. {page_id}{marker}")
+            selection = input("Select page [number]: ").strip()
+            try:
+                idx = int(selection) - 1 if selection else 0
+            except ValueError:
+                print("[warn] invalid selection.")
+                continue
+            if idx < 0 or idx >= len(pages):
+                print("[warn] selection out of range.")
+                continue
+            manager.set_current_page(pages[idx])
+            args.layout_page = manager.current_page_id
+            regenerate_dynamic_table(args)
+            continue
+        if choice == "4":
+            if not getattr(args, "live_enabled", False):
+                print("[warn] Live streaming is disabled. Start SysAdmin with --enable-live to preview the GUI.")
+                continue
+            if not require_session(args):
+                continue
+            page_id = manager.current_page_id or manager.layout.default_page
+            if not page_id:
+                print("[warn] layout has no page to preview.")
+                continue
+            table_path = regenerate_dynamic_table(args, announce=False)
+            if table_path is None:
+                print("[warn] dynamic table could not be generated for the selected page.")
+                continue
+            session = get_active_session(args.device_id or args.device_alias)
+            if not session:
+                print("[warn] no active session. Connect first.")
+                continue
+            registry_entry = getattr(args, "_registry_entry", None)
+            host = args.host
+            live_port = getattr(args, "live_port", None)
+            if registry_entry:
+                host = registry_entry.get("ip") or registry_entry.get("host_ip") or host
+                live_port = registry_entry.get("live_port", live_port)
+            if not host:
+                print("[warn] host unknown. Discovery entry missing IP.")
+                continue
+            live_port_value = live_port or getattr(args, "live_port", None)
+            if not live_port_value:
+                print("[warn] live-port unknown. Update discovery info or set --live-port.")
+                continue
+            cmd = [
+                sys.executable,
+                str(REPO_ROOT / "sysadmin" / "live" / "live_gui.py"),
+                "--layout-id",
+                manager.layout.layout_id,
+                "--page",
+                page_id,
+                "--device",
+                args.device_alias,
+                "--registry",
+                str(args.registry),
+                "--sessions-file",
+                str(SESSIONS_FILE),
+                "--slot",
+                str(session.get("slot")),
+                "--host",
+                host,
+                "--live-port",
+                str(live_port_value),
+            ]
+            if getattr(args, "dynamic_table_path", None):
+                cmd.extend(["--dynamic-table", str(args.dynamic_table_path)])
+            device_root_ctx = getattr(args, "_device_root_current", None)
+            if device_root_ctx:
+                cmd.extend(["--device-root", str(device_root_ctx)])
+            launch_detached(cmd, "live_gui preview")
+            log_event(
+                "live_gui_launch",
+                device=args.device_alias,
+                host=host,
+                live_port=live_port_value,
+                slot=session.get("slot"),
+                layout_id=manager.layout.layout_id,
+                page_id=page_id,
+                dynamic_table=str(getattr(args, "dynamic_table_path", "")) if getattr(args, "dynamic_table_path", None) else None,
+            )
+            continue
+        print("Unknown option, try again.")
 
 
 def runtime_control_menu(args) -> None:
@@ -552,6 +820,10 @@ def show_menu(device_root: Path, project_root: Optional[Path], args) -> None:
 
         registry_entry = find_registry_entry(args.registry, args.device_alias)
         session, registry_entry = sync_session_state(args, registry_entry)  # type: ignore[name-defined]
+        _log_snapshot(args, registry_entry, session, event="sysadmin_status")
+
+        args._registry_entry = registry_entry
+        args._active_session = session
 
         actions = {
             "1": ("Build artefacts (no copy)", lambda: require_project(project_root, "Building artefacts") and build_project_artifacts()),
@@ -562,10 +834,12 @@ def show_menu(device_root: Path, project_root: Optional[Path], args) -> None:
                     device_root,
                     args.host,
                     args.port,
+                    args.live_port,
                     args.discovery_address,
                     args.discovery_port,
                     args.discovery_interval,
                     project_runtime,
+                    args.live_enabled,
                 ),
             ),
             "3": (
@@ -625,6 +899,7 @@ def show_menu(device_root: Path, project_root: Optional[Path], args) -> None:
             ),
             "10": ("Connection / power options", lambda: connection_menu(device_root, args)),
             "11": ("Runtime control (logging/boot)", lambda: require_device(args) and runtime_control_menu(args)),
+            "12": ("Live layout (dynamic table)", lambda: live_layout_menu(args)),
         }
 
         print("\n=== SysAdmin Menu ===")
@@ -647,16 +922,17 @@ def show_menu(device_root: Path, project_root: Optional[Path], args) -> None:
             print(f"Device state: status={status} runtime={runtime_label} slots={_format_slot_usage(slots)}")
         else:
             print("[info] Device not found in registry right now.")
+        print(f"Live stream : {'enabled' if args.live_enabled else 'disabled'}")
         for key in sorted(actions):
             print(f"{key}. {actions[key][0]}")
-        print("12. Change project")
-        print("13. Exit")
+        print("13. Change project")
+        print("14. Exit")
 
         choice = input("Select option: ").strip()
-        if choice == "13":
+        if choice == "14":
             print("Bye.")
             break
-        if choice == "12":
+        if choice == "13":
             name, path = select_project()
             if name and path:
                 args.project_name = name
@@ -684,6 +960,7 @@ def main() -> None:
     parser.add_argument("--project-root", type=Path, help="Explicit project root (skip picker)")
     parser.add_argument("--host")
     parser.add_argument("--port", type=int)
+    parser.add_argument("--live-port", type=int, help="Live stream TCP port (defaults to project/sysadmin config)")
     parser.add_argument("--discovery-address")
     parser.add_argument("--discovery-port", type=int)
     parser.add_argument("--discovery-interval", type=float, default=1.0)
@@ -693,6 +970,7 @@ def main() -> None:
     parser.add_argument("--log-layout-path", type=Path, help="Override log layout path (defaults to project artefact)")
     parser.add_argument("--include-user-modules", action="store_true", help="Include user modules when cloning projects")
     parser.add_argument("--no-watchdog", action="store_true", help="Disable session watchdog/heartbeat loop")
+    parser.add_argument("--enable-live", action="store_true", help="Enable live streaming/dynamic table push for this session")
     args = parser.parse_args()
     args.device_id = None
 
@@ -735,10 +1013,14 @@ def main() -> None:
     project_network = project_config["network"]
     sysadmin_network = sysadmin_config["network"]
 
+    config_live_enabled = bool(project_network.get("live_enabled", False) and sysadmin_network.get("live_enabled", False))
+    args.live_enabled = bool(args.enable_live or config_live_enabled)
+
     args.host = args.host or project_network.get("default_host") or sysadmin_network["default_host"]
     args.port = args.port or int(project_network.get("control_port", sysadmin_network["control_port"]))
     args.discovery_address = args.discovery_address or project_network.get("discovery_address") or sysadmin_network["discovery_address"]
     args.discovery_port = args.discovery_port or int(project_network.get("discovery_port", sysadmin_network["discovery_port"]))
+    args.live_port = args.live_port or int(project_network.get("live_port", sysadmin_network.get("live_port", 9041)))
 
     device_root_flag = args.device_root is not None
     if args.device_root:
@@ -803,6 +1085,12 @@ def sync_session_state(args, entry: Optional[dict]) -> tuple[Optional[dict], Opt
                 clear_session(key, SESSIONS_FILE)
                 detail = reason or "session invalidated"
                 print(f"[warn] connection lost ({detail}) - please reconnect.")
+                log_event(
+                    "session_invalidated",
+                    device=key,
+                    reason=detail,
+                    registry_missing=entry is None,
+                )
                 return None, entry
         return session, entry
     key = args.device_id or args.device_alias

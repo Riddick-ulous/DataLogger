@@ -4,6 +4,32 @@ from pathlib import Path
 
 def parse_value(raw: str):
     raw = raw.strip()
+    if raw.startswith("{") and raw.endswith("}"):
+        inner = raw[1:-1].strip()
+        if not inner:
+            return {}
+        items = []
+        depth = 0
+        current = []
+        for ch in inner:
+            if ch == "," and depth == 0:
+                items.append("".join(current).strip())
+                current = []
+                continue
+            if ch in "{[":
+                depth += 1
+            elif ch in "}]":
+                depth = max(0, depth - 1)
+            current.append(ch)
+        if current:
+            items.append("".join(current).strip())
+        result = {}
+        for item in items:
+            if "=" not in item:
+                continue
+            key, value = item.split("=", 1)
+            result[key.strip()] = parse_value(value)
+        return result
     if raw.lower() in {"true", "false"}:
         return raw.lower() == "true"
     if raw.startswith("\"") and raw.endswith("\""):
@@ -16,37 +42,54 @@ def parse_value(raw: str):
         return raw
 
 
-def _ensure_container(root: dict, path: str) -> tuple[dict, str]:
+def _resolve_parent(root: dict, path: str) -> tuple[dict, str]:
     parts = path.split(".")
     current = root
     for part in parts[:-1]:
-        current = current.setdefault(part, {})
+        value = current.setdefault(part, {})
+        if isinstance(value, list):
+            if not value:
+                value.append({})
+            current = value[-1]
+        else:
+            current = value
     return current, parts[-1]
 
 
 def loads(text: str) -> dict:
     result: dict = {}
-    current_obj: dict | None = None
+    current_obj: dict | None = result
     for line in text.splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
         if line.startswith("[[") and line.endswith("]]"):
             table = line[2:-2].strip()
-            container, key = _ensure_container(result, table)
-            container.setdefault(key, [])
+            parent, key = _resolve_parent(result, table)
+            array = parent.setdefault(key, [])
+            if not isinstance(array, list):
+                raise ValueError(f"TOML key '{table}' is not an array.")
             new_obj = {}
-            container[key].append(new_obj)
+            array.append(new_obj)
             current_obj = new_obj
             continue
         if line.startswith("[") and line.endswith("]"):
             table = line[1:-1].strip()
-            container, key = _ensure_container(result, table)
-            current_obj = container.setdefault(key, {})
+            parent, key = _resolve_parent(result, table)
+            table_obj = parent.setdefault(key, {})
+            if isinstance(table_obj, list):
+                if not table_obj:
+                    table_obj.append({})
+                current_obj = table_obj[-1]
+            else:
+                current_obj = table_obj
             continue
         if "=" in line and current_obj is not None:
             key, raw_val = line.split("=", 1)
             current_obj[key.strip()] = parse_value(raw_val)
+        elif "=" in line:
+            key, raw_val = line.split("=", 1)
+            result.setdefault(key.strip(), parse_value(raw_val))
     return result
 
 

@@ -1,0 +1,17 @@
+template_id = "numeric_small"
+template_version = 1
+widget_type = "numeric"
+allows_children = false
+
+[defaults.size]
+columns = 1
+rows = 1
+
+[defaults.display]
+decimals = 1
+unit = ""
+label = ""
+compact = true
+
+[defaults.style]
+accent = "auto"

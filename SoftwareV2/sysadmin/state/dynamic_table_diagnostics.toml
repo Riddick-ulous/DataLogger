@@ -1,0 +1,5 @@
+[[entries]]
+parameter = "logState"
+stream = "telemetry"
+label = "Log State"
+rate_hz = 2.0

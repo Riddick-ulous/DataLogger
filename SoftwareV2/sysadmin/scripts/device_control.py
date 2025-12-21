@@ -26,6 +26,7 @@ from session_state import (  # type: ignore
     set_session,
 )
 from config_loader import load_sysadmin_config
+import simple_toml  # type: ignore
 
 DEFAULT_REGISTRY = Path("sysadmin/state/findsys_devices.toml")
 
@@ -78,15 +79,16 @@ def main() -> None:
             "start_logging",
             "stop_logging",
             "pause_for_download",
-            "resume_after_download",
-            "clear_logs",
-            "enter_boot_mode",
-            "start_runtime",
-            "heartbeat",
-            "power_off",
-            "reboot",
-        ],
-    )
+        "resume_after_download",
+        "clear_logs",
+        "enter_boot_mode",
+        "start_runtime",
+        "heartbeat",
+        "power_off",
+        "reboot",
+        "update_live_layout",
+    ],
+)
     parser.add_argument("--device", help="Alias/ID from FindSys registry")
     parser.add_argument("--registry", type=Path)
     parser.add_argument("--host")
@@ -96,6 +98,9 @@ def main() -> None:
     parser.add_argument("--client-id", help="Client identifier (defaults to key file entry)")
     parser.add_argument("--keys-file", type=Path, default=DEFAULT_KEYS_FILE)
     parser.add_argument("--sessions-file", type=Path, default=DEFAULT_SESSIONS_FILE)
+    parser.add_argument("--dynamic-table", type=Path, help="Path to dynamic table TOML for live layout streaming")
+    parser.add_argument("--layout-id", help="Layout identifier when pushing a live layout")
+    parser.add_argument("--page-id", help="Layout page identifier when pushing a live layout")
     args = parser.parse_args()
 
     sysadmin_config = load_sysadmin_config()
@@ -155,6 +160,34 @@ def main() -> None:
 
         if args.action == "status":
             response = send_control_command(host, port, "status")
+            print(json.dumps(response, indent=2))
+            return
+
+        if args.action == "update_live_layout":
+            device_id = require_device_id()
+            session = get_session(device_id, sessions_path)
+            if not session:
+                raise SystemExit("No active session. Run 'device_control.py connect --device ...' first.")
+            table_path = args.dynamic_table
+            if not table_path:
+                raise SystemExit("--dynamic-table is required for update_live_layout.")
+            table_file = table_path if table_path.is_absolute() else Path.cwd() / table_path
+            if not table_file.exists():
+                raise SystemExit(f"Dynamic table file not found: {table_file}")
+            table_data = simple_toml.load(table_file)
+            entries = table_data.get("entries", [])
+            payload = {"entries": entries}
+            if args.layout_id:
+                payload["layout_id"] = args.layout_id
+            if args.page_id:
+                payload["page_id"] = args.page_id
+            response = send_control_command(
+                host,
+                port,
+                "update_live_layout",
+                session=session,
+                **payload,
+            )
             print(json.dumps(response, indent=2))
             return
 

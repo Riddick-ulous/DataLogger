@@ -1,0 +1,18 @@
+template_id = "status_lamp"
+template_version = 1
+widget_type = "status"
+allows_children = false
+
+[defaults.size]
+columns = 1
+rows = 1
+
+[defaults.display]
+label = "Status"
+true_label = "Active"
+false_label = "Idle"
+show_label = true
+
+[defaults.style]
+true_color = "#2ecc71"
+false_color = "#bdc3c7"

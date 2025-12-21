@@ -1,0 +1,18 @@
+[bindings.log_counter]
+parameter = "logState"
+rate_hz = 2
+stream = "telemetry"
+label = "Log State"
+
+[page]
+id = "diagnostics"
+title = "Diagnostics"
+description = "Log state + counters"
+
+[[page.widgets]]
+id = "log_state"
+template = "status_lamp"
+template_version = 1
+binding = "log_counter"
+position = { row = 0, column = 0 }
+display = { label = "Log State", true_label = "Logging", false_label = "Idle" }

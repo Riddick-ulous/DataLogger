@@ -1,0 +1,17 @@
+template_id = "panel_basic"
+template_version = 1
+widget_type = "container"
+allows_children = true
+
+[defaults.layout]
+columns = 2
+rows = 1
+gap = 1
+wrap = true
+
+[defaults.display]
+title = ""
+subtitle = ""
+
+[defaults.style]
+border = "default"

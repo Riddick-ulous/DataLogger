@@ -11,6 +11,7 @@ from device_state import update_network_info
 from discovery_sender import send_discovery
 from network_receiver import DeviceContext, DeviceServer, TransferRequestHandler
 from runtime_manager import RuntimeManager
+from live_stream import LiveStreamServer
 from runtime_state import load_runtime_state, update_runtime_state
 
 SCRIPT_PATH = Path(__file__).resolve()
@@ -74,9 +75,13 @@ def main() -> None:
     parser.add_argument("--device-root", type=Path, default=DEFAULT_DEVICE_ROOT)
     parser.add_argument("--host", default=PROJECT_NETWORK["default_host"])
     parser.add_argument("--port", type=int, default=PROJECT_NETWORK["control_port"])
+    parser.add_argument("--live-port", type=int, default=PROJECT_NETWORK.get("live_port", 9041))
+    parser.add_argument("--live-enabled", dest="live_enabled", action="store_true")
+    parser.add_argument("--no-live", dest="live_enabled", action="store_false")
     parser.add_argument("--discovery-address", default=PROJECT_NETWORK["discovery_address"])
     parser.add_argument("--discovery-port", type=int, default=PROJECT_NETWORK["discovery_port"])
     parser.add_argument("--discovery-interval", type=float, default=1.0)
+    parser.set_defaults(live_enabled=PROJECT_NETWORK.get("live_enabled", False))
     args = parser.parse_args()
     device_root = args.device_root if args.device_root.is_absolute() else Path.cwd() / args.device_root
 
@@ -85,6 +90,7 @@ def main() -> None:
         device_root,
         host_ip=args.host,
         port=args.port,
+        live_port=args.live_port if args.live_enabled else 0,
         receiver_status="starting",
         discovery_address=args.discovery_address,
         discovery_port=args.discovery_port,
@@ -116,6 +122,16 @@ def main() -> None:
         discovery_address=args.discovery_address,
         discovery_port=args.discovery_port,
     )
+    live_server = None
+    if args.live_enabled and args.live_port > 0:
+        live_server = LiveStreamServer(
+            device_root,
+            host=args.host,
+            port=args.live_port,
+            metrics_source="auto",
+            metrics_module="modules.windows_system",
+        )
+        live_server.start()
     discovery_thread = start_discovery(device_root, args.discovery_address, args.discovery_port, args.discovery_interval)
     print(
         f"[power_on] Device at {device_root} running receiver on {args.host}:{args.port} "
@@ -135,6 +151,8 @@ def main() -> None:
         except Exception:
             pass
         runtime_manager.shutdown()
+        if live_server:
+            live_server.stop()
         update_network_info(device_root, receiver_status="offline")
         if power_controller.reboot_event.is_set():
             print("[power_on] reboot requested")

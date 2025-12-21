@@ -1,0 +1,93 @@
+[page]
+id = "overview"
+title = "Overview"
+description = "Runtime status + host metrics"
+
+[[page.widgets]]
+id = "cpu_load"
+template = "numeric_large"
+template_version = 1
+binding = "cpu_load"
+position = { row = 0, column = 0 }
+display = { label = "CPU Load", unit = "%", decimals = 1 }
+
+[[page.widgets]]
+id = "cpu_temp"
+template = "numeric_large"
+binding = "cpu_temp"
+position = { row = 0, column = 1 }
+display = { label = "CPU Temp", unit = "degC", decimals = 1 }
+
+[[page.widgets]]
+id = "memory_usage"
+template = "numeric_large"
+binding = "memory_usage"
+position = { row = 1, column = 0 }
+display = { label = "Memory", unit = "%", decimals = 1 }
+
+[[page.widgets]]
+id = "disk_usage"
+template = "numeric_large"
+binding = "disk_usage"
+position = { row = 1, column = 1 }
+display = { label = "Disk", unit = "%", decimals = 1 }
+
+[[page.widgets]]
+id = "brake_panel"
+template = "panel_basic"
+template_version = 1
+position = { row = 2, column = 0, col_span = 2 }
+display = { title = "Brake Pressure" }
+
+[[page.widgets.children]]
+id = "brake_front_numeric"
+template = "numeric_small"
+binding = "brake_front"
+display = { label = "Front", unit = "bar", decimals = 1 }
+
+[[page.widgets.children]]
+id = "brake_rear_numeric"
+template = "numeric_small"
+binding = "brake_rear"
+display = { label = "Rear", unit = "bar", decimals = 1 }
+[bindings.cpu_load]
+parameter = "cpuLoadPercent"
+rate_hz = 5
+stream = "telemetry"
+label = "CPU Load"
+unit = "%"
+
+[bindings.cpu_temp]
+parameter = "cpuTemperatureC"
+rate_hz = 5
+stream = "telemetry"
+label = "CPU Temp"
+unit = "degC"
+
+[bindings.memory_usage]
+parameter = "memoryUsagePercent"
+rate_hz = 5
+stream = "telemetry"
+label = "Memory"
+unit = "%"
+
+[bindings.disk_usage]
+parameter = "diskUsagePercent"
+rate_hz = 5
+stream = "telemetry"
+label = "Disk"
+unit = "%"
+
+[bindings.brake_front]
+parameter = "pBrakeFront"
+rate_hz = 50
+stream = "telemetry"
+label = "Front Brake"
+unit = "bar"
+
+[bindings.brake_rear]
+parameter = "pBrakeRear"
+rate_hz = 50
+stream = "telemetry"
+label = "Rear Brake"
+unit = "bar"
