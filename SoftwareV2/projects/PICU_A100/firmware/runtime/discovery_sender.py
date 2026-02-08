@@ -44,7 +44,7 @@ def build_payload(device_root: Path) -> dict:
         "live_port": network.get("live_port", fallback_live_port),
         "receiver_status": network.get("receiver_status", "unknown"),
         "device_root": str(device_root),
-        "slots": merged_slots(device_root),
+        "slots": _safe_slots(device_root),
         "last_deploy": info.get("last_deploy", "n/a"),
         "log_state": runtime.get("log_state", "idle"),
         "boot_mode_active": runtime.get("boot_mode_active", False),
@@ -52,6 +52,13 @@ def build_payload(device_root: Path) -> dict:
         "logging_enabled": runtime.get("logging_enabled", False),
     }
     return payload
+
+
+def _safe_slots(device_root: Path) -> list:
+    try:
+        return merged_slots(device_root)
+    except Exception:
+        return []
 
 
 def _send_payload(device_root: Path, address: str, port: int, sock: socket.socket) -> None:

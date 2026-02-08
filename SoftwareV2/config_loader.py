@@ -41,6 +41,8 @@ def load_sysadmin_config(path: Optional[Path] = None) -> Dict:
             "discovery_port": 42042,
             "live_port": 9041,
             "live_enabled": False,
+            "session_timeout_s": 10.0,
+            "session_check_interval_s": 1.0,
         },
         "paths": {
             "registry": "sysadmin/state/findsys_devices.toml",
@@ -126,6 +128,8 @@ def load_project_config(project_root: Path) -> Dict:
             "discovery_port": 42042,
             "live_port": 9041,
             "live_enabled": False,
+            "session_timeout_s": 10.0,
+            "session_check_interval_s": 1.0,
         },
     }
     project = {**defaults["project"], **data.get("project", {})}

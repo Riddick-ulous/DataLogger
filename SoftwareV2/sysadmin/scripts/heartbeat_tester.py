@@ -54,7 +54,7 @@ def run_loop(
         session = get_session(device_id, sessions_path)
         if not session:
             raise SystemExit(f"No active session for {device_id}. Run device_control.py connect --device {device_alias} first.")
-        ok, error, (host, port) = _send_heartbeat(entry, session)
+        ok, error, (host, port) = _send_heartbeat(entry, session, source="heartbeat_tester")
         if ok:
             print(f"{_timestamp()} heartbeat ok via {host}:{port}")
             failures = 0
@@ -95,4 +95,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

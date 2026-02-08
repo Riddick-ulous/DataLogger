@@ -19,9 +19,9 @@ python sysadmin/scripts/sysadmin_menu.py --device-alias local-sim
 - The menu auto-spawns **FindSys** on launch (only if no monitor updated the registry within the last ~2 seconds) and the header line shows the live device status pulled from the registry (boot flag, log state, slot usage). Option **3** is still available if you want to relaunch the monitor manually.
 - All actions pull runtime + artefacts from the selected project. You no longer have to type the project paths for each command.
 - Option **9** -> "Debug: Direct File Copy" provides direct file-copy helpers (deploy, runtime sync, bootloader sync) for local tests. Keep them for manual interventions; the normal workflow should use the network receiver.
-- Live streaming / dynamic-table pushes are **disabled by default** so that the receiver keeps running even if the live streamer misbehaves. Start SysAdmin with `--enable-live` (or set `live_enabled = true` in both `sysadmin/state/sysadmin_config.toml` and your `project.toml`) whenever you explicitly want to push the dynamic table and launch the GUI preview.
+- Live streaming / dynamic-table pushes are **enabled by default**. Use `--disable-live` (or set `live_enabled = false` in either `sysadmin/state/sysadmin_config.toml` or your `project.toml`) to turn them off for a session.
 - Option **10** -> "Connection / power options" handles the network handshake:
-  - Sessions merken sich jetzt Host/Port aus der erfolgreichen Verbindung, so dass Heartbeats den Slot auch dann halten, wenn die FindSys-Konsole einmal keine Daten liefert.
+  - Sessions remember host/port from the successful connect so heartbeats can keep the slot alive even if FindSys is not updating.
   1. Pick a device from the FindSys registry (option 1 inside the sub-menu). If the registry entry exposes `device_root`, the SysAdmin menu switches the sandbox path automatically; otherwise it keeps the current local device-root.
   2. `connect` reserves a slot using the credentials in `sysadmin/state/device_keys.toml`. The resulting session token is stored in `sysadmin/state/device_sessions.toml`.
   3. `disconnect` releases the slot when you are done.
@@ -31,11 +31,14 @@ python sysadmin/scripts/sysadmin_menu.py --device-alias local-sim
 - When the menu exits (or is interrupted) it automatically disconnects the reserved slot so FindSys shows the slot as free again. Idle sessions on the receiver time out automatically after ~10 s of silence, so stale reservations disappear even if a client crashes.
 - Global network defaults live in `sysadmin/state/sysadmin_config.toml`; per-project overrides (device root, preferred host/port and discovery address) live in `projects/<name>/project.toml`. Set the `[project]` section in `sysadmin_config.toml` to control which workspace is treated as the default (the CLIs now derive their fallback project path + device root from this file). Adjust those files instead of editing scripts when the topology changes.
 - SysAdmin’s live dashboard definitions live under `sysadmin/layouts/<layout_id>/`. `layout.toml` holds metadata/bindings, the individual pages live under `pages/<page>.toml`, templates under `sysadmin/layouts/templates/*.toml`. Each page describes its widgets declaratively and the loader automatically generates the `dynamic_table` subset. `sysadmin/layouts/layout_manager.toml` is the manifest (multiple layouts + per-layout page list). Preview a page anytime via `python sysadmin/scripts/layout_preview.py --layout-id sysadmin_default --page overview --dynamic-table sysadmin/state/dynamic_table_preview_overview.toml`.
-- Option **12** -> "Live layout (dynamic table)" keeps the dynamic table in sync with the connected device. When SysAdmin runs without `--enable-live` the sub-menu stays read-only and reminds you to start the tool with that flag before attempting GUI work.
+- Option **12** -> "Live layout (dynamic table)" keeps the dynamic table in sync with the connected device. When SysAdmin runs with `--disable-live` (or `live_enabled = false`) the sub-menu stays read-only and reminds you to enable live streaming before attempting GUI work.
   - Whenever you connect to a slot or switch the active page, the menu regenerates the `dynamic_table_<page>.toml` artifact under `sysadmin/state/` and, if live streaming is enabled, pushes it to the receiver via the `update_live_layout` control command. The receiver stores the file under `devices/<alias>/state/live_layouts/` so the runtime/streamer can react immediately.
   - The sub-menu lists all registered pages (from `layout_manager.toml`), lets you change the active page, regenerates the currently selected table on demand, and prints a textual description of the widgets/bindings.
-  - Option **4** launches the PySide6 preview (`sysadmin/live/live_gui.py`) in a new console. The entry stays hidden until live streaming is enabled. If a slot is connected the menu passes host/port/session credentials so the viewer immediately subscribes to the device's JSON-line stream; if no session is active you'll get the dummy view instead (or force it via `--dummy-stream`). Run it manually when needed, e.g. `python sysadmin/live/live_gui.py --device local-sim --registry sysadmin/state/findsys_devices.toml --sessions-file sysadmin/state/device_sessions.toml --dynamic_table sysadmin/state/dynamic_table_overview.toml`.
+- Option **4** launches the PySide6 preview (`sysadmin/live/live_gui.py`) in a new console. The entry stays hidden until live streaming is enabled. If a slot is connected the menu passes host/port/session credentials so the viewer immediately subscribes to the device's JSON-line stream; if no session is active you'll get the dummy view instead (or force it via `--dummy-stream`). The GUI now auto-launches after a successful `Connect` unless you start SysAdmin with `--no-gui`. You can still run it manually, e.g. `python sysadmin/live/live_gui.py --device local-sim --registry sysadmin/state/findsys_devices.toml --sessions-file sysadmin/state/device_sessions.toml --dynamic_table sysadmin/state/dynamic_table_overview.toml`.
+  - When running the GUI manually, remember to push the live layout first (either via the menu or `python sysadmin/scripts/device_control.py update_live_layout --device local-sim --dynamic-table sysadmin/state/dynamic_table_overview.toml --layout-id sysadmin_default --page-id overview`). Without a device-side layout the stream returns "no parameters in live layout".
+  - The GUI sends its own heartbeat keepalive by default (every 2s). Use --no-heartbeat to disable or --heartbeat-interval to tune it.
   - The dummy data source remains available separately (`python sysadmin/live/dummy_stream.py --dynamic_table sysadmin/state/dynamic_table_overview.toml --interval 0.5`); it emits JSON lines with `{parameter, value, timestamp}` tuples so you can plug other consumers into the same test feed or keep previewing layouts without a device.
+  - Live GUI stats are written to sysadmin/state/live_stream_stats.json by default so you can monitor frame rate, queue depth, and last-received timestamps.
 
 Separate terminals are required for **power on** and **FindSys** so that both stay active. Launch them once via the menu and leave them running while you perform pushes or runtime control from the main window.
 
@@ -46,7 +49,7 @@ Separate terminals are required for **power on** and **FindSys** so that both st
   - `artefacts/configs/*.toml`, `artefacts/log_layouts/*.toml` – template sets ready to push.
   - `artefacts/synthetic_signals.toml` - definitions for the deterministic fallback metrics used by simulator/runtime.
   - `project.toml` – metadata (description, default artefacts, device root, network hints).
-  - The `[network]` section now also exposes `live_port` (default `9041`) and `live_enabled` (defaults to `false`). `live_port` defines which TCP port `live_stream.py` would use, while `live_enabled` toggles whether the power-on helper even starts the live streamer. Keep `sysadmin/state/sysadmin_config.toml` in sync if you change either value so the PC tools know what to expect.
+  - The `[network]` section now also exposes `live_port` (default `9041`), `live_enabled`, and session timing knobs. `session_timeout_s` controls how long the device keeps a slot alive without a heartbeat, and `session_check_interval_s` controls how often the receiver checks for expired slots. Keep `sysadmin/state/sysadmin_config.toml` in sync if you change the network defaults so the PC tools know what to expect.
 - Create a new workspace (option **8** in the menu or CLI below). By default it clones the runtime from `PICU_A100` so you can branch off a PICU_A101-type project:
 
 ```powershell
@@ -76,7 +79,8 @@ The menu wraps these commands; run them manually if you need more control.
    - The receiver validates every file (SHA-256) and drops it into `artefacts/active`, `runtime/`, `logs/`, or `state/`.
    - `devices/<name>/state/network.toml` records host/IP/port and marks the receiver as `online`. When you stop the process (Ctrl+C) it flips back to `offline`.
    - Host/port/discovery defaults are pulled from project.toml (per project) and sysadmin/state/sysadmin_config.toml (global fallback). Override them via CLI flags only when you need multiple sandboxes at once.
-   - Pass `--live-enabled` to explicitly start the JSON-line stream once you are ready to drive the dashboards, or `--no-live` to keep it disabled even if the config file still has `live_enabled = true`. The CLI defaults to the `live_enabled` flag from `project.toml`.
+   - Use `--no-live` to disable the JSON-line stream even if the config enables it. If you set `live_enabled = false` in the config, `--live-enabled` overrides that and forces the stream to start. The CLI defaults to the `live_enabled` flag from `project.toml`.
+   - Device-side system logs now live under <device-root>/state/system_logs/ (control.log, network_receiver.log, live_stream_stats.json, live_stream.log).
 
 3. Start the FindSys monitor (if not already running from the menu):
 
@@ -85,7 +89,7 @@ The menu wraps these commands; run them manually if you need more control.
    ```
 
    The UI clears/redraws once per second. Entries remain visible even when the device stops sending discovery (they switch to `OFFLINE` after five missed intervals). Active devices show up in green. Slot usage is reported as `7/8 free (in use: SysAdmin->SysAdmin)`.
-   Closing the monitor (Ctrl+C) removes the registry file so stale entries never linger between sessions. Start the monitor again whenever you need fresh discovery data.
+   Closing the monitor (Ctrl+C) removes the registry file so stale entries never linger between sessions. Start the monitor again whenever you need fresh discovery data. If FindSys is not running (or the registry is stale), the watchdog only relies on heartbeats and skips slot-takeover checks until the registry updates again.
    Discovery payloads now include the live-stream port (`live_port`, default 9041, advertised as `0` whenever live streaming is disabled). SysAdmin/SysInspector use this field to subscribe to the live JSON feed automatically once a slot is connected **and** live streaming is enabled.
 
 4. Transfer files through the receiver:
@@ -241,5 +245,6 @@ The script deploys `PICU_A100`, runs the simulator (50 cycles), inspects the new
   1. Start a JSON-line live stream automatically after a successful handshake (every ~200 ms, down-sampled per parameter) once live streaming has been explicitly enabled. Slots 1–7 remain read-only.
   2. Build the SysAdmin/SysInspector GUI on top of TOML/XML descriptors. Widget templates (numeric displays, bars, lamps, trends, gauges, labels) stay editable without touching firmware; the GUI just reads the TOML + XML and subscribes to the live stream.
   3. “Power on simulated device” action inside the menu that boots the runtime and opens the FindSys monitor in new windows before returning control to the main menu.
+  4. Optional: add a persistent control channel for heartbeat (keep-alive TCP) so the client does not open a new connection per heartbeat.
 
 Keep this file up to date whenever workflows, CLI entry points, or authentication paths change.

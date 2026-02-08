@@ -26,6 +26,8 @@ from config_loader import load_project_config  # type: ignore
 
 PROJECT_CONFIG = load_project_config(PROJECT_ROOT)
 PROJECT_NETWORK = PROJECT_CONFIG["network"]
+SESSION_TIMEOUT = float(PROJECT_NETWORK.get("session_timeout_s", 10.0))
+SESSION_INTERVAL = float(PROJECT_NETWORK.get("session_check_interval_s", 1.0))
 DEFAULT_DEVICE_ROOT = Path(PROJECT_CONFIG["project"]["device_root"])
 
 
@@ -64,19 +66,33 @@ class SessionMonitor(threading.Thread):
 
 
 class DeviceContext:
-    def __init__(self, device_root: Path, runtime_manager=None, power_controller=None, *, discovery_address: Optional[str] = None, discovery_port: Optional[int] = None):
+    def __init__(
+        self,
+        device_root: Path,
+        runtime_manager=None,
+        power_controller=None,
+        *,
+        discovery_address: Optional[str] = None,
+        discovery_port: Optional[int] = None,
+        session_timeout: float = SESSION_TIMEOUT,
+        session_interval: float = SESSION_INTERVAL,
+    ):
         self.device_root = device_root
         self.bootloader = Bootloader(device_root)
         self.runtime_manager = runtime_manager
         self.power_controller = power_controller
-        self.log_path = device_root / "state" / "network_receiver.log"
-        self.control_log_path = device_root / "state" / "control.log"
+        self.system_log_dir = device_root / "state" / "system_logs"
+        self.system_log_dir.mkdir(parents=True, exist_ok=True)
+        self.log_path = self.system_log_dir / "network_receiver.log"
+        self.control_log_path = self.system_log_dir / "control.log"
         self.inbox_dir = device_root / "network_inbox"
         self.inbox_dir.mkdir(parents=True, exist_ok=True)
         self.live_layout_dir = device_root / "state" / "live_layouts"
         self.server = None
         self.discovery_address = discovery_address
         self.discovery_port = discovery_port
+        self.session_timeout = session_timeout
+        self.session_interval = session_interval
         self.session_monitor: Optional[SessionMonitor] = None
         expire_sessions(self.device_root, timeout_seconds=0.0)
 
@@ -158,10 +174,12 @@ class DeviceContext:
         target.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
         return target
 
-    def start_session_monitor(self, timeout: float = 10.0, interval: float = 1.0) -> None:
+    def start_session_monitor(self, timeout: Optional[float] = None, interval: Optional[float] = None) -> None:
         if self.session_monitor:
             return
-        self.session_monitor = SessionMonitor(self.device_root, timeout=timeout, interval=interval)
+        monitor_timeout = self.session_timeout if timeout is None else timeout
+        monitor_interval = self.session_interval if interval is None else interval
+        self.session_monitor = SessionMonitor(self.device_root, timeout=monitor_timeout, interval=monitor_interval)
         self.session_monitor.start()
 
     def stop_session_monitor(self) -> None:
@@ -187,10 +205,10 @@ class DeviceContext:
         token = header.get("session_token")
         if slot is None or not token:
             raise RuntimeError("session credentials required")
-        return validate_session(self.device_root, int(slot), str(token))
+        return validate_session(self.device_root, int(slot), str(token), timeout_seconds=self.session_timeout)
 
     def handle_control(self, action: str, payload: dict) -> dict:
-        expire_sessions(self.device_root)
+        expire_sessions(self.device_root, timeout_seconds=self.session_timeout)
         self._control_log(f"{action} {payload}")
         session_info = self._validate_session(payload, action)
         if action == "status":
@@ -337,9 +355,9 @@ class TransferRequestHandler(socketserver.StreamRequestHandler):
             if session_slot is None or not session_token:
                 write_response(self, "error", "session credentials missing")
                 return
-            expire_sessions(context.device_root)
+            expire_sessions(context.device_root, timeout_seconds=context.session_timeout)
             try:
-                validate_session(context.device_root, int(session_slot), str(session_token))
+                validate_session(context.device_root, int(session_slot), str(session_token), timeout_seconds=context.session_timeout)
             except Exception as exc:
                 write_response(self, "error", f"session rejected: {exc}")
                 return

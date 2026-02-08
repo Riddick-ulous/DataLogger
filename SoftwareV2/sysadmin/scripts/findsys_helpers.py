@@ -136,7 +136,9 @@ def _resolve_endpoint(entry: Optional[dict], session: Optional[dict]) -> tuple[s
 def _send_heartbeat(
     entry: Optional[dict],
     session: dict,
-    timeout: float = 5.0,
+    *,
+    source: str = "watchdog",
+    timeout: float = 2.0,
 ) -> tuple[bool, Optional[str], tuple[str, int]]:
     host, port = _resolve_endpoint(entry, session)
     slot = session.get("slot")
@@ -148,8 +150,10 @@ def _send_heartbeat(
         "action": "heartbeat",
         "session_slot": slot,
         "session_token": token,
+        "client_ts": datetime.now(timezone.utc).isoformat(),
+        "client_source": source,
     }
-    attempts = 2
+    attempts = 1
     last_error = None
     for _ in range(attempts):
         try:
@@ -207,27 +211,34 @@ def start_session_watchdog(
     def _loop() -> None:
         while True:
             try:
-                entries = load_registry_entries(registry_path)
-                store_foreign_slots(entries, sessions_path)
+                registry_fresh = _registry_recent(registry_path, freshness=5.0)
+                entries = load_registry_entries(registry_path) if registry_fresh else []
+                if registry_fresh:
+                    store_foreign_slots(entries, sessions_path)
                 entry_index: Dict[str, dict] = {}
-                for entry in entries:
-                    device_id = (entry.get("device_id") or "").lower()
-                    if device_id:
-                        entry_index[device_id] = entry
+                if registry_fresh:
+                    for entry in entries:
+                        device_id = (entry.get("device_id") or "").lower()
+                        if device_id:
+                            entry_index[device_id] = entry
                 sessions = load_sessions(sessions_path)
                 for device_id, session in list(sessions.items()):
                     key = device_id.lower()
-                    entry = entry_index.get(key)
+                    entry = entry_index.get(key) if registry_fresh else None
                     reason = ""
-                    heartbeat_ok, heartbeat_error, endpoint = _send_heartbeat(entry, session)
+                    heartbeat_ok, heartbeat_error, endpoint = _send_heartbeat(
+                        entry,
+                        session,
+                        source="sysadmin_watchdog",
+                    )
                     if not heartbeat_ok:
                         if entry:
                             host, port = endpoint
                             detail = f" {heartbeat_error}" if heartbeat_error else ""
                             reason = f"heartbeat failed via {host}:{port}{detail}"
-                        else:
+                        elif registry_fresh:
                             reason = "device missing from registry"
-                    elif entry:
+                    elif registry_fresh and entry:
                         status = entry.get("receiver_status", "").lower()
                         if status not in {"online", "starting"}:
                             reason = f"receiver {status or 'offline'}"

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from collections import deque
 from copy import deepcopy
+from datetime import datetime, timezone
 
 try:  # pragma: no cover - PySide6 might be missing on CI
     from PySide6 import QtCore, QtWidgets
@@ -30,6 +31,7 @@ from sysadmin.live.layout_runtime import LayoutManager  # type: ignore
 from findsys_helpers import load_registry_entries, start_session_watchdog  # type: ignore
 from session_state import DEFAULT_SESSIONS_FILE, get_session  # type: ignore
 from sysadmin.debug_log import log_event, capture_registry_entry, capture_connections_state  # type: ignore
+from device_control import send_control_command  # type: ignore
 
 
 def build_debug_snapshots(context: Optional[dict]) -> dict:
@@ -45,17 +47,127 @@ def build_debug_snapshots(context: Optional[dict]) -> dict:
     return snapshots
 
 
-class NetworkStreamSource(threading.Thread):
-    def __init__(self, host: str, port: int, slot: int, session_token: str, queue_obj: queue.Queue, *, debug_context: Optional[dict] = None):
+class StreamStats:
+    def __init__(self, path: Path, interval: float = 1.0, *, meta: Optional[dict] = None):
+        self.path = path if path.is_absolute() else Path.cwd() / path
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.interval = max(0.5, interval)
+        self.lock = threading.Lock()
+        self.last_write = 0.0
+        self.data = {
+            "frames_received": 0,
+            "values_received": 0,
+            "bytes_received": 0,
+            "last_frame_ts": "",
+            "last_receive_ts": "",
+            "last_error": "",
+            "updated": "",
+        }
+        if meta:
+            self.data.update(meta)
+
+    def record_line(self, line_len: int, frame: dict) -> None:
+        with self.lock:
+            self.data["frames_received"] += 1
+            self.data["bytes_received"] += int(line_len)
+            if isinstance(frame, dict) and "values" in frame:
+                self.data["values_received"] += len(frame.get("values", []))
+                self.data["last_frame_ts"] = frame.get("timestamp", "") or ""
+            self.data["last_receive_ts"] = datetime.now(timezone.utc).isoformat()
+            self.data["updated"] = self.data["last_receive_ts"]
+
+    def record_error(self, message: str) -> None:
+        with self.lock:
+            self.data["last_error"] = message
+            self.data["updated"] = datetime.now(timezone.utc).isoformat()
+
+    def write(self, *, force: bool = False) -> None:
+        now = time.monotonic()
+        if not force and (now - self.last_write) < self.interval:
+            return
+        with self.lock:
+            payload = dict(self.data)
+        self.path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        self.last_write = now
+
+
+class HeartbeatThread(threading.Thread):
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        slot: int,
+        session_token: str,
+        interval: float,
+        *,
+        debug_context: Optional[dict] = None,
+    ):
         super().__init__(daemon=True)
         self.host = host
         self.port = port
+        self.slot = slot
+        self.session_token = session_token
+        self.interval = max(0.5, interval)
+        self.debug_context = debug_context or {}
+        self._stop_event = threading.Event()
+        self._last_error = ""
+
+    def stop(self) -> None:
+        self._stop_event.set()
+
+    def run(self) -> None:
+        while not self._stop_event.is_set():
+            try:
+                send_control_command(
+                    self.host,
+                    self.port,
+                    "heartbeat",
+                    session={"slot": self.slot, "session_token": self.session_token},
+                    timeout=2.0,
+                    client_ts=datetime.now(timezone.utc).isoformat(),
+                    client_source="live_gui",
+                )
+                self._last_error = ""
+            except Exception as exc:
+                message = str(exc)
+                if message != self._last_error:
+                    snapshot = build_debug_snapshots(self.debug_context)
+                    log_event(
+                        "live_gui_heartbeat_failed",
+                        host=self.host,
+                        port=self.port,
+                        slot=self.slot,
+                        message=message,
+                        **snapshot,
+                    )
+                    self._last_error = message
+            self._stop_event.wait(self.interval)
+
+
+class NetworkStreamSource(threading.Thread):
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        control_port: Optional[int],
+        slot: int,
+        session_token: str,
+        queue_obj: queue.Queue,
+        *,
+        debug_context: Optional[dict] = None,
+        stats: Optional[StreamStats] = None,
+    ):
+        super().__init__(daemon=True)
+        self.host = host
+        self.port = port
+        self.control_port = int(control_port) if control_port is not None else None
         self.slot = slot
         self.session_token = session_token
         self.queue = queue_obj
         self._stop_event = threading.Event()
         self._socket = None
         self.debug_context = debug_context or {}
+        self.stats = stats
 
     def stop(self) -> None:
         self._stop_event.set()
@@ -88,6 +200,8 @@ class NetworkStreamSource(threading.Thread):
                 if ack.get("status") != "ok":
                     message = ack.get("message", "subscription rejected")
                     log_event("live_stream_rejected", host=self.host, port=self.port, slot=self.slot, message=message)
+                    if self.stats:
+                        self.stats.record_error(message)
                     self.queue.put({"type": "error", "message": message})
                     return
                 info_msg = ack.get("message", "live stream connected")
@@ -102,15 +216,24 @@ class NetworkStreamSource(threading.Thread):
                         frame = json.loads(line.decode("utf-8"))
                     except json.JSONDecodeError:
                         continue
+                    if self.stats:
+                        self.stats.record_line(len(line), frame)
+                        self.stats.write()
                     if "values" in frame:
                         self.queue.put(frame)
             if not self._stop_event.is_set():
                 snapshot = build_debug_snapshots(self.debug_context)
                 log_event("live_stream_closed", host=self.host, port=self.port, slot=self.slot, **snapshot)
+                if self.stats:
+                    self.stats.record_error("stream closed")
+                    self.stats.write(force=True)
                 self.queue.put({"type": "closed", "message": "live stream closed by device"})
         except Exception as exc:
             snapshot = build_debug_snapshots(self.debug_context)
             log_event("live_stream_error", host=self.host, port=self.port, slot=self.slot, message=str(exc), **snapshot)
+            if self.stats:
+                self.stats.record_error(str(exc))
+                self.stats.write(force=True)
             self.queue.put({"type": "error", "message": str(exc)})
 
 
@@ -285,6 +408,7 @@ if QtWidgets is not None:
             stream_source=None,
             queue_obj: Optional[queue.Queue] = None,
             debug_context: Optional[dict] = None,
+            heartbeat_thread: Optional[HeartbeatThread] = None,
         ):
             super().__init__()
             self.manager = manager
@@ -292,7 +416,7 @@ if QtWidgets is not None:
             self.param_routes: Dict[str, List[LiveWidget]] = {}
             self.dashboard = DashboardWidget(manager, page_id, self.param_routes)
             self.setCentralWidget(self.dashboard)
-            self.setWindowTitle(f"{manager.layout.title} – {manager.current_page_id or 'page'}")
+            self.setWindowTitle(f"{manager.layout.title} - {manager.current_page_id or 'page'}")
             self.status = QtWidgets.QStatusBar()
             self.setStatusBar(self.status)
             self.diag_label = QtWidgets.QLabel("stream idle")
@@ -311,8 +435,11 @@ if QtWidgets is not None:
             self.timer.timeout.connect(self._pump_queue)
             self.timer.start(100)
             self.stream_source = stream_source
+            self.heartbeat_thread = heartbeat_thread
             if self.stream_source:
                 self.stream_source.start()
+            if self.heartbeat_thread:
+                self.heartbeat_thread.start()
 
         def _pump_queue(self) -> None:
             while True:
@@ -405,6 +532,12 @@ if QtWidgets is not None:
                     self.stream_source.join(timeout=1.0)
                 except Exception:
                     pass
+            if self.heartbeat_thread:
+                try:
+                    self.heartbeat_thread.stop()
+                    self.heartbeat_thread.join(timeout=1.0)
+                except Exception:
+                    pass
             snapshots = build_debug_snapshots(self.debug_context)
             log_event(
                 "live_gui_closed",
@@ -458,12 +591,15 @@ def _resolve_network_source(args, queue_obj: queue.Queue, cfg, *, debug_context:
             raise SystemExit(f"Device '{args.device}' not found in registry {registry_path}")
     host = args.host
     live_port = args.live_port
+    control_port = args.control_port
     if entry:
         host = host or entry.get("ip") or entry.get("host_ip")
         live_port = live_port or entry.get("live_port")
+        control_port = control_port or entry.get("port")
     if not host:
         raise SystemExit("Host is required for network streaming (provide --device or --host).")
     live_port = int(live_port or cfg["network"]["live_port"])
+    control_port = int(control_port or cfg["network"]["control_port"])
     sessions_path = args.sessions_file or Path(DEFAULT_SESSIONS_FILE)
     sessions_path = sessions_path if sessions_path.is_absolute() else Path.cwd() / sessions_path
     slot = args.slot
@@ -486,7 +622,34 @@ def _resolve_network_source(args, queue_obj: queue.Queue, cfg, *, debug_context:
         session_token = session.get("session_token")
     if slot is None or session_token is None:
         raise SystemExit("Slot and session token required for network streaming.")
-    return NetworkStreamSource(str(host), live_port, int(slot), str(session_token), queue_obj, debug_context=debug_context)
+    stats = None
+    stats_path = args.stats_path
+    if stats_path is None:
+        stats_path = REPO_ROOT / "sysadmin" / "state" / "live_stream_stats.json"
+    if stats_path:
+        if not stats_path.is_absolute():
+            stats_path = Path.cwd() / stats_path
+        stats = StreamStats(
+            stats_path,
+            interval=float(args.stats_interval),
+            meta={
+                "host": str(host),
+                "port": int(live_port),
+                "control_port": int(control_port),
+                "slot": int(slot),
+                "device": args.device or device_key or "",
+            },
+        )
+    return NetworkStreamSource(
+        str(host),
+        live_port,
+        control_port,
+        int(slot),
+        str(session_token),
+        queue_obj,
+        debug_context=debug_context,
+        stats=stats,
+    )
 
 
 def main() -> None:
@@ -504,11 +667,16 @@ def main() -> None:
     parser.add_argument("--registry", type=Path, help="FindSys registry path (defaults to sysadmin config)")
     parser.add_argument("--host", help="Live stream host override")
     parser.add_argument("--live-port", type=int, help="Live stream TCP port override")
+    parser.add_argument("--control-port", type=int, help="Control port override for heartbeat keepalive")
     parser.add_argument("--slot", type=int, help="Slot ID (defaults to stored session slot)")
     parser.add_argument("--sessions-file", type=Path, default=Path(DEFAULT_SESSIONS_FILE), help="Path to session cache")
     parser.add_argument("--session-token", help="Session token override (otherwise pulled from session cache)")
     parser.add_argument("--use-network", action="store_true", help="Force network streaming when only host/slot/token are provided")
     parser.add_argument("--device-root", type=Path, help="Device root for debugging snapshots")
+    parser.add_argument("--stats-path", type=Path, help="Where to write live stream stats (JSON).")
+    parser.add_argument("--stats-interval", type=float, default=1.0, help="Stats write interval in seconds.")
+    parser.add_argument("--no-heartbeat", action="store_true", help="Disable heartbeat keepalive while GUI runs.")
+    parser.add_argument("--heartbeat-interval", type=float, default=2.0, help="Heartbeat interval in seconds.")
     args = parser.parse_args()
 
     cfg = load_sysadmin_config()
@@ -522,6 +690,10 @@ def main() -> None:
         args.sessions_file = Path.cwd() / args.sessions_file
     if args.device_root and not args.device_root.is_absolute():
         args.device_root = Path.cwd() / args.device_root
+    if args.stats_path and not args.stats_path.is_absolute():
+        args.stats_path = Path.cwd() / args.stats_path
+    if args.control_port is None:
+        args.control_port = int(cfg["network"]["control_port"])
 
     layout_id = args.layout_id or cfg["layout"]["default_id"]
     default_page = args.page or cfg["layout"]["default_page"]
@@ -534,7 +706,7 @@ def main() -> None:
 
     entries, table_path = _resolve_dynamic_table(manager, manager.current_page_id, args.dynamic_table)
     if not entries:
-        raise SystemExit("Dynamic table contains no entries – add bindings to the selected page.")
+        raise SystemExit("Dynamic table contains no entries - add bindings to the selected page.")
 
     debug_context = None
     if args.device or args.device_root:
@@ -551,6 +723,17 @@ def main() -> None:
         stream_source = _resolve_network_source(args, queue_obj, cfg, debug_context=debug_context)
     if stream_source is None:
         stream_source = DummyStreamSource(entries, queue_obj, interval=args.interval)
+    heartbeat_thread = None
+    if isinstance(stream_source, NetworkStreamSource) and not args.no_heartbeat:
+        control_port = stream_source.control_port or int(args.control_port)
+        heartbeat_thread = HeartbeatThread(
+            stream_source.host,
+            int(control_port),
+            int(stream_source.slot),
+            str(stream_source.session_token),
+            float(args.heartbeat_interval),
+            debug_context=debug_context,
+        )
 
     app = QtWidgets.QApplication(sys.argv)
     window = DashboardWindow(
@@ -561,6 +744,7 @@ def main() -> None:
         stream_source=stream_source,
         queue_obj=queue_obj,
         debug_context=debug_context,
+        heartbeat_thread=heartbeat_thread,
     )
     window.resize(960, 640)
     window.show()

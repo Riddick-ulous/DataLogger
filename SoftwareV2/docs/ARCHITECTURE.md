@@ -152,6 +152,7 @@
 - **Live Tabs (Slot-basiert)**:
   - Auf PC-Seite beschreibt SysAdmin die Widgets deklarativ und erzeugt daraus `dynamic_table_<page>.toml` (Parameterliste + Rate).
   - Das Dynamic-Table-File geht per `LIVE_LAYOUT` an den Logger, der – falls `network.live_enabled = true` ist – einen eigenen Live-Thread (`runtime/live_stream.py`, TCP-Port `network.live_port`, Default 9041) startet und die IDs als JSON Lines (1-5 Hz, 100-200 Parameter) über die Slot-Verbindung streamt. Ist das Flag deaktiviert, bleibt der Thread aus und der Discovery-Eintrag veröffentlicht `live_port = 0`.
+  - Der Live-Stream laeuft im Simulator als separater Prozess (power_on startet live_stream.py), damit der Control-Receiver nicht blockiert. Der Stream schreibt Metriken in state/system_logs/live_stream_stats.json.
   - PC-Tools (SysAdmin/SysInspector) starten die Live-spezifische Pipeline erst, wenn sie selbst mit `--enable-live` laufen und der Discovery-Eintrag einen gültigen `live_port` meldet. Ohne diese Voraussetzungen bleiben Dynamic-Table-Pushes und GUI-Aufrufe No-Ops, damit der restliche Workflow unbeeinflusst bleibt.
   - Das PC-Tool aktualisiert seine Widgets auf Basis derselben Layout-Definitionen. Beim Tab-Wechsel schickt es sofort das neue Dynamic-Table-Set; der Logger best?tigt und verwendet es f?r den Slot.
   - Priorit?t bleibt `.dlg` > Realtime > Live, damit der Live-Stream immer nachrangig zu Recording und Realtime-Verbindung ist.

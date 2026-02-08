@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -89,7 +90,15 @@ def derive_laplist_path(entry: dict) -> Path:
 
 def _send_heartbeat(host: str, port: int, session: dict) -> bool:
     try:
-        send_control_command(host, port, "heartbeat", session=session)
+        send_control_command(
+            host,
+            port,
+            "heartbeat",
+            session=session,
+            timeout=2.0,
+            client_ts=datetime.now(timezone.utc).isoformat(),
+            client_source="sysinspect",
+        )
         return True
     except Exception:
         return False

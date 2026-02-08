@@ -4,6 +4,7 @@ import os
 import sys
 import threading
 import time
+import subprocess
 from pathlib import Path
 from typing import Optional
 
@@ -78,6 +79,11 @@ def main() -> None:
     parser.add_argument("--live-port", type=int, default=PROJECT_NETWORK.get("live_port", 9041))
     parser.add_argument("--live-enabled", dest="live_enabled", action="store_true")
     parser.add_argument("--no-live", dest="live_enabled", action="store_false")
+    parser.add_argument("--live-inline", action="store_true", help="Run live stream in this process (debug only).")
+    parser.add_argument("--live-metrics-source", default="auto")
+    parser.add_argument("--live-metrics-module", default="modules.windows_system")
+    parser.add_argument("--live-stats-path", type=Path, help="Where to write live stream stats (JSON).")
+    parser.add_argument("--live-stats-interval", type=float, default=1.0)
     parser.add_argument("--discovery-address", default=PROJECT_NETWORK["discovery_address"])
     parser.add_argument("--discovery-port", type=int, default=PROJECT_NETWORK["discovery_port"])
     parser.add_argument("--discovery-interval", type=float, default=1.0)
@@ -123,15 +129,50 @@ def main() -> None:
         discovery_port=args.discovery_port,
     )
     live_server = None
+    live_proc = None
+    live_log_handle = None
     if args.live_enabled and args.live_port > 0:
-        live_server = LiveStreamServer(
-            device_root,
-            host=args.host,
-            port=args.live_port,
-            metrics_source="auto",
-            metrics_module="modules.windows_system",
-        )
-        live_server.start()
+        stats_path = args.live_stats_path
+        if stats_path is None:
+            stats_path = device_root / "state" / "system_logs" / "live_stream_stats.json"
+        if args.live_inline:
+            live_server = LiveStreamServer(
+                device_root,
+                host=args.host,
+                port=args.live_port,
+                metrics_source=args.live_metrics_source,
+                metrics_module=args.live_metrics_module,
+                stats_path=stats_path,
+                stats_interval=args.live_stats_interval,
+            )
+            live_server.start()
+        else:
+            log_dir = device_root / "state" / "system_logs"
+            log_dir.mkdir(parents=True, exist_ok=True)
+            live_log_path = log_dir / "live_stream.log"
+            live_log_handle = live_log_path.open("a", encoding="utf-8")
+            cmd = [
+                sys.executable,
+                str(SCRIPT_PATH.parent / "live_stream.py"),
+                "--device-root",
+                str(device_root),
+                "--host",
+                str(args.host),
+                "--port",
+                str(args.live_port),
+                "--metrics-source",
+                str(args.live_metrics_source),
+                "--metrics-module",
+                str(args.live_metrics_module),
+                "--stats-path",
+                str(stats_path),
+                "--stats-interval",
+                str(args.live_stats_interval),
+            ]
+            live_proc = subprocess.Popen(cmd, stdout=live_log_handle, stderr=live_log_handle)
+            time.sleep(0.1)
+            if live_proc.poll() is not None:
+                print(f"[power_on] live stream exited early; see {live_log_path}")
     discovery_thread = start_discovery(device_root, args.discovery_address, args.discovery_port, args.discovery_interval)
     print(
         f"[power_on] Device at {device_root} running receiver on {args.host}:{args.port} "
@@ -153,6 +194,17 @@ def main() -> None:
         runtime_manager.shutdown()
         if live_server:
             live_server.stop()
+        if live_proc:
+            live_proc.terminate()
+            try:
+                live_proc.wait(timeout=3.0)
+            except Exception:
+                live_proc.kill()
+        if live_log_handle:
+            try:
+                live_log_handle.close()
+            except Exception:
+                pass
         update_network_info(device_root, receiver_status="offline")
         if power_controller.reboot_event.is_set():
             print("[power_on] reboot requested")

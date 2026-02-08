@@ -22,6 +22,15 @@ if str(SYSADMIN_SCRIPTS) not in sys.path:
 
 import simple_toml  # type: ignore
 
+MAX_CONNECTIONS_BYTES = 512 * 1024
+
+
+def _unescape_toml_string(value: str) -> str:
+    if not value:
+        return value
+    text = value.replace("\\\\", "\\")
+    return text.replace('\\"', '"')
+
 
 def _hardconfig_path(device_root: Path) -> Path:
     return device_root / "state" / "hardconfig.toml"
@@ -54,6 +63,22 @@ def _default_connections(slots: List[dict]) -> Dict[int, dict]:
     return default
 
 
+def _archive_corrupt_connections(path: Path, device_root: Path, reason: str) -> None:
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    backup_dir = device_root / "state" / "system_logs"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    target = backup_dir / f"connections_corrupt_{stamp}.toml"
+    try:
+        path.replace(target)
+    except Exception:
+        try:
+            data = path.read_text(encoding="utf-8", errors="ignore")
+            target.write_text(data, encoding="utf-8")
+            path.unlink(missing_ok=True)  # type: ignore[arg-type]
+        except Exception:
+            pass
+
+
 def load_connections(device_root: Path, hardconfig: Optional[Dict[str, Any]] = None) -> Dict[int, dict]:
     hardconfig = hardconfig or load_hardconfig(device_root)
     slots = hardconfig.get("slots", [])
@@ -61,17 +86,32 @@ def load_connections(device_root: Path, hardconfig: Optional[Dict[str, Any]] = N
     path = _connections_path(device_root)
     if not path.exists():
         return base
-    data = simple_toml.load(path)
+    try:
+        if path.stat().st_size > MAX_CONNECTIONS_BYTES:
+            _archive_corrupt_connections(path, device_root, "oversize")
+            save_connections(device_root, base)
+            return base
+    except Exception:
+        pass
+    try:
+        data = simple_toml.load(path)
+    except Exception:
+        _archive_corrupt_connections(path, device_root, "parse_error")
+        save_connections(device_root, base)
+        return base
     for entry in data.get("slots", []):
         slot_id = int(entry.get("id"))
         if slot_id in base:
+            layout_path = entry.get("layout_path", "")
+            if isinstance(layout_path, str):
+                layout_path = _unescape_toml_string(layout_path)
             base[slot_id].update(
                 {
                     "occupied": bool(entry.get("occupied", False)),
                     "client_id": entry.get("client_id", ""),
                     "session_token": entry.get("session_token", ""),
                     "updated": entry.get("updated", ""),
-                    "layout_path": entry.get("layout_path", ""),
+                    "layout_path": layout_path,
                     "layout_id": entry.get("layout_id", ""),
                     "layout_page": entry.get("layout_page", ""),
                 }
@@ -104,7 +144,10 @@ def save_connections(device_root: Path, connections: Dict[int, dict]) -> None:
         if layout_page:
             lines.append(f'layout_page = "{layout_page}"')
         lines.append("")
-    path.write_text("\n".join(lines), encoding="utf-8")
+    payload = "\n".join(lines)
+    tmp_path = path.with_suffix(".tmp")
+    tmp_path.write_text(payload, encoding="utf-8")
+    tmp_path.replace(path)
 
 
 def merged_slots(device_root: Path) -> List[dict]:
@@ -226,8 +269,8 @@ def release_slot(device_root: Path, slot_id: int, session_token: str) -> None:
     save_connections(device_root, connections)
 
 
-def validate_session(device_root: Path, slot_id: int, session_token: str) -> dict:
-    expire_sessions(device_root)
+def validate_session(device_root: Path, slot_id: int, session_token: str, *, timeout_seconds: float = 10.0) -> dict:
+    expire_sessions(device_root, timeout_seconds=timeout_seconds)
     connections = load_connections(device_root)
     info = connections.get(slot_id)
     if not info or not info.get("occupied"):

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 import socketserver
 import sys
@@ -20,11 +21,18 @@ def _detect_repo_root(script_path: Path) -> Path:
 SCRIPT_PATH = Path(__file__).resolve()
 REPO_ROOT = _detect_repo_root(SCRIPT_PATH)
 SYSADMIN_SCRIPTS = REPO_ROOT / "sysadmin" / "scripts"
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 if str(SYSADMIN_SCRIPTS) not in sys.path:
     sys.path.append(str(SYSADMIN_SCRIPTS))
 
 import simple_toml  # type: ignore
 from config_loader import load_project_config  # type: ignore
+
+PROJECT_ROOT = SCRIPT_PATH.parents[2]
+PROJECT_CONFIG = load_project_config(PROJECT_ROOT)
+PROJECT_NETWORK = PROJECT_CONFIG["network"]
+SESSION_TIMEOUT = float(PROJECT_NETWORK.get("session_timeout_s", 10.0))
 
 from connection_state import load_connections, validate_session  # type: ignore
 from logger_core import load_parameters
@@ -42,6 +50,8 @@ class LiveStreamContext:
         *,
         metrics_source: str = "auto",
         metrics_module: str = "modules.windows_system",
+        session_timeout: float = SESSION_TIMEOUT,
+        stats=None,
     ):
         self.device_root = device_root
         self.artefact_dir = device_root / "artefacts" / "active"
@@ -49,6 +59,8 @@ class LiveStreamContext:
         self.metrics_sampler = resolve_metrics_provider(metrics_source, metrics_module)
         configure_synthetic_signals(self.artefact_dir / "synthetic_signals.toml")
         self.shutdown_event = threading.Event()
+        self.stats = stats
+        self.session_timeout = session_timeout
 
     def _load_parameters(self) -> Dict[str, dict]:
         path = self.artefact_dir / "parameters.toml"
@@ -159,11 +171,16 @@ class LiveStreamSession:
                 )
             payload = {"slot": self.slot_id, "timestamp": timestamp, "values": values}
             try:
-                writer.write(json.dumps(payload).encode("utf-8") + b"\n")
+                payload_bytes = json.dumps(payload).encode("utf-8")
+                writer.write(payload_bytes + b"\n")
                 writer.flush()
+                if self.context.stats:
+                    self.context.stats.record_send(len(payload_bytes) + 1, len(values), timestamp)
             except BrokenPipeError:
                 break
             except Exception:
+                if self.context.stats:
+                    self.context.stats.record_error("send failed")
                 break
 
 
@@ -178,6 +195,7 @@ class LiveStreamTCPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
 class LiveStreamRequestHandler(socketserver.StreamRequestHandler):
     def handle(self) -> None:
         context: LiveStreamContext = self.server.context  # type: ignore[attr-defined]
+        connected = False
         try:
             header = self.rfile.readline()
             if not header:
@@ -189,14 +207,20 @@ class LiveStreamRequestHandler(socketserver.StreamRequestHandler):
                 self._send_error("slot and session_token required")
                 return
             slot_id = int(slot)
-            validate_session(context.device_root, slot_id, str(token))
+            validate_session(context.device_root, slot_id, str(token), timeout_seconds=context.session_timeout)
             entries = context.get_layout_entries(slot_id)
+            if context.stats:
+                context.stats.client_connected()
+                connected = True
             session = LiveStreamSession(context, slot_id, entries)
             session.stream(self.wfile)
         except json.JSONDecodeError:
             self._send_error("invalid handshake payload")
         except Exception as exc:
             self._send_error(str(exc))
+        finally:
+            if connected and context.stats:
+                context.stats.client_disconnected()
 
     def _send_error(self, message: str) -> None:
         try:
@@ -215,12 +239,26 @@ class LiveStreamServer(threading.Thread):
         port: int,
         metrics_source: str = "auto",
         metrics_module: str = "modules.windows_system",
+        stats_path: Optional[Path] = None,
+        stats_interval: float = 1.0,
     ):
         super().__init__(daemon=True)
-        self.context = LiveStreamContext(device_root, metrics_source=metrics_source, metrics_module=metrics_module)
+        stats = None
+        if stats_path:
+            stats = StreamStats(stats_path, stats_interval, host=host, port=port, device_root=device_root)
+        self.context = LiveStreamContext(
+            device_root,
+            metrics_source=metrics_source,
+            metrics_module=metrics_module,
+            stats=stats,
+        )
         self.server = LiveStreamTCPServer((host, port), LiveStreamRequestHandler, self.context)
+        self._stats_thread = None
 
     def run(self) -> None:
+        if self.context.stats:
+            self._stats_thread = StatsWriter(self.context.stats, self.context.shutdown_event)
+            self._stats_thread.start()
         try:
             self.server.serve_forever()
         except Exception:
@@ -233,3 +271,112 @@ class LiveStreamServer(threading.Thread):
             self.server.server_close()
         except Exception:
             pass
+        if self.context.stats:
+            self.context.stats.write(force=True)
+
+
+class StreamStats:
+    def __init__(self, path: Path, interval: float, *, host: str, port: int, device_root: Path):
+        self.path = path if path.is_absolute() else Path.cwd() / path
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.interval = max(0.5, interval)
+        self.lock = threading.Lock()
+        self.last_write = 0.0
+        now = datetime.now(timezone.utc).isoformat()
+        self.data = {
+            "host": host,
+            "port": port,
+            "device_root": str(device_root),
+            "frames_sent": 0,
+            "values_sent": 0,
+            "bytes_sent": 0,
+            "send_errors": 0,
+            "active_clients": 0,
+            "last_frame_ts": "",
+            "last_error": "",
+            "updated": now,
+        }
+
+    def record_send(self, bytes_sent: int, values: int, timestamp: str) -> None:
+        with self.lock:
+            self.data["frames_sent"] += 1
+            self.data["values_sent"] += int(values)
+            self.data["bytes_sent"] += int(bytes_sent)
+            self.data["last_frame_ts"] = timestamp
+            self.data["updated"] = datetime.now(timezone.utc).isoformat()
+
+    def record_error(self, message: str) -> None:
+        with self.lock:
+            self.data["send_errors"] += 1
+            self.data["last_error"] = message
+            self.data["updated"] = datetime.now(timezone.utc).isoformat()
+
+    def client_connected(self) -> None:
+        with self.lock:
+            self.data["active_clients"] += 1
+            self.data["updated"] = datetime.now(timezone.utc).isoformat()
+
+    def client_disconnected(self) -> None:
+        with self.lock:
+            self.data["active_clients"] = max(0, int(self.data["active_clients"]) - 1)
+            self.data["updated"] = datetime.now(timezone.utc).isoformat()
+
+    def write(self, *, force: bool = False) -> None:
+        now = time.monotonic()
+        if not force and (now - self.last_write) < self.interval:
+            return
+        with self.lock:
+            payload = dict(self.data)
+            payload["updated"] = datetime.now(timezone.utc).isoformat()
+        self.path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        self.last_write = now
+
+
+class StatsWriter(threading.Thread):
+    def __init__(self, stats: StreamStats, shutdown_event: threading.Event):
+        super().__init__(daemon=True)
+        self.stats = stats
+        self.shutdown_event = shutdown_event
+
+    def run(self) -> None:
+        while not self.shutdown_event.is_set():
+            self.stats.write()
+            self.shutdown_event.wait(0.5)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Live JSON-line stream server for dashboard telemetry.")
+    parser.add_argument("--device-root", type=Path, required=True)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=9041)
+    parser.add_argument("--metrics-source", default="auto")
+    parser.add_argument("--metrics-module", default="modules.windows_system")
+    parser.add_argument("--stats-path", type=Path)
+    parser.add_argument("--stats-interval", type=float, default=1.0)
+    args = parser.parse_args()
+
+    device_root = args.device_root if args.device_root.is_absolute() else Path.cwd() / args.device_root
+    stats_path = args.stats_path
+    if stats_path and not stats_path.is_absolute():
+        stats_path = Path.cwd() / stats_path
+    server = LiveStreamServer(
+        device_root,
+        host=args.host,
+        port=args.port,
+        metrics_source=args.metrics_source,
+        metrics_module=args.metrics_module,
+        stats_path=stats_path,
+        stats_interval=args.stats_interval,
+    )
+    server.start()
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.stop()
+
+
+if __name__ == "__main__":
+    main()

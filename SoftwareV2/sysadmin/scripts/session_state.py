@@ -11,10 +11,12 @@ if str(SYSADMIN_DIR) not in sys.path:
     sys.path.append(str(SYSADMIN_DIR))
 
 import simple_toml  # type: ignore
+from config_loader import load_sysadmin_config  # type: ignore
 
 DEFAULT_KEYS_FILE = Path("sysadmin/state/device_keys.toml")
 DEFAULT_SESSIONS_FILE = Path("sysadmin/state/device_sessions.toml")
-SESSION_TIMEOUT_SECONDS = 10
+_SYSADMIN_CFG = load_sysadmin_config()
+SESSION_TIMEOUT_SECONDS = int(_SYSADMIN_CFG["network"].get("session_timeout_s", 10))
 
 
 def _resolve(path: Path) -> Path:

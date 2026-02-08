@@ -123,6 +123,74 @@ def _push_live_layout(args, manager: LayoutManager, table_path: Path) -> None:
                 print(output)
 
 
+def launch_live_gui(args, manager: LayoutManager, page_id: Optional[str] = None, *, table_path: Optional[Path] = None, reason: str = "manual") -> bool:
+    if not getattr(args, "live_enabled", False):
+        print("[warn] Live streaming is disabled; GUI launch skipped.")
+        return False
+    session = get_active_session(args.device_id or args.device_alias)
+    if not session:
+        print("[warn] no active session. Connect first.")
+        return False
+    page_id = page_id or manager.current_page_id or manager.layout.default_page
+    if not page_id:
+        print("[warn] layout has no page to preview.")
+        return False
+    registry_entry = getattr(args, "_registry_entry", None)
+    host = args.host
+    live_port = getattr(args, "live_port", None)
+    if registry_entry:
+        host = registry_entry.get("ip") or registry_entry.get("host_ip") or host
+        live_port = registry_entry.get("live_port", live_port)
+    if not host:
+        print("[warn] host unknown. Discovery entry missing IP.")
+        return False
+    live_port_value = live_port or getattr(args, "live_port", None)
+    if not live_port_value:
+        print("[warn] live-port unknown. Update discovery info or set --live-port.")
+        return False
+    cmd = [
+        sys.executable,
+        str(REPO_ROOT / "sysadmin" / "live" / "live_gui.py"),
+        "--layout-id",
+        manager.layout.layout_id,
+        "--page",
+        page_id,
+        "--device",
+        args.device_alias,
+        "--registry",
+        str(args.registry),
+        "--sessions-file",
+        str(SESSIONS_FILE),
+        "--slot",
+        str(session.get("slot")),
+        "--host",
+        host,
+        "--live-port",
+        str(live_port_value),
+        "--control-port",
+        str(args.port),
+    ]
+    if table_path and table_path.exists():
+        cmd.extend(["--dynamic-table", str(table_path)])
+    device_root_ctx = getattr(args, "_device_root_current", None)
+    if device_root_ctx:
+        cmd.extend(["--device-root", str(device_root_ctx)])
+    launch_detached(cmd, "live_gui preview")
+    args._live_gui_started = True
+    log_event(
+        "live_gui_launch",
+        device=args.device_alias,
+        host=host,
+        live_port=live_port_value,
+        slot=session.get("slot"),
+        layout_id=manager.layout.layout_id,
+        page_id=page_id,
+        dynamic_table=str(table_path) if table_path else None,
+        reason=reason,
+    )
+    return True
+
+
 def quote_cmd(cmd: list[str]) -> str:
     return " ".join(shlex.quote(part) for part in cmd)
 
@@ -627,7 +695,16 @@ def connection_menu(device_root: Path, args) -> Path:
                         f"[sysadmin] Connection established on slot {session['slot']} ({session.get('client_id', 'client')})"
                     )
                     if getattr(args, "live_enabled", False):
-                        regenerate_dynamic_table(args)
+                        table_path = regenerate_dynamic_table(args)
+                        if getattr(args, "auto_live_gui", False):
+                            manager = _ensure_layout_manager(args)
+                            launch_live_gui(
+                                args,
+                                manager,
+                                manager.current_page_id,
+                                table_path=table_path,
+                                reason="auto_connect",
+                            )
                     else:
                         print("[info] Live streaming is disabled; skipping dynamic-table push.")
                     entry_snapshot = find_registry_entry(args.registry, args.device_alias)
@@ -727,58 +804,12 @@ def live_layout_menu(args) -> None:
             if table_path is None:
                 print("[warn] dynamic table could not be generated for the selected page.")
                 continue
-            session = get_active_session(args.device_id or args.device_alias)
-            if not session:
-                print("[warn] no active session. Connect first.")
-                continue
-            registry_entry = getattr(args, "_registry_entry", None)
-            host = args.host
-            live_port = getattr(args, "live_port", None)
-            if registry_entry:
-                host = registry_entry.get("ip") or registry_entry.get("host_ip") or host
-                live_port = registry_entry.get("live_port", live_port)
-            if not host:
-                print("[warn] host unknown. Discovery entry missing IP.")
-                continue
-            live_port_value = live_port or getattr(args, "live_port", None)
-            if not live_port_value:
-                print("[warn] live-port unknown. Update discovery info or set --live-port.")
-                continue
-            cmd = [
-                sys.executable,
-                str(REPO_ROOT / "sysadmin" / "live" / "live_gui.py"),
-                "--layout-id",
-                manager.layout.layout_id,
-                "--page",
+            launch_live_gui(
+                args,
+                manager,
                 page_id,
-                "--device",
-                args.device_alias,
-                "--registry",
-                str(args.registry),
-                "--sessions-file",
-                str(SESSIONS_FILE),
-                "--slot",
-                str(session.get("slot")),
-                "--host",
-                host,
-                "--live-port",
-                str(live_port_value),
-            ]
-            if getattr(args, "dynamic_table_path", None):
-                cmd.extend(["--dynamic-table", str(args.dynamic_table_path)])
-            device_root_ctx = getattr(args, "_device_root_current", None)
-            if device_root_ctx:
-                cmd.extend(["--device-root", str(device_root_ctx)])
-            launch_detached(cmd, "live_gui preview")
-            log_event(
-                "live_gui_launch",
-                device=args.device_alias,
-                host=host,
-                live_port=live_port_value,
-                slot=session.get("slot"),
-                layout_id=manager.layout.layout_id,
-                page_id=page_id,
-                dynamic_table=str(getattr(args, "dynamic_table_path", "")) if getattr(args, "dynamic_table_path", None) else None,
+                table_path=getattr(args, "dynamic_table_path", None),
+                reason="manual",
             )
             continue
         print("Unknown option, try again.")
@@ -971,6 +1002,8 @@ def main() -> None:
     parser.add_argument("--include-user-modules", action="store_true", help="Include user modules when cloning projects")
     parser.add_argument("--no-watchdog", action="store_true", help="Disable session watchdog/heartbeat loop")
     parser.add_argument("--enable-live", action="store_true", help="Enable live streaming/dynamic table push for this session")
+    parser.add_argument("--disable-live", action="store_true", help="Disable live streaming even if configs enable it")
+    parser.add_argument("--no-gui", action="store_true", help="Disable auto-launching the live GUI after connect")
     args = parser.parse_args()
     args.device_id = None
 
@@ -1015,6 +1048,9 @@ def main() -> None:
 
     config_live_enabled = bool(project_network.get("live_enabled", False) and sysadmin_network.get("live_enabled", False))
     args.live_enabled = bool(args.enable_live or config_live_enabled)
+    if args.disable_live:
+        args.live_enabled = False
+    args.auto_live_gui = not args.no_gui
 
     args.host = args.host or project_network.get("default_host") or sysadmin_network["default_host"]
     args.port = args.port or int(project_network.get("control_port", sysadmin_network["control_port"]))

@@ -5,6 +5,7 @@ import argparse
 import json
 import socket
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -51,13 +52,21 @@ def resolve_endpoint(
     return host, port, None
 
 
-def send_control_command(host: str, port: int, action: str, *, session: Optional[dict] = None, **payload) -> dict:
+def send_control_command(
+    host: str,
+    port: int,
+    action: str,
+    *,
+    session: Optional[dict] = None,
+    timeout: float = 5.0,
+    **payload,
+) -> dict:
     header = {"command": "control", "action": action}
     header.update(payload)
     if session:
         header["session_slot"] = session["slot"]
         header["session_token"] = session["session_token"]
-    with socket.create_connection((host, port), timeout=5) as sock:
+    with socket.create_connection((host, port), timeout=timeout) as sock:
         sock.sendall(json.dumps(header).encode("utf-8") + b"\n")
         response_line = sock.makefile("rb").readline()
     if not response_line:
@@ -196,7 +205,13 @@ def main() -> None:
         session = get_session(device_id, sessions_path)
         if not session:
             raise SystemExit("No active session. Run 'device_control.py connect --device ...' first.")
-        response = send_control_command(host, port, args.action, session=session)
+        payload = {}
+        if args.action == "heartbeat":
+            payload = {
+                "client_ts": datetime.now(timezone.utc).isoformat(),
+                "client_source": "device_control",
+            }
+        response = send_control_command(host, port, args.action, session=session, **payload)
         if args.action == "pause_for_download":
             print(json.dumps(response, indent=2))
         elif args.action == "resume_after_download":
