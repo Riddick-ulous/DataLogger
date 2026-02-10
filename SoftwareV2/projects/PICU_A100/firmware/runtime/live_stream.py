@@ -6,6 +6,8 @@ import socketserver
 import sys
 import threading
 import time
+import random
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -61,6 +63,11 @@ class LiveStreamContext:
         self.shutdown_event = threading.Event()
         self.stats = stats
         self.session_timeout = session_timeout
+        self.start_time = time.monotonic()
+        self.metrics_cache: Dict = {}
+        self.metrics_ts = 0.0
+        self.metrics_interval = 0.1
+        self.metrics_lock = threading.Lock()
 
     def _load_parameters(self) -> Dict[str, dict]:
         path = self.artefact_dir / "parameters.toml"
@@ -90,6 +97,28 @@ class LiveStreamContext:
         if not self.metrics_sampler:
             return {}
         return self.metrics_sampler.sample()
+
+    def get_metrics(self, now: Optional[float] = None) -> Dict:
+        if not self.metrics_sampler:
+            return {}
+        timestamp = now if now is not None else time.monotonic()
+        with self.metrics_lock:
+            if (timestamp - self.metrics_ts) >= self.metrics_interval:
+                self.metrics_cache = self.metrics_sampler.sample()
+                self.metrics_ts = timestamp
+            return dict(self.metrics_cache)
+
+    def sample_index(self, rate_hz: float, now: Optional[float] = None) -> int:
+        if rate_hz <= 0:
+            return 0
+        timestamp = now if now is not None else time.monotonic()
+        elapsed = max(0.0, timestamp - self.start_time)
+        return int(elapsed * rate_hz)
+
+    def noise_rng(self, name: str, sample_index: int) -> random.Random:
+        seed_src = f"{name}:{sample_index}".encode("utf-8")
+        seed = zlib.crc32(seed_src) & 0xFFFFFFFF
+        return random.Random(seed)
 
     def stop(self) -> None:
         self.shutdown_event.set()
@@ -123,7 +152,6 @@ class LiveStreamSession:
                     "rate_hz": rate,
                     "interval": interval,
                     "next_due": now,
-                    "sample_index": 0,
                     "definition": definition,
                 }
             )
@@ -148,17 +176,23 @@ class LiveStreamSession:
             if not due:
                 time.sleep(0.05)
                 continue
-            metrics = self.context.sample_metrics()
+            metrics = self.context.get_metrics(now)
             timestamp = datetime.now(timezone.utc).isoformat()
             values: List[dict] = []
             for entry in due:
-                sample_idx = entry["sample_index"]
+                sample_idx = self.context.sample_index(entry["rate_hz"], now)
                 param_def = entry["definition"]
                 try:
-                    value = resolve_param_value(param_def, {"sample_index": sample_idx}, metrics, sample_idx)
+                    rng = self.context.noise_rng(entry["name"], sample_idx)
+                    value = resolve_param_value(
+                        param_def,
+                        {"sample_index": sample_idx},
+                        metrics,
+                        sample_idx,
+                        rng=rng,
+                    )
                 except Exception:
                     value = 0.0
-                entry["sample_index"] = sample_idx + 1
                 entry["next_due"] += entry["interval"]
                 values.append(
                     {

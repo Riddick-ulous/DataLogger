@@ -8,7 +8,7 @@ port = 9030
 live_port = 9041
 device_root = "E:\\Privat\\Git\\DataLogger\\SoftwareV2\\devices\\local-sim"
 receiver_status = "online"
-last_seen = "2026-02-10T20:51:33.008759+00:00"
+last_seen = "2026-02-10T21:18:42.417629+00:00"
 log_state = "idle"
 boot_mode_active = false
 boot_mode_request = false
@@ -20,7 +20,10 @@ device_id = "local-sim"
 id = 0
 label = "SysAdmin"
 mode = "rw"
-occupied = false
+occupied = true
+client_id = "SysAdmin"
+session_token = "51b876068a4943bc8e7127fc9391e97c"
+updated = "2026-02-10T21:18:42.122928+00:00"
 
 [[device_slots]]
 device_id = "local-sim"

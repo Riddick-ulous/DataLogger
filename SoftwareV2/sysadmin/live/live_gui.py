@@ -405,6 +405,7 @@ if QtWidgets is not None:
             *,
             entries: List[dict],
             table_path: Optional[Path],
+            source_text: str = "Source: unknown",
             stream_source=None,
             queue_obj: Optional[queue.Queue] = None,
             debug_context: Optional[dict] = None,
@@ -419,6 +420,8 @@ if QtWidgets is not None:
             self.setWindowTitle(f"{manager.layout.title} - {manager.current_page_id or 'page'}")
             self.status = QtWidgets.QStatusBar()
             self.setStatusBar(self.status)
+            self.source_label = QtWidgets.QLabel(source_text)
+            self.status.addPermanentWidget(self.source_label)
             self.diag_label = QtWidgets.QLabel("stream idle")
             self.status.addPermanentWidget(self.diag_label)
             self._frame_intervals = deque(maxlen=120)
@@ -734,6 +737,11 @@ def main() -> None:
             float(args.heartbeat_interval),
             debug_context=debug_context,
         )
+    source_text = "Source: dummy"
+    if isinstance(stream_source, NetworkStreamSource):
+        source_text = f"Source: network {stream_source.host}:{stream_source.port} slot {stream_source.slot}"
+    elif isinstance(stream_source, DummyStreamSource):
+        source_text = f"Source: dummy (interval {args.interval:.2f}s)"
 
     app = QtWidgets.QApplication(sys.argv)
     window = DashboardWindow(
@@ -741,6 +749,7 @@ def main() -> None:
         manager.current_page_id,
         entries=entries,
         table_path=table_path,
+        source_text=source_text,
         stream_source=stream_source,
         queue_obj=queue_obj,
         debug_context=debug_context,

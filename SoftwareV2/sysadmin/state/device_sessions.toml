@@ -1,0 +1,10 @@
+[[sessions]]
+device_id = "local-sim"
+slot = 0
+client_id = "SysAdmin"
+session_token = "51b876068a4943bc8e7127fc9391e97c"
+updated = "2026-02-10T21:19:08.365349+00:00"
+timeout = 30
+host = "127.0.0.1"
+port = 9030
+alias = "local-sim"

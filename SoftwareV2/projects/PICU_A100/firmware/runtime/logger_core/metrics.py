@@ -119,7 +119,7 @@ def configure_synthetic_signals(path: Optional[Path | str]) -> None:
         _SYNTHETIC_SIGNALS[name] = entry
 
 
-def _apply_profile(profile: dict, sample_index: int) -> float:
+def _apply_profile(profile: dict, sample_index: int, *, rng: Optional[random.Random] = None) -> float:
     mode = (profile.get("mode") or "sin").lower()
     offset = float(profile.get("offset", 0.0))
     amplitude = float(profile.get("amplitude", 0.0))
@@ -148,7 +148,8 @@ def _apply_profile(profile: dict, sample_index: int) -> float:
         value = offset + amplitude * base
 
     if noise > 0:
-        value += random.uniform(-noise, noise)
+        noise_rng = rng or random
+        value += noise_rng.uniform(-noise, noise)
     if clamp_min is not None:
         value = max(float(clamp_min), value)
     if clamp_max is not None:
@@ -156,13 +157,13 @@ def _apply_profile(profile: dict, sample_index: int) -> float:
     return value
 
 
-def simulate_synthetic_values(param: dict, sample_index: int) -> float:
+def simulate_synthetic_values(param: dict, sample_index: int, *, rng: Optional[random.Random] = None) -> float:
     """Generate deterministic synthetic values when no live metrics exist."""
     name = param["name"]
     profile = _SYNTHETIC_SIGNALS.get(name)
     if profile:
         try:
-            return _apply_profile(profile, sample_index)
+            return _apply_profile(profile, sample_index, rng=rng)
         except Exception:
             pass
     if name == "testCounter":
@@ -170,7 +171,14 @@ def simulate_synthetic_values(param: dict, sample_index: int) -> float:
     return float(param.get("default", 0.0))
 
 
-def resolve_param_value(param: dict, entry: dict, metrics: Dict, sample_index: int) -> float:
+def resolve_param_value(
+    param: dict,
+    entry: dict,
+    metrics: Dict,
+    sample_index: int,
+    *,
+    rng: Optional[random.Random] = None,
+) -> float:
     """Pick the actual value for a parameter, preferring metrics over synthetic data."""
     name = param["name"]
     override = _PARAM_OVERRIDES.get(name)
@@ -186,4 +194,4 @@ def resolve_param_value(param: dict, entry: dict, metrics: Dict, sample_index: i
             return float(metrics[name])
         except (TypeError, ValueError):
             pass
-    return simulate_synthetic_values(param, sample_index)
+    return simulate_synthetic_values(param, sample_index, rng=rng)

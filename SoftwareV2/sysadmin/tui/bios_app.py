@@ -119,24 +119,13 @@ class BiosApp(App):
     #content_panel {
         width: 60%;
     }
-    #help_box, #info_box {
+    #info_box {
         border: tall #2b7bbb;
         padding: 1 1;
         background: #0b0f14;
-    }
-    #info_box {
         margin-top: 1;
     }
     #section_title {
-        text-style: bold;
-        color: #c8d1db;
-        margin-bottom: 1;
-    }
-    #legend {
-        color: #9da7b3;
-        margin-bottom: 1;
-    }
-    #help_title {
         text-style: bold;
         color: #c8d1db;
         margin-bottom: 1;
@@ -146,6 +135,18 @@ class BiosApp(App):
         margin-bottom: 1;
     }
     #content_title {
+        text-style: bold;
+        color: #c8d1db;
+        margin-bottom: 1;
+    }
+    #tip_box {
+        border: tall #2b7bbb;
+        padding: 1 1;
+        background: #0b0f14;
+        margin-top: 1;
+        height: 7;
+    }
+    #tip_title {
         text-style: bold;
         color: #c8d1db;
         margin-bottom: 1;
@@ -178,6 +179,15 @@ class BiosApp(App):
     }
     #log_panel {
         height: 1fr;
+    }
+    #help_footer {
+        height: 3;
+        background: #111821;
+        color: #8b949e;
+        padding: 0 2;
+    }
+    #help_footer_text {
+        color: #8b949e;
     }
     #tabs {
         height: 3;
@@ -287,7 +297,6 @@ class BiosApp(App):
         with Horizontal(id="layout"):
             with Vertical(id="center"):
                 yield Label("", id="status_line")
-                yield Label("", id="legend")
                 with Horizontal(id="center_panels"):
                     with Vertical(id="menu_panel"):
                         yield Label(self.active_section.label, id="section_title")
@@ -300,11 +309,11 @@ class BiosApp(App):
                         yield self.content_body
                         self.device_list = ListView(id="device_list")
                         yield self.device_list
+                        with Vertical(id="tip_box"):
+                            yield Label("Tip", id="tip_title")
+                            self.tip_panel = Static("")
+                            yield self.tip_panel
             with Vertical(id="right"):
-                with Vertical(id="help_box"):
-                    yield Label("Help", id="help_title")
-                    self.help_panel = Static("")
-                    yield self.help_panel
                 with Vertical(id="info_box"):
                     yield Label("Status", id="status_title")
                     self.status_panel = Static("", id="status_text")
@@ -338,6 +347,9 @@ class BiosApp(App):
                     yield Label("Log", id="log_title")
                     self.log_panel = RichLog(id="log_panel", max_lines=200, wrap=True)
                     yield self.log_panel
+        with Horizontal(id="help_footer"):
+            self.help_panel = Static("", id="help_footer_text")
+            yield self.help_panel
         with Horizontal(id="tabs"):
             self.tab_buttons = []
             for index, label in enumerate(self.tab_labels, start=1):
@@ -396,6 +408,7 @@ class BiosApp(App):
                 return
             self.active_action = self.active_section.actions[index]
             self._render_help()
+            self._render_tip()
             self._render_content()
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
@@ -437,26 +450,29 @@ class BiosApp(App):
         self.action_list.index = 0
         self.active_action = self.active_section.actions[0] if self.active_section.actions else None
         self.query_one("#section_title", Label).update(self.active_section.label)
+        self._render_tip()
         self._render_content()
-        self._update_legend()
         self._update_status_line()
 
     def _render_help(self) -> None:
         keys = [
-            "1-9  Select item",
-            "Up/Down  Navigate",
-            "Enter  Activate",
-            "Tab  Switch panel",
-            "F1-F10  Switch tab",
-            "Esc  Back",
-            "Q  Quit",
+            "Keys: 1-9 select",
+            "Enter activate",
+            "Tab switch panel",
+            "F1-F10 tabs",
+            "Esc back",
+            "Q quit",
         ]
-        content = ["Keys", ""] + keys
-        if self.active_action and self.active_action.help_text:
-            content.append("")
-            content.append("Tip")
-            content.append(self.active_action.help_text)
-        self.help_panel.update("\n".join(content))
+        self.help_panel.update(" | ".join(keys))
+
+    def _render_tip(self) -> None:
+        if not self.active_action:
+            self.tip_panel.update("No action selected.")
+            return
+        if self.active_action.help_text:
+            self.tip_panel.update(self.active_action.help_text)
+        else:
+            self.tip_panel.update("No additional hints.")
 
     def _render_action_detail(self) -> None:
         if not self.active_action:
@@ -495,14 +511,6 @@ class BiosApp(App):
             if self.focused is self.device_list:
                 self.set_focus(self.action_list)
 
-    def _update_legend(self) -> None:
-        if not self.active_section.actions:
-            legend = "Legend: (no actions)"
-        else:
-            names = [action.label.split()[0] for action in self.active_section.actions[:4]]
-            legend = f"Legend: {' | '.join(names)}"
-        self.query_one("#legend", Label).update(legend)
-
     def _update_status_line(self) -> None:
         device = self.context.device_alias or "[none]"
         project = self.context.project_name or "[none]"
@@ -522,10 +530,10 @@ class BiosApp(App):
         now = datetime.now()
         stamp = now.strftime("%Y-%m-%d %H:%M:%S")
         logo = [
-            "  ____  __   __  ____   ___  __  __",
-            " / ___| \\ \\ / / / ___| / _ \\|  \\/  |",
-            " \\___ \\  \\ V /  \\___ \\| (_) | |\\/| |",
-            " |____/   |_|   |____/ \\___/|_|  |_|",
+            "  ____  __   __  ____    _    ____  __  __ ___ _   _ ",
+            " / ___| \\ \\ / / / ___|  / \\  |  _ \\|  \\/  |_ _| \\ | |",
+            " \\___ \\  \\ V /  \\___ \\ / _ \\ | | | | |\\/| || ||  \\| |",
+            " |____/   |_|   |____/_/   \\_\\_| |_|_|  |_|___|_|\\_|",
         ]
         self.top_left.update("\n".join(logo))
         self.top_right.update(stamp)
@@ -536,6 +544,7 @@ class BiosApp(App):
             return
         self.active_action = self.active_section.actions[index]
         self._render_help()
+        self._render_tip()
         action = self.active_action
         if action.requires_device and not self.context.device_alias:
             self._set_status("Select a device first.", level="warning")
