@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Optional
 
 import simple_toml  # type: ignore
+from sysadmin.scripts.log_utils import append_log_line  # type: ignore
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LOG_PATH = REPO_ROOT / "sysadmin" / "state" / "sysadmin_debug.log"
@@ -95,5 +96,4 @@ def log_event(event: str, **details) -> None:
     text = json.dumps(payload, ensure_ascii=True)
     LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     with _LOG_LOCK:
-        with LOG_PATH.open("a", encoding="utf-8") as fp:
-            fp.write(text + "\n")
+        append_log_line(LOG_PATH, text, max_lines=1000, max_files=10)

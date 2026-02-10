@@ -1,14 +1,14 @@
 {
-  "frames_received": 25765,
-  "values_received": 61838,
-  "bytes_received": 8870814,
-  "last_frame_ts": "2026-02-08T21:45:22.212232+00:00",
-  "last_receive_ts": "2026-02-08T21:45:22.212589+00:00",
-  "last_error": "stream closed",
-  "updated": "2026-02-08T21:45:22.265532+00:00",
+  "frames_received": 115293,
+  "values_received": 276706,
+  "bytes_received": 39695476,
+  "last_frame_ts": "2026-02-10T20:51:33.665566+00:00",
+  "last_receive_ts": "2026-02-10T20:51:33.665566+00:00",
+  "last_error": "[WinError 10054] Eine vorhandene Verbindung wurde vom Remotehost geschlossen",
+  "updated": "2026-02-10T20:51:33.695454+00:00",
   "host": "127.0.0.1",
   "port": 9041,
   "control_port": 9030,
   "slot": 0,
-  "device": "local-sim"
+  "device": "LocalSim"
 }

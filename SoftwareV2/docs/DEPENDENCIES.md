@@ -31,6 +31,16 @@ py -3.9 -m pip install PySide6>=6.6
 
 Without PySide6 the CLI prints a descriptive error and the live preview simply can’t start (the rest of the toolchain keeps working).
 
+### BIOS-style TUI (Textual)
+The BIOS-style SysAdmin UI (`python sysadmin/scripts/sysadmin_bios.py`) uses Textual for keyboard + mouse navigation:
+
+```powershell
+py -3.9 -m pip install "textual>=0.58"
+```
+
+If Textual is missing, the script prints a short install hint and exits.
+
+
 ### Test Runner (pytest)
 Layout loader/unit tests live under `sysadmin/tests/`. Install pytest when you want to run them locally:
 

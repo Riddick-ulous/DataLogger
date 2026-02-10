@@ -12,6 +12,14 @@ The SysAdmin helper wraps all common actions (builds, discovery, runtime pushes,
 python sysadmin/scripts/sysadmin_menu.py --device-alias local-sim
 ```
 
+### Terminal UI (BIOS-style)
+
+For the BIOS-style navigation UI (menu left, content center, help right, mouse + keyboard support):
+
+```powershell
+python sysadmin/scripts/sysadmin_bios.py --device-alias local-sim
+```
+
 - At startup the menu lists projects under `projects/...` (unless `--project-root`/`--project-name` is pre-set). Option **13** switches projects later, option **8** creates a new workspace.
 - When no device is provided, the header shows `[none]`. Use option **10** → “Connection / power options” to pick a device once FindSys is running, and option **13** to bind a project. Commands stay locked until the required context is available.
 - Option **1** runs the artefact build (Export -> Merge -> Config -> Layout) without copying anything to devices. Afterwards you can push the generated files via the network menu items.

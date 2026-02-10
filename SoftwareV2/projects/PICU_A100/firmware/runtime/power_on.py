@@ -21,6 +21,7 @@ REPO_ROOT = SCRIPT_PATH.parents[4]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 from config_loader import load_project_config  # type: ignore
+from sysadmin.scripts.log_utils import rotate_log_file  # type: ignore
 
 PROJECT_CONFIG = load_project_config(PROJECT_ROOT)
 PROJECT_NETWORK = PROJECT_CONFIG["network"]
@@ -150,7 +151,8 @@ def main() -> None:
             log_dir = device_root / "state" / "system_logs"
             log_dir.mkdir(parents=True, exist_ok=True)
             live_log_path = log_dir / "live_stream.log"
-            live_log_handle = live_log_path.open("a", encoding="utf-8")
+            rotate_log_file(live_log_path, max_files=10)
+            live_log_handle = live_log_path.open("w", encoding="utf-8")
             cmd = [
                 sys.executable,
                 str(SCRIPT_PATH.parent / "live_stream.py"),

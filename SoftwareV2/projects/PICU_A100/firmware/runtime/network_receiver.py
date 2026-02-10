@@ -23,6 +23,7 @@ REPO_ROOT = SCRIPT_PATH.parents[4]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 from config_loader import load_project_config  # type: ignore
+from sysadmin.scripts.log_utils import append_log_line  # type: ignore
 
 PROJECT_CONFIG = load_project_config(PROJECT_ROOT)
 PROJECT_NETWORK = PROJECT_CONFIG["network"]
@@ -190,8 +191,8 @@ class DeviceContext:
 
     def _control_log(self, message: str) -> None:
         self.control_log_path.parent.mkdir(parents=True, exist_ok=True)
-        with self.control_log_path.open("a", encoding="utf-8") as fp:
-            fp.write(f"{datetime.now(timezone.utc).isoformat()} {message}\n")
+        line = f"{datetime.now(timezone.utc).isoformat()} {message}"
+        append_log_line(self.control_log_path, line, max_lines=1000, max_files=10)
 
     def _require_runtime(self):
         if self.runtime_manager is None:
