@@ -131,8 +131,15 @@ def load_project_config(project_root: Path) -> Dict:
             "session_timeout_s": 10.0,
             "session_check_interval_s": 1.0,
         },
+        "spi_comm": {
+            "enabled": False,
+            "simulation_mode": False,
+            "can_channel": "vcan0",
+            "timeout_s": 1.0,
+        },
     }
     project = {**defaults["project"], **data.get("project", {})}
     network = {**defaults["network"], **data.get("network", {})}
+    spi_comm = {**defaults["spi_comm"], **data.get("spi_comm", {})}
     project["device_root"] = str(_resolve_path(project["device_root"]))
-    return {"project": project, "network": network}
+    return {"project": project, "network": network, "spi_comm": spi_comm}

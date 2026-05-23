@@ -14,6 +14,7 @@ from network_receiver import DeviceContext, DeviceServer, TransferRequestHandler
 from runtime_manager import RuntimeManager
 from live_stream import LiveStreamServer
 from runtime_state import load_runtime_state, update_runtime_state
+from spi_comm.factory import create_spi_comm_context
 
 SCRIPT_PATH = Path(__file__).resolve()
 PROJECT_ROOT = SCRIPT_PATH.parents[2]
@@ -25,6 +26,7 @@ from sysadmin.scripts.log_utils import rotate_log_file  # type: ignore
 
 PROJECT_CONFIG = load_project_config(PROJECT_ROOT)
 PROJECT_NETWORK = PROJECT_CONFIG["network"]
+PROJECT_SPI_COMM = PROJECT_CONFIG.get("spi_comm", {})
 DEFAULT_DEVICE_ROOT = Path(PROJECT_CONFIG["project"]["device_root"])
 
 
@@ -88,7 +90,17 @@ def main() -> None:
     parser.add_argument("--discovery-address", default=PROJECT_NETWORK["discovery_address"])
     parser.add_argument("--discovery-port", type=int, default=PROJECT_NETWORK["discovery_port"])
     parser.add_argument("--discovery-interval", type=float, default=1.0)
-    parser.set_defaults(live_enabled=PROJECT_NETWORK.get("live_enabled", False))
+    parser.add_argument("--spi-comm", dest="spi_comm_enabled", action="store_true", help="Enable the internal SPI communication layer.")
+    parser.add_argument("--no-spi-comm", dest="spi_comm_enabled", action="store_false", help="Disable the internal SPI communication layer.")
+    parser.add_argument("--stm-sim", dest="stm_sim", action="store_true", help="Use the internal STM32 simulator behind the SPI comm layer.")
+    parser.add_argument("--real-stm", dest="stm_sim", action="store_false", help="Use the real STM transport path instead of the simulator.")
+    parser.add_argument("--stm-can-channel", default=PROJECT_SPI_COMM.get("can_channel", "vcan0"), help="CAN channel for the STM simulator (default: vcan0).")
+    parser.add_argument("--stm-timeout", type=float, default=float(PROJECT_SPI_COMM.get("timeout_s", 1.0)), help="SPI transport timeout for the internal STM comm layer.")
+    parser.set_defaults(
+        live_enabled=PROJECT_NETWORK.get("live_enabled", False),
+        spi_comm_enabled=bool(PROJECT_SPI_COMM.get("enabled", False)),
+        stm_sim=bool(PROJECT_SPI_COMM.get("simulation_mode", False)),
+    )
     args = parser.parse_args()
     device_root = args.device_root if args.device_root.is_absolute() else Path.cwd() / args.device_root
 
@@ -118,6 +130,21 @@ def main() -> None:
         runtime_manager.start()
     else:
         print("[power_on] boot mode active: runtime not started")
+    spi_comm = None
+    if args.spi_comm_enabled:
+        spi_comm = create_spi_comm_context(
+            simulation_mode=args.stm_sim,
+            can_channel=args.stm_can_channel,
+            timeout_s=args.stm_timeout,
+        )
+        if args.stm_sim:
+            try:
+                stm_status = spi_comm.layer.get_status()
+                print(f"[power_on] STM simulator initialized via SPI comm layer: {stm_status}")
+            except Exception as exc:
+                print(f"[power_on] STM simulator initialization failed: {exc}")
+        else:
+            print("[power_on] SPI comm layer initialized for real STM transport")
 
     power_controller = PowerController()
     server, _thread = start_receiver(
@@ -194,6 +221,8 @@ def main() -> None:
         except Exception:
             pass
         runtime_manager.shutdown()
+        if spi_comm:
+            spi_comm.close()
         if live_server:
             live_server.stop()
         if live_proc:

@@ -12,3 +12,9 @@ live_port = 9041
 live_enabled = true
 session_timeout_s = 30.0
 session_check_interval_s = 1.0
+
+[spi_comm]
+enabled = true
+simulation_mode = true
+can_channel = "vcan0"
+timeout_s = 1.0
