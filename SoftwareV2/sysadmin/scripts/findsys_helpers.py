@@ -321,7 +321,10 @@ def prompt_for_device(registry_path: Path, allow_skip: bool = False) -> Tuple[Op
         runtime = entry.get("log_state", "unknown")
         boot = "BOOT" if entry.get("boot_mode_active") else ("REQ" if entry.get("boot_mode_request") else runtime.upper())
         slots = summarize_slots(entry.get("slots", []))
-        print(f"{idx}. {alias} ({entry.get('ip','n/a')}:{entry.get('port',9030)}) runtime={runtime} boot={boot} slots={slots}")
+        stm = ""
+        if entry.get("stm_available"):
+            stm = " stm=available"
+        print(f"{idx}. {alias} ({entry.get('ip','n/a')}:{entry.get('port',9030)}) runtime={runtime} boot={boot} slots={slots}{stm}")
     prompt = "Select device [1]: " if not allow_skip else "Select device [Enter to skip]: "
     choice = input(prompt).strip()
     if allow_skip and not choice:

@@ -96,6 +96,10 @@ def main() -> None:
         "power_off",
         "reboot",
         "update_live_layout",
+        "stm_sim_set_adc",
+        "can_status",
+        "can_inject_rx",
+        "can_send_tx",
     ],
 )
     parser.add_argument("--device", help="Alias/ID from FindSys registry")
@@ -110,6 +114,15 @@ def main() -> None:
     parser.add_argument("--dynamic-table", type=Path, help="Path to dynamic table TOML for live layout streaming")
     parser.add_argument("--layout-id", help="Layout identifier when pushing a live layout")
     parser.add_argument("--page-id", help="Layout page identifier when pushing a live layout")
+    parser.add_argument("--adc-channel", help="STM simulator ADC channel for stm_sim_set_adc")
+    parser.add_argument("--adc-value", type=float, help="STM simulator ADC value for stm_sim_set_adc")
+    parser.add_argument("--adc-values", help='JSON object for stm_sim_set_adc, e.g. {"adc0": 1.2, "adc1": 2.0}')
+    parser.add_argument("--can-id", help="CAN ID for can_inject_rx/can_send_tx, e.g. 0x123")
+    parser.add_argument("--data", default="", help="CAN payload hex bytes, e.g. '01 02 03 04'")
+    parser.add_argument("--extended", action="store_true", help="Use extended 29-bit CAN ID")
+    parser.add_argument("--fd", action="store_true", help="Use CAN FD frame format")
+    parser.add_argument("--brs", action="store_true", help="Set CAN FD bitrate switch flag")
+    parser.add_argument("--esi", action="store_true", help="Set CAN FD error state indicator flag")
     args = parser.parse_args()
 
     sysadmin_config = load_sysadmin_config()
@@ -168,7 +181,8 @@ def main() -> None:
             return
 
         if args.action == "status":
-            response = send_control_command(host, port, "status")
+            session = get_session(device_id, sessions_path) if device_id else None
+            response = send_control_command(host, port, "status", session=session)
             print(json.dumps(response, indent=2))
             return
 
@@ -210,6 +224,24 @@ def main() -> None:
             payload = {
                 "client_ts": datetime.now(timezone.utc).isoformat(),
                 "client_source": "device_control",
+            }
+        elif args.action == "stm_sim_set_adc":
+            if args.adc_values:
+                payload = {"values": json.loads(args.adc_values)}
+            elif args.adc_channel is not None and args.adc_value is not None:
+                payload = {"channel": args.adc_channel, "value": args.adc_value}
+            else:
+                raise SystemExit("--adc-channel/--adc-value or --adc-values is required.")
+        elif args.action in {"can_inject_rx", "can_send_tx"}:
+            if not args.can_id:
+                raise SystemExit("--can-id is required.")
+            payload = {
+                "can_id": args.can_id,
+                "data_hex": args.data,
+                "extended": args.extended,
+                "fd": args.fd,
+                "brs": args.brs,
+                "esi": args.esi,
             }
         response = send_control_command(host, port, args.action, session=session, **payload)
         if args.action == "pause_for_download":

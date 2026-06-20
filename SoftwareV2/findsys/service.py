@@ -182,6 +182,7 @@ class FindSysRegistry:
             "boot_mode_active": payload.get("boot_mode_active", False),
             "boot_mode_request": payload.get("boot_mode_request", False),
             "logging_enabled": payload.get("logging_enabled", False),
+            "stm_available": payload.get("stm_available", False),
             "source": "network",
         }
         with self.lock:
@@ -215,6 +216,7 @@ class FindSysRegistry:
             lines.append(f"boot_mode_active = {'true' if entry.get('boot_mode_active') else 'false'}")
             lines.append(f"boot_mode_request = {'true' if entry.get('boot_mode_request') else 'false'}")
             lines.append(f"logging_enabled = {'true' if entry.get('logging_enabled') else 'false'}")
+            lines.append(f"stm_available = {'true' if entry.get('stm_available') else 'false'}")
             lines.append(f"status = {_toml_escape(status)}")
             lines.append(f"is_active = {'true' if entry['is_active'] else 'false'}")
             for slot in entry.get("slots", []):

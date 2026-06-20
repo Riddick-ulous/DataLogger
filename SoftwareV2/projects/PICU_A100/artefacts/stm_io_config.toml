@@ -1,0 +1,72 @@
+[stm.telemetry]
+enabled = true
+drain_interval_s = 0.1
+batch_size = 128
+
+[[stm.telemetry.channels]]
+channel = "adc0"
+parameter = "pBrakeFront"
+scale = 50.0
+offset = 0.0
+rate_hz = 50.0
+
+[[stm.telemetry.channels]]
+channel = "adc1"
+parameter = "pBrakeRear"
+scale = 20.0
+offset = 0.0
+rate_hz = 50.0
+
+[stm.can]
+enabled = true
+mode = "virtual"
+channel = "vcan0"
+frame_format = "can_fd"
+allow_classic_can = true
+allow_can_fd = true
+rx_queue_size = 256
+tx_queue_size = 256
+batch_size = 32
+poll_hz = 100
+overflow_policy_rx = "drop_oldest"
+overflow_policy_tx = "drop_newest"
+loopback_enabled = false
+log_enabled = true
+log_max_file_size = 10485760
+log_max_files = 5
+
+[stm.can.fd]
+enabled = true
+max_payload_bytes = 64
+default_brs = true
+default_esi = false
+nominal_bitrate = 500000
+data_bitrate = 2000000
+
+[stm.can.sim_node]
+enabled = true
+name = "virtual_ecu_1"
+random_seed = 1234
+jitter_ms = 0
+
+[[stm.can.sim_node.periodic_frames]]
+can_id = "0x120"
+extended = false
+fd_format = false
+period_ms = 100
+payload = "counter_u32"
+
+[[stm.can.sim_node.periodic_frames]]
+can_id = "0x121"
+extended = false
+fd_format = true
+brs = true
+period_ms = 500
+payload = "random_16"
+
+[[stm.can.sim_node.responses]]
+request_id = "0x700"
+response_id = "0x708"
+extended = false
+fd_format = false
+payload = "echo"

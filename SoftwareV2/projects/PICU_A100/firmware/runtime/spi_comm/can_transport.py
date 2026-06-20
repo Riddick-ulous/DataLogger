@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from typing import Optional
+
+from spi_comm.can_types import CanFrame
 
 
 class CanTransportError(RuntimeError):
@@ -11,13 +12,6 @@ class CanTransportError(RuntimeError):
 
 class CanTransportUnavailableError(CanTransportError):
     """Raised when the CAN backend is requested but unavailable."""
-
-
-@dataclass
-class CanFrame:
-    arbitration_id: int
-    data: bytes
-    is_extended_id: bool = False
 
 
 class CanTransport(ABC):

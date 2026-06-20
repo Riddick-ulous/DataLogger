@@ -16,7 +16,7 @@ from logger_core import (
     select_log_parameters,
     update_laplist,
 )
-from logger_core.metrics import configure_synthetic_signals, register_param_override
+from logger_core.metrics import configure_synthetic_signals, configure_telemetry_state_file, register_param_override
 from runtime_state import load_runtime_state, update_runtime_state
 
 
@@ -38,6 +38,7 @@ class RuntimeManager:
         self.counter_path = device_root / "state" / "log_counter.txt"
         self.laplist_path = self.logs_dir / "laplist.toml"
         configure_synthetic_signals(self.artefact_dir / "synthetic_signals.toml")
+        configure_telemetry_state_file(device_root / "state" / "stm_telemetry.json")
         self.metrics_sampler = resolve_metrics_provider(metrics_source, metrics_module)
         self.log_event = threading.Event()
         self.shutdown_event = threading.Event()

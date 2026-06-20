@@ -53,6 +53,11 @@ def copy_artifacts(project_name: str, destination: Path, project_root: Path) -> 
         dst = active_dir / "synthetic_signals.toml"
         shutil.copy2(synthetic_src, dst)
         artifacts["synthetic_signals.toml"] = str(dst)
+    stm_io_src = project_root / "artefacts" / "stm_io_config.toml"
+    if stm_io_src.exists():
+        dst = active_dir / "stm_io_config.toml"
+        shutil.copy2(stm_io_src, dst)
+        artifacts["stm_io_config.toml"] = str(dst)
     metadata = {
         "project": project_name,
         "artifacts": artifacts,

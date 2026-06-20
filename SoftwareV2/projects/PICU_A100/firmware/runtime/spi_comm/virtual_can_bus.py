@@ -1,0 +1,159 @@
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Deque, Iterable, List, Optional
+
+from spi_comm.can_monitoring import CanTrafficRecorder
+from spi_comm.can_types import CanBusStatus, CanFrame, CanValidationError
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+@dataclass
+class VirtualCanBusConfig:
+    enabled: bool = True
+    mode: str = "virtual"
+    channel: str = "vcan0"
+    frame_format: str = "can_fd"
+    allow_classic_can: bool = True
+    allow_can_fd: bool = True
+    rx_queue_size: int = 256
+    tx_queue_size: int = 256
+    overflow_policy_rx: str = "drop_oldest"
+    overflow_policy_tx: str = "drop_newest"
+    loopback_enabled: bool = False
+    config_id: str = ""
+
+
+class VirtualCanBus:
+    """STM-edge virtual CAN/CAN-FD bus.
+
+    RX queue means frames visible to the STM. TX queue means frames the STM put
+    on the bus for observation/debugging.
+    """
+
+    def __init__(
+        self,
+        config: Optional[VirtualCanBusConfig] = None,
+        *,
+        traffic_recorder: Optional[CanTrafficRecorder] = None,
+    ) -> None:
+        self.config = config or VirtualCanBusConfig()
+        self.traffic_recorder = traffic_recorder
+        self._rx_to_stm: Deque[CanFrame] = deque()
+        self._tx_from_stm: Deque[CanFrame] = deque()
+        self._nodes: list[object] = []
+        self._status = CanBusStatus(
+            enabled=self.config.enabled,
+            mode=self.config.mode,
+            channel=self.config.channel,
+            frame_format=self.config.frame_format,
+            allow_classic_can=self.config.allow_classic_can,
+            allow_can_fd=self.config.allow_can_fd,
+            rx_queue_size=self.config.rx_queue_size,
+            tx_queue_size=self.config.tx_queue_size,
+            overflow_policy_rx=self.config.overflow_policy_rx,
+            overflow_policy_tx=self.config.overflow_policy_tx,
+            loopback_enabled=self.config.loopback_enabled,
+            config_id=self.config.config_id,
+        )
+
+    def attach_node(self, node: object) -> None:
+        self._nodes.append(node)
+
+    def tick(self, now_s: Optional[float] = None) -> None:
+        for node in list(self._nodes):
+            tick = getattr(node, "tick", None)
+            if callable(tick):
+                tick(self, now_s)
+
+    def inject_from_bus(self, frame: CanFrame, *, direction: str = "bus_to_stm") -> None:
+        self._require_enabled()
+        frame.validate(allow_classic_can=self.config.allow_classic_can, allow_can_fd=self.config.allow_can_fd)
+        self._push_rx(frame, direction=direction)
+
+    def send_from_stm(self, frame: CanFrame) -> None:
+        self._require_enabled()
+        frame.validate(allow_classic_can=self.config.allow_classic_can, allow_can_fd=self.config.allow_can_fd)
+        self._push_tx(frame)
+        for node in list(self._nodes):
+            observe = getattr(node, "observe_stm_tx", None)
+            if callable(observe):
+                observe(self, frame)
+        if self.config.loopback_enabled:
+            self._push_rx(frame, direction="stm_loopback")
+
+    def read_for_stm(self, limit: int = 32, *, tick: bool = True) -> List[CanFrame]:
+        if tick:
+            self.tick()
+        frames: List[CanFrame] = []
+        for _ in range(max(0, int(limit))):
+            if not self._rx_to_stm:
+                break
+            frames.append(self._rx_to_stm.popleft())
+        self._sync_depths()
+        return frames
+
+    def observe_tx(self, limit: int = 100) -> List[CanFrame]:
+        return list(self._tx_from_stm)[-max(1, int(limit)) :]
+
+    def clear(self) -> None:
+        self._rx_to_stm.clear()
+        self._tx_from_stm.clear()
+        self._sync_depths()
+
+    def status(self) -> dict:
+        self.tick()
+        self._sync_depths()
+        return self._status.to_dict()
+
+    def _push_rx(self, frame: CanFrame, *, direction: str) -> None:
+        frame.timestamp = frame.timestamp or 0.0
+        if len(self._rx_to_stm) >= self.config.rx_queue_size:
+            self._status.rx_overflows += 1
+            self._status.last_error = "rx overflow"
+            if self.traffic_recorder:
+                self.traffic_recorder.record_error(direction, "rx overflow", frame=frame, queue_depth=len(self._rx_to_stm))
+            if self.config.overflow_policy_rx == "drop_oldest":
+                self._rx_to_stm.popleft()
+            else:
+                self._sync_depths()
+                return
+        self._rx_to_stm.append(frame)
+        self._status.rx_frames += 1
+        self._status.last_activity = _utc_now()
+        self._sync_depths()
+        if self.traffic_recorder:
+            self.traffic_recorder.record_frame(direction, frame, queue_depth=len(self._rx_to_stm))
+
+    def _push_tx(self, frame: CanFrame) -> None:
+        if len(self._tx_from_stm) >= self.config.tx_queue_size:
+            self._status.tx_overflows += 1
+            self._status.last_error = "tx overflow"
+            if self.traffic_recorder:
+                self.traffic_recorder.record_error("stm_to_bus", "tx overflow", frame=frame, queue_depth=len(self._tx_from_stm))
+            if self.config.overflow_policy_tx == "drop_oldest":
+                self._tx_from_stm.popleft()
+            else:
+                self._sync_depths()
+                return
+        self._tx_from_stm.append(frame)
+        self._status.tx_frames += 1
+        self._status.last_activity = _utc_now()
+        self._sync_depths()
+        if self.traffic_recorder:
+            self.traffic_recorder.record_frame("stm_to_bus", frame, queue_depth=len(self._tx_from_stm))
+
+    def _require_enabled(self) -> None:
+        if not self.config.enabled:
+            self._status.errors += 1
+            self._status.last_error = "CAN disabled"
+            raise CanValidationError("CAN disabled")
+
+    def _sync_depths(self) -> None:
+        self._status.rx_queue_depth = len(self._rx_to_stm)
+        self._status.tx_queue_depth = len(self._tx_from_stm)

@@ -40,6 +40,7 @@ from connection_state import load_connections, validate_session  # type: ignore
 from logger_core import load_parameters
 from logger_core.metrics import (
     configure_synthetic_signals,
+    configure_telemetry_state_file,
     resolve_metrics_provider,
     resolve_param_value,
 )
@@ -60,6 +61,7 @@ class LiveStreamContext:
         self.parameters = self._load_parameters()
         self.metrics_sampler = resolve_metrics_provider(metrics_source, metrics_module)
         configure_synthetic_signals(self.artefact_dir / "synthetic_signals.toml")
+        configure_telemetry_state_file(device_root / "state" / "stm_telemetry.json")
         self.shutdown_event = threading.Event()
         self.stats = stats
         self.session_timeout = session_timeout

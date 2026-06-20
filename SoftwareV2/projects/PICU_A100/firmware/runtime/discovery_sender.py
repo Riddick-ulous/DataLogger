@@ -12,6 +12,7 @@ from typing import Optional
 from device_state import load_device_info, load_network_info, update_network_info
 from runtime_state import load_runtime_state
 from connection_state import merged_slots
+from spi_comm.status_store import load_stm_status
 
 SCRIPT_PATH = Path(__file__).resolve()
 PROJECT_ROOT = SCRIPT_PATH.parents[2]
@@ -31,6 +32,7 @@ def build_payload(device_root: Path) -> dict:
     info = load_device_info(device_root)
     network = load_network_info(device_root)
     runtime = load_runtime_state(device_root)
+    stm = load_stm_status(device_root)
     fallback_host = PROJECT_NETWORK["default_host"]
     fallback_port = PROJECT_NETWORK["control_port"]
     fallback_live_port = PROJECT_NETWORK.get("live_port", 9041)
@@ -51,6 +53,13 @@ def build_payload(device_root: Path) -> dict:
         "boot_mode_request": runtime.get("boot_mode_request", False),
         "logging_enabled": runtime.get("logging_enabled", False),
     }
+    if stm:
+        payload["stm_available"] = bool(stm.get("enabled", False))
+        can = stm.get("can") if isinstance(stm.get("can"), dict) else {}
+        payload["can_supported"] = bool(can)
+        payload["can_enabled"] = bool(can.get("enabled", False)) if can else False
+        payload["can_fd_supported"] = bool(can.get("allow_can_fd", False)) if can else False
+        payload["runtime_state"] = (stm.get("last_status") or {}).get("state", runtime.get("log_state", "idle"))
     return payload
 
 

@@ -18,9 +18,11 @@
   - `projects/`: Projekt-Workspaces (aktuelles Beispiel `PICU_A100/` mit `project.toml`, `artefacts/...`).
 - `projects/<Name>/firmware/`:
   - `artefacts/active`: per Deploy bereitgestellte TOMLs.
-  - `artefacts/synthetic_signals.toml`: shapes for the deterministic fallback metrics (deploy_project copies the file into <device-root>/artefacts/active).
+  - `artefacts/synthetic_signals.toml`: shapes for deterministic local fallback metrics (deploy_project copies the file into <device-root>/artefacts/active).
+  - `artefacts/stm_io_config.toml`: STM-side telemetry routing plus virtual CAN/CAN-FD config, queue sizes, overflow policy, loopback, and SimNode definitions.
   - `runtime/`: modularisierter Simulator (`logger_core` Package), Bootloader (`bootloader.py`), Netzwerk-Receiver (`network_receiver.py` mit Staging/Hash-Prüfung + Control-Channel), Discovery-Sender (`discovery_sender.py`), Power-On-Helfer (`power_on.py`) sowie `runtime_manager.py`/`runtime_state.py` für die dauerhaft laufende Logger-Loop (State-Machine, `bLogManual`, `logState`). `device_state.py` kapselt das Lesen/Schreiben von `device_info.json` und `network.toml`. `live_stream.py` betreibt den JSON-Line-Streamer pro Slot (liest `state/live_layouts/*.toml`, validiert Sessions und sendet die Werte per TCP). Power-On startet Receiver + Discovery immer, den Live-Stream aber nur wenn `network.live_enabled = true` (bzw. `power_on.py --live-enabled`) gesetzt ist. Die Session-Lifetime wird ?ber `network.session_timeout_s` und `network.session_check_interval_s` gesteuert.
   - Live-Streaming writes JSON stats to <device-root>/state/system_logs/live_stream_stats.json and is started as a separate process by power_on unless --live-inline is used.
+  - `spi_comm/`: STM-edge SPI layer with STM boot/heartbeat/status, STM telemetry batches, raw CAN/CAN-FD batches, virtual CAN bus, deterministic SimNode, SPI/CAN traffic logs, and network/session-safe monitors.
   - `logs/`: `.dlg` + `.json` + `laplist.toml`.
   - `state/`: `device_info.json`, `log_counter.txt`.
 - `devices/`: enthält gerätespezifische Deploy-Ziele (Standard `devices/local-sim/` wird von den CLI-Beispielen verwendet).
@@ -36,10 +38,23 @@
 1. Parameter pflegen (`sysadmin/params/...`), Module aktualisieren.
 2. `python sysadmin/scripts/deploy_project.py --project demo_project --device-root devices/local-sim`:
    - ruft Export/Merge/Config/Loglayout automatisch auf (wenn `--skip-build` nicht gesetzt),
-   - kopiert `parameters/config/log_layout` nach `<device-root>/artefacts/active/` und übernimmt (falls vorhanden) auch `artefacts/synthetic_signals.toml`,
+   - kopiert `parameters/config/log_layout` nach `<device-root>/artefacts/active/` und übernimmt (falls vorhanden) auch `artefacts/synthetic_signals.toml` und `artefacts/stm_io_config.toml`,
    - aktualisiert `<device-root>/state/device_info.json` (Discovery-Mock),
    - synchronisiert optional (`--skip-runtime` zum Überspringen) die Runtime nach `<device-root>/runtime/`.
 3. `python sysadmin/scripts/discover_devices.py --device-root devices/local-sim` liest die Device-Info und zeigt Slots/Hashes an.
+
+## Phase 4: STM-Edge Raw CAN/CAN-FD
+
+- CAN/CAN-FD is modeled at the STM boundary, not as a PC-side shortcut.
+- Raspberry reads STM CAN RX batches via `SPI1_DATA / READ_CAN_RX_BATCH`.
+- Raspberry sends STM CAN TX batches via `SPI1_DATA / WRITE_CAN_TX_BATCH`.
+- CAN status is exposed through `SPI0_CONTROL / GET_CAN_STATUS`.
+- `SPI2_SERVICE` remains bootloader/service only.
+- `VirtualCanBus` runs without external dependencies on Windows and supports classic CAN, CAN FD, loopback, `drop_oldest`/`drop_newest` overflow policies, and FIFO-limited `can0.log`.
+- `VirtualCanNode` can generate deterministic periodic CAN/CAN-FD frames and request/response traffic.
+- `sysadmin/scripts/can_monitor.py` monitors the CAN event tap over the existing network/session boundary. It does not consume productive CAN RX frames.
+
+Open for Phase 5: config CAN, DBC import, signal mapping/routing, live GUI parameter binding, and real SocketCAN/HAL-backed CAN paths.
 
 - Run via `python projects/PICU_A100/firmware/runtime/simulate_logging.py --device-root devices/local-sim --cycles 100` (cycles = number of ticks at the highest requested log rate).
 - Steps:

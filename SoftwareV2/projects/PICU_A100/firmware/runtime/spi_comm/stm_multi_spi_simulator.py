@@ -5,10 +5,12 @@ import queue
 import threading
 import time
 from dataclasses import dataclass
-from typing import List, Optional
+from enum import Enum
+from typing import List, Mapping, Optional
 
 from spi_comm.bootloader_sim import BootloaderSimulator
-from spi_comm.can_types import AdcSample, CanFrame, ErrorStatus, GpioState, QueueStatus
+from spi_comm.can_monitoring import CanTrafficRecorder
+from spi_comm.can_types import AdcSample, CanFrame, CanValidationError, ErrorStatus, GpioState, QueueStatus, decode_can_batch, encode_can_batch
 from spi_comm.gpio_sim import GpioSimulator
 from spi_comm.spi_protocol import (
     CommandId,
@@ -24,8 +26,19 @@ from spi_comm.spi_protocol import (
     validate_bus_for_command,
 )
 from spi_comm.stm_transport import StmTimeoutError
+from spi_comm.virtual_can_bus import VirtualCanBus, VirtualCanBusConfig
+from spi_comm.virtual_can_node import VirtualCanNode
 
 LOGGER = logging.getLogger(__name__)
+
+
+class StmLifecycleState(str, Enum):
+    RESET = "reset"
+    BOOT_ROM = "boot_rom"
+    APP_INIT = "app_init"
+    APP_RUNNING = "app_running"
+    BOOTLOADER = "bootloader"
+    FAULT = "fault"
 
 
 @dataclass
@@ -38,7 +51,7 @@ class _SimulatorEnvelope:
 class STM32MultiSpiSimulator:
     """Threaded STM32 simulator with three logical SPI buses and GPIO/reset state."""
 
-    def __init__(self):
+    def __init__(self, *, can_config: Optional[Mapping[str, object]] = None, can_traffic_recorder: Optional[CanTrafficRecorder] = None):
         self.rx_queue = queue.Queue()
         self.tx_queue = queue.Queue()
         self._thread = threading.Thread(target=self._run, name="stm32_multi_spi_simulator", daemon=True)
@@ -47,15 +60,25 @@ class STM32MultiSpiSimulator:
         self.protocol_version = 1
         self.bootloader = BootloaderSimulator()
         self.gpio = GpioSimulator()
+        self.lifecycle_state = StmLifecycleState.APP_RUNNING
         self.app_running = True
         self.logging_active = False
-        self.can_rx_queue = []
-        self.can_tx_queue = []
         self.queue_status = QueueStatus()
         self.error_status = ErrorStatus()
         self.adc_values = {"adc0": 1.23, "adc1": 2.34, "adc2": 3.45}
+        self.telemetry_config = [
+            {"channel": "adc0", "parameter": "pBrakeFront", "scale": 50.0, "offset": 0.0, "rate_hz": 50.0},
+            {"channel": "adc1", "parameter": "pBrakeRear", "scale": 20.0, "offset": 0.0, "rate_hz": 50.0},
+        ]
+        self.telemetry_queue = []
+        self.telemetry_sequence = 0
+        self.telemetry_last_sample_s = time.monotonic()
+        self.telemetry_max_queue_depth = 2048
         self.can_filters = []
+        self.can_config = dict(can_config or {})
+        self.can_bus = self._create_can_bus(self.can_config, can_traffic_recorder)
         self.last_heartbeat_ms = 0
+        self.boot_count = 1
 
     @property
     def is_running(self) -> bool:
@@ -83,12 +106,18 @@ class STM32MultiSpiSimulator:
             self.bootloader = BootloaderSimulator(boot_mode=boot_requested)
             self.gpio.reset()
             self.logging_active = False
-            self.app_running = not boot_requested
-            self.can_rx_queue = []
-            self.can_tx_queue = []
+            self.can_bus.clear()
+            self.telemetry_queue = []
+            self.telemetry_sequence = 0
+            self.telemetry_last_sample_s = time.monotonic()
             self.queue_status = QueueStatus()
             self.error_status = ErrorStatus()
             self.last_heartbeat_ms = 0
+            if boot_requested:
+                self.lifecycle_state = StmLifecycleState.BOOTLOADER
+                self.app_running = False
+            else:
+                self._boot_application_locked()
             self._update_irq_locked()
 
     def assert_reset(self) -> None:
@@ -111,16 +140,68 @@ class STM32MultiSpiSimulator:
 
     def enqueue_can_rx_frame(self, frame: CanFrame) -> None:
         with self._state_lock:
-            self.can_rx_queue.append(frame)
-            self.queue_status.can_rx_pending = len(self.can_rx_queue)
+            self.can_bus.inject_from_bus(frame)
+            status = self.can_bus.status()
+            self.queue_status.can_rx_pending = int(status.get("rx_queue_depth", 0))
             self._update_irq_locked()
 
     def drain_can_tx_frames(self) -> List[CanFrame]:
         with self._state_lock:
-            frames = list(self.can_tx_queue)
-            self.can_tx_queue = []
-            self.queue_status.can_tx_pending = 0
+            frames = self.can_bus.observe_tx()
             return frames
+
+    def get_can_status(self) -> dict:
+        with self._state_lock:
+            return self.can_bus.status()
+
+    def inject_can_rx_frame(self, frame: CanFrame) -> dict:
+        with self._state_lock:
+            self.can_bus.inject_from_bus(frame)
+            self._update_irq_locked()
+            return self.can_bus.status()
+
+    def set_adc_values(self, values: Mapping[str, float]) -> dict:
+        with self._state_lock:
+            for channel, value in values.items():
+                self.adc_values[str(channel)] = float(value)
+            min_interval = min((1.0 / max(float(entry.get("rate_hz", 1.0)), 0.1)) for entry in self.telemetry_config)
+            self.telemetry_queue = []
+            self.telemetry_last_sample_s = time.monotonic() - (min_interval * 2.0)
+            return dict(self.adc_values)
+
+    def get_adc_values(self) -> dict:
+        with self._state_lock:
+            return dict(self.adc_values)
+
+    def set_telemetry_config(self, config: Mapping[str, object]) -> dict:
+        entries = config.get("entries", []) if isinstance(config, Mapping) else []
+        if not isinstance(entries, list):
+            raise ValueError("telemetry config entries must be a list")
+        normalized = []
+        for entry in entries:
+            if not isinstance(entry, Mapping):
+                continue
+            channel = str(entry.get("channel", "")).strip()
+            parameter = str(entry.get("parameter", "")).strip()
+            if not channel or not parameter:
+                continue
+            normalized.append(
+                {
+                    "channel": channel,
+                    "parameter": parameter,
+                    "scale": float(entry.get("scale", 1.0)),
+                    "offset": float(entry.get("offset", 0.0)),
+                    "rate_hz": max(float(entry.get("rate_hz", 50.0)), 0.1),
+                }
+            )
+        if not normalized:
+            raise ValueError("telemetry config has no valid entries")
+        with self._state_lock:
+            self.telemetry_config = normalized
+            self.telemetry_queue = []
+            self.telemetry_sequence = 0
+            self.telemetry_last_sample_s = time.monotonic()
+            return {"entries": list(self.telemetry_config)}
 
     def _run(self) -> None:
         while not self._stop_event.is_set():
@@ -158,11 +239,17 @@ class STM32MultiSpiSimulator:
         if request.command_id == CommandId.GET_STATUS:
             with self._state_lock:
                 body = {
+                    "state": self.lifecycle_state.value,
                     "boot_mode": self.bootloader.boot_mode,
                     "app_running": self.app_running,
                     "logging_active": self.logging_active,
                     "protocol_version": self.protocol_version,
+                    "boot_count": self.boot_count,
+                    "last_heartbeat_ms": self.last_heartbeat_ms,
                     "queue_status": self.queue_status.to_dict(),
+                    "telemetry_pending": len(self.telemetry_queue),
+                    "telemetry_config_count": len(self.telemetry_config),
+                    "can": self.can_bus.status(),
                 }
             return build_response(request=request, status=ResponseStatus.OK, payload=body)
         if request.command_id == CommandId.GET_PROTOCOL_VERSION:
@@ -193,55 +280,108 @@ class STM32MultiSpiSimulator:
             )
             return build_response(request=request, status=ResponseStatus.OK, payload=self.gpio.state.to_dict())
         if request.command_id == CommandId.READ_ADC:
-            channels = payload.get("channels") or list(self.adc_values.keys())
-            samples = [AdcSample(channel=str(name), value=float(self.adc_values.get(str(name), 0.0))).to_dict() for name in channels]
+            with self._state_lock:
+                channels = payload.get("channels") or list(self.adc_values.keys())
+                samples = [
+                    AdcSample(channel=str(name), value=float(self.adc_values.get(str(name), 0.0))).to_dict()
+                    for name in channels
+                ]
             return build_response(request=request, status=ResponseStatus.OK, payload={"samples": samples})
         if request.command_id == CommandId.GET_ERROR_STATUS:
             return build_response(request=request, status=ResponseStatus.OK, payload={"error_flags": self.error_status.to_dict()})
+        if request.command_id == CommandId.SET_TELEMETRY_CONFIG:
+            try:
+                result = self.set_telemetry_config(payload)
+            except Exception as exc:
+                return build_response(request=request, status=ResponseStatus.ERROR, payload={"reason": str(exc)})
+            return build_response(request=request, status=ResponseStatus.OK, payload=result)
+        if request.command_id == CommandId.GET_CAN_STATUS:
+            return build_response(request=request, status=ResponseStatus.OK, payload=self.can_bus.status())
         return build_response(request=request, status=ResponseStatus.UNKNOWN_COMMAND, payload={})
 
     def _handle_data(self, request: SpiFrame, payload: dict) -> bytes:
         if request.command_id == CommandId.READ_CAN_RX_BATCH:
             batch_size = int(payload.get("batch_size", 16))
             with self._state_lock:
-                frames = self.can_rx_queue[:batch_size]
-                self.can_rx_queue = self.can_rx_queue[batch_size:]
-                self.queue_status.can_rx_pending = len(self.can_rx_queue)
+                frames = self.can_bus.read_for_stm(batch_size)
+                status = self.can_bus.status()
+                self.queue_status.can_rx_pending = int(status.get("rx_queue_depth", 0))
                 self._update_irq_locked()
             return build_response(
                 request=request,
                 status=ResponseStatus.OK,
-                payload={"frames": [frame.to_dict() for frame in frames], "queue_status": self.queue_status.to_dict()},
+                payload={
+                    "batch_hex": encode_can_batch(frames).hex(),
+                    "frames": [frame.to_dict() for frame in frames],
+                    "queue_status": self.queue_status.to_dict(),
+                    "can": status,
+                },
             )
         if request.command_id == CommandId.WRITE_CAN_TX_BATCH:
-            frames = [CanFrame.from_dict(item) for item in payload.get("frames", [])]
+            try:
+                if payload.get("batch_hex"):
+                    frames = decode_can_batch(bytes.fromhex(str(payload.get("batch_hex"))))
+                else:
+                    frames = [CanFrame.from_dict(item) for item in payload.get("frames", [])]
+                for frame in frames:
+                    frame.validate(
+                        allow_classic_can=bool(self.can_bus.config.allow_classic_can),
+                        allow_can_fd=bool(self.can_bus.config.allow_can_fd),
+                    )
+            except CanValidationError as exc:
+                return build_response(request=request, status=self._can_error_status(str(exc)), payload={"reason": str(exc)})
             with self._state_lock:
-                self.can_tx_queue.extend(frames)
-                self.queue_status.can_tx_pending = len(self.can_tx_queue)
-            return build_response(request=request, status=ResponseStatus.OK, payload={"accepted": len(frames)})
+                try:
+                    for frame in frames:
+                        self.can_bus.send_from_stm(frame)
+                except CanValidationError as exc:
+                    return build_response(request=request, status=self._can_error_status(str(exc)), payload={"reason": str(exc)})
+                status = self.can_bus.status()
+                self.queue_status.can_tx_pending = int(status.get("tx_queue_depth", 0))
+            return build_response(request=request, status=ResponseStatus.OK, payload={"accepted": len(frames), "can": status})
         if request.command_id == CommandId.GET_DATA_QUEUE_STATUS:
-            return build_response(request=request, status=ResponseStatus.OK, payload=self.queue_status.to_dict())
+            with self._state_lock:
+                self._generate_telemetry_locked()
+                payload = self.queue_status.to_dict()
+                payload["telemetry_pending"] = len(self.telemetry_queue)
+                payload["can"] = self.can_bus.status()
+            return build_response(request=request, status=ResponseStatus.OK, payload=payload)
         if request.command_id == CommandId.CLEAR_CAN_QUEUES:
             with self._state_lock:
-                self.can_rx_queue = []
-                self.can_tx_queue = []
+                self.can_bus.clear()
+                self.telemetry_queue = []
                 self.queue_status.can_rx_pending = 0
                 self.queue_status.can_tx_pending = 0
                 self._update_irq_locked()
             return build_response(request=request, status=ResponseStatus.OK, payload=self.queue_status.to_dict())
+        if request.command_id == CommandId.READ_TELEMETRY_BATCH:
+            batch_size = int(payload.get("batch_size", 64))
+            batch_size = max(1, min(batch_size, 512))
+            with self._state_lock:
+                self._generate_telemetry_locked()
+                samples = self.telemetry_queue[:batch_size]
+                self.telemetry_queue = self.telemetry_queue[batch_size:]
+                queue_status = self.queue_status.to_dict()
+                queue_status["telemetry_pending"] = len(self.telemetry_queue)
+            return build_response(
+                request=request,
+                status=ResponseStatus.OK,
+                payload={"samples": samples, "queue_status": queue_status},
+            )
         return build_response(request=request, status=ResponseStatus.UNKNOWN_COMMAND, payload={})
 
     def _handle_service(self, request: SpiFrame, payload: dict) -> bytes:
         if request.command_id == CommandId.ENTER_BOOTLOADER:
             with self._state_lock:
                 self.bootloader.enter()
+                self.lifecycle_state = StmLifecycleState.BOOTLOADER
                 self.app_running = False
                 self.logging_active = False
             return build_response(request=request, status=ResponseStatus.OK, payload=self.bootloader.get_info())
         if request.command_id == CommandId.EXIT_BOOTLOADER:
             with self._state_lock:
                 self.bootloader.exit()
-                self.app_running = True
+                self._boot_application_locked()
             return build_response(request=request, status=ResponseStatus.OK, payload=self.bootloader.get_info())
         if request.command_id == CommandId.BOOT_GET_INFO:
             return build_response(request=request, status=ResponseStatus.OK, payload=self.bootloader.get_info())
@@ -254,7 +394,7 @@ class STM32MultiSpiSimulator:
         if request.command_id == CommandId.BOOT_REBOOT_TO_APP:
             with self._state_lock:
                 result = self.bootloader.reboot_to_app()
-                self.app_running = True
+                self._boot_application_locked()
             return build_response(request=request, status=ResponseStatus.OK, payload=result)
         return build_response(request=request, status=ResponseStatus.UNKNOWN_COMMAND, payload={})
 
@@ -274,4 +414,84 @@ class STM32MultiSpiSimulator:
         return build_response(request=request, status=status, payload={"reason": reason})
 
     def _update_irq_locked(self) -> None:
-        self.gpio.set_irq(bool(self.can_rx_queue or any(self.error_status.flags.values())))
+        self.gpio.set_irq(bool(self.can_bus.status().get("rx_queue_depth", 0) or any(self.error_status.flags.values())))
+
+    def _boot_application_locked(self) -> None:
+        self.lifecycle_state = StmLifecycleState.BOOT_ROM
+        self.app_running = False
+        self.lifecycle_state = StmLifecycleState.APP_INIT
+        self.lifecycle_state = StmLifecycleState.APP_RUNNING
+        self.app_running = True
+        self.boot_count += 1
+
+    def _generate_telemetry_locked(self) -> None:
+        now = time.monotonic()
+        elapsed = max(0.0, now - self.telemetry_last_sample_s)
+        if elapsed <= 0:
+            return
+        min_interval = min((1.0 / max(float(entry.get("rate_hz", 1.0)), 0.1)) for entry in self.telemetry_config)
+        if elapsed < min_interval:
+            return
+        generated = 0
+        for entry in self.telemetry_config:
+            rate_hz = max(float(entry.get("rate_hz", 1.0)), 0.1)
+            due = int(elapsed * rate_hz)
+            due = max(0, min(due, self.telemetry_max_queue_depth))
+            for _ in range(due):
+                if len(self.telemetry_queue) >= self.telemetry_max_queue_depth:
+                    self.queue_status.dropped_rx_frames += 1
+                    break
+                channel = str(entry.get("channel", ""))
+                raw_value = float(self.adc_values.get(channel, 0.0))
+                value = raw_value * float(entry.get("scale", 1.0)) + float(entry.get("offset", 0.0))
+                self.telemetry_sequence += 1
+                self.telemetry_queue.append(
+                    {
+                        "sequence": self.telemetry_sequence,
+                        "timestamp_ms": int(time.time() * 1000),
+                        "channel": channel,
+                        "parameter": str(entry.get("parameter", "")),
+                        "raw_value": raw_value,
+                        "value": value,
+                    }
+                )
+                generated += 1
+        if generated:
+            self.telemetry_last_sample_s = now
+
+    def _create_can_bus(self, config: Mapping[str, object], recorder: Optional[CanTrafficRecorder]) -> VirtualCanBus:
+        bus_config = VirtualCanBusConfig(
+            enabled=bool(config.get("enabled", True)),
+            mode=str(config.get("mode", "virtual")),
+            channel=str(config.get("channel", "vcan0")),
+            frame_format=str(config.get("frame_format", "can_fd")),
+            allow_classic_can=bool(config.get("allow_classic_can", True)),
+            allow_can_fd=bool(config.get("allow_can_fd", True)),
+            rx_queue_size=max(1, int(config.get("rx_queue_size", 256))),
+            tx_queue_size=max(1, int(config.get("tx_queue_size", 256))),
+            overflow_policy_rx=str(config.get("overflow_policy_rx", "drop_oldest")),
+            overflow_policy_tx=str(config.get("overflow_policy_tx", "drop_newest")),
+            loopback_enabled=bool(config.get("loopback_enabled", False)),
+            config_id=str(config.get("config_id", "")),
+        )
+        bus = VirtualCanBus(bus_config, traffic_recorder=recorder)
+        sim_node_config = config.get("sim_node") if isinstance(config.get("sim_node"), Mapping) else {}
+        if sim_node_config and bool(sim_node_config.get("enabled", False)):
+            bus.attach_node(VirtualCanNode.from_config(sim_node_config))
+        return bus
+
+    def _can_error_status(self, reason: str) -> ResponseStatus:
+        text = reason.lower()
+        if "can disabled" in text:
+            return ResponseStatus.CAN_DISABLED
+        if "can fd disabled" in text:
+            return ResponseStatus.CAN_FD_DISABLED
+        if "classic can disabled" in text:
+            return ResponseStatus.CLASSIC_CAN_DISABLED
+        if "dlc" in text:
+            return ResponseStatus.INVALID_DLC
+        if "payload length" in text:
+            return ResponseStatus.INVALID_PAYLOAD_LENGTH
+        if "can id" in text:
+            return ResponseStatus.INVALID_CAN_ID
+        return ResponseStatus.ERROR

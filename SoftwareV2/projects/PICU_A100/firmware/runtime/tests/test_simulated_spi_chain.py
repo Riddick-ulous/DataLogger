@@ -42,6 +42,26 @@ class SimulatedSpiChainTests(unittest.TestCase):
         self.assertEqual(len(drained), 1)
         self.assertEqual(drained[0].arbitration_id, 0x321)
 
+    def test_telemetry_config_and_batch_read(self) -> None:
+        self.context.control.set_telemetry_config(
+            {
+                "entries": [
+                    {
+                        "channel": "adc0",
+                        "parameter": "pBrakeFront",
+                        "scale": 50.0,
+                        "offset": 0.0,
+                        "rate_hz": 100.0,
+                    }
+                ]
+            }
+        )
+        self.context.simulator.set_adc_values({"adc0": 2.0})
+        result = self.context.data.read_telemetry_batch(batch_size=8)
+        self.assertTrue(result["samples"])
+        self.assertEqual(result["samples"][0]["parameter"], "pBrakeFront")
+        self.assertEqual(result["samples"][0]["value"], 100.0)
+
     def test_enter_and_exit_bootloader(self) -> None:
         enter = self.context.service.enter_bootloader()
         self.assertTrue(enter["boot_mode"])

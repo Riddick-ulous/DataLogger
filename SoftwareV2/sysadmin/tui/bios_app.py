@@ -594,6 +594,7 @@ class BiosApp(App):
             "device_alias": self.context.device_alias or "",
             "device_root": str(self.context.device_root),
             "registry": str(self.context.registry_path),
+            "project_root": str(self.context.project_root),
             "project_runtime": str(self.context.project_runtime),
             "config_path": str(self.context.config_path),
             "log_layout_path": str(self.context.log_layout_path),
@@ -622,6 +623,10 @@ class BiosApp(App):
                     return
                 result = subprocess.run(cmd, capture_output=True, text=True)
                 output = result.stdout.strip() or result.stderr.strip()
+                if result.returncode != 0:
+                    message = output.splitlines()[-1] if output else f"Command failed ({result.returncode})"
+                    self.call_from_thread(self._set_status, message, "error")
+                    return
                 if output:
                     message = output.splitlines()[-1]
                     try:
@@ -994,6 +999,8 @@ class BiosApp(App):
             if slots:
                 free = sum(1 for slot in slots if not slot.get("occupied"))
                 lines.append(f"Slots: {free}/{len(slots)} free")
+            if entry.get("stm_available"):
+                lines.append("STM: available")
         else:
             lines.append("Runtime: n/a")
             lines.append("Status: not in registry")

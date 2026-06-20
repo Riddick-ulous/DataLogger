@@ -55,7 +55,8 @@ Separate terminals are required for **power on** and **FindSys** so that both st
 - Current reference project: `projects/PICU_A100/` with:
   - `firmware/runtime/` – complete runtime/bootloader stack (source of truth; the legacy `firmware/` root was removed).
   - `artefacts/configs/*.toml`, `artefacts/log_layouts/*.toml` – template sets ready to push.
-  - `artefacts/synthetic_signals.toml` - definitions for the deterministic fallback metrics used by simulator/runtime.
+  - `artefacts/synthetic_signals.toml` - definitions for deterministic local fallback metrics.
+  - `artefacts/stm_io_config.toml` - STM telemetry channel mapping plus virtual CAN/CAN-FD settings, queues, overflow policies, loopback, and simulated CAN nodes.
   - `project.toml` – metadata (description, default artefacts, device root, network hints).
   - The `[network]` section now also exposes `live_port` (default `9041`), `live_enabled`, and session timing knobs. `session_timeout_s` controls how long the device keeps a slot alive without a heartbeat, and `session_check_interval_s` controls how often the receiver checks for expired slots. Keep `sysadmin/state/sysadmin_config.toml` in sync if you change the network defaults so the PC tools know what to expect.
 - Create a new workspace (option **8** in the menu or CLI below). By default it clones the runtime from `PICU_A100` so you can branch off a PICU_A101-type project:
@@ -157,7 +158,29 @@ python projects/PICU_A100/firmware/runtime/simulate_logging.py --device-root dev
 - `--cycles` controls the recording length (cycles = ticks at max log rate).
 - Use `--metrics-source windows` (psutil + optional wmi) for real host data, or `--metrics-source synthetic` for deterministic signals.
 - Synthetic fallback curves come from <device-root>/artefacts/active/synthetic_signals.toml. Edit the project template (projects/<name>/artefacts/synthetic_signals.toml) and redeploy/push artefacts to change those waveforms.
+- STM-produced parameters do not use synthetic fallback. Their channel mapping and scaling come from <device-root>/artefacts/active/stm_io_config.toml, and live values are read from <device-root>/state/stm_telemetry.json.
 - Gain/Offset adjustments live in `artefacts/active/config.toml`. Push new configs via the network path before rerunning.
+
+### CAN/CAN-FD Monitor
+
+Phase 4 adds a raw STM-edge CAN/CAN-FD event monitor. Start it after connecting
+to a device/session:
+
+```powershell
+python sysadmin/scripts/can_monitor.py --device local-sim
+python sysadmin/scripts/can_monitor.py --device local-sim --once
+```
+
+Debug frame helpers use the same device-control/session path:
+
+```powershell
+python sysadmin/scripts/device_control.py can_inject_rx --device local-sim --can-id 0x123 --data "01 02 03 04"
+python sysadmin/scripts/device_control.py can_send_tx --device local-sim --can-id 0x700 --data "AA"
+python sysadmin/scripts/device_control.py can_send_tx --device local-sim --can-id 0x121 --fd --brs --data "00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F"
+```
+
+The monitor reads `can0.log`/event-tap data and does not consume productive
+`READ_CAN_RX_BATCH` frames.
 
 ## 6. SysInspector - Listing & Downloading Logs
 

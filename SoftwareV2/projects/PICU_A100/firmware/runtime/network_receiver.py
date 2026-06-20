@@ -15,6 +15,8 @@ except ImportError:  # pragma: no cover - fallback when run as script
 from device_state import load_network_info, update_network_info
 from runtime_state import load_runtime_state, update_runtime_state
 from connection_state import expire_sessions, merged_slots, reserve_slot, release_slot, validate_session, update_slot_layout
+from spi_comm.status_store import load_stm_status
+from spi_comm.can_types import CanFrame
 from discovery_sender import send_discovery_once
 
 SCRIPT_PATH = Path(__file__).resolve()
@@ -72,6 +74,7 @@ class DeviceContext:
         device_root: Path,
         runtime_manager=None,
         power_controller=None,
+        spi_comm_manager=None,
         *,
         discovery_address: Optional[str] = None,
         discovery_port: Optional[int] = None,
@@ -82,6 +85,7 @@ class DeviceContext:
         self.bootloader = Bootloader(device_root)
         self.runtime_manager = runtime_manager
         self.power_controller = power_controller
+        self.spi_comm_manager = spi_comm_manager
         self.system_log_dir = device_root / "state" / "system_logs"
         self.system_log_dir.mkdir(parents=True, exist_ok=True)
         self.log_path = self.system_log_dir / "network_receiver.log"
@@ -208,13 +212,146 @@ class DeviceContext:
             raise RuntimeError("session credentials required")
         return validate_session(self.device_root, int(slot), str(token), timeout_seconds=self.session_timeout)
 
+    def _optional_status_session(self, payload: dict) -> Optional[dict]:
+        slot = payload.get("session_slot")
+        token = payload.get("session_token")
+        if slot is None or not token:
+            return None
+        return validate_session(self.device_root, int(slot), str(token), timeout_seconds=self.session_timeout)
+
+    def _require_spi_manager(self):
+        if self.spi_comm_manager is None:
+            raise RuntimeError("SPI communication manager is not available on this device")
+        return self.spi_comm_manager
+
+    def _spi_traffic_events(self, payload: dict) -> dict:
+        manager = self._require_spi_manager()
+        recorder = getattr(manager.context, "traffic_recorder", None)
+        if recorder is None:
+            raise RuntimeError("SPI traffic monitor is disabled")
+        try:
+            limit = int(payload.get("limit", 100))
+        except Exception:
+            limit = 100
+        limit = max(1, min(limit, 500))
+        bus_filter = str(payload.get("bus", "ALL") or "ALL").upper()
+        error_only = bool(payload.get("error_only", False))
+        events = recorder.recent_events(limit=limit)
+        if bus_filter not in {"", "ALL"}:
+            if bus_filter in {"0", "SPI0", "CONTROL"}:
+                bus_filter = "SPI0_CONTROL"
+            elif bus_filter in {"1", "SPI1", "DATA"}:
+                bus_filter = "SPI1_DATA"
+            elif bus_filter in {"2", "SPI2", "SERVICE"}:
+                bus_filter = "SPI2_SERVICE"
+            events = [event for event in events if str(event.get("bus", "")).upper() == bus_filter]
+        if error_only:
+            events = [event for event in events if event.get("error") or event.get("direction") == "error"]
+        return {"events": events, "traffic": recorder.snapshot()}
+
+    def _spi_traffic_clear(self, payload: dict) -> dict:
+        manager = self._require_spi_manager()
+        recorder = getattr(manager.context, "traffic_recorder", None)
+        if recorder is None:
+            raise RuntimeError("SPI traffic monitor is disabled")
+        clear_logs = bool(payload.get("clear_logs", True))
+        recorder.clear(clear_logs=clear_logs)
+        try:
+            manager._write_status_snapshot()  # Keep the device state file in sync.
+        except Exception:
+            pass
+        return {"cleared": True, "logs_cleared": clear_logs, "traffic": recorder.snapshot()}
+
+    def _stm_sim_set_adc(self, payload: dict) -> dict:
+        manager = self._require_spi_manager()
+        values = payload.get("values")
+        if not isinstance(values, dict):
+            channel = payload.get("channel")
+            value = payload.get("value")
+            if channel is None or value is None:
+                raise RuntimeError("values or channel/value required")
+            values = {str(channel): float(value)}
+        parsed = {}
+        for channel, value in values.items():
+            parsed[str(channel)] = float(value)
+        adc_values = manager.set_simulated_adc_values(parsed)
+        return {
+            "adc_values": adc_values,
+            "stm": manager.status_snapshot(),
+        }
+
+    def _can_status(self, payload: dict) -> dict:
+        manager = self._require_spi_manager()
+        return {"can": manager.can_status(), "stm": manager.status_snapshot()}
+
+    def _can_traffic_events(self, payload: dict) -> dict:
+        manager = self._require_spi_manager()
+        can_status = manager.can_status()
+        try:
+            limit = int(payload.get("limit", 100))
+        except Exception:
+            limit = 100
+        limit = max(1, min(limit, 500))
+        events = manager.can_events(limit=limit)
+        direction = str(payload.get("direction", "") or "").strip().lower()
+        if direction:
+            events = [event for event in events if str(event.get("direction", "")).lower() == direction]
+        error_only = bool(payload.get("error_only", False))
+        if error_only:
+            events = [event for event in events if event.get("error") or event.get("status") == "error"]
+        return {"events": events, "can": can_status, "can_traffic": manager.context.can_traffic_recorder.snapshot() if manager.context.can_traffic_recorder else {}}
+
+    def _can_traffic_clear(self, payload: dict) -> dict:
+        manager = self._require_spi_manager()
+        return manager.clear_can_events(clear_logs=bool(payload.get("clear_logs", True)))
+
+    def _can_frame_from_payload(self, payload: dict) -> CanFrame:
+        can_id = payload.get("can_id", payload.get("arbitration_id"))
+        if can_id is None:
+            raise RuntimeError("can_id required")
+        if isinstance(can_id, str):
+            parsed_can_id = int(can_id, 0)
+        else:
+            parsed_can_id = int(can_id)
+        data_hex = str(payload.get("data_hex", payload.get("data", ""))).replace(" ", "")
+        return CanFrame(
+            can_id=parsed_can_id,
+            data=bytes.fromhex(data_hex) if data_hex else b"",
+            extended=bool(payload.get("extended", False)),
+            fd_format=bool(payload.get("fd", payload.get("fd_format", False))),
+            brs=bool(payload.get("brs", False)),
+            esi=bool(payload.get("esi", False)),
+        )
+
+    def _can_inject_rx(self, payload: dict) -> dict:
+        manager = self._require_spi_manager()
+        frame = self._can_frame_from_payload(payload)
+        return {"can": manager.inject_can_rx_frame(frame), "frame": frame.to_dict()}
+
+    def _can_send_tx(self, payload: dict) -> dict:
+        manager = self._require_spi_manager()
+        frame = self._can_frame_from_payload(payload)
+        return {"result": manager.send_can_tx_frame(frame), "frame": frame.to_dict(), "can": manager.can_status()}
+
     def handle_control(self, action: str, payload: dict) -> dict:
         expire_sessions(self.device_root, timeout_seconds=self.session_timeout)
         self._control_log(f"{action} {payload}")
         session_info = self._validate_session(payload, action)
         if action == "status":
             state = load_runtime_state(self.device_root)
-            return {"state": state, "slots": merged_slots(self.device_root)}
+            response = {"state": state, "slots": merged_slots(self.device_root), "authenticated": False}
+            try:
+                status_session = self._optional_status_session(payload)
+            except Exception:
+                status_session = None
+            if status_session is not None:
+                response["authenticated"] = True
+            if self.spi_comm_manager and status_session is not None:
+                try:
+                    response["stm"] = self.spi_comm_manager.status_snapshot()
+                except Exception:
+                    response["stm"] = load_stm_status(self.device_root)
+            return response
         if action == "connect":
             slot_id = payload.get("slot")
             key = payload.get("key")
@@ -235,6 +372,25 @@ class DeviceContext:
         if action == "heartbeat":
             # validate_session already refreshed the timestamp, just mirror current state
             return {"slots": merged_slots(self.device_root)}
+        if action == "spi_traffic_status":
+            manager = self._require_spi_manager()
+            return {"stm": manager.status_snapshot()}
+        if action == "spi_traffic_events":
+            return self._spi_traffic_events(payload)
+        if action == "spi_traffic_clear":
+            return self._spi_traffic_clear(payload)
+        if action == "stm_sim_set_adc":
+            return self._stm_sim_set_adc(payload)
+        if action == "can_status":
+            return self._can_status(payload)
+        if action == "can_traffic_events":
+            return self._can_traffic_events(payload)
+        if action == "can_traffic_clear":
+            return self._can_traffic_clear(payload)
+        if action == "can_inject_rx":
+            return self._can_inject_rx(payload)
+        if action == "can_send_tx":
+            return self._can_send_tx(payload)
         if action == "update_live_layout":
             if session_info is None:
                 raise RuntimeError("session credentials required")

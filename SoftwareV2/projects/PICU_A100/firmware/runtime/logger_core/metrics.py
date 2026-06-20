@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import importlib
+import json
 import math
 import random
+import time
 from pathlib import Path
 from typing import Callable, Dict, Optional
 
@@ -52,6 +54,11 @@ def resolve_metrics_provider(source: str, module_name: str) -> Optional[MetricsS
 
 
 _PARAM_OVERRIDES: Dict[str, Callable[[], float]] = {}
+_TELEMETRY_STATE_FILE: Optional[Path] = None
+_TELEMETRY_STATE_CACHE: Dict[str, float] = {}
+_TELEMETRY_STATE_TS: float = 0.0
+_TELEMETRY_STATE_MTIME: float = 0.0
+_TELEMETRY_STATE_TTL_S: float = 0.05
 _DEFAULT_SYNTHETIC_SIGNALS: Dict[str, dict] = {
     "cpuLoadPercent": {"mode": "sin", "offset": 30.0, "amplitude": 20.0, "divisor": 8.0},
     "cpuTemperatureC": {"mode": "cos", "offset": 50.0, "amplitude": 5.0, "divisor": 12.0},
@@ -66,24 +73,6 @@ _DEFAULT_SYNTHETIC_SIGNALS: Dict[str, dict] = {
         "clamp_max": 100.0,
     },
     "testCounter": {"mode": "counter", "step": 1.0},
-    "pBrakeFront": {
-        "mode": "sin",
-        "offset": 60.0,
-        "amplitude": 20.0,
-        "divisor": 5.0,
-        "noise": 5.0,
-        "clamp_min": 0.0,
-        "clamp_max": 120.0,
-    },
-    "pBrakeRear": {
-        "mode": "cos",
-        "offset": 40.0,
-        "amplitude": 15.0,
-        "divisor": 7.0,
-        "noise": 5.0,
-        "clamp_min": 0.0,
-        "clamp_max": 120.0,
-    },
     "bLogManual": {"mode": "toggle", "period": 30, "high": 1.0, "low": 0.0},
 }
 _SYNTHETIC_SIGNALS: Dict[str, dict] = dict(_DEFAULT_SYNTHETIC_SIGNALS)
@@ -91,6 +80,54 @@ _SYNTHETIC_SIGNALS: Dict[str, dict] = dict(_DEFAULT_SYNTHETIC_SIGNALS)
 
 def register_param_override(name: str, provider: Callable[[], float]) -> None:
     _PARAM_OVERRIDES[name] = provider
+
+
+def configure_telemetry_state_file(path: Optional[Path | str]) -> None:
+    global _TELEMETRY_STATE_FILE, _TELEMETRY_STATE_CACHE, _TELEMETRY_STATE_TS, _TELEMETRY_STATE_MTIME
+    _TELEMETRY_STATE_FILE = Path(path) if path else None
+    _TELEMETRY_STATE_CACHE = {}
+    _TELEMETRY_STATE_TS = 0.0
+    _TELEMETRY_STATE_MTIME = 0.0
+
+
+def configure_state_override_file(path: Optional[Path | str]) -> None:
+    configure_telemetry_state_file(path)
+
+
+def _load_telemetry_values() -> Dict[str, float]:
+    global _TELEMETRY_STATE_CACHE, _TELEMETRY_STATE_TS, _TELEMETRY_STATE_MTIME
+    if _TELEMETRY_STATE_FILE is None:
+        return {}
+    now = time.monotonic()
+    if _TELEMETRY_STATE_CACHE and (now - _TELEMETRY_STATE_TS) < _TELEMETRY_STATE_TTL_S:
+        return dict(_TELEMETRY_STATE_CACHE)
+    try:
+        mtime = _TELEMETRY_STATE_FILE.stat().st_mtime
+    except OSError:
+        _TELEMETRY_STATE_CACHE = {}
+        _TELEMETRY_STATE_TS = now
+        _TELEMETRY_STATE_MTIME = 0.0
+        return {}
+    if _TELEMETRY_STATE_CACHE and mtime == _TELEMETRY_STATE_MTIME:
+        _TELEMETRY_STATE_TS = now
+        return dict(_TELEMETRY_STATE_CACHE)
+    try:
+        payload = json.loads(_TELEMETRY_STATE_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        _TELEMETRY_STATE_CACHE = {}
+        _TELEMETRY_STATE_TS = now
+        _TELEMETRY_STATE_MTIME = mtime
+        return {}
+    values = {}
+    for name, value in (payload.get("parameters") or {}).items():
+        try:
+            values[str(name)] = float(value)
+        except (TypeError, ValueError):
+            continue
+    _TELEMETRY_STATE_CACHE = values
+    _TELEMETRY_STATE_TS = now
+    _TELEMETRY_STATE_MTIME = mtime
+    return dict(values)
 
 
 def configure_synthetic_signals(path: Optional[Path | str]) -> None:
@@ -179,14 +216,20 @@ def resolve_param_value(
     *,
     rng: Optional[random.Random] = None,
 ) -> float:
-    """Pick the actual value for a parameter, preferring metrics over synthetic data."""
+    """Resolve a parameter value from its declared producer source."""
     name = param["name"]
+    producer_source = str(param.get("producer_source", "")).lower()
     override = _PARAM_OVERRIDES.get(name)
     if override is not None:
         try:
             return float(override())
         except Exception:
             pass
+    if producer_source.startswith("stm32"):
+        telemetry_values = _load_telemetry_values()
+        if name in telemetry_values:
+            return float(telemetry_values[name])
+        return float(param.get("default", 0.0))
     if name == "testCounter":
         return float(entry["sample_index"])
     if name in metrics:

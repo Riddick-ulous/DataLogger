@@ -52,6 +52,12 @@ class StmControlClient:
     def get_error_status(self) -> dict:
         return self._request(CommandId.GET_ERROR_STATUS)
 
+    def set_telemetry_config(self, config: dict) -> dict:
+        return self._request(CommandId.SET_TELEMETRY_CONFIG, config)
+
+    def get_can_status(self) -> dict:
+        return self._request(CommandId.GET_CAN_STATUS)
+
     def _request(self, command_id: CommandId, payload: Optional[Mapping[str, Any]] = None) -> dict:
         frame = SpiFrame(
             bus_id=SpiBusId.SPI0_CONTROL,

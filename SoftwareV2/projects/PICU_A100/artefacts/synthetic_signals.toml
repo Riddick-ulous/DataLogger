@@ -38,26 +38,6 @@ mode = "counter"
 step = 1.0
 
 [[synthetic.signals]]
-name = "pBrakeFront"
-mode = "sin"
-offset = 60.0
-amplitude = 20.0
-divisor = 5.0
-noise = 5.0
-clamp_min = 0.0
-clamp_max = 120.0
-
-[[synthetic.signals]]
-name = "pBrakeRear"
-mode = "cos"
-offset = 40.0
-amplitude = 15.0
-divisor = 7.0
-noise = 5.0
-clamp_min = 0.0
-clamp_max = 120.0
-
-[[synthetic.signals]]
 name = "bLogManual"
 mode = "toggle"
 period = 30

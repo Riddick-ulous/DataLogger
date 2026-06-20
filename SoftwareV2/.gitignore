@@ -1,2 +1,5 @@
 devices/
 sysinspect/logs/
+__pycache__/
+*.py[cod]
+.pytest_cache/

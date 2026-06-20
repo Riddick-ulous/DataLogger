@@ -34,7 +34,7 @@
 | Function | Category | Description |
 |----------|----------|-------------|
 | `run_build()` | Workflow | Executes Export/Merge/Config/Loglayout commands in order. |
-| `copy_artifacts(project_name, destination, project_root)` | IO | Copies `parameters/config/log_layout` plus optional `artefacts/synthetic_signals.toml` into `<device-root>/artefacts/active`, returns metadata. |
+| `copy_artifacts(project_name, destination, project_root)` | IO | Copies `parameters/config/log_layout` plus optional `artefacts/synthetic_signals.toml` and `artefacts/stm_io_config.toml` into `<device-root>/artefacts/active`, returns metadata. |
 | `write_device_info(project_name, artifacts_meta, device_name, device_id)` | Metadata | Writes `<device-root>/state/device_info.json` with hash and slot info. |
 | `main()` | CLI | Handles `--project/--skip-build/--device-*` arguments and prints status. |
 
@@ -60,9 +60,27 @@
 | Function | Category | Description |
 |----------|----------|-------------|
 | `configure_synthetic_signals(path)` | Config | Loads `synthetic_signals.toml` from the artefact directory (if present) so simulator/runtime can override the fallback curves. |
+| `configure_telemetry_state_file(path)` | Config | Points STM-produced parameters at the latest `stm_telemetry.json` written by the SPI telemetry bridge. |
 | `register_param_override(name, provider)` | Runtime | Registers firmware-level overrides (e.g. `bLogManual`, `logState`). |
 | `simulate_synthetic_values(param, sample_index)` | Fallback | Uses the configured synthetic profile (or the built-in defaults) when no live metrics are available. |
-| `resolve_param_value(param, entry, metrics, sample_index)` | Sampling | Picks the final value per parameter, preferring live metrics, then overrides, then the synthetic profile. |
+| `resolve_param_value(param, entry, metrics, sample_index)` | Sampling | Picks the final value per parameter. STM32 producer sources read `stm_telemetry.json` and fall back only to the parameter default; local runtime parameters can still use metrics or synthetic fallback. |
+
+## firmware/runtime/spi_comm CAN helpers
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `CanFrame` | Data model | Raw classic CAN / CAN-FD frame with ID, EXT/FD/BRS/ESI flags, DLC validation, payload bytes, timestamp and direction metadata. |
+| `encode_can_batch()` / `decode_can_batch()` | Protocol | Compact explicit raw-frame batch encoding used inside SPI1 data payloads. |
+| `VirtualCanBus` | Simulation | STM-edge virtual CAN/CAN-FD bus with RX/TX queues, loopback, overflow policies and status counters. |
+| `VirtualCanNode` | Simulation | Deterministic simulated bus participant for periodic frames and request/response traffic. |
+| `CanTrafficRecorder` | Monitoring | FIFO/rotated JSONL event tap for `state/system_logs/can0.log`. |
+| `StmControlClient.get_can_status()` | SPI0_CONTROL | Reads CAN capability/status from the STM side. |
+| `StmDataClient.read_can_rx_batch()` | SPI1_DATA | Reads raw CAN/CAN-FD frames received by STM. |
+| `StmDataClient.write_can_tx_batch()` | SPI1_DATA | Sends raw CAN/CAN-FD frames from Raspberry to STM/bus. |
+
+## sysadmin/scripts/can_monitor.py  CAN monitor
+| Function | Category | Description |
+|----------|----------|-------------|
+| `main()` | CLI | Network/session-based CAN monitor with `--once`, live terminal mode, `--error-only`, and debug-only `--local-files`. |
 
 ## sysinspect/tools/inspect_log.py  Log inspection
 | Function | Category | Description |
