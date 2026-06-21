@@ -98,6 +98,8 @@ def main() -> None:
         "update_live_layout",
         "stm_sim_set_adc",
         "can_status",
+        "can_apply_routing",
+        "can_routing_status",
         "can_inject_rx",
         "can_send_tx",
         "can_set_signal",

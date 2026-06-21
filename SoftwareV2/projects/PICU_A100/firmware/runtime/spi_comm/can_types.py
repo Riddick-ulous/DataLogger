@@ -258,6 +258,7 @@ class CanBusStatus:
     enabled: bool = True
     mode: str = "virtual"
     channel: str = "vcan0"
+    routing_network: str = "can0"
     frame_format: str = "can_fd"
     allow_classic_can: bool = True
     allow_can_fd: bool = True
@@ -285,6 +286,7 @@ class CanBusStatus:
             "enabled": self.enabled,
             "mode": self.mode,
             "channel": self.channel,
+            "routing_network": self.routing_network,
             "frame_format": self.frame_format,
             "allow_classic_can": self.allow_classic_can,
             "allow_can_fd": self.allow_can_fd,

@@ -541,11 +541,16 @@ if QtWidgets is not None:
             self.project_live_layout: Optional[LiveLayout] = None
             self.channel_search = None
             self.channel_category = None
+            self.channel_filter_can = None
+            self.channel_filter_rx = None
+            self.channel_filter_tx = None
+            self.channel_filter_writable = None
             self.channel_list = None
             self.channel_details = None
             self.layout_widget_list = None
             self.widget_type_combo = None
             self.widget_title_edit = None
+            self.widget_unit_edit = None
             self.widget_x_spin = None
             self.widget_y_spin = None
             self.widget_w_spin = None
@@ -573,9 +578,10 @@ if QtWidgets is not None:
             self.project_channel_catalog = load_channel_catalog(self.project_root)
             self.project_channel_map = self.project_channel_catalog.by_id()
             self.project_live_layout = load_project_live_layout(self.project_root)
+            self.param_routes.clear()
             self._create_channel_dock()
             self._create_layout_dock()
-            self._create_preview_dock()
+            self._create_layout_center()
             self._refresh_channel_list()
             self._refresh_layout_widgets()
             self._refresh_project_preview()
@@ -597,6 +603,14 @@ if QtWidgets is not None:
             for category in categories:
                 self.channel_category.addItem(category, category)
             self.channel_category.currentIndexChanged.connect(self._refresh_channel_list)
+            filter_row = QtWidgets.QHBoxLayout()
+            self.channel_filter_can = QtWidgets.QCheckBox("CAN")
+            self.channel_filter_rx = QtWidgets.QCheckBox("RX")
+            self.channel_filter_tx = QtWidgets.QCheckBox("TX")
+            self.channel_filter_writable = QtWidgets.QCheckBox("Writable")
+            for checkbox in (self.channel_filter_can, self.channel_filter_rx, self.channel_filter_tx, self.channel_filter_writable):
+                checkbox.stateChanged.connect(self._refresh_channel_list)
+                filter_row.addWidget(checkbox)
             self.channel_list = QtWidgets.QListWidget()
             self.channel_list.itemSelectionChanged.connect(self._show_selected_channel_details)
             self.channel_details = QtWidgets.QLabel("Select a channel")
@@ -611,6 +625,7 @@ if QtWidgets is not None:
             add_control.clicked.connect(lambda: self._add_selected_channel("control"))
             layout.addWidget(self.channel_search)
             layout.addWidget(self.channel_category)
+            layout.addLayout(filter_row)
             layout.addWidget(self.channel_list)
             layout.addWidget(self.channel_details)
             layout.addWidget(add_default)
@@ -631,6 +646,7 @@ if QtWidgets is not None:
             for widget_type in ("numeric", "gauge", "graph", "table", "control"):
                 self.widget_type_combo.addItem(widget_type)
             self.widget_title_edit = QtWidgets.QLineEdit()
+            self.widget_unit_edit = QtWidgets.QLineEdit()
             self.widget_x_spin = QtWidgets.QSpinBox()
             self.widget_y_spin = QtWidgets.QSpinBox()
             self.widget_w_spin = QtWidgets.QSpinBox()
@@ -642,6 +658,7 @@ if QtWidgets is not None:
             form = QtWidgets.QFormLayout()
             form.addRow("Type", self.widget_type_combo)
             form.addRow("Title", self.widget_title_edit)
+            form.addRow("Unit", self.widget_unit_edit)
             form.addRow("x", self.widget_x_spin)
             form.addRow("y", self.widget_y_spin)
             form.addRow("w", self.widget_w_spin)
@@ -663,16 +680,17 @@ if QtWidgets is not None:
             dock.setWidget(panel)
             self.addDockWidget(QtCore.Qt.RightDockWidgetArea, dock)
 
-        def _create_preview_dock(self) -> None:
-            dock = QtWidgets.QDockWidget("Project Live Layout Preview", self)
+        def _create_layout_center(self) -> None:
             scroll = QtWidgets.QScrollArea()
             scroll.setWidgetResizable(True)
             self.project_preview_container = QtWidgets.QWidget()
             self.project_preview_layout = QtWidgets.QGridLayout()
+            self.project_preview_layout.setContentsMargins(12, 12, 12, 12)
+            self.project_preview_layout.setSpacing(8)
             self.project_preview_container.setLayout(self.project_preview_layout)
             scroll.setWidget(self.project_preview_container)
-            dock.setWidget(scroll)
-            self.addDockWidget(QtCore.Qt.BottomDockWidgetArea, dock)
+            self.setCentralWidget(scroll)
+            self.setWindowTitle(f"{self.manager.layout.title} - Live Layout Editor")
 
         def _refresh_channel_list(self) -> None:
             if self.channel_list is None or self.project_channel_catalog is None:
@@ -682,6 +700,14 @@ if QtWidgets is not None:
             search = self.channel_search.text() if self.channel_search else ""
             category = self.channel_category.currentData() if self.channel_category else ""
             channels = self.project_channel_catalog.filter(search=search or None, category=category or None)
+            if self.channel_filter_can and self.channel_filter_can.isChecked():
+                channels = [channel for channel in channels if "can" in channel.category.lower()]
+            if self.channel_filter_rx and self.channel_filter_rx.isChecked():
+                channels = [channel for channel in channels if channel.rx_observable]
+            if self.channel_filter_tx and self.channel_filter_tx.isChecked():
+                channels = [channel for channel in channels if channel.tx_capable]
+            if self.channel_filter_writable and self.channel_filter_writable.isChecked():
+                channels = [channel for channel in channels if channel.writable]
             for channel in channels:
                 flags = []
                 if channel.readable:
@@ -788,6 +814,8 @@ if QtWidgets is not None:
                 self.widget_type_combo.setCurrentIndex(max(0, index))
             if self.widget_title_edit:
                 self.widget_title_edit.setText(widget.title)
+            if self.widget_unit_edit:
+                self.widget_unit_edit.setText(widget.unit)
             if self.widget_x_spin:
                 self.widget_x_spin.setValue(widget.x)
             if self.widget_y_spin:
@@ -814,6 +842,7 @@ if QtWidgets is not None:
                 self.project_live_layout,
                 widget_id,
                 title=self.widget_title_edit.text() if self.widget_title_edit else "",
+                unit=self.widget_unit_edit.text() if self.widget_unit_edit else "",
             )
             move_widget(
                 self.project_live_layout,
@@ -1106,9 +1135,6 @@ def _resolve_network_source(args, queue_obj: queue.Queue, cfg, *, debug_context:
 
 
 def main() -> None:
-    if QtWidgets is None:  # pragma: no cover - CLI fallback
-        raise SystemExit("PySide6 is not installed. Install it via 'pip install PySide6' to run the live GUI.")
-
     parser = argparse.ArgumentParser(description="Preview SysAdmin live-layout pages with a PySide6 stub.")
     parser.add_argument("--layout-id", help="Layout identifier registered in layout_manager.toml")
     parser.add_argument("--layout-file", type=Path, help="Explicit layout.toml path")
@@ -1132,6 +1158,9 @@ def main() -> None:
     parser.add_argument("--no-heartbeat", action="store_true", help="Disable heartbeat keepalive while GUI runs.")
     parser.add_argument("--heartbeat-interval", type=float, default=2.0, help="Heartbeat interval in seconds.")
     args = parser.parse_args()
+
+    if QtWidgets is None:  # pragma: no cover - CLI fallback
+        raise SystemExit("PySide6 is not installed. Install it via 'pip install PySide6' to run the live GUI.")
 
     cfg = load_sysadmin_config()
     registry_value = args.registry or Path(cfg["paths"]["registry"])

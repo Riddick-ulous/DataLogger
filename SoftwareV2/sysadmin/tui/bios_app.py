@@ -12,8 +12,8 @@ from typing import Optional
 
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical
-from textual.screen import ModalScreen
-from textual.widgets import Button, Label, ListItem, ListView, ProgressBar, RichLog, Static
+from textual.screen import ModalScreen, Screen
+from textual.widgets import Button, DataTable, DirectoryTree, Input, Label, ListItem, ListView, ProgressBar, RichLog, Select, Static
 from rich.text import Text
 
 SCRIPT_PATH = Path(__file__).resolve()
@@ -21,9 +21,23 @@ REPO_ROOT = SCRIPT_PATH.parents[2]
 
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+SYSADMIN_SCRIPTS = REPO_ROOT / "sysadmin" / "scripts"
+if str(SYSADMIN_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SYSADMIN_SCRIPTS))
 
 from sysadmin.tui.menu_definitions import MenuAction, MenuSection, build_menu  # type: ignore
 from sysadmin.live.layout_runtime import LayoutManager  # type: ignore
+from sysadmin.core.channel_catalog import load_channel_catalog  # type: ignore
+from sysadmin.core.project_artifacts import build_and_push_project_artifacts  # type: ignore
+from can_dbc_import import (  # type: ignore
+    DbcImportError,
+    extract_dbc_nodes,
+    import_dbc_into_project,
+    list_dbc_files,
+    rebuild_can_artifacts_from_registry,
+    remove_dbc_from_project,
+    set_dbc_enabled,
+)
 from sysadmin.scripts.findsys_helpers import (  # type: ignore
     load_registry_entries,
     resolve_path,
@@ -561,6 +575,15 @@ class BiosApp(App):
         if action.builtin == "launch_live_gui":
             self._launch_live_gui()
             return
+        if action.builtin == "open_dbc_manager":
+            self.push_screen(DbcManagerScreen(self.context))
+            return
+        if action.builtin == "open_channel_browser":
+            self.push_screen(ChannelBrowserScreen(self.context))
+            return
+        if action.builtin == "build_push_project_artifacts":
+            self._build_push_project_artifacts()
+            return
         if action.command:
             self._run_command(action)
             return
@@ -643,6 +666,35 @@ class BiosApp(App):
                     self.call_from_thread(self._set_status, f"Completed: {action.label}", "info")
             except Exception as exc:
                 self.call_from_thread(self._set_status, f"Error: {exc}", "error")
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _build_push_project_artifacts(self) -> None:
+        if not self.context.device_alias:
+            self._set_status("Select a device first.", level="warning")
+            return
+        self._set_status("Running Build & Push Project Artefacts.", level="info")
+
+        def _worker() -> None:
+            try:
+                result = build_and_push_project_artifacts(
+                    project_root=self.context.project_root,
+                    device_alias=self.context.device_alias or "",
+                    registry=self.context.registry_path,
+                    config_path=self.context.config_path,
+                    log_layout_path=self.context.log_layout_path,
+                    python=self.context.python,
+                    repo_root=REPO_ROOT,
+                )
+                for warning in result.warnings:
+                    self.call_from_thread(self._log_message, "warning", warning)
+                for item in result.pushed:
+                    self.call_from_thread(self._log_message, "info", f"Pushed: {item}")
+                for error in result.errors:
+                    self.call_from_thread(self._log_message, "error", error)
+                self.call_from_thread(self._set_status, result.message, "info" if result.ok else "error")
+            except Exception as exc:
+                self.call_from_thread(self._set_status, f"Build & Push failed: {exc}", "error")
 
         threading.Thread(target=_worker, daemon=True).start()
 
@@ -1064,6 +1116,489 @@ class BiosApp(App):
             if device_id and device_id in (entry_alias, entry_id):
                 return entry
         return None
+
+
+class DbcManagerScreen(Screen[None]):
+    CSS = """
+    DbcManagerScreen {
+        background: #0d1116;
+        color: #d0d7de;
+    }
+    #dbc_root {
+        padding: 1 2;
+    }
+    #dbc_title {
+        text-style: bold;
+        margin-bottom: 1;
+    }
+    #dbc_table {
+        height: 12;
+        border: tall #2b7bbb;
+    }
+    #dbc_form {
+        height: auto;
+        margin-top: 1;
+    }
+    #dbc_path_row {
+        height: 3;
+    }
+    #dbc_path {
+        width: 1fr;
+    }
+    #dbc_result {
+        height: 1fr;
+        border: tall #2b7bbb;
+        margin-top: 1;
+    }
+    """
+
+    BINDINGS = [("escape", "back", "Back"), ("q", "back", "Back")]
+
+    def __init__(self, context: AppContext) -> None:
+        super().__init__()
+        self.context = context
+        self.dbc_ids: list[str] = []
+        self.loaded_nodes: list[str] = []
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="dbc_root"):
+            yield Label("DBC Manager", id="dbc_title")
+            yield Label("Project DBC registry, import and rebuild status.")
+            self.dbc_table = DataTable(id="dbc_table")
+            yield self.dbc_table
+            with Horizontal(id="dbc_buttons"):
+                yield Button("Refresh", id="dbc_refresh")
+                yield Button("Enable", id="dbc_enable")
+                yield Button("Disable", id="dbc_disable")
+                yield Button("Remove", id="dbc_remove")
+                yield Button("Rebuild CAN Artefacts", id="dbc_rebuild")
+                yield Button("Back", id="dbc_back")
+            with Vertical(id="dbc_form"):
+                yield Label("Import DBC")
+                self.dbc_path_input = Input(placeholder="path\\to\\file.dbc", id="dbc_path")
+                self.dbc_id_input = Input(placeholder="optional id, default from filename", id="dbc_id_input")
+                self.node_select = Select([], prompt="local_node from DBC", allow_blank=True, id="dbc_node_select")
+                self.manual_node_input = Input(placeholder="optional manual local_node override", id="dbc_manual_node")
+                with Horizontal(id="dbc_path_row"):
+                    yield self.dbc_path_input
+                    yield Button("Browse .dbc", id="dbc_browse")
+                yield Button("Load Nodes", id="dbc_load_nodes")
+                yield self.node_select
+                yield self.manual_node_input
+                yield self.dbc_id_input
+                yield Button("Import", id="dbc_import")
+            self.result_log = RichLog(id="dbc_result", max_lines=200, wrap=True)
+            yield self.result_log
+
+    def on_mount(self) -> None:
+        self.dbc_table.add_columns("id", "enabled", "path", "local_node", "messages", "signals", "warnings")
+        self._refresh_dbcs()
+
+    def action_back(self) -> None:
+        self.app.pop_screen()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        button_id = event.button.id or ""
+        if button_id == "dbc_back":
+            self.action_back()
+        elif button_id == "dbc_refresh":
+            self._refresh_dbcs()
+        elif button_id == "dbc_browse":
+            self._browse_dbc_file()
+        elif button_id == "dbc_load_nodes":
+            self._load_nodes()
+        elif button_id == "dbc_import":
+            self._import_dbc()
+        elif button_id == "dbc_enable":
+            self._set_selected_enabled(True)
+        elif button_id == "dbc_disable":
+            self._set_selected_enabled(False)
+        elif button_id == "dbc_remove":
+            self._remove_selected()
+        elif button_id == "dbc_rebuild":
+            self._rebuild()
+
+    def _browse_dbc_file(self) -> None:
+        start_dir = _dbc_browser_start_dir(self.dbc_path_input.value, self.context.project_root)
+        try:
+            selected = _open_native_dbc_file_dialog(start_dir)
+        except Exception as exc:
+            self._write(f"warning: native file dialog unavailable ({exc}); using terminal browser.")
+            self.app.push_screen(DbcFileBrowserScreen(start_dir), self._on_dbc_file_selected)
+            return
+        if selected is None:
+            return
+        self._on_dbc_file_selected(selected)
+
+    def _on_dbc_file_selected(self, path: Optional[Path]) -> None:
+        if path is None:
+            return
+        self.dbc_path_input.value = str(path)
+        if not self.dbc_id_input.value.strip():
+            self.dbc_id_input.value = _suggest_dbc_id(path)
+        self._load_nodes()
+
+    def _refresh_dbcs(self) -> None:
+        try:
+            data = list_dbc_files(self.context.project_root)
+        except Exception as exc:
+            self._write(f"error: {exc}")
+            return
+        self.dbc_table.clear()
+        self.dbc_ids = []
+        for entry in data.get("dbc_files", []) or []:
+            dbc_id = str(entry.get("id", ""))
+            self.dbc_ids.append(dbc_id)
+            self.dbc_table.add_row(
+                dbc_id,
+                "yes" if entry.get("enabled", True) else "no",
+                str(entry.get("path", "")),
+                str(entry.get("local_node", "")),
+                str(entry.get("messages_total", 0)),
+                str(entry.get("signals_total", 0)),
+                "; ".join(str(item) for item in entry.get("warnings", []) or []),
+            )
+        if data.get("legacy_can_artifacts"):
+            self._write(
+                f"warning: Legacy CAN artefacts detected ({data.get('legacy_message_count', 0)} messages). "
+                "Re-import the source DBC before rebuild."
+            )
+        elif not self.dbc_ids:
+            self._write("No DBCs registered.")
+        else:
+            self._write(f"Loaded {len(self.dbc_ids)} DBC registry entr{'y' if len(self.dbc_ids) == 1 else 'ies'}.")
+
+    def _load_nodes(self) -> None:
+        path = self._selected_dbc_path()
+        if path is None:
+            return
+        try:
+            nodes = extract_dbc_nodes(path)
+        except Exception as exc:
+            self._write(f"error: failed to read nodes: {exc}")
+            return
+        self.loaded_nodes = nodes
+        self.node_select.set_options([(node, node) for node in nodes])
+        if nodes:
+            self.node_select.value = nodes[0]
+            self._write("Nodes: " + ", ".join(nodes))
+        else:
+            self._write("warning: no DBC nodes found")
+        if not self.dbc_id_input.value.strip():
+            self.dbc_id_input.value = _suggest_dbc_id(path)
+
+    def _import_dbc(self) -> None:
+        path = self._selected_dbc_path()
+        if path is None:
+            return
+        node = self.manual_node_input.value.strip()
+        if not node:
+            selected = self.node_select.value
+            node = "" if selected == Select.BLANK else str(selected)
+        if not node:
+            self._write("error: local_node is required. Load nodes and select one, or enter it manually.")
+            return
+        if self.loaded_nodes and node not in self.loaded_nodes:
+            self._write(f"warning: local_node '{node}' is not in extracted DBC nodes: {', '.join(self.loaded_nodes)}")
+        dbc_id = self.dbc_id_input.value.strip() or _suggest_dbc_id(path)
+        try:
+            result = import_dbc_into_project(self.context.project_root, path, node, dbc_id=dbc_id)
+        except DbcImportError as exc:
+            self._write(f"error: {exc}")
+            return
+        self._write(f"imported {result.get('dbc_id')} with {result.get('messages_total', 0)} messages")
+        for warning in result.get("warnings", []) or []:
+            self._write(f"warning: {warning}")
+        self._refresh_dbcs()
+
+    def _set_selected_enabled(self, enabled: bool) -> None:
+        dbc_id = self._selected_dbc_id()
+        if not dbc_id:
+            self._write("error: select a DBC row first")
+            return
+        try:
+            result = set_dbc_enabled(self.context.project_root, dbc_id, enabled)
+        except DbcImportError as exc:
+            self._write(f"error: {exc}")
+            return
+        self._write(f"{'enabled' if enabled else 'disabled'} {dbc_id}")
+        for warning in result.get("warnings", []) or []:
+            self._write(f"warning: {warning}")
+        self._refresh_dbcs()
+
+    def _remove_selected(self) -> None:
+        dbc_id = self._selected_dbc_id()
+        if not dbc_id:
+            self._write("error: select a DBC row first")
+            return
+        try:
+            result = remove_dbc_from_project(self.context.project_root, dbc_id)
+        except DbcImportError as exc:
+            self._write(f"error: {exc}")
+            return
+        self._write(f"removed {dbc_id}")
+        for warning in result.get("warnings", []) or []:
+            self._write(f"warning: {warning}")
+        self._refresh_dbcs()
+
+    def _rebuild(self) -> None:
+        try:
+            result = rebuild_can_artifacts_from_registry(self.context.project_root)
+        except DbcImportError as exc:
+            self._write(f"error: {exc}")
+            return
+        self._write(
+            f"rebuilt CAN artefacts from {result.get('enabled_dbc_files', 0)} DBC(s): "
+            f"{result.get('messages_total', 0)} messages, {result.get('signals_total', 0)} signals"
+        )
+        for warning in result.get("warnings", []) or []:
+            self._write(f"warning: {warning}")
+        self._refresh_dbcs()
+
+    def _selected_dbc_path(self) -> Optional[Path]:
+        text = self.dbc_path_input.value.strip()
+        if not text:
+            self._write("error: enter a .dbc path first")
+            return None
+        path = Path(text)
+        if not path.is_absolute():
+            path = Path.cwd() / path
+        if path.suffix.lower() != ".dbc":
+            self._write(f"error: selected file is not a .dbc: {path}")
+            return None
+        return path
+
+    def _selected_dbc_id(self) -> str:
+        row = getattr(self.dbc_table, "cursor_row", None)
+        if row is None or row < 0 or row >= len(self.dbc_ids):
+            return ""
+        return self.dbc_ids[row]
+
+    def _write(self, message: str) -> None:
+        self.result_log.write(message)
+
+
+class DbcDirectoryTree(DirectoryTree):
+    def filter_paths(self, paths):
+        visible = []
+        for path in paths:
+            try:
+                if path.is_dir() or path.suffix.lower() == ".dbc":
+                    visible.append(path)
+            except OSError:
+                continue
+        return visible
+
+
+class DbcFileBrowserScreen(ModalScreen[Optional[Path]]):
+    CSS = """
+    DbcFileBrowserScreen {
+        align: center middle;
+    }
+    #dbc_file_browser {
+        width: 84%;
+        height: 84%;
+        border: tall #2b7bbb;
+        background: #0b0f14;
+        padding: 1 2;
+    }
+    #dbc_file_tree {
+        height: 1fr;
+        border: tall #1f6feb;
+        margin-top: 1;
+    }
+    #dbc_file_status {
+        height: 1;
+        margin-top: 1;
+    }
+    #dbc_file_buttons {
+        height: 3;
+        margin-top: 1;
+    }
+    """
+
+    BINDINGS = [("escape", "cancel", "Cancel")]
+
+    def __init__(self, start_dir: Path) -> None:
+        super().__init__()
+        self.start_dir = start_dir
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="dbc_file_browser"):
+            yield Label(f"Select DBC file: {self.start_dir}")
+            yield DbcDirectoryTree(self.start_dir, id="dbc_file_tree")
+            self.status_label = Label("Only .dbc files are selectable.", id="dbc_file_status")
+            yield self.status_label
+            with Horizontal(id="dbc_file_buttons"):
+                yield Button("Cancel", id="dbc_file_cancel")
+
+    def action_cancel(self) -> None:
+        self.dismiss(None)
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "dbc_file_cancel":
+            self.dismiss(None)
+
+    def on_directory_tree_file_selected(self, event: DirectoryTree.FileSelected) -> None:
+        path = Path(event.path)
+        if path.suffix.lower() != ".dbc":
+            self.status_label.update(f"Not a .dbc file: {path.name}")
+            return
+        self.dismiss(path.resolve())
+
+
+class ChannelBrowserScreen(Screen[None]):
+    CSS = """
+    ChannelBrowserScreen {
+        background: #0d1116;
+        color: #d0d7de;
+    }
+    #channel_root {
+        padding: 1 2;
+    }
+    #channel_title {
+        text-style: bold;
+        margin-bottom: 1;
+    }
+    #channel_table {
+        height: 1fr;
+        border: tall #2b7bbb;
+    }
+    #channel_result {
+        height: 5;
+        border: tall #2b7bbb;
+        margin-top: 1;
+    }
+    """
+
+    BINDINGS = [("escape", "back", "Back"), ("q", "back", "Back")]
+
+    def __init__(self, context: AppContext, *, can_only: bool = False) -> None:
+        super().__init__()
+        self.context = context
+        self.can_only = can_only
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="channel_root"):
+            yield Label("Channel Browser", id="channel_title")
+            self.search_input = Input(placeholder="Search channels", id="channel_search")
+            yield self.search_input
+            with Horizontal(id="channel_buttons"):
+                yield Button("Refresh", id="channel_refresh")
+                yield Button("CAN only", id="channel_can")
+                yield Button("All channels", id="channel_all")
+                yield Button("Back", id="channel_back")
+            self.channel_table = DataTable(id="channel_table")
+            yield self.channel_table
+            self.result_log = RichLog(id="channel_result", max_lines=50, wrap=True)
+            yield self.result_log
+
+    def on_mount(self) -> None:
+        self.channel_table.add_columns("channel_id", "display_name", "category", "source", "unit", "R", "W", "TX", "widget", "warnings")
+        self._refresh_channels()
+
+    def action_back(self) -> None:
+        self.app.pop_screen()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        button_id = event.button.id or ""
+        if button_id == "channel_back":
+            self.action_back()
+        elif button_id == "channel_can":
+            self.can_only = True
+            self._refresh_channels()
+        elif button_id == "channel_all":
+            self.can_only = False
+            self._refresh_channels()
+        elif button_id == "channel_refresh":
+            self._refresh_channels()
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if event.input is self.search_input:
+            self._refresh_channels()
+
+    def _refresh_channels(self) -> None:
+        try:
+            catalog = load_channel_catalog(self.context.project_root)
+            channels = catalog.filter(search=self.search_input.value.strip() or None, category="CAN" if self.can_only else None)
+        except Exception as exc:
+            self.result_log.write(f"error: {exc}")
+            return
+        self.channel_table.clear()
+        for channel in channels:
+            self.channel_table.add_row(
+                channel.channel_id,
+                channel.display_name,
+                channel.category,
+                channel.source,
+                channel.unit,
+                "Y" if channel.readable else "-",
+                "Y" if channel.writable else "-",
+                "Y" if channel.tx_enabled else "-",
+                channel.default_widget_type,
+                "; ".join(channel.warnings),
+            )
+        self.result_log.write(f"Loaded {len(channels)} channel(s)." + (" CAN filter active." if self.can_only else ""))
+        for warning in catalog.warnings:
+            self.result_log.write(f"warning: {warning}")
+
+
+def _suggest_dbc_id(path: Path) -> str:
+    text = path.stem
+    result = []
+    for char in text:
+        result.append(char if char.isalnum() or char in {"_", "-"} else "_")
+    return "".join(result).strip("_") or "dbc"
+
+
+def _dbc_browser_start_dir(raw_value: str, project_root: Path) -> Path:
+    text = str(raw_value or "").strip()
+    if text:
+        path = Path(text)
+        candidates = [path]
+        if not path.is_absolute():
+            candidates.append(Path.cwd() / path)
+            candidates.append(project_root / path)
+        for candidate in candidates:
+            try:
+                if candidate.is_file():
+                    return candidate.parent.resolve()
+                if candidate.is_dir():
+                    return candidate.resolve()
+                if candidate.parent.exists():
+                    return candidate.parent.resolve()
+            except OSError:
+                continue
+    for candidate in (project_root / "artefacts" / "dbc", project_root, Path.cwd()):
+        try:
+            if candidate.exists() and candidate.is_dir():
+                return candidate.resolve()
+        except OSError:
+            continue
+    return Path.cwd().resolve()
+
+
+def _open_native_dbc_file_dialog(start_dir: Path) -> Optional[Path]:
+    import tkinter as tk
+    from tkinter import filedialog
+
+    initial_dir = start_dir if start_dir.exists() else Path.cwd()
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        root.attributes("-topmost", True)
+        root.update()
+        selected = filedialog.askopenfilename(
+            parent=root,
+            title="Select DBC file",
+            initialdir=str(initial_dir),
+            filetypes=(("DBC files", "*.dbc"), ("All files", "*.*")),
+        )
+    finally:
+        root.destroy()
+    if not selected:
+        return None
+    return Path(selected).resolve()
 
 
 class DeviceSelectScreen(ModalScreen[Optional[dict]]):

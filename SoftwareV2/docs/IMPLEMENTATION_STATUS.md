@@ -186,26 +186,34 @@ Still open after 5B3/C1:
 - Legacy CAN artefacts without `dbc_registry.toml` are shown as warnings; rebuild remains blocked until the source DBC is re-imported.
 - `sysadmin/core/live_layout.py` provides the persistent project live layout model at:
   - `projects/<project>/artefacts/live_layout.toml`
-- The PySide6 live GUI accepts `--project-root` and adds:
+- The Textual SysAdmin UI is the primary SysAdmin workflow.
+- `sysadmin/tui/bios_app.py` now has:
+  - `DbcManagerScreen` for DBC registry/import/enable/disable/remove/rebuild only
+  - `ChannelBrowserScreen` as a separate channel catalog browser
+  - `Build & Push Project Artefacts` for build, safe CAN rebuild and grouped network push
+- DBC node extraction now reads `BU_`, `BO_` transmitters and `SG_` receivers. DIC-style files with `BU_: ECU` and receiver-only `Receiver` can be imported with `local_node=Receiver`.
+- Duplicate signal names in different messages no longer abort import. Colliding parameter aliases are scoped, for example `DIC.ADC_Config.ADC0_InputRange`, with warnings.
+- `sysadmin/live/dbc_can_workspace.py` remains available as an experimental PySide6 workspace, but it is no longer the primary DBC workflow.
+- The PySide6 live GUI accepts `--project-root` and now uses:
   - left channel browser/search/filter dock
-  - add-to-layout actions
+  - center active project live layout grid
   - right widget/property dock
-  - bottom project layout preview
+  - bottom status/log bar only
   - numeric/gauge/graph/table first-pass widgets
   - control widget that calls the existing `can_set_signal` path
 - New CLIs:
   - `sysadmin/scripts/dbc_browser.py`
   - `sysadmin/scripts/channel_browser.py`
-- `push_artifacts.py` now supports `--can-all`, `--live-layout`, and `--all-project-artifacts`.
-- SysAdmin TUI has a `DBC / CAN / Live Interface` section for registry status, rebuild, channel browser, live GUI, CAN monitor, and debug pushes.
+- `push_artifacts.py` now supports `--can-all`, `--live-layout`, `--all-project-artifacts`, and exposes `push_project_artifacts(...)` for the workspace button.
+- SysAdmin TUI has a simplified `Artefacts` section with `Build Artefacts`, `Build & Push Project Artefacts`, `Push Runtime`, `Start Runtime`, and advanced single-file pushes.
+- SysAdmin TUI has a separate `DBC / CAN` section with `Open DBC Manager`, `Open Channel Browser`, `Open Live GUI`, `Open CAN Monitor`, and advanced debug fallbacks.
 
 Still open after 5D:
 - true drag-and-drop placement
 - right-click context menu
 - polished graph/table widgets
 - multi-page live layout editing
-- network push of entire DBC folder as a first-class TUI action
-- live GUI smoke tests when PySide6 is available in CI
+- richer Textual file picker for DBC import
 - complex DBC features like multiplexing, checksum and rolling counters
 
 - Run via `python projects/PICU_A100/firmware/runtime/simulate_logging.py --device-root devices/local-sim --cycles 100` (cycles = number of ticks at the highest requested log rate).

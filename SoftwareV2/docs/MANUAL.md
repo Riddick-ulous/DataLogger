@@ -182,85 +182,113 @@ python sysadmin/scripts/device_control.py can_send_tx --device local-sim --can-i
 The monitor reads `can0.log`/event-tap data and does not consume productive
 `READ_CAN_RX_BATCH` frames.
 
-### DBC Import
+### Textual DBC Manager
 
-Phase 5A adds a project-side DBC import step. This does not change the STM raw
-CAN path; it generates normalized artefacts for the Raspberry/runtime layer.
+The primary DBC workflow is now inside the Textual SysAdmin UI. Open
+`DBC / CAN` -> `Open DBC Manager`.
+
+The DBC Manager only handles project DBC state:
+- DBC registry list
+- Import `.dbc`
+- Enable / disable / remove
+- Rebuild CAN artefacts
+- Legacy registry warnings
+- Import/rebuild result messages that remain visible
+
+Import flow:
+- Enter a `.dbc` path or use `Browse .dbc` to select one from the native file picker.
+- Press `Load Nodes`.
+- Select `local_node` from the dropdown, or enter a manual override.
+- Optional: edit the generated DBC `id`.
+- Press `Import`.
+
+Node extraction reads all of:
+- `BU_` declared nodes
+- `BO_` message transmitters
+- `SG_` signal receivers
+
+This matters for DBCs such as `DIC.dbc`, where the file may contain `BU_: ECU`
+while `Receiver` only appears as a signal receiver. The dropdown includes both
+`ECU` and `Receiver`, so importing with `local_node=Receiver` is supported.
+
+Duplicate signal names in different messages are valid. If `ADC0_InputRange`
+appears in both `ADC_Config` and `ADC_ConfigStatus`, the import now scopes only
+the duplicated parameter aliases and keeps the import successful:
+- `DIC.ADC_Config.ADC0_InputRange`
+- `DIC.ADC_ConfigStatus.ADC0_InputRange`
+
+Channel IDs already include message context:
+- `can0.DIC.ADC_Config.ADC0_InputRange`
+- `can0.DIC.ADC_ConfigStatus.ADC0_InputRange`
+
+### Channel Browser
+
+The Channel Browser is separate from DBC management. Open `DBC / CAN` ->
+`Open Channel Browser` in the Textual UI.
+
+It displays the normalized channel catalog for:
+- CAN RX
+- CAN TX
+- STM Telemetry
+- STM CAN
+- Runtime
+- Raspberry/System
+- Simulation
+
+CLI fallbacks remain available for automation and regression checks:
 
 ```powershell
 python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --dbc path\to\your.dbc --local-node DataLogger
-```
-
-The command:
-- copies the DBC into `projects/PICU_A100/artefacts/dbc/`
-- registers it in `projects/PICU_A100/artefacts/dbc_registry.toml`
-- regenerates `can_signal_catalog.toml`
-- updates `can_config.toml`
-- regenerates `can_routing_config.toml`
-
-If `--local-node` is omitted or invalid, the command aborts with a readable
-message and lists the nodes found in the DBC.
-
-Registry management:
-
-```powershell
 python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --list
 python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --rebuild
-python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --disable main
-python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --enable main
-python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --remove main
+python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --list
+python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --category CAN
 ```
 
 `--rebuild` regenerates CAN artefacts from enabled registry entries only. If
 legacy CAN artefacts exist without a registry, re-import the source DBC first so
 the registry owns future rebuilds.
 
-For a browser-style CLI around the same registry logic:
+### Build & Push Project Artefacts
 
-```powershell
-python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --list
-python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --details simple_classic
-python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --import path\to\file.dbc --local-node DataLogger --id simple_classic
-python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --disable simple_classic
-python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --enable simple_classic
-python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --remove simple_classic
-```
+The normal deployment path is `Artefacts` -> `Build & Push Project Artefacts`
+in the Textual UI. It:
+- runs the project artefact build
+- rebuilds CAN artefacts when `dbc_registry.toml` exists
+- skips CAN rebuild with a visible warning for legacy CAN artefacts without a registry
+- pushes config, DBC registry/files, CAN catalog/config/routing, live layout and log layout when present
 
-### Channel Browser and Live Layout Editor
+Single-file pushes remain available only as `Advanced:` artefact actions.
 
-The project channel catalog is built from normalized artefacts. It does not
-parse DBC files directly and it keeps legacy artefact warnings visible:
+### Live GUI Layout Editor
 
-```powershell
-python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --list
-python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --source stm32_can
-python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --rx
-python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --tx
-python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --search Brake
-python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --category CAN
-```
-
-The PySide6 live GUI can open a project channel browser and an editable
+The PySide6 live GUI uses the project channel catalog and editable
 `projects/<project>/artefacts/live_layout.toml`:
 
 ```powershell
 python sysadmin/live/live_gui.py --device local-sim --registry sysadmin/state/findsys_devices.toml --project-root projects/PICU_A100
 ```
 
-Workflow:
-- Select/search a channel in the left dock.
-- Use `Add to layout`, `Add numeric`, `Add graph`, or `Add control`.
-- Select a widget in the right dock.
-- Change widget type/title/x/y/w/h and press `Apply properties`.
-- Press `Save layout` to persist `artefacts/live_layout.toml`.
-- Writable CAN channels can use a `control` widget; the send button calls the existing `can_set_signal` runtime path.
+Structure:
+- Left: Channel Browser with search/category and CAN/RX/TX/writable filters plus add-to-layout actions.
+- Center: the active live layout grid. This is the real layout surface, not a separate preview.
+- Right: Widget Properties with widget list, type, title, unit and x/y/w/h grid fields.
+- Bottom: status/log bar only.
 
-Current GUI limits: no true drag-and-drop yet, no right-click context menu, and
-the graph/table widgets are functional first-pass renderers.
+Workflow:
+- Select/search a channel on the left.
+- Add it as default, numeric, graph or control. Control is rejected for non-writable channels.
+- Select a widget on the right.
+- Change widget type/title/unit/x/y/w/h and press `Apply properties`.
+- Press `Save layout` to persist `artefacts/live_layout.toml`.
+- Writable CAN controls call the existing `can_set_signal` runtime path; the GUI does not duplicate TX encoding or routing logic.
+
+Current GUI limits: no true drag-and-drop yet, no right-click context menu, no
+polished graph renderer, and no multi-page editor.
 
 ### CAN and Live Artefact Push
 
-Local debug push supports grouped CAN/DBC and live-layout artefacts:
+Local debug push still supports direct CLI artefact copies:
 
 ```powershell
 python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --project-root projects/PICU_A100 --can-all
@@ -268,9 +296,8 @@ python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --proj
 python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --project-root projects/PICU_A100 --all-project-artifacts
 ```
 
-In network workflows, use the SysAdmin TUI section `DBC / CAN / Live Interface`
-for registry listing, rebuild, channel browser, live GUI, CAN monitor, and local
-debug push helpers.
+For normal Textual UI use, prefer `Artefacts` -> `Build & Push Project Artefacts`.
+The individual CLI pushes are debug/advanced fallbacks.
 
 ### Minimal Runtime Visibility for CAN Parameters
 

@@ -220,7 +220,13 @@ Gemeinsame Pufferstrategie:
   - `sysadmin/core/channel_catalog.py` bildet projektbezogene Channels aus normalisierten Artefakten. GUI/CLI lesen keine DBC direkt.
   - Quellen sind CAN RX/TX, STM Telemetry, Runtime Control, Raspberry/Systemwerte und explizite Simulation.
   - `projects/<project>/artefacts/live_layout.toml` speichert GUI-Widgets per `channel_id`, Widgettyp und Grid-Position.
-  - `sysadmin/live/live_gui.py` bleibt PySide6-basiert und bekommt Channel Browser, Add-to-layout, Properties Panel und Control Widgets als additive Docks.
+  - Die Textual SysAdmin UI ist der primaere Bedienpfad. `DBC / CAN -> Open DBC Manager` verwaltet nur DBC-Import, Registry, Enable/Disable/Remove und CAN-Rebuild.
+  - `DBC / CAN -> Open Channel Browser` ist separat und zeigt den normalisierten Channel-Katalog; der Browser ist keine DBC-Importmaske.
+  - DBC-Import extrahiert `local_node`-Kandidaten aus `BU_`, `BO_`-Transmittern und `SG_`-Receivern. Signalnamen-Duplikate in verschiedenen Messages bleiben gueltig und werden bei Parameter-/Channel-IDs message-spezifisch gescoped.
+  - `Artefacts -> Build & Push Project Artefacts` baut Projektartefakte, fuehrt den CAN-Rebuild nur mit vorhandener DBC-Registry aus und pusht Config, DBC, CAN, Live-Layout und Log-Layout gebuendelt ueber den Netzwerkpfad.
+  - `sysadmin/live/dbc_can_workspace.py` bleibt als experimentelle PySide6-Workspace fuer Debug/Inspiration erhalten, ist aber nicht der primaere Workflow.
+  - `sysadmin/live/live_gui.py` bleibt PySide6-basiert. Mit `--project-root` ist links der Channel Browser, in der Mitte das aktive Live Layout und rechts das Properties Panel.
+  - Das Live Layout in der Mitte ist die editierte Quelle (`live_layout.toml`), keine separate Preview.
   - Control Widgets senden ueber den bestehenden Netzwerkpfad `can_set_signal`; sie umgehen weder Runtime-TX-Control noch STM-Routing.
   - Echtes Drag-and-Drop, Kontextmenues und ein polierter Graph-Renderer bleiben UI-Ausbau, nicht Protokoll-/Runtime-Voraussetzung.
 - Firmware- und SPI-Monitor: Diagnose fuer STM32-Bridges (Frame Counter, Fehlerstatus), Status der CAN-Schnittstellen.

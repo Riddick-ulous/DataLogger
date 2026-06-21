@@ -18,6 +18,7 @@ class VirtualCanBusConfig:
     enabled: bool = True
     mode: str = "virtual"
     channel: str = "vcan0"
+    routing_network: str = "can0"
     frame_format: str = "can_fd"
     allow_classic_can: bool = True
     allow_can_fd: bool = True
@@ -52,6 +53,7 @@ class VirtualCanBus:
             enabled=self.config.enabled,
             mode=self.config.mode,
             channel=self.config.channel,
+            routing_network=self.config.routing_network,
             frame_format=self.config.frame_format,
             allow_classic_can=self.config.allow_classic_can,
             allow_can_fd=self.config.allow_can_fd,
@@ -71,10 +73,29 @@ class VirtualCanBus:
         return self.routing_status()
 
     def routing_status(self) -> dict:
+        routing = self._routing
+        tx_allow = list(getattr(routing, "tx_allow", ()) or ()) if routing is not None else []
+        rx_routes = list(getattr(routing, "rx_routes", ()) or ()) if routing is not None else []
+        active_tx = [rule for rule in tx_allow if getattr(rule, "enabled", False)]
+        active_rx = [route for route in rx_routes if getattr(route, "enabled", False)]
         return {
             "active_routing_config_hash": self._status.active_routing_config_hash,
             "active_routing_rx_count": self._status.active_routing_rx_count,
             "active_routing_tx_count": self._status.active_routing_tx_count,
+            "rx_routes_active": len(active_rx),
+            "tx_allow_active": len(active_tx),
+            "routing_network": self.config.routing_network,
+            "routing_last_error": self._status.last_error if self._status.last_error == "tx blocked by routing" else "",
+            "tx_allow_debug": [
+                {
+                    "network": rule.network,
+                    "can_id": f"0x{int(rule.can_id):X}",
+                    "extended": bool(rule.extended),
+                    "fd_format": bool(rule.fd_format),
+                    "enabled": bool(rule.enabled),
+                }
+                for rule in tx_allow[:32]
+            ],
             "routing_active": bool(self._routing is not None),
         }
 
@@ -91,7 +112,7 @@ class VirtualCanBus:
         self._require_enabled()
         frame.validate(allow_classic_can=self.config.allow_classic_can, allow_can_fd=self.config.allow_can_fd)
         if self._routing is not None and not self._routing.matches_rx(
-            self.config.channel,
+            self.config.routing_network,
             int(frame.can_id),
             bool(frame.extended),
             bool(frame.fd_format),
@@ -103,7 +124,7 @@ class VirtualCanBus:
         self._require_enabled()
         frame.validate(allow_classic_can=self.config.allow_classic_can, allow_can_fd=self.config.allow_can_fd)
         if self._routing is not None and not self._routing.matches_tx(
-            self.config.channel,
+            self.config.routing_network,
             int(frame.can_id),
             bool(frame.extended),
             bool(frame.fd_format),

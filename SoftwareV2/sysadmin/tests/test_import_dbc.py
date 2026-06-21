@@ -14,10 +14,13 @@ if str(SCRIPT_ROOT) not in sys.path:
     sys.path.insert(0, str(SCRIPT_ROOT))
 if str(RUNTIME_ROOT) not in sys.path:
     sys.path.insert(0, str(RUNTIME_ROOT))
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 import simple_toml  # type: ignore
 from can_dbc_import import (
     DbcImportError,
+    extract_dbc_nodes,
     import_dbc_into_project,
     list_dbc_files,
     rebuild_can_artifacts_from_registry,
@@ -25,6 +28,21 @@ from can_dbc_import import (
     set_dbc_enabled,
 )
 from can_processing.artifacts import load_can_artifact_bundle
+from sysadmin.core.channel_catalog import load_channel_catalog
+
+
+DIC_LIKE_DBC = """
+VERSION ""
+NS_ :
+BS_:
+BU_: ECU
+
+BO_ 512 ADC_Config: 8 ECU
+ SG_ ADC0_InputRange : 0|8@1+ (1,0) [0|255] "" Receiver
+
+BO_ 513 ADC_ConfigStatus: 8 ECU
+ SG_ ADC0_InputRange : 0|8@1+ (1,0) [0|255] "" Receiver
+""".strip()
 
 
 class ImportDbcTests(unittest.TestCase):
@@ -225,6 +243,36 @@ ignore_messages = []
         proc = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True)
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("--local-node is required", proc.stdout + proc.stderr)
+
+    def test_extract_dbc_nodes_includes_signal_receivers_not_declared_in_bu(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
+            dbc_path = Path(tmp) / "DIC.dbc"
+            dbc_path.write_text(DIC_LIKE_DBC, encoding="utf-8")
+
+            nodes = extract_dbc_nodes(dbc_path)
+
+            self.assertIn("ECU", nodes)
+            self.assertIn("Receiver", nodes)
+
+    def test_duplicate_signal_names_are_scoped_not_rejected(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
+            project_root = Path(tmp) / "PICU_A100"
+            dbc_path = Path(tmp) / "DIC.dbc"
+            dbc_path.write_text(DIC_LIKE_DBC, encoding="utf-8")
+
+            result = import_dbc_into_project(project_root, dbc_path, "Receiver", dbc_id="DIC")
+
+            self.assertEqual(result["dbc_id"], "DIC")
+            self.assertTrue(any("parameter alias ADC0_InputRange duplicated" in warning for warning in result["warnings"]))
+            bundle = load_can_artifact_bundle(project_root / "artefacts")
+            messages = {message["name"]: message for message in bundle["signal_catalog"]["messages"]}
+            self.assertEqual(messages["ADC_Config"]["signals"][0]["parameter"], "DIC.ADC_Config.ADC0_InputRange")
+            self.assertEqual(messages["ADC_ConfigStatus"]["signals"][0]["parameter"], "DIC.ADC_ConfigStatus.ADC0_InputRange")
+
+            catalog = load_channel_catalog(project_root)
+            channel_ids = {channel.channel_id for channel in catalog.channels}
+            self.assertIn("can0.DIC.ADC_Config.ADC0_InputRange", channel_ids)
+            self.assertIn("can0.DIC.ADC_ConfigStatus.ADC0_InputRange", channel_ids)
 
 
 if __name__ == "__main__":

@@ -102,10 +102,11 @@ def build_routing_config_from_transport(data: Mapping[str, Any]) -> CanRoutingCo
 
 
 def _parse_rx_route(data: Mapping[str, Any]) -> CanRoute:
+    extended = bool(data.get("extended", False))
     return CanRoute(
         network=str(data.get("network", "can0")),
-        can_id=_parse_can_id(data.get("can_id", 0)),
-        extended=bool(data.get("extended", False)),
+        can_id=_parse_can_id(data.get("can_id", 0), extended=extended),
+        extended=extended,
         fd_format=bool(data.get("fd_format", False)),
         enabled=bool(data.get("enabled", True)),
         queue=str(data.get("queue", "rx0")),
@@ -113,22 +114,33 @@ def _parse_rx_route(data: Mapping[str, Any]) -> CanRoute:
 
 
 def _parse_tx_rule(data: Mapping[str, Any]) -> CanTxRule:
+    extended = bool(data.get("extended", False))
     return CanTxRule(
         network=str(data.get("network", "can0")),
-        can_id=_parse_can_id(data.get("can_id", 0)),
-        extended=bool(data.get("extended", False)),
+        can_id=_parse_can_id(data.get("can_id", 0), extended=extended),
+        extended=extended,
         fd_format=bool(data.get("fd_format", False)),
         enabled=bool(data.get("enabled", True)),
     )
 
 
-def _parse_can_id(value: Any) -> int:
+def _parse_can_id(value: Any, *, extended: bool = False) -> int:
     if isinstance(value, int):
         parsed = value
     else:
-        parsed = int(str(value), 0)
+        text = str(value).strip()
+        if not text:
+            raise ValueError("CAN ID must not be empty")
+        try:
+            parsed = int(text, 0)
+        except ValueError as exc:
+            raise ValueError(f"invalid CAN ID {value!r}") from exc
     if parsed < 0:
         raise ValueError("CAN ID must be >= 0")
+    max_id = 0x1FFFFFFF if extended else 0x7FF
+    if parsed > max_id:
+        frame_type = "extended" if extended else "standard"
+        raise ValueError(f"CAN ID 0x{parsed:X} exceeds {frame_type} frame range 0x{max_id:X}")
     return parsed
 
 

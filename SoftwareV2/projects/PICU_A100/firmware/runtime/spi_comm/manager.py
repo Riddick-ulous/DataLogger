@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Mapping, Optional
 
-from can_processing import CanRuntimeBridge, CanTxControl, DbcRxSimulator, build_routing_config
+from can_processing import CanRuntimeBridge, CanTxControl, DbcRxSimulator, build_routing_config, load_can_artifact_bundle
 from spi_comm.can_monitoring import CanTrafficRecorder
 from spi_comm.can_types import CanFrame
 from spi_comm.factory import SpiCommContext, create_spi_comm_context
@@ -169,6 +169,34 @@ class SpiCommManager:
             merged["rx_simulation"] = self.can_rx_simulator.snapshot()
         return merged
 
+    def can_routing_status(self) -> dict:
+        try:
+            status = self.context.control.get_can_routing_status()
+        except Exception:
+            if self.context.simulator:
+                status = self.context.simulator.get_can_status()
+            else:
+                raise
+        merged = dict(status)
+        if self._active_routing_hash:
+            merged["active_routing_config_hash"] = self._active_routing_hash
+        return merged
+
+    def apply_can_routing(self, routing_data: Optional[Mapping[str, object]] = None) -> dict:
+        if routing_data is None:
+            if self.device_root is None:
+                raise RuntimeError("device_root is required to reload active CAN routing")
+            bundle = load_can_artifact_bundle(self.device_root / "artefacts" / "active")
+            self.can_artifacts = dict(bundle)
+            routing_data = bundle.get("routing_config") or {}
+        routing = build_routing_config(routing_data)
+        if not routing.config_hash and not routing.rx_routes and not routing.tx_allow:
+            raise RuntimeError("no CAN routing config available")
+        result = self.context.control.apply_can_routing_config(routing.to_transport_dict())
+        self._active_routing_hash = str(result.get("config_hash", routing.config_hash))
+        self._write_status_snapshot()
+        return {"applied": True, **result, "status": self.can_routing_status()}
+
     def can_events(self, *, limit: int = 100) -> list[dict]:
         recorder = self.context.can_traffic_recorder
         if recorder is None:
@@ -307,17 +335,13 @@ class SpiCommManager:
         routing_data = ((self.can_artifacts or {}).get("routing_config") or {})
         if not routing_data:
             return
-        routing = build_routing_config(routing_data)
-        if not routing.config_hash and not routing.rx_routes and not routing.tx_allow:
-            return
         try:
-            result = self.context.control.apply_can_routing_config(routing.to_transport_dict())
+            self.apply_can_routing(routing_data)
         except Exception as exc:
             if self.context.simulator:
                 raise
             LOGGER.warning("STM CAN routing apply failed: %s", exc)
             return
-        self._active_routing_hash = str(result.get("config_hash", routing.config_hash))
 
 
 def create_spi_comm_manager(
@@ -354,6 +378,7 @@ def create_spi_comm_manager(
         )
     can_recorder = None
     can_config = dict(can_config or {})
+    _prepare_can_routing_network(can_config, can_artifacts)
     if bool(can_config.get("log_enabled", True)) and device_root is not None:
         can_recorder = CanTrafficRecorder(
             log_dir=device_root / "state" / "system_logs",
@@ -434,3 +459,24 @@ def create_spi_comm_manager(
             can_artifacts.get("can_config", {}),
         )
     return manager
+
+
+def _prepare_can_routing_network(can_config: dict, can_artifacts: Optional[dict]) -> None:
+    if can_config.get("routing_network"):
+        return
+    network = ""
+    artifact_config = ((can_artifacts or {}).get("can_config") or {}).get("can") or {}
+    if isinstance(artifact_config, Mapping):
+        network = str(artifact_config.get("default_network", "") or "")
+    if not network:
+        routing = ((can_artifacts or {}).get("routing_config") or {})
+        for key in ("tx_allow", "rx_routes"):
+            for entry in routing.get(key, []) or []:
+                if isinstance(entry, Mapping) and entry.get("network"):
+                    network = str(entry.get("network"))
+                    break
+            if network:
+                break
+    if not network:
+        network = "can0"
+    can_config["routing_network"] = network

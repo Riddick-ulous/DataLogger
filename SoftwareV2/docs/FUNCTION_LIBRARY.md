@@ -55,10 +55,11 @@
 | Function | Category | Description |
 |----------|----------|-------------|
 | `parse_dbc_file(path)` | Parsing | Prefers `cantools`, otherwise falls back to a minimal built-in DBC parser for BO_/SG_/VAL_/selected BA_ lines. |
+| `extract_dbc_nodes(path)` | Parsing | Collects DBC nodes from `BU_`, `BO_` transmitters and `SG_` receivers for UI local-node selection. |
 | `build_can_config(existing, local_node=...)` | Normalization | Builds the stable Phase-5 CAN config while preserving user-maintained override sections. |
 | `apply_role_derivation(model, can_config)` | Role model | Derives `rx_observable` / `tx_capable` from `local_node`, receivers and overrides. |
 | `build_signal_catalog(model, source_file, local_node)` | Normalization | Produces the runtime-friendly CAN message/signal catalog. |
-| `build_merged_signal_catalog(model_entries, primary_local_node=..., registry=...)` | Normalization | Merges enabled DBC registry entries and rejects duplicate message names, CAN IDs, or parameter mappings. |
+| `build_merged_signal_catalog(model_entries, primary_local_node=..., registry=...)` | Normalization | Merges enabled DBC registry entries, keeps channel IDs message-scoped, and scopes duplicated signal parameter aliases instead of rejecting valid duplicates. |
 | `build_routing_config(signal_catalog, can_config)` | Routing | Produces reduced STM routing (`rx_routes`, `tx_allow`) with resource-limit checks. |
 | `import_dbc_into_project(project_root, dbc_path, local_node)` | Workflow | Copies the DBC into the project artefacts directory, updates `dbc_registry.toml`, and regenerates the Phase-5 CAN artefacts. |
 | `rebuild_can_artifacts_from_registry(project_root)` | Workflow | Regenerates `can_signal_catalog.toml`, `can_config.toml`, and `can_routing_config.toml` from enabled registry entries. |
@@ -86,6 +87,20 @@
 | `add_widget(...)`, `remove_widget(...)`, `move_widget(...)`, `update_widget_type(...)` | Editing | Testable layout editing operations used by GUI and tests. |
 | `validate_layout(layout, channel_catalog)` | Validation | Reports missing channels, invalid widget types and control widgets on non-writable channels. |
 
+## sysadmin/core/dbc_can_workspace.py  DBC/CAN workspace controller
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `DbcCanWorkspaceController` | Controller | Testable backend for the PySide workspace: DBC import/list/enable/disable/remove/rebuild, channel filtering, live-layout edits, artefact status and grouped push. |
+| `WorkspaceActionResult` | Model | Stable result object used by GUI actions to keep success/error/warnings visible. |
+| `artifact_status()` | Validation | Reports required workflow artefacts, missing files, legacy registry state and rebuild readiness. |
+| `push_artifacts()` | Workflow | Calls the grouped DBC/CAN/live artefact push without duplicating the CLI copy logic. |
+
+## sysadmin/core/project_artifacts.py  Project artefact workflow
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `build_and_push_project_artifacts(...)` | Workflow | Textual UI backend for `Build & Push Project Artefacts`: build, rebuild CAN when possible, skip legacy rebuilds safely, and push config/DBC/CAN/live/log artefacts via the network path. |
+| `BuildPushResult` | Model | Captures pushed files, warnings and errors for visible Textual UI status/log output. |
+
 ## sysadmin/scripts/dbc_browser.py  DBC registry browser CLI
 | Function | Category | Description |
 |----------|----------|-------------|
@@ -99,13 +114,30 @@
 ## sysadmin/live/live_gui.py  PySide6 live GUI
 | Function/Class | Category | Description |
 |----------------|----------|-------------|
-| `DashboardWindow` | GUI | Existing live stream dashboard, extended with optional project channel browser and layout editor when `--project-root` is provided. |
+| `DashboardWindow` | GUI | Live stream dashboard. With `--project-root`, shows channel browser on the left, active project live layout in the center and widget properties on the right. |
 | `ProjectValueWidget` | GUI | First-pass numeric/gauge/graph/table display widget for project layout channels with quality text. |
 | `ProjectControlWidget` | GUI | Writable-channel control widget that calls the existing `can_set_signal` device-control path. |
+
+## sysadmin/live/dbc_can_workspace.py  DBC/CAN Workspace
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `DbcCanWorkspaceWindow` | GUI | Experimental PySide6 workspace kept for inspiration/debug. Primary DBC workflow is the Textual DBC Manager. |
+| `DbcImportDialog` | GUI | File-picker import dialog for `.dbc`, `local_node` and optional stable `id`; results stay visible after import. |
+| `main()` | CLI | Opens the workspace and supports `--tab`, `--channel-filter can` and `--import-dialog` for TUI routing. |
+
+## sysadmin/tui/bios_app.py  Textual SysAdmin UI
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `DbcManagerScreen` | Textual UI | Primary DBC manager with registry table, import path/native file picker, local-node dropdown from `extract_dbc_nodes`, manual node override, enable/disable/remove and rebuild. |
+| `DbcFileBrowserScreen` | Textual UI | Modal `.dbc` file browser fallback used when the native picker is unavailable. |
+| `DbcDirectoryTree` | Textual UI | Fallback directory tree filter that shows folders and `.dbc` files only. |
+| `ChannelBrowserScreen` | Textual UI | Separate visible channel catalog browser for CAN, STM, runtime, Raspberry/system and simulation channels. |
+| `_build_push_project_artifacts()` | Textual UI | Runs the consolidated build/rebuild/push workflow and writes pushed files, warnings and errors to the UI log. |
 
 ## sysadmin/scripts/push_artifacts.py  Artefact push helpers
 | Function | Category | Description |
 |----------|----------|-------------|
+| `push_project_artifacts(device_root, project_root)` | Workflow | Copies the standard DBC/CAN/live workflow artefacts to `<device-root>/artefacts/active`. |
 | `--can-all` | CLI flag | Copies CAN catalog/config/routing plus optional DBC registry/files into `artefacts/active`. |
 | `--live-layout` | CLI flag | Copies project `artefacts/live_layout.toml` into `artefacts/active`. |
 | `--all-project-artifacts` | CLI flag | Copies STM IO, CAN/DBC and live layout project artefacts for local debug workflows. |

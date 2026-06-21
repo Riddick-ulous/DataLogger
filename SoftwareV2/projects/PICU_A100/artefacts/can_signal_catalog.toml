@@ -1,31 +1,1916 @@
 [schema]
 version = 1
-source = "manual"
-source_file = "dbc/picu_a100.dbc"
-local_node = "DataLogger"
+source = "dbc_registry"
+source_file = "dbc_registry.toml"
+local_node = "Receiver"
+imported_at = "2026-06-21T19:42:08.011475+00:00"
+regenerated_at = "2026-06-21T19:42:08.011475+00:00"
+registry_hash = "542b25bafff1"
 
 [[networks]]
 name = "can0"
-dbc = "picu_a100"
-frame_format_default = "can_fd"
+dbc = "DIC"
+dbc_id = "DIC"
+frame_format_default = "classic"
+
+[[networks]]
+name = "can0"
+dbc = "dummy_can_e2e"
+dbc_id = "dummy_can_e2e"
+frame_format_default = "classic"
 
 [[messages]]
 network = "can0"
-dbc = "picu_a100"
-name = "BrakePressure"
-can_id = "0x120"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LoopUsage"
+can_id = "0x100"
 extended = false
 fd_format = false
 dlc = 8
-transmitter = "BrakeECU"
-receivers = ["DataLogger"]
-rx_observable = true
+transmitter = "ECU"
+receivers = ["ECU"]
+rx_observable = false
 tx_capable = false
 cycle_time_ms = 10
 
 [[messages.signals]]
-name = "BrakePressureFront"
-parameter = "pBrakeFront"
+name = "Loop1ms"
+parameter = "Loop1ms"
+start_bit = 0
+bit_length = 16
+byte_order = "little_endian"
+signed = false
+factor = 0.1
+offset = 0.0
+unit = "%"
+min = 0.0
+max = 6553.5
+
+[[messages.signals]]
+name = "Loop10ms"
+parameter = "Loop10ms"
+start_bit = 16
+bit_length = 16
+byte_order = "little_endian"
+signed = false
+factor = 0.1
+offset = 0.0
+unit = "%"
+min = 0.0
+max = 6553.5
+
+[[messages.signals]]
+name = "Loop100ms"
+parameter = "Loop100ms"
+start_bit = 32
+bit_length = 16
+byte_order = "little_endian"
+signed = false
+factor = 0.1
+offset = 0.0
+unit = "%"
+min = 0.0
+max = 6553.5
+
+[[messages.signals]]
+name = "Loop200ms"
+parameter = "Loop200ms"
+start_bit = 48
+bit_length = 16
+byte_order = "little_endian"
+signed = false
+factor = 0.1
+offset = 0.0
+unit = "%"
+min = 0.0
+max = 6553.5
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "ADC_Values"
+can_id = "0x101"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["ECU"]
+rx_observable = false
+tx_capable = false
+cycle_time_ms = 10
+
+[[messages.signals]]
+name = "ADC_CH0"
+parameter = "ADC_CH0"
+start_bit = 0
+bit_length = 16
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "LSB"
+min = 0.0
+max = 4095.0
+
+[[messages.signals]]
+name = "ADC_CH1"
+parameter = "ADC_CH1"
+start_bit = 16
+bit_length = 16
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "LSB"
+min = 0.0
+max = 4095.0
+
+[[messages.signals]]
+name = "ADC_CH2"
+parameter = "ADC_CH2"
+start_bit = 32
+bit_length = 16
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "LSB"
+min = 0.0
+max = 4095.0
+
+[[messages.signals]]
+name = "ADC_CH3"
+parameter = "ADC_CH3"
+start_bit = 48
+bit_length = 16
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "LSB"
+min = 0.0
+max = 4095.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LED_0_1"
+can_id = "0x110"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["Receiver"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 50
+
+[[messages.signals]]
+name = "LED0_R"
+parameter = "LED0_R"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED0_G"
+parameter = "LED0_G"
+start_bit = 8
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED0_B"
+parameter = "LED0_B"
+start_bit = 16
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED0_Brightness"
+parameter = "LED0_Brightness"
+start_bit = 24
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages.signals]]
+name = "LED1_R"
+parameter = "LED1_R"
+start_bit = 32
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED1_G"
+parameter = "LED1_G"
+start_bit = 40
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED1_B"
+parameter = "LED1_B"
+start_bit = 48
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED1_Brightness"
+parameter = "LED1_Brightness"
+start_bit = 56
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LED_2_3"
+can_id = "0x111"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["Receiver"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 50
+
+[[messages.signals]]
+name = "LED2_R"
+parameter = "LED2_R"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED2_G"
+parameter = "LED2_G"
+start_bit = 8
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED2_B"
+parameter = "LED2_B"
+start_bit = 16
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED2_Brightness"
+parameter = "LED2_Brightness"
+start_bit = 24
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages.signals]]
+name = "LED3_R"
+parameter = "LED3_R"
+start_bit = 32
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED3_G"
+parameter = "LED3_G"
+start_bit = 40
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED3_B"
+parameter = "LED3_B"
+start_bit = 48
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED3_Brightness"
+parameter = "LED3_Brightness"
+start_bit = 56
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LED_4_5"
+can_id = "0x112"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["Receiver"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 50
+
+[[messages.signals]]
+name = "LED4_R"
+parameter = "LED4_R"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED4_G"
+parameter = "LED4_G"
+start_bit = 8
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED4_B"
+parameter = "LED4_B"
+start_bit = 16
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED4_Brightness"
+parameter = "LED4_Brightness"
+start_bit = 24
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages.signals]]
+name = "LED5_R"
+parameter = "LED5_R"
+start_bit = 32
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED5_G"
+parameter = "LED5_G"
+start_bit = 40
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED5_B"
+parameter = "LED5_B"
+start_bit = 48
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED5_Brightness"
+parameter = "LED5_Brightness"
+start_bit = 56
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LED_6_7"
+can_id = "0x113"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["Receiver"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 50
+
+[[messages.signals]]
+name = "LED6_R"
+parameter = "LED6_R"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED6_G"
+parameter = "LED6_G"
+start_bit = 8
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED6_B"
+parameter = "LED6_B"
+start_bit = 16
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED6_Brightness"
+parameter = "LED6_Brightness"
+start_bit = 24
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages.signals]]
+name = "LED7_R"
+parameter = "LED7_R"
+start_bit = 32
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED7_G"
+parameter = "LED7_G"
+start_bit = 40
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED7_B"
+parameter = "LED7_B"
+start_bit = 48
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED7_Brightness"
+parameter = "LED7_Brightness"
+start_bit = 56
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LED_8_9"
+can_id = "0x114"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["Receiver"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 50
+
+[[messages.signals]]
+name = "LED8_R"
+parameter = "LED8_R"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED8_G"
+parameter = "LED8_G"
+start_bit = 8
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED8_B"
+parameter = "LED8_B"
+start_bit = 16
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED8_Brightness"
+parameter = "LED8_Brightness"
+start_bit = 24
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages.signals]]
+name = "LED9_R"
+parameter = "LED9_R"
+start_bit = 32
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED9_G"
+parameter = "LED9_G"
+start_bit = 40
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED9_B"
+parameter = "LED9_B"
+start_bit = 48
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED9_Brightness"
+parameter = "LED9_Brightness"
+start_bit = 56
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LED_10_11"
+can_id = "0x115"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["Receiver"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 50
+
+[[messages.signals]]
+name = "LED10_R"
+parameter = "LED10_R"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED10_G"
+parameter = "LED10_G"
+start_bit = 8
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED10_B"
+parameter = "LED10_B"
+start_bit = 16
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED10_Brightness"
+parameter = "LED10_Brightness"
+start_bit = 24
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages.signals]]
+name = "LED11_R"
+parameter = "LED11_R"
+start_bit = 32
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED11_G"
+parameter = "LED11_G"
+start_bit = 40
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED11_B"
+parameter = "LED11_B"
+start_bit = 48
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED11_Brightness"
+parameter = "LED11_Brightness"
+start_bit = 56
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LED_12_13"
+can_id = "0x116"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["Receiver"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 50
+
+[[messages.signals]]
+name = "LED12_R"
+parameter = "LED12_R"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED12_G"
+parameter = "LED12_G"
+start_bit = 8
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED12_B"
+parameter = "LED12_B"
+start_bit = 16
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED12_Brightness"
+parameter = "LED12_Brightness"
+start_bit = 24
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages.signals]]
+name = "LED13_R"
+parameter = "LED13_R"
+start_bit = 32
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED13_G"
+parameter = "LED13_G"
+start_bit = 40
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED13_B"
+parameter = "LED13_B"
+start_bit = 48
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED13_Brightness"
+parameter = "LED13_Brightness"
+start_bit = 56
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LED_14_15"
+can_id = "0x117"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["Receiver"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 50
+
+[[messages.signals]]
+name = "LED14_R"
+parameter = "LED14_R"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED14_G"
+parameter = "LED14_G"
+start_bit = 8
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED14_B"
+parameter = "LED14_B"
+start_bit = 16
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED14_Brightness"
+parameter = "LED14_Brightness"
+start_bit = 24
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages.signals]]
+name = "LED15_R"
+parameter = "LED15_R"
+start_bit = 32
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED15_G"
+parameter = "LED15_G"
+start_bit = 40
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED15_B"
+parameter = "LED15_B"
+start_bit = 48
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED15_Brightness"
+parameter = "LED15_Brightness"
+start_bit = 56
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LED_16_17"
+can_id = "0x118"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["Receiver"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 50
+
+[[messages.signals]]
+name = "LED16_R"
+parameter = "LED16_R"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED16_G"
+parameter = "LED16_G"
+start_bit = 8
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED16_B"
+parameter = "LED16_B"
+start_bit = 16
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED16_Brightness"
+parameter = "LED16_Brightness"
+start_bit = 24
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages.signals]]
+name = "LED17_R"
+parameter = "LED17_R"
+start_bit = 32
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED17_G"
+parameter = "LED17_G"
+start_bit = 40
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED17_B"
+parameter = "LED17_B"
+start_bit = 48
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED17_Brightness"
+parameter = "LED17_Brightness"
+start_bit = 56
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LED_18_19"
+can_id = "0x119"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["Receiver"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 50
+
+[[messages.signals]]
+name = "LED18_R"
+parameter = "LED18_R"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED18_G"
+parameter = "LED18_G"
+start_bit = 8
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED18_B"
+parameter = "LED18_B"
+start_bit = 16
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED18_Brightness"
+parameter = "LED18_Brightness"
+start_bit = 24
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages.signals]]
+name = "LED19_R"
+parameter = "LED19_R"
+start_bit = 32
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED19_G"
+parameter = "LED19_G"
+start_bit = 40
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED19_B"
+parameter = "LED19_B"
+start_bit = 48
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED19_Brightness"
+parameter = "LED19_Brightness"
+start_bit = 56
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LED_20_21"
+can_id = "0x11A"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["Receiver"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 50
+
+[[messages.signals]]
+name = "LED20_R"
+parameter = "LED20_R"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED20_G"
+parameter = "LED20_G"
+start_bit = 8
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED20_B"
+parameter = "LED20_B"
+start_bit = 16
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED20_Brightness"
+parameter = "LED20_Brightness"
+start_bit = 24
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages.signals]]
+name = "LED21_R"
+parameter = "LED21_R"
+start_bit = 32
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED21_G"
+parameter = "LED21_G"
+start_bit = 40
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED21_B"
+parameter = "LED21_B"
+start_bit = 48
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED21_Brightness"
+parameter = "LED21_Brightness"
+start_bit = 56
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "LED_22_23"
+can_id = "0x11B"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["Receiver"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 50
+
+[[messages.signals]]
+name = "LED22_R"
+parameter = "LED22_R"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED22_G"
+parameter = "LED22_G"
+start_bit = 8
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED22_B"
+parameter = "LED22_B"
+start_bit = 16
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED22_Brightness"
+parameter = "LED22_Brightness"
+start_bit = 24
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages.signals]]
+name = "LED23_R"
+parameter = "LED23_R"
+start_bit = 32
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED23_G"
+parameter = "LED23_G"
+start_bit = 40
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED23_B"
+parameter = "LED23_B"
+start_bit = 48
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages.signals]]
+name = "LED23_Brightness"
+parameter = "LED23_Brightness"
+start_bit = 56
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 31.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "ADC_Config"
+can_id = "0x120"
+extended = false
+fd_format = false
+dlc = 4
+transmitter = "ECU"
+receivers = ["ECU"]
+rx_observable = false
+tx_capable = false
+cycle_time_ms = 100
+
+[[messages.signals]]
+name = "ADC0_InputRange"
+parameter = "DIC.ADC_Config.ADC0_InputRange"
+start_bit = 0
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "5V/12V"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC0_SensorType"
+parameter = "DIC.ADC_Config.ADC0_SensorType"
+start_bit = 1
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "Normal/NTC"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC1_InputRange"
+parameter = "DIC.ADC_Config.ADC1_InputRange"
+start_bit = 8
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "5V/12V"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC1_SensorType"
+parameter = "DIC.ADC_Config.ADC1_SensorType"
+start_bit = 9
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "Normal/NTC"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC2_InputRange"
+parameter = "DIC.ADC_Config.ADC2_InputRange"
+start_bit = 16
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "5V/12V"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC2_SensorType"
+parameter = "DIC.ADC_Config.ADC2_SensorType"
+start_bit = 17
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "Normal/NTC"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC3_InputRange"
+parameter = "DIC.ADC_Config.ADC3_InputRange"
+start_bit = 24
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "5V/12V"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC3_SensorType"
+parameter = "DIC.ADC_Config.ADC3_SensorType"
+start_bit = 25
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "Normal/NTC"
+min = 0.0
+max = 1.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "ADC_ConfigStatus"
+can_id = "0x121"
+extended = false
+fd_format = false
+dlc = 4
+transmitter = "ECU"
+receivers = ["ECU"]
+rx_observable = false
+tx_capable = false
+cycle_time_ms = 100
+
+[[messages.signals]]
+name = "ADC0_InputRange"
+parameter = "DIC.ADC_ConfigStatus.ADC0_InputRange"
+start_bit = 0
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "5V/12V"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC0_SensorType"
+parameter = "DIC.ADC_ConfigStatus.ADC0_SensorType"
+start_bit = 1
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "Normal/NTC"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC1_InputRange"
+parameter = "DIC.ADC_ConfigStatus.ADC1_InputRange"
+start_bit = 8
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "5V/12V"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC1_SensorType"
+parameter = "DIC.ADC_ConfigStatus.ADC1_SensorType"
+start_bit = 9
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "Normal/NTC"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC2_InputRange"
+parameter = "DIC.ADC_ConfigStatus.ADC2_InputRange"
+start_bit = 16
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "5V/12V"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC2_SensorType"
+parameter = "DIC.ADC_ConfigStatus.ADC2_SensorType"
+start_bit = 17
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "Normal/NTC"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC3_InputRange"
+parameter = "DIC.ADC_ConfigStatus.ADC3_InputRange"
+start_bit = 24
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "5V/12V"
+min = 0.0
+max = 1.0
+
+[[messages.signals]]
+name = "ADC3_SensorType"
+parameter = "DIC.ADC_ConfigStatus.ADC3_SensorType"
+start_bit = 25
+bit_length = 1
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = "Normal/NTC"
+min = 0.0
+max = 1.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "Display_SetPage"
+can_id = "0x130"
+extended = false
+fd_format = false
+dlc = 1
+transmitter = "ECU"
+receivers = ["ECU"]
+rx_observable = false
+tx_capable = false
+cycle_time_ms = 0
+
+[[messages.signals]]
+name = "Display_TargetPage"
+parameter = "Display_TargetPage"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages]]
+network = "can0"
+dbc = "DIC"
+dbc_id = "DIC"
+source_file = "dbc/DIC.dbc"
+name = "Display_Status"
+can_id = "0x131"
+extended = false
+fd_format = false
+dlc = 1
+transmitter = "ECU"
+receivers = ["ECU"]
+rx_observable = false
+tx_capable = false
+cycle_time_ms = 100
+
+[[messages.signals]]
+name = "Display_ActivePage"
+parameter = "Display_ActivePage"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1.0
+offset = 0.0
+unit = ""
+min = 0.0
+max = 255.0
+
+[[messages]]
+network = "can0"
+dbc = "dummy_can_e2e"
+dbc_id = "dummy_can_e2e"
+source_file = "dbc/dummy_can_e2e.dbc"
+name = "BrakePressuretest"
+can_id = "0x125"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "ECU"
+receivers = ["DataLogger"]
+rx_observable = true
+tx_capable = false
+
+[[messages.signals]]
+name = "BrakePressureFronttest"
+parameter = "BrakePressureFronttest"
 start_bit = 0
 bit_length = 16
 byte_order = "little_endian"
@@ -33,12 +1918,12 @@ signed = false
 factor = 0.01
 offset = 0.0
 unit = "bar"
-min = 0
-max = 200
+min = 0.0
+max = 200.0
 
 [[messages.signals]]
-name = "BrakePressureRear"
-parameter = "pBrakeRear"
+name = "BrakePressureReartest"
+parameter = "BrakePressureReartest"
 start_bit = 16
 bit_length = 16
 byte_order = "little_endian"
@@ -46,12 +1931,14 @@ signed = false
 factor = 0.01
 offset = 0.0
 unit = "bar"
-min = 0
-max = 200
+min = 0.0
+max = 200.0
 
 [[messages]]
 network = "can0"
-dbc = "picu_a100"
+dbc = "dummy_can_e2e"
+dbc_id = "dummy_can_e2e"
+source_file = "dbc/dummy_can_e2e.dbc"
 name = "ECU_Control"
 can_id = "0x700"
 extended = false
@@ -69,9 +1956,10 @@ start_bit = 0
 bit_length = 8
 byte_order = "little_endian"
 signed = false
-factor = 1
-offset = 0
+factor = 1.0
+offset = 0.0
 unit = ""
-min = 0
-max = 3
-choices = { 0 = "Off", 1 = "Standby", 2 = "Run", 3 = "Error" }
+min = 0.0
+max = 3.0
+choices = { 0 = "Off", 1 = "Standby", 2 = "Run", 3 = "Service" }
+

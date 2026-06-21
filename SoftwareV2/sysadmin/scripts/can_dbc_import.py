@@ -262,6 +262,7 @@ def rebuild_can_artifacts_from_registry(project_root: Path) -> dict[str, Any]:
     if not model_entries:
         can_config["can"]["enabled"] = False
     signal_catalog = build_merged_signal_catalog(model_entries, primary_local_node=primary_local_node, registry=registry)
+    warnings.extend(signal_catalog.pop("_warnings", []) or [])
     routing_config = build_routing_config(signal_catalog, can_config)
     routing_config["schema"]["config_hash"] = stable_hash(
         {
@@ -387,9 +388,8 @@ def build_merged_signal_catalog(
     }
     networks: dict[tuple[str, str], dict[str, Any]] = {}
     messages: list[dict[str, Any]] = []
-    seen_names: dict[tuple[str, str], str] = {}
+    seen_names: dict[tuple[str, str, str], str] = {}
     seen_frames: dict[tuple[str, int, bool, bool], str] = {}
-    seen_parameters: dict[tuple[str, str], str] = {}
     for model, entry in model_entries:
         dbc_id = str(entry.get("id", model.source_path.stem))
         partial = build_signal_catalog(
@@ -409,7 +409,7 @@ def build_merged_signal_catalog(
             name = str(message.get("name", ""))
             can_id = _parse_can_id(message.get("can_id", 0))
             frame_key = (network, can_id, bool(message.get("extended", False)), bool(message.get("fd_format", False)))
-            name_key = (network, name)
+            name_key = (network, dbc_id, name)
             source_label = f"{dbc_id}:{name}"
             if name_key in seen_names:
                 raise DbcImportError(f"duplicate CAN message name in catalog: {network}/{name} from {seen_names[name_key]} and {source_label}")
@@ -420,19 +420,65 @@ def build_merged_signal_catalog(
             enriched = dict(message)
             enriched["dbc_id"] = dbc_id
             enriched["source_file"] = str(entry.get("path", ""))
-            for signal in enriched.get("signals", []) or []:
-                if not isinstance(signal, Mapping):
-                    continue
-                parameter = str(signal.get("parameter", signal.get("name", "")))
-                parameter_key = (network, parameter)
-                signal_label = f"{source_label}/{signal.get('name', '')}"
-                if parameter_key in seen_parameters:
-                    raise DbcImportError(f"duplicate CAN parameter mapping: {network}/{parameter} from {seen_parameters[parameter_key]} and {signal_label}")
-                seen_parameters[parameter_key] = signal_label
             messages.append(enriched)
+    catalog_warnings = _scope_duplicate_signal_parameters(messages)
     catalog["networks"] = list(networks.values())
     catalog["messages"] = messages
+    if catalog_warnings:
+        catalog["_warnings"] = catalog_warnings
     return catalog
+
+
+def _scope_duplicate_signal_parameters(messages: list[dict[str, Any]]) -> list[str]:
+    occurrences: dict[tuple[str, str], list[tuple[dict[str, Any], dict[str, Any]]]] = {}
+    message_name_counts: dict[tuple[str, str, str], int] = {}
+    for message in messages:
+        network = str(message.get("network", "can0"))
+        dbc_id = str(message.get("dbc_id") or message.get("dbc") or "dbc")
+        name = str(message.get("name", ""))
+        message_name_counts[(network, dbc_id, name)] = message_name_counts.get((network, dbc_id, name), 0) + 1
+        for signal in message.get("signals", []) or []:
+            if not isinstance(signal, dict):
+                continue
+            parameter = str(signal.get("parameter", signal.get("name", "")))
+            occurrences.setdefault((network, parameter), []).append((message, signal))
+    warnings: list[str] = []
+    for (_network, alias), items in sorted(occurrences.items(), key=lambda item: item[0]):
+        if len(items) <= 1:
+            continue
+        for message, signal in items:
+            dbc_id = str(message.get("dbc_id") or message.get("dbc") or "dbc")
+            message_name = str(message.get("name", "message"))
+            signal_name = str(signal.get("name", alias))
+            duplicate_message = message_name_counts.get((str(message.get("network", "can0")), dbc_id, message_name), 0) > 1
+            scoped = _scoped_parameter_name(
+                dbc_id,
+                message_name,
+                signal_name,
+                can_id=str(message.get("can_id", "")) if duplicate_message else "",
+            )
+            if signal.get("parameter") != scoped:
+                signal["parameter"] = scoped
+                warnings.append(
+                    f"parameter alias {alias} duplicated; using scoped parameter {scoped}"
+                )
+    return warnings
+
+
+def _scoped_parameter_name(dbc_id: str, message: str, signal: str, *, can_id: str = "") -> str:
+    parts = [dbc_id]
+    if can_id:
+        parts.append(can_id)
+    parts.extend([message, signal])
+    return ".".join(_safe_identifier(part) for part in parts if str(part).strip())
+
+
+def _safe_identifier(value: Any) -> str:
+    text = str(value).strip()
+    result = []
+    for char in text:
+        result.append(char if char.isalnum() or char in {"_", "-"} else "_")
+    return "".join(result).strip("_") or "item"
 
 
 def _upsert_registry_entry(
@@ -535,12 +581,77 @@ def _make_registry_id(seed: str) -> str:
     return text or "dbc"
 
 
+def _is_dbc_node_name(value: str) -> bool:
+    text = str(value).strip()
+    return bool(text and text != "Vector__XXX" and re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", text))
+
+
+def _merge_node_names(declared: Iterable[str], inferred: Iterable[str]) -> list[str]:
+    result: list[str] = []
+    seen: set[str] = set()
+    for node in declared:
+        if _is_dbc_node_name(str(node)) and str(node) not in seen:
+            result.append(str(node))
+            seen.add(str(node))
+    for node in sorted({str(item) for item in inferred if _is_dbc_node_name(str(item))}):
+        if node not in seen:
+            result.append(node)
+            seen.add(node)
+    return result
+
+
+def _nodes_from_messages(messages: Iterable[MessageSpec]) -> set[str]:
+    nodes: set[str] = set()
+    for message in messages:
+        if _is_dbc_node_name(message.transmitter):
+            nodes.add(message.transmitter)
+        for receiver in message.receivers:
+            if _is_dbc_node_name(receiver):
+                nodes.add(receiver)
+        for signal in message.signals:
+            for receiver in signal.receivers:
+                if _is_dbc_node_name(receiver):
+                    nodes.add(receiver)
+    return nodes
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as fp:
         for chunk in iter(lambda: fp.read(65536), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def extract_dbc_nodes(dbc_path: Path) -> list[str]:
+    """Return declared and inferred DBC node names without requiring cantools."""
+    text = dbc_path.read_text(encoding="utf-8")
+    declared: list[str] = []
+    inferred: set[str] = set()
+    bo_re = re.compile(r"^BO_\s+\d+\s+\w+\s*:\s*\d+\s+(\w+)")
+    sg_re = re.compile(
+        r'^SG_\s+\w+(?:\s+\w+)?\s*:\s*\d+\|\d+@[01][+-]\s+\([^\)]*\)\s+\[[^\]]*\]\s+"[^"]*"\s*(.*)$'
+    )
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if line.startswith("BU_:"):
+            for item in line[4:].strip().split():
+                if _is_dbc_node_name(item) and item not in declared:
+                    declared.append(item)
+            continue
+        match = bo_re.match(line)
+        if match and _is_dbc_node_name(match.group(1)):
+            inferred.add(match.group(1))
+            continue
+        match = sg_re.match(line)
+        if match:
+            for item in match.group(1).split(","):
+                node = item.strip()
+                if _is_dbc_node_name(node):
+                    inferred.add(node)
+    return _merge_node_names(declared, inferred)
 
 
 def parse_dbc_file(path: Path) -> DbcModel:
@@ -552,7 +663,7 @@ def parse_dbc_file(path: Path) -> DbcModel:
         db = cantools.database.load_file(str(path))
     except Exception as exc:
         raise DbcImportError(f"failed to parse DBC '{path}': {exc}") from None
-    nodes = sorted({str(node.name) for node in getattr(db, "nodes", []) if getattr(node, "name", None)})
+    declared_nodes = [str(node.name) for node in getattr(db, "nodes", []) if getattr(node, "name", None)]
     messages: list[MessageSpec] = []
     warnings: list[str] = []
     dbc_name = path.stem
@@ -614,12 +725,13 @@ def parse_dbc_file(path: Path) -> DbcModel:
                 dbc_name=dbc_name,
             )
         )
+    nodes = _merge_node_names(declared_nodes, _nodes_from_messages(messages))
     return DbcModel(source_path=path, nodes=nodes, messages=messages, warnings=warnings)
 
 
 def _parse_dbc_minimal(path: Path) -> DbcModel:
     text = path.read_text(encoding="utf-8")
-    nodes: list[str] = []
+    declared_nodes: list[str] = []
     messages: list[MessageSpec] = []
     warnings: list[str] = []
     dbc_name = path.stem
@@ -640,7 +752,7 @@ def _parse_dbc_minimal(path: Path) -> DbcModel:
         if not line:
             continue
         if line.startswith("BU_:"):
-            nodes = [item for item in line[4:].strip().split() if item]
+            declared_nodes = [item for item in line[4:].strip().split() if _is_dbc_node_name(item)]
             continue
         match = bo_re.match(line)
         if match:
@@ -709,6 +821,7 @@ def _parse_dbc_minimal(path: Path) -> DbcModel:
         msg.fd_format = msg.can_id in fd_ids or msg.dlc > 8
         for signal in msg.signals:
             signal.choices = val_map.get((msg.can_id, signal.name), {})
+    nodes = _merge_node_names(declared_nodes, _nodes_from_messages(messages))
     return DbcModel(source_path=path, nodes=nodes, messages=messages, warnings=warnings)
 
 

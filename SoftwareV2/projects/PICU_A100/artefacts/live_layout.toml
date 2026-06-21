@@ -9,42 +9,6 @@ id = "main"
 title = "Main"
 
 [[widgets]]
-id = "w_brake_front"
-page = "main"
-channel_id = "can0.picu_a100.BrakePressure.BrakePressureFront"
-widget_type = "numeric"
-title = "Brake Front"
-x = 0
-y = 0
-w = 2
-h = 1
-unit = "bar"
-
-[[widgets]]
-id = "w_brake_rear"
-page = "main"
-channel_id = "can0.picu_a100.BrakePressure.BrakePressureRear"
-widget_type = "numeric"
-title = "Brake Rear"
-x = 2
-y = 0
-w = 2
-h = 1
-unit = "bar"
-
-[[widgets]]
-id = "w_ecu_mode"
-page = "main"
-channel_id = "can0.picu_a100.ECU_Control.ECU_Mode"
-widget_type = "control"
-title = "ECU Mode"
-x = 0
-y = 1
-w = 2
-h = 1
-unit = ""
-
-[[widgets]]
 id = "w_4"
 page = "main"
 channel_id = "raspi.testCounter"
@@ -74,7 +38,7 @@ page = "main"
 channel_id = "stm32_telemetry.pBrakeFront"
 widget_type = "graph"
 title = "pBrakeFront"
-x = 10
+x = 0
 y = 0
 w = 2
 h = 1
@@ -88,6 +52,30 @@ widget_type = "numeric"
 title = "pBrakeFront"
 x = 0
 y = 1
+w = 2
+h = 1
+unit = ""
+
+[[widgets]]
+id = "w_8"
+page = "main"
+channel_id = "can0.dummy_can_e2e.BrakePressuretest.BrakePressureFronttest"
+widget_type = "numeric"
+title = "BrakePressuretest.BrakePressureFronttest"
+x = 8
+y = 2
+w = 2
+h = 1
+unit = "bar"
+
+[[widgets]]
+id = "w_9"
+page = "main"
+channel_id = "can0.dummy_can_e2e.ECU_Control.ECU_Mode"
+widget_type = "control"
+title = "ECU_Control.ECU_Mode"
+x = 10
+y = 0
 w = 2
 h = 1
 unit = ""

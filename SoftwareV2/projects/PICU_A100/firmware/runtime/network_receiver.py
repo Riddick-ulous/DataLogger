@@ -4,7 +4,7 @@ import json
 import socketserver
 import threading
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import List, Optional
 from datetime import datetime, timezone
 
@@ -49,6 +49,21 @@ def write_response(handler, status: str, message: str, extra: Optional[dict] = N
     if extra:
         payload.update(extra)
     handler.wfile.write(json.dumps(payload).encode("utf-8") + b"\n")
+
+
+def normalize_remote_filename(filename: str) -> tuple[Path, str]:
+    raw_name = str(filename or "").replace("\\", "/").strip()
+    remote = PurePosixPath(raw_name)
+    parts = remote.parts
+    if not raw_name or remote.is_absolute() or not parts:
+        raise ValueError("unsafe filename")
+    if any(part in {"", ".", ".."} or ":" in part for part in parts):
+        raise ValueError("unsafe filename")
+    return Path(*parts), "/".join(parts)
+
+
+def inbox_temp_path(inbox_dir: Path, remote_path: Path) -> Path:
+    return inbox_dir / ("incoming_" + "__".join(remote_path.parts))
 
 
 class SessionMonitor(threading.Thread):
@@ -284,6 +299,15 @@ class DeviceContext:
         manager = self._require_spi_manager()
         return {"can": manager.can_status(), "stm": manager.status_snapshot()}
 
+    def _can_apply_routing(self, payload: dict) -> dict:
+        manager = self._require_spi_manager()
+        result = manager.apply_can_routing()
+        return {"result": result, "can": manager.can_status(), "stm": manager.status_snapshot()}
+
+    def _can_routing_status(self, payload: dict) -> dict:
+        manager = self._require_spi_manager()
+        return {"routing": manager.can_routing_status(), "can": manager.can_status(), "stm": manager.status_snapshot()}
+
     def _can_traffic_events(self, payload: dict) -> dict:
         manager = self._require_spi_manager()
         can_status = manager.can_status()
@@ -395,6 +419,10 @@ class DeviceContext:
             return self._stm_sim_set_adc(payload)
         if action == "can_status":
             return self._can_status(payload)
+        if action == "can_apply_routing":
+            return self._can_apply_routing(payload)
+        if action == "can_routing_status":
+            return self._can_routing_status(payload)
         if action == "can_traffic_events":
             return self._can_traffic_events(payload)
         if action == "can_traffic_clear":
@@ -521,6 +549,11 @@ class TransferRequestHandler(socketserver.StreamRequestHandler):
             if not filename or size <= 0 or not sha256:
                 write_response(self, "error", "missing filename/size/sha256")
                 return
+            try:
+                remote_path, remote_display = normalize_remote_filename(str(filename))
+            except ValueError as exc:
+                write_response(self, "error", str(exc))
+                return
             session_slot = header.get("session_slot")
             session_token = header.get("session_token")
             if session_slot is None or not session_token:
@@ -532,7 +565,8 @@ class TransferRequestHandler(socketserver.StreamRequestHandler):
             except Exception as exc:
                 write_response(self, "error", f"session rejected: {exc}")
                 return
-            temp_path = context.inbox_dir / f"incoming_{filename}"
+            temp_path = inbox_temp_path(context.inbox_dir, remote_path)
+            temp_path.parent.mkdir(parents=True, exist_ok=True)
             with temp_path.open("wb") as fp:
                 remaining = size
                 while remaining > 0:
@@ -555,9 +589,9 @@ class TransferRequestHandler(socketserver.StreamRequestHandler):
                     write_response(self, "error", "runtime update requires boot mode")
                     return
                 try:
-                    staged = context.bootloader.stage_package(temp_path, sha256, filename)
+                    staged = context.bootloader.stage_package(temp_path, sha256, remote_display)
                     context.bootloader.apply_runtime_package(staged)
-                    write_response(self, "ok", f"runtime updated from {filename}")
+                    write_response(self, "ok", f"runtime updated from {remote_display}")
                 except Exception as exc:  # pragma: no cover
                     write_response(self, "error", f"bootloader failed: {exc}")
                 finally:
@@ -565,10 +599,11 @@ class TransferRequestHandler(socketserver.StreamRequestHandler):
             else:
                 destination_dir = context.resolve_destination(target)
                 destination_dir.mkdir(parents=True, exist_ok=True)
-                dest_path = destination_dir / filename
+                dest_path = destination_dir / remote_path
+                dest_path.parent.mkdir(parents=True, exist_ok=True)
                 temp_path.replace(dest_path)
-                context.log(f"Stored {filename} -> {dest_path} ({target})")
-                write_response(self, "ok", f"stored {filename}", {"path": dest_path.as_posix()})
+                context.log(f"Stored {remote_display} -> {dest_path} ({target})")
+                write_response(self, "ok", f"stored {remote_display}", {"path": dest_path.as_posix()})
 
 
 class DeviceServer(socketserver.ThreadingTCPServer):

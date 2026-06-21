@@ -4,7 +4,7 @@ enabled = true
 default_network = "can0"
 
 [can.local_node]
-name = "DataLogger"
+name = "Receiver"
 observe_all = false
 
 [can.runtime]
@@ -24,6 +24,32 @@ max_live_signals = 256
 force_rx_messages = []
 force_tx_messages = []
 ignore_messages = []
+
+
+[can.simulation]
+enabled = false
+profile = "dbc_rx_sim"
+default_period_ms = 100
+random_seed = 1234
+
+[[can.simulation.messages]]
+network = "can0"
+message = "BrakePressure"
+enabled = true
+period_ms = 100
+
+[[can.simulation.messages.signals]]
+signal = "BrakePressureFront"
+mode = "ramp"
+min = 0
+max = 120
+step = 1
+
+[[can.simulation.messages.signals]]
+signal = "BrakePressureRear"
+mode = "counter"
+start = 0
+step = 1
 
 [[can.live_signals]]
 network = "can0"
@@ -66,27 +92,3 @@ message = "ECU_Control"
 signal = "EnableFlag"
 value = 1
 
-[can.simulation]
-enabled = false
-profile = "dbc_rx_sim"
-default_period_ms = 100
-random_seed = 1234
-
-[[can.simulation.messages]]
-network = "can0"
-message = "BrakePressure"
-enabled = true
-period_ms = 100
-
-[[can.simulation.messages.signals]]
-signal = "BrakePressureFront"
-mode = "ramp"
-min = 0
-max = 120
-step = 1
-
-[[can.simulation.messages.signals]]
-signal = "BrakePressureRear"
-mode = "counter"
-start = 0
-step = 1

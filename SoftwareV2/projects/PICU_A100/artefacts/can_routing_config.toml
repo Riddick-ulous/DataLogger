@@ -1,10 +1,106 @@
 [schema]
 version = 1
-config_hash = ""
+config_hash = "1de5a08f1557"
 
 [[rx_routes]]
 network = "can0"
-can_id = "0x120"
+can_id = "0x110"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x111"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x112"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x113"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x114"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x115"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x116"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x117"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x118"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x119"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x11A"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x11B"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x125"
 extended = false
 fd_format = false
 enabled = true
@@ -16,3 +112,4 @@ can_id = "0x700"
 extended = false
 fd_format = false
 enabled = true
+

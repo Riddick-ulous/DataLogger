@@ -37,6 +37,29 @@ def copy_directory_files(src_dir: Path, dst_dir: Path, pattern: str = "*") -> No
         print(f"No files matched {src_dir / pattern}")
 
 
+def copy_dbc_can_live_artifacts(project_root: Path, target_dir: Path) -> None:
+    """Copy the normal DBC/CAN/live workflow artefacts into an active artefact dir."""
+    copy_optional_file(project_root / "artefacts" / "dbc_registry.toml", target_dir / "dbc_registry.toml")
+    copy_directory_files(project_root / "artefacts" / "dbc", target_dir / "dbc", "*.dbc")
+    copy_file(project_root / "artefacts" / "can_signal_catalog.toml", target_dir / "can_signal_catalog.toml")
+    copy_file(project_root / "artefacts" / "can_config.toml", target_dir / "can_config.toml")
+    copy_file(project_root / "artefacts" / "can_routing_config.toml", target_dir / "can_routing_config.toml")
+    copy_file(project_root / "artefacts" / "live_layout.toml", target_dir / "live_layout.toml")
+
+
+def push_project_artifacts(device_root: Path, project_root: Path, *, include_stm_io: bool = False) -> None:
+    device_root = device_root if device_root.is_absolute() else REPO_ROOT / device_root
+    project_root = project_root if project_root.is_absolute() else REPO_ROOT / project_root
+    if not device_root.exists():
+        raise FileNotFoundError(f"Device root {device_root} does not exist. Run deploy_project first.")
+    target_dir = device_root / "artefacts" / "active"
+    if include_stm_io:
+        copy_file(project_root / "artefacts" / "stm_io_config.toml", target_dir / "stm_io_config.toml")
+    copy_dbc_can_live_artifacts(project_root, target_dir)
+    print("Note: CAN routing/config changes are applied on runtime start or explicit routing apply.")
+    print("Note: Live layout changes affect SysAdmin/GUI workflow; push dynamic tables separately for the device live stream.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Push selected artefacts to a device sandbox")
     parser.add_argument("--device-root", type=Path, default=REPO_ROOT / "devices" / "local-sim")

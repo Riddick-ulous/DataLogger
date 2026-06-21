@@ -503,6 +503,7 @@ class STM32MultiSpiSimulator:
             enabled=bool(config.get("enabled", True)),
             mode=str(config.get("mode", "virtual")),
             channel=str(config.get("channel", "vcan0")),
+            routing_network=str(config.get("routing_network", config.get("network", config.get("default_network", "can0")))),
             frame_format=str(config.get("frame_format", "can_fd")),
             allow_classic_can=bool(config.get("allow_classic_can", True)),
             allow_can_fd=bool(config.get("allow_can_fd", True)),

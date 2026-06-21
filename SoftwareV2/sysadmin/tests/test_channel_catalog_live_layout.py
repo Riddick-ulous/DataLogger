@@ -131,10 +131,10 @@ unit = "bar"
         sections = {section.id: section for section in build_menu()}
         self.assertIn("dbc_can_live", sections)
         action_ids = {action.id for action in sections["dbc_can_live"].actions}
-        self.assertIn("channel_browser", action_ids)
+        self.assertIn("open_dbc_manager", action_ids)
+        self.assertIn("open_channel_browser", action_ids)
         self.assertIn("launch_live_gui_editor", action_ids)
 
 
 if __name__ == "__main__":
     unittest.main()
-

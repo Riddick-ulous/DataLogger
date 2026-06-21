@@ -2,8 +2,8 @@
 device_id = "local-sim"
 slot = 0
 client_id = "SysAdmin"
-session_token = "2cf8a10df1af46b3afd010950915dac9"
-updated = "2026-06-21T13:11:15.985617+00:00"
+session_token = "2fdb363484874d61883577692249d749"
+updated = "2026-06-21T19:43:08.151679+00:00"
 timeout = 30
 host = "127.0.0.1"
 port = 9030
