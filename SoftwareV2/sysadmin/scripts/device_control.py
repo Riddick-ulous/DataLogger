@@ -100,6 +100,7 @@ def main() -> None:
         "can_status",
         "can_inject_rx",
         "can_send_tx",
+        "can_set_signal",
     ],
 )
     parser.add_argument("--device", help="Alias/ID from FindSys registry")
@@ -119,6 +120,10 @@ def main() -> None:
     parser.add_argument("--adc-values", help='JSON object for stm_sim_set_adc, e.g. {"adc0": 1.2, "adc1": 2.0}')
     parser.add_argument("--can-id", help="CAN ID for can_inject_rx/can_send_tx, e.g. 0x123")
     parser.add_argument("--data", default="", help="CAN payload hex bytes, e.g. '01 02 03 04'")
+    parser.add_argument("--network", help="CAN network name for can_set_signal, e.g. can0")
+    parser.add_argument("--message", help="CAN message name for can_set_signal")
+    parser.add_argument("--signal", help="CAN signal name for can_set_signal")
+    parser.add_argument("--value", type=float, help="Physical signal value for can_set_signal")
     parser.add_argument("--extended", action="store_true", help="Use extended 29-bit CAN ID")
     parser.add_argument("--fd", action="store_true", help="Use CAN FD frame format")
     parser.add_argument("--brs", action="store_true", help="Set CAN FD bitrate switch flag")
@@ -242,6 +247,15 @@ def main() -> None:
                 "fd": args.fd,
                 "brs": args.brs,
                 "esi": args.esi,
+            }
+        elif args.action == "can_set_signal":
+            if not args.network or not args.message or not args.signal or args.value is None:
+                raise SystemExit("--network, --message, --signal and --value are required.")
+            payload = {
+                "network": args.network,
+                "message": args.message,
+                "signal": args.signal,
+                "value": args.value,
             }
         response = send_control_command(host, port, args.action, session=session, **payload)
         if args.action == "pause_for_download":

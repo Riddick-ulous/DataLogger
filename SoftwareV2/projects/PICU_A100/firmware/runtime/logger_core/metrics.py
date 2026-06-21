@@ -59,6 +59,11 @@ _TELEMETRY_STATE_CACHE: Dict[str, float] = {}
 _TELEMETRY_STATE_TS: float = 0.0
 _TELEMETRY_STATE_MTIME: float = 0.0
 _TELEMETRY_STATE_TTL_S: float = 0.05
+_CAN_STATE_FILE: Optional[Path] = None
+_CAN_STATE_CACHE: Dict[str, dict] = {}
+_CAN_STATE_TS: float = 0.0
+_CAN_STATE_MTIME: float = 0.0
+_CAN_STATE_TTL_S: float = 0.05
 _DEFAULT_SYNTHETIC_SIGNALS: Dict[str, dict] = {
     "cpuLoadPercent": {"mode": "sin", "offset": 30.0, "amplitude": 20.0, "divisor": 8.0},
     "cpuTemperatureC": {"mode": "cos", "offset": 50.0, "amplitude": 5.0, "divisor": 12.0},
@@ -92,6 +97,14 @@ def configure_telemetry_state_file(path: Optional[Path | str]) -> None:
 
 def configure_state_override_file(path: Optional[Path | str]) -> None:
     configure_telemetry_state_file(path)
+
+
+def configure_can_state_file(path: Optional[Path | str]) -> None:
+    global _CAN_STATE_FILE, _CAN_STATE_CACHE, _CAN_STATE_TS, _CAN_STATE_MTIME
+    _CAN_STATE_FILE = Path(path) if path else None
+    _CAN_STATE_CACHE = {}
+    _CAN_STATE_TS = 0.0
+    _CAN_STATE_MTIME = 0.0
 
 
 def _load_telemetry_values() -> Dict[str, float]:
@@ -128,6 +141,44 @@ def _load_telemetry_values() -> Dict[str, float]:
     _TELEMETRY_STATE_TS = now
     _TELEMETRY_STATE_MTIME = mtime
     return dict(values)
+
+
+def _load_can_state() -> Dict[str, dict]:
+    global _CAN_STATE_CACHE, _CAN_STATE_TS, _CAN_STATE_MTIME
+    if _CAN_STATE_FILE is None:
+        return {}
+    now = time.monotonic()
+    if _CAN_STATE_CACHE and (now - _CAN_STATE_TS) < _CAN_STATE_TTL_S:
+        return dict(_CAN_STATE_CACHE)
+    try:
+        mtime = _CAN_STATE_FILE.stat().st_mtime
+    except OSError:
+        _CAN_STATE_CACHE = {}
+        _CAN_STATE_TS = now
+        _CAN_STATE_MTIME = 0.0
+        return {}
+    if _CAN_STATE_CACHE and mtime == _CAN_STATE_MTIME:
+        _CAN_STATE_TS = now
+        return dict(_CAN_STATE_CACHE)
+    try:
+        payload = json.loads(_CAN_STATE_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        _CAN_STATE_CACHE = {}
+        _CAN_STATE_TS = now
+        _CAN_STATE_MTIME = mtime
+        return {}
+    values = {}
+    for name, value in (payload.get("parameters") or {}).items():
+        if isinstance(value, dict):
+            values[str(name)] = value
+    _CAN_STATE_CACHE = values
+    _CAN_STATE_TS = now
+    _CAN_STATE_MTIME = mtime
+    return dict(values)
+
+
+def get_can_parameter_state(name: str) -> Optional[dict]:
+    return _load_can_state().get(name)
 
 
 def configure_synthetic_signals(path: Optional[Path | str]) -> None:
@@ -226,6 +277,13 @@ def resolve_param_value(
         except Exception:
             pass
     if producer_source.startswith("stm32"):
+        if producer_source == "stm32_can":
+            can_state = get_can_parameter_state(name)
+            if can_state is not None and can_state.get("value") is not None:
+                try:
+                    return float(can_state["value"])
+                except (TypeError, ValueError):
+                    return float(param.get("default", 0.0))
         telemetry_values = _load_telemetry_values()
         if name in telemetry_values:
             return float(telemetry_values[name])

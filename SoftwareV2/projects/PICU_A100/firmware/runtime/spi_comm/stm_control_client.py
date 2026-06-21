@@ -58,6 +58,12 @@ class StmControlClient:
     def get_can_status(self) -> dict:
         return self._request(CommandId.GET_CAN_STATUS)
 
+    def apply_can_routing_config(self, config: dict) -> dict:
+        return self._request(CommandId.APPLY_CAN_ROUTING_CONFIG, config)
+
+    def get_can_routing_status(self) -> dict:
+        return self._request(CommandId.GET_CAN_ROUTING_STATUS)
+
     def _request(self, command_id: CommandId, payload: Optional[Mapping[str, Any]] = None) -> dict:
         frame = SpiFrame(
             bus_id=SpiBusId.SPI0_CONTROL,

@@ -247,7 +247,7 @@ class DeviceContext:
             events = [event for event in events if str(event.get("bus", "")).upper() == bus_filter]
         if error_only:
             events = [event for event in events if event.get("error") or event.get("direction") == "error"]
-        return {"events": events, "traffic": recorder.snapshot()}
+        return {"events": events, "traffic": recorder.snapshot(), "stm": manager.status_snapshot()}
 
     def _spi_traffic_clear(self, payload: dict) -> dict:
         manager = self._require_spi_manager()
@@ -333,6 +333,18 @@ class DeviceContext:
         frame = self._can_frame_from_payload(payload)
         return {"result": manager.send_can_tx_frame(frame), "frame": frame.to_dict(), "can": manager.can_status()}
 
+    def _can_set_signal(self, payload: dict) -> dict:
+        manager = self._require_spi_manager()
+        network = str(payload.get("network", "can0"))
+        message = str(payload.get("message", ""))
+        signal = str(payload.get("signal", ""))
+        if not message or not signal:
+            raise RuntimeError("network/message/signal required")
+        if payload.get("value") is None:
+            raise RuntimeError("value required")
+        result = manager.can_set_signal(network, message, signal, float(payload.get("value")))
+        return {"result": result, "can": manager.can_status()}
+
     def handle_control(self, action: str, payload: dict) -> dict:
         expire_sessions(self.device_root, timeout_seconds=self.session_timeout)
         self._control_log(f"{action} {payload}")
@@ -391,6 +403,8 @@ class DeviceContext:
             return self._can_inject_rx(payload)
         if action == "can_send_tx":
             return self._can_send_tx(payload)
+        if action == "can_set_signal":
+            return self._can_set_signal(payload)
         if action == "update_live_layout":
             if session_info is None:
                 raise RuntimeError("session credentials required")

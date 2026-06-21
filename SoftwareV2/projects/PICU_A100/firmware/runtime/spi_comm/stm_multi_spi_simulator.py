@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import queue
 import threading
 import time
@@ -8,6 +9,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import List, Mapping, Optional
 
+from can_processing.routing import build_routing_config_from_transport
 from spi_comm.bootloader_sim import BootloaderSimulator
 from spi_comm.can_monitoring import CanTrafficRecorder
 from spi_comm.can_types import AdcSample, CanFrame, CanValidationError, ErrorStatus, GpioState, QueueStatus, decode_can_batch, encode_can_batch
@@ -66,6 +68,12 @@ class STM32MultiSpiSimulator:
         self.queue_status = QueueStatus()
         self.error_status = ErrorStatus()
         self.adc_values = {"adc0": 1.23, "adc1": 2.34, "adc2": 3.45}
+        self.adc_sim_started_s = time.monotonic()
+        self.adc_sim_profiles = {
+            "adc0": {"base": 1.23, "amplitude": 0.22, "period_s": 6.0, "phase": 0.0},
+            "adc1": {"base": 2.34, "amplitude": 0.55, "period_s": 8.0, "phase": 1.2},
+        }
+        self.adc_manual_overrides: set[str] = set()
         self.telemetry_config = [
             {"channel": "adc0", "parameter": "pBrakeFront", "scale": 50.0, "offset": 0.0, "rate_hz": 50.0},
             {"channel": "adc1", "parameter": "pBrakeRear", "scale": 20.0, "offset": 0.0, "rate_hz": 50.0},
@@ -77,6 +85,7 @@ class STM32MultiSpiSimulator:
         self.can_filters = []
         self.can_config = dict(can_config or {})
         self.can_bus = self._create_can_bus(self.can_config, can_traffic_recorder)
+        self.active_routing_config_hash = ""
         self.last_heartbeat_ms = 0
         self.boot_count = 1
 
@@ -110,9 +119,12 @@ class STM32MultiSpiSimulator:
             self.telemetry_queue = []
             self.telemetry_sequence = 0
             self.telemetry_last_sample_s = time.monotonic()
+            self.adc_sim_started_s = self.telemetry_last_sample_s
+            self.adc_manual_overrides = set()
             self.queue_status = QueueStatus()
             self.error_status = ErrorStatus()
             self.last_heartbeat_ms = 0
+            self.active_routing_config_hash = ""
             if boot_requested:
                 self.lifecycle_state = StmLifecycleState.BOOTLOADER
                 self.app_running = False
@@ -152,18 +164,23 @@ class STM32MultiSpiSimulator:
 
     def get_can_status(self) -> dict:
         with self._state_lock:
-            return self.can_bus.status()
+            return self._can_status_locked()
 
     def inject_can_rx_frame(self, frame: CanFrame) -> dict:
         with self._state_lock:
             self.can_bus.inject_from_bus(frame)
             self._update_irq_locked()
-            return self.can_bus.status()
+            return self._can_status_locked()
 
     def set_adc_values(self, values: Mapping[str, float]) -> dict:
         with self._state_lock:
             for channel, value in values.items():
-                self.adc_values[str(channel)] = float(value)
+                channel_id = str(channel)
+                parsed_value = float(value)
+                self.adc_values[channel_id] = parsed_value
+                self.adc_manual_overrides.add(channel_id)
+                if channel_id in self.adc_sim_profiles:
+                    self.adc_sim_profiles[channel_id]["base"] = parsed_value
             min_interval = min((1.0 / max(float(entry.get("rate_hz", 1.0)), 0.1)) for entry in self.telemetry_config)
             self.telemetry_queue = []
             self.telemetry_last_sample_s = time.monotonic() - (min_interval * 2.0)
@@ -296,7 +313,17 @@ class STM32MultiSpiSimulator:
                 return build_response(request=request, status=ResponseStatus.ERROR, payload={"reason": str(exc)})
             return build_response(request=request, status=ResponseStatus.OK, payload=result)
         if request.command_id == CommandId.GET_CAN_STATUS:
-            return build_response(request=request, status=ResponseStatus.OK, payload=self.can_bus.status())
+            with self._state_lock:
+                return build_response(request=request, status=ResponseStatus.OK, payload=self._can_status_locked())
+        if request.command_id == CommandId.APPLY_CAN_ROUTING_CONFIG:
+            try:
+                result = self._apply_can_routing_config(payload)
+            except Exception as exc:
+                return build_response(request=request, status=ResponseStatus.ERROR, payload={"reason": str(exc)})
+            return build_response(request=request, status=ResponseStatus.OK, payload=result)
+        if request.command_id == CommandId.GET_CAN_ROUTING_STATUS:
+            with self._state_lock:
+                return build_response(request=request, status=ResponseStatus.OK, payload=self.can_bus.routing_status())
         return build_response(request=request, status=ResponseStatus.UNKNOWN_COMMAND, payload={})
 
     def _handle_data(self, request: SpiFrame, payload: dict) -> bytes:
@@ -304,7 +331,7 @@ class STM32MultiSpiSimulator:
             batch_size = int(payload.get("batch_size", 16))
             with self._state_lock:
                 frames = self.can_bus.read_for_stm(batch_size)
-                status = self.can_bus.status()
+                status = self._can_status_locked()
                 self.queue_status.can_rx_pending = int(status.get("rx_queue_depth", 0))
                 self._update_irq_locked()
             return build_response(
@@ -336,7 +363,7 @@ class STM32MultiSpiSimulator:
                         self.can_bus.send_from_stm(frame)
                 except CanValidationError as exc:
                     return build_response(request=request, status=self._can_error_status(str(exc)), payload={"reason": str(exc)})
-                status = self.can_bus.status()
+                status = self._can_status_locked()
                 self.queue_status.can_tx_pending = int(status.get("tx_queue_depth", 0))
             return build_response(request=request, status=ResponseStatus.OK, payload={"accepted": len(frames), "can": status})
         if request.command_id == CommandId.GET_DATA_QUEUE_STATUS:
@@ -344,7 +371,7 @@ class STM32MultiSpiSimulator:
                 self._generate_telemetry_locked()
                 payload = self.queue_status.to_dict()
                 payload["telemetry_pending"] = len(self.telemetry_queue)
-                payload["can"] = self.can_bus.status()
+                payload["can"] = self._can_status_locked()
             return build_response(request=request, status=ResponseStatus.OK, payload=payload)
         if request.command_id == CommandId.CLEAR_CAN_QUEUES:
             with self._state_lock:
@@ -433,6 +460,7 @@ class STM32MultiSpiSimulator:
         if elapsed < min_interval:
             return
         generated = 0
+        self._update_simulated_adc_locked(now)
         for entry in self.telemetry_config:
             rate_hz = max(float(entry.get("rate_hz", 1.0)), 0.1)
             due = int(elapsed * rate_hz)
@@ -459,6 +487,17 @@ class STM32MultiSpiSimulator:
         if generated:
             self.telemetry_last_sample_s = now
 
+    def _update_simulated_adc_locked(self, now: float) -> None:
+        elapsed = max(0.0, now - self.adc_sim_started_s)
+        for channel, profile in self.adc_sim_profiles.items():
+            if channel in self.adc_manual_overrides:
+                continue
+            period_s = max(float(profile.get("period_s", 1.0)), 0.1)
+            phase = float(profile.get("phase", 0.0))
+            angle = (elapsed / period_s) * math.tau + phase
+            value = float(profile.get("base", 0.0)) + float(profile.get("amplitude", 0.0)) * math.sin(angle)
+            self.adc_values[channel] = max(0.0, value)
+
     def _create_can_bus(self, config: Mapping[str, object], recorder: Optional[CanTrafficRecorder]) -> VirtualCanBus:
         bus_config = VirtualCanBusConfig(
             enabled=bool(config.get("enabled", True)),
@@ -479,6 +518,24 @@ class STM32MultiSpiSimulator:
         if sim_node_config and bool(sim_node_config.get("enabled", False)):
             bus.attach_node(VirtualCanNode.from_config(sim_node_config))
         return bus
+
+    def _apply_can_routing_config(self, payload: Mapping[str, object]) -> dict:
+        routing = build_routing_config_from_transport(payload)
+        with self._state_lock:
+            result = self.can_bus.apply_routing(routing)
+            self.active_routing_config_hash = routing.config_hash
+            return {
+                "applied": True,
+                "config_hash": routing.config_hash,
+                "rx_routes": len(routing.rx_routes),
+                "tx_allow": len(routing.tx_allow),
+                **result,
+            }
+
+    def _can_status_locked(self) -> dict:
+        status = self.can_bus.status()
+        status["active_routing_config_hash"] = self.active_routing_config_hash
+        return status
 
     def _can_error_status(self, reason: str) -> ResponseStatus:
         text = reason.lower()

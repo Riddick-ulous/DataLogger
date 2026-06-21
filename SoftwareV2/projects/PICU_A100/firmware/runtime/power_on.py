@@ -14,6 +14,7 @@ from network_receiver import DeviceContext, DeviceServer, TransferRequestHandler
 from runtime_manager import RuntimeManager
 from live_stream import LiveStreamServer
 from runtime_state import load_runtime_state, update_runtime_state
+from can_processing.artifacts import load_can_artifact_bundle
 from spi_comm.config_artifacts import load_stm_io_config
 from spi_comm.manager import create_spi_comm_manager
 from spi_comm.traffic_monitor import default_spi_bus_settings
@@ -109,6 +110,7 @@ def main() -> None:
     parser.add_argument("--live-inline", action="store_true", help="Run live stream in this process (debug only).")
     parser.add_argument("--live-metrics-source", default="auto")
     parser.add_argument("--live-metrics-module", default="modules.windows_system")
+    parser.add_argument("--live-max-fps", type=float, default=float(PROJECT_NETWORK.get("live_max_fps", 20.0)))
     parser.add_argument("--live-stats-path", type=Path, help="Where to write live stream stats (JSON).")
     parser.add_argument("--live-stats-interval", type=float, default=1.0)
     parser.add_argument("--discovery-address", default=PROJECT_NETWORK["discovery_address"])
@@ -161,6 +163,7 @@ def main() -> None:
     spi_comm = None
     if args.spi_comm_enabled:
         stm_io_config = load_stm_io_config(device_root / "artefacts" / "active")
+        can_artifact_bundle = load_can_artifact_bundle(device_root / "artefacts" / "active")
         telemetry_config = stm_io_config.get("telemetry", {})
         can_config = dict(stm_io_config.get("can", {}))
         can_config.setdefault("channel", args.stm_can_channel)
@@ -182,6 +185,7 @@ def main() -> None:
             telemetry_batch_size=int(telemetry_config.get("batch_size", 128)),
             telemetry_channels=telemetry_config.get("channels", []),
             can_config=can_config,
+            can_artifacts=can_artifact_bundle,
         )
         try:
             stm_status = spi_comm.start()
@@ -217,6 +221,7 @@ def main() -> None:
                 port=args.live_port,
                 metrics_source=args.live_metrics_source,
                 metrics_module=args.live_metrics_module,
+                max_fps=args.live_max_fps,
                 stats_path=stats_path,
                 stats_interval=args.live_stats_interval,
             )
@@ -240,6 +245,8 @@ def main() -> None:
                 str(args.live_metrics_source),
                 "--metrics-module",
                 str(args.live_metrics_module),
+                "--max-fps",
+                str(args.live_max_fps),
                 "--stats-path",
                 str(stats_path),
                 "--stats-interval",

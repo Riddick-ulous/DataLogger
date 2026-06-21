@@ -8,6 +8,7 @@ from typing import Optional
 from logger_core import (
     LogSessionWriter,
     build_gain_offset_map,
+    configure_can_state_file,
     load_config,
     load_log_layout,
     load_parameters,
@@ -39,6 +40,7 @@ class RuntimeManager:
         self.laplist_path = self.logs_dir / "laplist.toml"
         configure_synthetic_signals(self.artefact_dir / "synthetic_signals.toml")
         configure_telemetry_state_file(device_root / "state" / "stm_telemetry.json")
+        configure_can_state_file(device_root / "state" / "stm_can_parameters.json")
         self.metrics_sampler = resolve_metrics_provider(metrics_source, metrics_module)
         self.log_event = threading.Event()
         self.shutdown_event = threading.Event()

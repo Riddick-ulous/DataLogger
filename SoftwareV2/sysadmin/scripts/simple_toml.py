@@ -2,27 +2,52 @@ from __future__ import annotations
 from pathlib import Path
 
 
+def _split_top_level(raw: str) -> list[str]:
+    items: list[str] = []
+    depth = 0
+    in_string = False
+    escaped = False
+    current: list[str] = []
+    for ch in raw:
+        if in_string:
+            current.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == "\"":
+                in_string = False
+            continue
+        if ch == "\"":
+            in_string = True
+            current.append(ch)
+            continue
+        if ch == "," and depth == 0:
+            items.append("".join(current).strip())
+            current = []
+            continue
+        if ch in "{[":
+            depth += 1
+        elif ch in "}]":
+            depth = max(0, depth - 1)
+        current.append(ch)
+    if current:
+        items.append("".join(current).strip())
+    return [item for item in items if item]
+
+
 def parse_value(raw: str):
     raw = raw.strip()
+    if raw.startswith("[") and raw.endswith("]"):
+        inner = raw[1:-1].strip()
+        if not inner:
+            return []
+        return [parse_value(item) for item in _split_top_level(inner)]
     if raw.startswith("{") and raw.endswith("}"):
         inner = raw[1:-1].strip()
         if not inner:
             return {}
-        items = []
-        depth = 0
-        current = []
-        for ch in inner:
-            if ch == "," and depth == 0:
-                items.append("".join(current).strip())
-                current = []
-                continue
-            if ch in "{[":
-                depth += 1
-            elif ch in "}]":
-                depth = max(0, depth - 1)
-            current.append(ch)
-        if current:
-            items.append("".join(current).strip())
+        items = _split_top_level(inner)
         result = {}
         for item in items:
             if "=" not in item:

@@ -238,29 +238,6 @@ def start_session_watchdog(
                             reason = f"heartbeat failed via {host}:{port}{detail}"
                         elif registry_fresh:
                             reason = "device missing from registry"
-                    elif registry_fresh and entry:
-                        status = entry.get("receiver_status", "").lower()
-                        if status not in {"online", "starting"}:
-                            reason = f"receiver {status or 'offline'}"
-                        else:
-                            entry_slots = entry.get("slots", [])
-                            slot_id = session.get("slot")
-                            expected = (session.get("client_id") or "").lower()
-                            match = False
-                            takeover_desc = ""
-                            for slot in entry_slots:
-                                if int(slot.get("id", -1)) == int(slot_id):
-                                    if slot.get("occupied"):
-                                        current_client = (slot.get("client_id") or "").lower()
-                                        if not expected or expected == current_client:
-                                            match = True
-                                        else:
-                                            takeover_desc = slot.get("client_id") or "unknown"
-                                    break
-                            if not match:
-                                reason = f"slot {slot_id} released"
-                                if takeover_desc:
-                                    reason = f"slot {slot_id} now used by {takeover_desc}"
                     age = _session_age_seconds(session)
                     previous = last_notice.get(device_id)
                     if reason:

@@ -182,6 +182,92 @@ python sysadmin/scripts/device_control.py can_send_tx --device local-sim --can-i
 The monitor reads `can0.log`/event-tap data and does not consume productive
 `READ_CAN_RX_BATCH` frames.
 
+### DBC Import
+
+Phase 5A adds a project-side DBC import step. This does not change the STM raw
+CAN path; it generates normalized artefacts for the Raspberry/runtime layer.
+
+```powershell
+python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --dbc path\to\your.dbc --local-node DataLogger
+```
+
+The command:
+- copies the DBC into `projects/PICU_A100/artefacts/dbc/`
+- regenerates `can_signal_catalog.toml`
+- updates `can_config.toml`
+- regenerates `can_routing_config.toml`
+
+If `--local-node` is omitted or invalid, the command aborts with a readable
+message and lists the nodes found in the DBC.
+
+### Minimal Runtime Visibility for CAN Parameters
+
+After Phase 5B1, decoded CAN RX signals are written into:
+
+```text
+devices/<device>/state/stm_can_parameters.json
+```
+
+The logger/runtime and live-stream process both read this state through the
+runtime CAN provider (`producer_source = "stm32_can"`). This is the current
+minimal integration path before the later signal-selection/live-viewer work.
+
+### TX Signal Control
+
+Phase 5B3/C1 adds a signal-oriented TX path above raw CAN routing:
+
+```powershell
+python sysadmin/scripts/device_control.py can_set_signal --device local-sim --network can0 --message ECU_Control --signal ECU_Mode --value 2
+```
+
+The path is:
+- SysAdmin / CLI session
+- network control action
+- runtime TX validation (`tx_capable`, `tx_enable`, min/max, choices, rate-limit)
+- signal encoding from the normalized catalog
+- `SPI1_DATA / WRITE_CAN_TX_BATCH`
+- STM routing / VirtualCanBus
+
+The CAN monitor shows both:
+- `rpi_to_stm` with `tx_allowed`
+- `stm_to_bus` when the STM accepted and emitted the frame
+
+If routing or TX policy rejects the write, the CAN monitor/event log shows
+`tx_rejected`.
+
+### DBC-Based RX Simulation
+
+RX simulation stays above the STM and uses the same normalized CAN artefacts.
+It is disabled by default and can be configured in `projects/PICU_A100/artefacts/can_config.toml`:
+
+```toml
+[can.simulation]
+enabled = true
+profile = "dbc_rx_sim"
+default_period_ms = 100
+random_seed = 1234
+```
+
+Example workflow:
+- enable the simulation block in `can_config.toml`
+- push artefacts:
+
+```powershell
+python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --can-config --can-routing --can-catalog
+```
+
+- power on the device
+- connect SysAdmin
+- start the CAN monitor
+
+The simulated RX frames are encoded from the normalized signal catalog, injected
+toward the VirtualCanBus/STM path, read back over `READ_CAN_RX_BATCH`, decoded
+by the runtime and then visible in:
+
+```text
+devices/<device>/state/stm_can_parameters.json
+```
+
 ## 6. SysInspector - Listing & Downloading Logs
 
 ### Quick Menu

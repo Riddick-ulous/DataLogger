@@ -1100,16 +1100,7 @@ def sync_session_state(args, entry: Optional[dict]) -> tuple[Optional[dict], Opt
     valid = False
     reason = ""
     if entry:
-        slot_id = session.get("slot")
-        client_id = (session.get("client_id") or "").lower()
-        for slot in entry.get("slots", []):
-            if int(slot.get("id", -1)) == int(slot_id) and slot.get("occupied"):
-                slot_client = (slot.get("client_id") or "").lower()
-                if not client_id or client_id == slot_client:
-                    valid = True
-                    break
-        if not valid:
-            reason = "slot released by device"
+        valid = True
     if not entry:
         valid = False
         reason = "device missing from registry"

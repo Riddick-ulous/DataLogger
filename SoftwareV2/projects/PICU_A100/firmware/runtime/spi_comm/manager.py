@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Mapping, Optional
 
+from can_processing import CanRuntimeBridge, CanTxControl, DbcRxSimulator, build_routing_config
 from spi_comm.can_monitoring import CanTrafficRecorder
 from spi_comm.can_types import CanFrame
 from spi_comm.factory import SpiCommContext, create_spi_comm_context
@@ -33,14 +34,20 @@ class SpiCommManager:
     telemetry_bridge: Optional[StmTelemetryBridge] = None
     telemetry_config: Optional[dict] = None
     can_config: Optional[dict] = None
+    can_artifacts: Optional[dict] = None
+    can_runtime_bridge: Optional[CanRuntimeBridge] = None
+    can_tx_control: Optional[CanTxControl] = None
+    can_rx_simulator: Optional[DbcRxSimulator] = None
     _stop_event: threading.Event = field(init=False, default_factory=threading.Event, repr=False)
     _heartbeat_thread: Optional[threading.Thread] = field(init=False, default=None, repr=False)
+    _rx_sim_thread: Optional[threading.Thread] = field(init=False, default=None, repr=False)
     _state_lock: threading.Lock = field(init=False, default_factory=threading.Lock, repr=False)
     _started_at: str = field(init=False, default="", repr=False)
     _last_status: dict = field(init=False, default_factory=dict, repr=False)
     _last_heartbeat_at: str = field(init=False, default="", repr=False)
     _last_heartbeat_error: str = field(init=False, default="", repr=False)
     _heartbeat_count: int = field(init=False, default=0, repr=False)
+    _active_routing_hash: str = field(init=False, default="", repr=False)
 
     def start(self) -> dict:
         self._started_at = _utc_now_iso()
@@ -56,6 +63,7 @@ class SpiCommManager:
             self._last_status = status
             self._last_heartbeat_error = ""
         self._write_status_snapshot()
+        self._apply_can_routing_if_configured()
         if self.telemetry_bridge:
             try:
                 if self.telemetry_config:
@@ -66,6 +74,12 @@ class SpiCommManager:
                 self.telemetry_bridge.start()
             except Exception as exc:
                 LOGGER.warning("STM telemetry bridge startup failed: %s", exc)
+        if self.can_runtime_bridge:
+            try:
+                self.can_runtime_bridge.start()
+            except Exception as exc:
+                LOGGER.warning("CAN runtime bridge startup failed: %s", exc)
+        self._start_rx_sim_thread()
         self._start_heartbeat_thread()
         LOGGER.info("SPI communication manager started")
         return status
@@ -74,6 +88,10 @@ class SpiCommManager:
         self._stop_event.set()
         if self.telemetry_bridge:
             self.telemetry_bridge.stop()
+        if self.can_runtime_bridge:
+            self.can_runtime_bridge.stop()
+        if self._rx_sim_thread and self._rx_sim_thread.is_alive():
+            self._rx_sim_thread.join(timeout=1.0)
         if self._heartbeat_thread and self._heartbeat_thread.is_alive():
             self._heartbeat_thread.join(timeout=max(self.heartbeat_interval_s * 2.0, 1.0))
         self.context.close()
@@ -114,7 +132,10 @@ class SpiCommManager:
                 "last_status": dict(self._last_status),
                 "traffic": self.context.traffic_recorder.snapshot() if self.context.traffic_recorder else {},
                 "can": self._can_status_snapshot(),
+                "can_artifacts": dict(self.can_artifacts or {}),
+                "can_runtime": self.can_runtime_bridge.snapshot() if self.can_runtime_bridge else {},
                 "can_traffic": self.context.can_traffic_recorder.snapshot() if self.context.can_traffic_recorder else {},
+                "can_rx_simulation": self.can_rx_simulator.snapshot() if self.can_rx_simulator else {},
                 "telemetry": self.telemetry_bridge.snapshot() if self.telemetry_bridge else {},
             }
 
@@ -129,11 +150,24 @@ class SpiCommManager:
 
     def can_status(self) -> dict:
         try:
-            return self.context.control.get_can_status()
+            status = self.context.control.get_can_status()
         except Exception:
             if self.context.simulator:
-                return self.context.simulator.get_can_status()
-            raise
+                status = self.context.simulator.get_can_status()
+            else:
+                raise
+        merged = dict(status)
+        hashes = ((self.can_artifacts or {}).get("hashes") or {})
+        if hashes:
+            merged.update(hashes)
+        local_node = (self.can_artifacts or {}).get("local_node")
+        if local_node:
+            merged["local_node"] = local_node
+        if self._active_routing_hash:
+            merged["active_routing_config_hash"] = self._active_routing_hash
+        if self.can_rx_simulator:
+            merged["rx_simulation"] = self.can_rx_simulator.snapshot()
+        return merged
 
     def can_events(self, *, limit: int = 100) -> list[dict]:
         recorder = self.context.can_traffic_recorder
@@ -157,7 +191,39 @@ class SpiCommManager:
         return result
 
     def send_can_tx_frame(self, frame: CanFrame) -> dict:
-        result = self.context.data.write_can_tx_batch([frame])
+        recorder = self.context.can_traffic_recorder
+        try:
+            result = self.context.data.write_can_tx_batch([frame])
+        except Exception as exc:
+            if recorder is not None:
+                recorder.record_error("rpi_to_stm", str(exc), frame=frame, status="tx_rejected")
+            self._write_status_snapshot()
+            raise
+        if recorder is not None:
+            recorder.record_frame("rpi_to_stm", frame, status="tx_allowed")
+        self._write_status_snapshot()
+        return result
+
+    def can_set_signal(self, network: str, message: str, signal: str, value: float) -> dict:
+        if self.can_tx_control is None:
+            raise RuntimeError("CAN TX control is not configured")
+        try:
+            result = self.can_tx_control.set_can_signal(network, message, signal, value)
+        except Exception as exc:
+            recorder = self.context.can_traffic_recorder
+            if recorder is not None:
+                recorder.record_error("rpi_to_stm", str(exc), status="tx_rejected")
+            self._write_status_snapshot()
+            return {
+                "ok": False,
+                "network": network,
+                "message": message,
+                "signal": signal,
+                "value": float(value),
+                "tx_allowed": False,
+                "tx_rejected": True,
+                "error": str(exc),
+            }
         self._write_status_snapshot()
         return result
 
@@ -166,6 +232,14 @@ class SpiCommManager:
             return
         self._heartbeat_thread = threading.Thread(target=self._heartbeat_loop, name="spi_comm_heartbeat", daemon=True)
         self._heartbeat_thread.start()
+
+    def _start_rx_sim_thread(self) -> None:
+        if self.can_rx_simulator is None or self.context.simulator is None:
+            return
+        if self._rx_sim_thread and self._rx_sim_thread.is_alive():
+            return
+        self._rx_sim_thread = threading.Thread(target=self._rx_sim_loop, name="spi_comm_can_rx_sim", daemon=True)
+        self._rx_sim_thread.start()
 
     def _heartbeat_loop(self) -> None:
         while not self._stop_event.is_set():
@@ -192,6 +266,16 @@ class SpiCommManager:
                 LOGGER.warning("STM heartbeat failed: %s", exc)
             self._stop_event.wait(self.heartbeat_interval_s)
 
+    def _rx_sim_loop(self) -> None:
+        while not self._stop_event.is_set():
+            try:
+                if self.can_rx_simulator and self.context.simulator:
+                    for frame in self.can_rx_simulator.step(time.monotonic()):
+                        self.context.simulator.inject_can_rx_frame(frame)
+            except Exception as exc:
+                LOGGER.warning("CAN RX simulation step failed: %s", exc)
+            self._stop_event.wait(0.05)
+
     def _write_status_snapshot(self) -> None:
         if not self.device_root:
             return
@@ -201,14 +285,39 @@ class SpiCommManager:
             LOGGER.debug("Failed to write STM status snapshot: %s", exc)
 
     def _can_status_snapshot(self) -> dict:
+        snapshot = {}
         try:
             if self._last_status and isinstance(self._last_status.get("can"), dict):
-                return dict(self._last_status["can"])
-            if self.context.simulator:
-                return self.context.simulator.get_can_status()
+                snapshot.update(dict(self._last_status["can"]))
+            elif self.context.simulator:
+                snapshot.update(self.context.simulator.get_can_status())
         except Exception as exc:
             return {"enabled": False, "last_error": str(exc)}
-        return {}
+        hashes = ((self.can_artifacts or {}).get("hashes") or {})
+        if hashes:
+            snapshot.update(hashes)
+        local_node = (self.can_artifacts or {}).get("local_node")
+        if local_node:
+            snapshot["local_node"] = local_node
+        if self._active_routing_hash:
+            snapshot["active_routing_config_hash"] = self._active_routing_hash
+        return snapshot
+
+    def _apply_can_routing_if_configured(self) -> None:
+        routing_data = ((self.can_artifacts or {}).get("routing_config") or {})
+        if not routing_data:
+            return
+        routing = build_routing_config(routing_data)
+        if not routing.config_hash and not routing.rx_routes and not routing.tx_allow:
+            return
+        try:
+            result = self.context.control.apply_can_routing_config(routing.to_transport_dict())
+        except Exception as exc:
+            if self.context.simulator:
+                raise
+            LOGGER.warning("STM CAN routing apply failed: %s", exc)
+            return
+        self._active_routing_hash = str(result.get("config_hash", routing.config_hash))
 
 
 def create_spi_comm_manager(
@@ -230,6 +339,7 @@ def create_spi_comm_manager(
     telemetry_channels: Optional[Iterable[Mapping[str, object]]] = None,
     telemetry_batch_size: int = 128,
     can_config: Optional[dict] = None,
+    can_artifacts: Optional[dict] = None,
 ) -> SpiCommManager:
     traffic_recorder = None
     if traffic_monitor_enabled:
@@ -289,7 +399,22 @@ def create_spi_comm_manager(
             interval_s=telemetry_interval_s,
             batch_size=telemetry_batch_size,
         )
-    return SpiCommManager(
+    can_runtime_bridge = None
+    can_rx_simulator = None
+    if device_root is not None and can_artifacts and can_artifacts.get("signal_catalog"):
+        can_runtime_bridge = CanRuntimeBridge(
+            context.data,
+            can_artifacts.get("signal_catalog", {}),
+            can_artifacts.get("can_config", {}),
+            state_path=device_root / "state" / "stm_can_parameters.json",
+            poll_interval_s=0.1,
+        )
+        can_rx_simulator = DbcRxSimulator(
+            can_artifacts.get("signal_catalog", {}),
+            can_artifacts.get("can_config", {}),
+            clock=time.monotonic,
+        )
+    manager = SpiCommManager(
         context=context,
         simulation_mode=simulation_mode,
         heartbeat_interval_s=heartbeat_interval_s,
@@ -298,4 +423,14 @@ def create_spi_comm_manager(
         telemetry_bridge=telemetry_bridge,
         telemetry_config=telemetry_config,
         can_config=can_config,
+        can_artifacts=dict(can_artifacts or {}),
+        can_runtime_bridge=can_runtime_bridge,
+        can_rx_simulator=can_rx_simulator,
     )
+    if device_root is not None and can_artifacts and can_artifacts.get("signal_catalog"):
+        manager.can_tx_control = CanTxControl(
+            manager.send_can_tx_frame,
+            can_artifacts.get("signal_catalog", {}),
+            can_artifacts.get("can_config", {}),
+        )
+    return manager

@@ -276,6 +276,9 @@ class CanBusStatus:
     overflow_policy_tx: str = "drop_newest"
     loopback_enabled: bool = False
     config_id: str = ""
+    active_routing_config_hash: str = ""
+    active_routing_rx_count: int = 0
+    active_routing_tx_count: int = 0
 
     def to_dict(self) -> dict:
         return {
@@ -300,6 +303,9 @@ class CanBusStatus:
             "overflow_policy_tx": self.overflow_policy_tx,
             "loopback_enabled": self.loopback_enabled,
             "config_id": self.config_id,
+            "active_routing_config_hash": self.active_routing_config_hash,
+            "active_routing_rx_count": self.active_routing_rx_count,
+            "active_routing_tx_count": self.active_routing_tx_count,
         }
 
 

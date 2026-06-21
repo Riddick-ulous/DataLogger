@@ -87,9 +87,17 @@ class CanTrafficRecorder:
         )
         self._store(event)
 
-    def record_error(self, direction: str, error: str, *, frame: Optional[CanFrame] = None, queue_depth: Optional[int] = None) -> None:
+    def record_error(
+        self,
+        direction: str,
+        error: str,
+        *,
+        frame: Optional[CanFrame] = None,
+        queue_depth: Optional[int] = None,
+        status: str = "error",
+    ) -> None:
         if frame is None:
-            event = CanTrafficEvent(timestamp=_utc_now(), direction=direction, status="error", queue_depth=queue_depth, error=error)
+            event = CanTrafficEvent(timestamp=_utc_now(), direction=direction, status=status, queue_depth=queue_depth, error=error)
         else:
             event = CanTrafficEvent(
                 timestamp=_utc_now(),
@@ -102,7 +110,7 @@ class CanTrafficRecorder:
                 dlc=int(frame.dlc),
                 payload_length=len(frame.data),
                 data_hex=frame.data.hex(),
-                status="error",
+                status=status,
                 queue_depth=queue_depth,
                 error=error,
             )

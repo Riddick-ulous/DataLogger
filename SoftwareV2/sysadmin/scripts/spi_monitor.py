@@ -278,6 +278,7 @@ class NetworkSpiClient:
         self.port = port
         self.session = session
         self.timeout = timeout
+        self._last_status: dict = {}
 
     def events(self, *, bus: str, limit: int, error_only: bool) -> list[dict]:
         response = send_control_command(
@@ -290,6 +291,11 @@ class NetworkSpiClient:
             limit=limit,
             error_only=error_only,
         )
+        stm_status = response.get("stm")
+        if isinstance(stm_status, dict):
+            self._last_status = stm_status
+        elif response.get("traffic"):
+            self._last_status = {"traffic": response.get("traffic", {})}
         return response.get("events", [])
 
     def clear(self, *, clear_logs: bool = True) -> None:
@@ -303,6 +309,8 @@ class NetworkSpiClient:
         )
 
     def status(self) -> dict:
+        if self._last_status:
+            return dict(self._last_status)
         response = send_control_command(
             self.host,
             self.port,

@@ -199,6 +199,23 @@ Gemeinsame Pufferstrategie:
   - Priorität: `.dlg` > Realtime > Live. Die Live-Widgets laufen bewusst mit niedrigen Hz (Standard 5 Hz, einzelne Widgets optional schneller), damit Netzwerk + GUI schlank bleiben.
 - Live-Viewer: rendert die via XML definierten Seiten, wechselt ueber Tabs, aktualisiert Widgets mit Streamingdaten, unterstuetzt templating fuer wiederkehrende Layouts.
 - DBC-Manager: importiert `.dbc`, mappt CAN-Signale auf Parameter-IDs, generiert `dbc_map.toml`, schiebt Frames/Kommandos an Board/STM32.
+- Phase 5A konkretisiert diesen Pfad:
+  - DBC ist die User-/Importquelle.
+  - SysAdmin importiert die Datei und erzeugt normalisierte Artefakte unter `projects/<project>/artefacts/`.
+  - Die Runtime liest bevorzugt `can_signal_catalog.toml`, `can_config.toml` und `can_routing_config.toml`.
+  - Der STM bleibt ein technischer Raw-CAN-/CAN-FD-Router und bekommt keine DBC-Signalnamen, Units oder Skalierungen.
+  - `local_node` bestimmt standardmäßig RX/TX-Rollen; `force_rx_messages`, `force_tx_messages`, `ignore_messages` und optionale `signal_overrides` korrigieren unvollständige DBCs.
+  - Aus der Signalkonfiguration wird eine reduzierte Routing-Konfiguration für den STM abgeleitet, nicht die vollständige DBC selbst.
+- Phase 5B1 ergänzt darüber den Runtime-Datenfluss:
+  - `READ_CAN_RX_BATCH` liefert Raw-Frames vom STM.
+  - Die Runtime lädt `can_signal_catalog.toml` und baut daraus einen Message-Lookup.
+  - Raw-Frame -> Message Lookup -> Signaldecode -> CAN Parameter Store.
+  - Logger und Live-Stream lesen CAN-Werte über den Runtime-Provider `stm32_can`, nicht über DBC und nicht direkt aus Simulatorobjekten.
+  - Der STM bleibt weiterhin nur Raw-Router; er kennt keine Signale und keine Parameternamen.
+- Phase 5B3/C1 erweitert den Pfad in beide Richtungen:
+  - TX: `device_control.py can_set_signal` -> Receiver-Control-Action -> Runtime-TX-Control -> Signal-Encoding -> `SPI1_DATA / WRITE_CAN_TX_BATCH` -> STM-Routing -> VirtualCanBus.
+  - RX-Simulation: normalisierte CAN-Artefakte -> DBC-basierter RX-Simulator -> Raw-Frame-Encoding -> VirtualCanBus -> STM -> `READ_CAN_RX_BATCH` -> Runtime-Decoder -> CAN Parameter Store.
+  - CAN-Monitor/Eventlog bleibt bewusst Raw-Level und zeigt Richtung, ID, FD/Classic, DLC, Payload und Status (`tx_allowed`, `tx_rejected`), aber kein DBC-Decoding.
 - Firmware- und SPI-Monitor: Diagnose fuer STM32-Bridges (Frame Counter, Fehlerstatus), Status der CAN-Schnittstellen.
 - Realtime-Streaming (SysInspector-Tool): Separates Tool (read-only) konsumiert den TLV-Multicast (Konfiguration `realtime_layout.toml`). Dient für Hochfrequenz-Analyse/LTE-Streaming, keine Gegenrichtung; Konfiguration erfolgt über SysAdmin (legt `realtime_layout` fest), Nutzung/Visualisierung im SysInspector.
 - Logfile-Verwaltung (SysInspector): Logger pflegt `laplist.toml` (Liste aller vorhandenen `.dlg`-Dateien mit `abs_counter`, Zeitstempel, Meta). SysInspector kann diese Liste abfragen, Downloads anfordern (nach `log_counter`/Index) und Transferstatus überwachen sowie die Dateien strukturiert unter `sysinspect/logs/<device>/<abs_counter>.dlg` + `.json` ablegen.

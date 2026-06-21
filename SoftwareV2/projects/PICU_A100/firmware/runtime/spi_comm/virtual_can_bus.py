@@ -47,6 +47,7 @@ class VirtualCanBus:
         self._rx_to_stm: Deque[CanFrame] = deque()
         self._tx_from_stm: Deque[CanFrame] = deque()
         self._nodes: list[object] = []
+        self._routing = None
         self._status = CanBusStatus(
             enabled=self.config.enabled,
             mode=self.config.mode,
@@ -62,6 +63,21 @@ class VirtualCanBus:
             config_id=self.config.config_id,
         )
 
+    def apply_routing(self, routing_config) -> dict:
+        self._routing = routing_config
+        self._status.active_routing_config_hash = getattr(routing_config, "config_hash", "")
+        self._status.active_routing_rx_count = len(getattr(routing_config, "rx_routes", ()) or ())
+        self._status.active_routing_tx_count = len(getattr(routing_config, "tx_allow", ()) or ())
+        return self.routing_status()
+
+    def routing_status(self) -> dict:
+        return {
+            "active_routing_config_hash": self._status.active_routing_config_hash,
+            "active_routing_rx_count": self._status.active_routing_rx_count,
+            "active_routing_tx_count": self._status.active_routing_tx_count,
+            "routing_active": bool(self._routing is not None),
+        }
+
     def attach_node(self, node: object) -> None:
         self._nodes.append(node)
 
@@ -74,11 +90,35 @@ class VirtualCanBus:
     def inject_from_bus(self, frame: CanFrame, *, direction: str = "bus_to_stm") -> None:
         self._require_enabled()
         frame.validate(allow_classic_can=self.config.allow_classic_can, allow_can_fd=self.config.allow_can_fd)
+        if self._routing is not None and not self._routing.matches_rx(
+            self.config.channel,
+            int(frame.can_id),
+            bool(frame.extended),
+            bool(frame.fd_format),
+        ):
+            return
         self._push_rx(frame, direction=direction)
 
     def send_from_stm(self, frame: CanFrame) -> None:
         self._require_enabled()
         frame.validate(allow_classic_can=self.config.allow_classic_can, allow_can_fd=self.config.allow_can_fd)
+        if self._routing is not None and not self._routing.matches_tx(
+            self.config.channel,
+            int(frame.can_id),
+            bool(frame.extended),
+            bool(frame.fd_format),
+        ):
+            self._status.errors += 1
+            self._status.last_error = "tx blocked by routing"
+            if self.traffic_recorder:
+                self.traffic_recorder.record_error(
+                    "stm_to_bus",
+                    "tx blocked by routing",
+                    frame=frame,
+                    queue_depth=len(self._tx_from_stm),
+                    status="tx_rejected",
+                )
+            raise CanValidationError("CAN TX blocked by active routing")
         self._push_tx(frame)
         for node in list(self._nodes):
             observe = getattr(node, "observe_stm_tx", None)

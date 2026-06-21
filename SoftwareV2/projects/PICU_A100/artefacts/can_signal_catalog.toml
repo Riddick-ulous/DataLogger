@@ -1,0 +1,77 @@
+[schema]
+version = 1
+source = "manual"
+source_file = "dbc/picu_a100.dbc"
+local_node = "DataLogger"
+
+[[networks]]
+name = "can0"
+dbc = "picu_a100"
+frame_format_default = "can_fd"
+
+[[messages]]
+network = "can0"
+dbc = "picu_a100"
+name = "BrakePressure"
+can_id = "0x120"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "BrakeECU"
+receivers = ["DataLogger"]
+rx_observable = true
+tx_capable = false
+cycle_time_ms = 10
+
+[[messages.signals]]
+name = "BrakePressureFront"
+parameter = "pBrakeFront"
+start_bit = 0
+bit_length = 16
+byte_order = "little_endian"
+signed = false
+factor = 0.01
+offset = 0.0
+unit = "bar"
+min = 0
+max = 200
+
+[[messages.signals]]
+name = "BrakePressureRear"
+parameter = "pBrakeRear"
+start_bit = 16
+bit_length = 16
+byte_order = "little_endian"
+signed = false
+factor = 0.01
+offset = 0.0
+unit = "bar"
+min = 0
+max = 200
+
+[[messages]]
+network = "can0"
+dbc = "picu_a100"
+name = "ECU_Control"
+can_id = "0x700"
+extended = false
+fd_format = false
+dlc = 8
+transmitter = "DataLogger"
+receivers = ["ECU"]
+rx_observable = false
+tx_capable = true
+
+[[messages.signals]]
+name = "ECU_Mode"
+parameter = "ECU_Mode"
+start_bit = 0
+bit_length = 8
+byte_order = "little_endian"
+signed = false
+factor = 1
+offset = 0
+unit = ""
+min = 0
+max = 3
+choices = { 0 = "Off", 1 = "Standby", 2 = "Run", 3 = "Error" }

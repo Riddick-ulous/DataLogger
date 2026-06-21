@@ -56,6 +56,121 @@
 
 Open for Phase 5: config CAN, DBC import, signal mapping/routing, live GUI parameter binding, and real SocketCAN/HAL-backed CAN paths.
 
+## Phase 5: Artefact Scaffold
+
+- Phase 5 now has dedicated project artefacts alongside `stm_io_config.toml`:
+  - `projects/PICU_A100/artefacts/can_signal_catalog.toml`
+  - `projects/PICU_A100/artefacts/can_config.toml`
+  - `projects/PICU_A100/artefacts/can_routing_config.toml`
+- These artefacts are copied into `devices/<device>/artefacts/active/` by `deploy_project.py`. `push_artifacts.py` can also push them selectively with:
+  - `--can-catalog`
+  - `--can-config`
+  - `--can-routing`
+- Runtime-side loading now lives in `projects/PICU_A100/firmware/runtime/can_processing/artifacts.py`.
+- `power_on.py` loads the active CAN artefact bundle at startup and injects its hashes/local-node metadata into the SPI comm manager status snapshot.
+- The raw phase-4 CAN path remains unchanged: STM still speaks raw CAN/CAN-FD over SPI, and the new artefacts only prepare the upper-layer decode/config flow.
+
+## Phase 5A: DBC Import and Normalized CAN Artefacts
+
+- `sysadmin/scripts/import_dbc.py` imports a DBC into a project, copies the source file into `projects/<project>/artefacts/dbc/`, validates `local_node`, and regenerates:
+  - `can_signal_catalog.toml`
+  - `can_config.toml`
+  - `can_routing_config.toml`
+- The importer prefers `cantools` when available, but also contains a built-in minimal DBC parser so tests and simple workflows do not depend on runtime DBC parsing or a mandatory external package.
+- `local_node` drives default role derivation:
+  - transmitter == `local_node` -> `tx_capable`
+  - transmitter != `local_node` and receiver match (or `observe_all=true`) -> `rx_observable`
+- `can_config.toml` preserves operator-managed sections such as:
+  - `role_overrides`
+  - `signal_overrides`
+  - `live_signals`
+  - `logging_signals`
+  - `tx_enable`
+  - `tx_defaults`
+- `ignore_messages` wins over force-rx / force-tx overrides.
+- `can_routing_config.toml` is reduced STM-facing config only: network, CAN ID, frame type, RX route, TX allow.
+- Import writes artefacts atomically and validates the generated TOML before replacing existing files.
+
+Still open after 5A:
+- runtime decoder / signal-to-parameter flow
+- runtime encoder / TX message state
+- SPI0 routing apply toward STM
+- CAN-backed logging/live parameter flow
+- first dedicated signal viewer / TX control workflow
+
+## Phase 5B1: Runtime CAN RX Decode and Parameter Flow
+
+- Runtime now loads the normalized CAN signal catalog and builds a message lookup without any DBC parser dependency.
+- New runtime modules under `projects/PICU_A100/firmware/runtime/can_processing/`:
+  - `models.py`
+  - `message_lookup.py`
+  - `signal_decoder.py`
+  - `parameter_store.py`
+  - `runtime_bridge.py`
+- `CanRuntimeBridge` consumes raw CAN/CAN-FD batches from the existing `StmDataClient.read_can_rx_batch(...)` path, decodes signals and writes them into a thread-safe CAN parameter store.
+- The parameter store persists its current state to:
+  - `devices/<device>/state/stm_can_parameters.json`
+- `logger_core.metrics` now has a CAN-state provider (`configure_can_state_file`, `get_can_parameter_state`) and resolves `producer_source = "stm32_can"` from that persisted store.
+- `runtime_manager.py` and `live_stream.py` both configure the CAN state file, so logger/runtime and the separate live-stream process can see the same decoded CAN values.
+- Live-stream integration is intentionally minimal: when a parameter has `producer_source = "stm32_can"`, the live stream includes `source`, `valid` and `age_ms` from the CAN state snapshot.
+
+Still open after 5B1:
+- SPI0 routing apply toward STM
+- TX encoding / TX message state / TX control
+- full parameter-store quality plumbing into all log/live outputs
+- dedicated signal viewer / signal selection UI
+
+## Phase 5B2: Dynamic CAN Routing Apply to STM
+
+- `can_routing_config.toml` is now normalized into a technical runtime model before use.
+- `SpiCommManager.start()` applies the active reduced routing config once over `SPI0_CONTROL`.
+- New control commands:
+  - `APPLY_CAN_ROUTING_CONFIG`
+  - `GET_CAN_ROUTING_STATUS`
+- The STM simulator activates routing atomically and exposes:
+  - `active_routing_config_hash`
+  - `active_routing_rx_count`
+  - `active_routing_tx_count`
+- Active routing now affects the raw STM-side CAN boundary:
+  - only configured RX frames enter the STM RX queue
+  - only configured TX frames may leave STM via `WRITE_CAN_TX_BATCH`
+- The Raspberry-side runtime decode layer remains above this boundary; STM still has no DBC or signal semantics.
+
+Still open after 5B2:
+- TX message state / operator-facing TX control
+- runtime-side config CAN editing flow
+- DBC-driven live viewer binding
+- real STM transport implementation of routing apply
+
+## Phase 5B3/C1: TX Encoding, TX Control and DBC-Based RX Simulation
+
+- Runtime now has a CAN signal encoder above the raw STM/CAN routing boundary.
+- TX signal writes are assembled through a message-state layer:
+  - defaults from `can_config.toml`
+  - optional `default_value` from the normalized catalog
+  - keep-last behavior per message instance
+- Controlled TX path is now:
+  - `device_control.py can_set_signal`
+  - network receiver control action
+  - runtime TX control
+  - `SPI1_DATA / WRITE_CAN_TX_BATCH`
+  - STM routing / VirtualCanBus
+- CAN monitor / CAN event log now expose accepted and rejected TX attempts:
+  - `rpi_to_stm` with `tx_allowed`
+  - `rpi_to_stm` or `stm_to_bus` with `tx_rejected`
+- DBC-based RX simulation can now generate raw RX-observable frames from the normalized signal catalog without runtime DBC parsing.
+- RX simulation stays above STM:
+  - encoded frame
+  - inject toward VirtualCanBus / STM RX path
+  - runtime reads it back through `READ_CAN_RX_BATCH`
+  - runtime decodes to `stm32_can` parameter state
+
+Still open after 5B3/C1:
+- richer GUI-side signal picker / TX controls
+- broader live-view signal selection
+- complex DBC features like multiplexing / checksum / rolling counters
+- real hardware CAN backend and real STM-side user code
+
 - Run via `python projects/PICU_A100/firmware/runtime/simulate_logging.py --device-root devices/local-sim --cycles 100` (cycles = number of ticks at the highest requested log rate).
 - Steps:
   - Load `build/parameters.toml` plus `build/log_layout.toml`. The layout selects which parameters are active, their target rates, and whether they are enabled.

@@ -170,6 +170,8 @@ Implemented phase-4 commands:
 
 ```text
 SPI0_CONTROL  GET_CAN_STATUS
+SPI0_CONTROL  APPLY_CAN_ROUTING_CONFIG
+SPI0_CONTROL  GET_CAN_ROUTING_STATUS
 SPI1_DATA     READ_CAN_RX_BATCH
 SPI1_DATA     WRITE_CAN_TX_BATCH
 ```
@@ -178,6 +180,89 @@ SPI1_DATA     WRITE_CAN_TX_BATCH
 encoding in the SPI payload (`batch_hex`). The batch contains raw CAN/CAN-FD
 frames only. There is no DBC decoding, signal mapping, or live-parameter binding
 in phase 4; that belongs to phase 5 (`config CAN`).
+
+## Phase 5 Artefact Boundary
+
+Phase 5 keeps DBC and signal semantics above `spi_comm`.
+
+```text
+SysAdmin DBC import
+  -> can_signal_catalog.toml
+  -> can_config.toml
+  -> can_routing_config.toml
+  -> deploy to artefacts/active
+  -> Raspberry runtime loads artefacts
+  -> STM gets reduced routing config only
+```
+
+Current scaffold files:
+
+```text
+projects/PICU_A100/artefacts/can_signal_catalog.toml
+projects/PICU_A100/artefacts/can_config.toml
+projects/PICU_A100/artefacts/can_routing_config.toml
+devices/<device>/artefacts/active/can_signal_catalog.toml
+devices/<device>/artefacts/active/can_config.toml
+devices/<device>/artefacts/active/can_routing_config.toml
+```
+
+The STM side still does not know DBC signal names, scaling, or GUI layout. It
+continues to operate as a raw CAN/CAN-FD router at the SPI boundary.
+
+## Phase 5B2 Routing Apply
+
+The reduced routing artefact is now actively pushed into the STM layer during
+startup:
+
+```text
+artefacts/active/can_routing_config.toml
+  -> Raspberry runtime normalizes routing
+  -> SPI0_CONTROL / APPLY_CAN_ROUTING_CONFIG
+  -> STM activates routing atomically
+```
+
+Routing effects stay strictly raw-frame based:
+
+- RX: only matching bus frames are queued for STM/Raspberry consumption
+- TX: only matching STM-originated frames are accepted for bus egress
+- status: `GET_CAN_STATUS` and manager snapshots expose `active_routing_config_hash`
+
+This is still not DBC logic. The STM does not know signals, scaling, or
+parameter names.
+
+## Phase 5B3/C1 TX and RX-Simulation Layer
+
+Above the raw STM boundary, the runtime now adds:
+
+- TX signal control:
+  - normalized CAN catalog lookup
+  - signal encoding
+  - TX message state with defaults / keep-last
+  - controlled send over `SPI1_DATA`
+- DBC-based RX simulation:
+  - normalized catalog lookup
+  - generated physical values
+  - the same raw signal encoder
+  - injection toward VirtualCanBus / STM RX
+
+The STM still only sees raw frames. No DBC details cross this boundary.
+
+## Phase 5B1 Runtime Decode Layer
+
+Above the raw phase-4 SPI/CAN transport, the Raspberry runtime now has a
+separate decode layer:
+
+```text
+SPI1_DATA raw CAN batch
+  -> CanRuntimeBridge
+  -> CanMessageLookup
+  -> signal_decoder
+  -> CanParameterStore
+  -> logger/live provider
+```
+
+This layer reads normalized artefacts only. It does not parse DBC files at
+runtime and it does not change the raw CAN monitor behavior.
 
 CAN FD is supported in the frame model (`fd_format`, `brs`, `esi`, DLC 0..15,
 payload up to 64 bytes). Classic CAN remains supported when
@@ -300,6 +385,12 @@ python sysadmin/scripts/spi_monitor.py --local-files --device-root devices/local
 
 Direct file access is intentionally not the default path; real hardware access
 must go through the network/session boundary.
+
+Accepted and rejected TX attempts are visible in the CAN event log:
+
+- `rpi_to_stm` with `status=tx_allowed`
+- `rpi_to_stm` with `status=tx_rejected`
+- `stm_to_bus` when the STM actually emitted the frame
 
 ## Portable STM Core
 

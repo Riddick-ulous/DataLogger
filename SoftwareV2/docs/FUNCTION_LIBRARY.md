@@ -51,6 +51,21 @@
 | `serialize(entry)` | Formatting | Converts a parameter dict to TOML snippet, filling defaults. |
 | `main()` | CLI | Imports a module (e.g. `modules.windows_system`), reads `PARAMETERS`, and writes a TOML file supplied via `--output`. |
 
+## sysadmin/scripts/can_dbc_import.py  DBC import helpers
+| Function | Category | Description |
+|----------|----------|-------------|
+| `parse_dbc_file(path)` | Parsing | Prefers `cantools`, otherwise falls back to a minimal built-in DBC parser for BO_/SG_/VAL_/selected BA_ lines. |
+| `build_can_config(existing, local_node=...)` | Normalization | Builds the stable Phase-5 CAN config while preserving user-maintained override sections. |
+| `apply_role_derivation(model, can_config)` | Role model | Derives `rx_observable` / `tx_capable` from `local_node`, receivers and overrides. |
+| `build_signal_catalog(model, source_file, local_node)` | Normalization | Produces the runtime-friendly CAN message/signal catalog. |
+| `build_routing_config(signal_catalog, can_config)` | Routing | Produces reduced STM routing (`rx_routes`, `tx_allow`) with resource-limit checks. |
+| `import_dbc_into_project(project_root, dbc_path, local_node)` | Workflow | Copies the DBC into the project artefacts directory and atomically regenerates the three Phase-5 CAN artefacts. |
+
+## sysadmin/scripts/import_dbc.py  DBC import CLI
+| Function | Category | Description |
+|----------|----------|-------------|
+| `main()` | CLI | Imports a DBC into `projects/<name>/artefacts/dbc/`, validates `local_node`, regenerates CAN artefacts, and prints a summary. |
+
 ## firmware/runtime/simulate_logging.py  Logging simulator
 | Function | Category | Description |
 |----------|----------|-------------|
@@ -74,13 +89,85 @@
 | `VirtualCanNode` | Simulation | Deterministic simulated bus participant for periodic frames and request/response traffic. |
 | `CanTrafficRecorder` | Monitoring | FIFO/rotated JSONL event tap for `state/system_logs/can0.log`. |
 | `StmControlClient.get_can_status()` | SPI0_CONTROL | Reads CAN capability/status from the STM side. |
+| `StmControlClient.apply_can_routing_config()` | SPI0_CONTROL | Sends the reduced active CAN routing config to the STM side. |
+| `StmControlClient.get_can_routing_status()` | SPI0_CONTROL | Reads the currently active STM routing hash and route counts. |
 | `StmDataClient.read_can_rx_batch()` | SPI1_DATA | Reads raw CAN/CAN-FD frames received by STM. |
 | `StmDataClient.write_can_tx_batch()` | SPI1_DATA | Sends raw CAN/CAN-FD frames from Raspberry to STM/bus. |
+
+## firmware/runtime/can_processing/artifacts.py  Phase-5 artefact loaders
+| Function | Category | Description |
+|----------|----------|-------------|
+| `default_can_signal_catalog()` | Defaults | Returns an empty normalized CAN signal catalog structure. |
+| `default_can_config()` | Defaults | Returns a default Phase-5 CAN runtime config scaffold. |
+| `default_can_routing_config()` | Defaults | Returns a default reduced STM routing config scaffold. |
+| `load_can_signal_catalog(artefact_dir)` | IO | Loads `can_signal_catalog.toml` and annotates it with path/existence/hash metadata. |
+| `load_can_config(artefact_dir)` | IO | Loads `can_config.toml` and annotates it with path/existence/hash metadata. |
+| `load_can_routing_config(artefact_dir)` | IO | Loads `can_routing_config.toml` and annotates it with path/existence/hash metadata. |
+| `load_can_artifact_bundle(artefact_dir)` | Integration | Returns the three Phase-5 artefacts plus stable hashes and `local_node` for runtime/status use. |
+
+## firmware/runtime/can_processing/routing.py  STM routing model
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `CanRoutingConfig` | Model | Immutable reduced routing model for STM-facing RX/TX routing decisions. |
+| `build_routing_config(data)` | Normalization | Builds the runtime routing model from the loaded artefact structure. |
+| `build_routing_config_from_transport(data)` | Protocol | Builds the same routing model from the SPI control payload used for STM apply. |
+
+## firmware/runtime/can_processing/message_lookup.py  Runtime message lookup
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `CanMessageLookup` | Lookup | Maps `(network, can_id, extended, fd_format)` to normalized runtime message definitions. |
+| `build_message_lookup(signal_catalog)` | Normalization | Converts the TOML signal catalog into runtime message/signal definition objects. |
+
+## firmware/runtime/can_processing/signal_decoder.py  Runtime signal decode
+| Function | Category | Description |
+|----------|----------|-------------|
+| `decode_can_frame(frame, message, timestamp=...)` | Decode | Decodes one raw CAN/CAN-FD frame into normalized decoded signal objects, including factor/offset and validity handling. |
+
+## firmware/runtime/can_processing/parameter_store.py  CAN parameter store
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `CanParameterStore` | State | Thread-safe in-memory CAN parameter store with timeout policies and persisted JSON state output. |
+| `get_live_values(...)` | Live | Returns signal values with `valid`, `quality`, `source`, `age_ms`, and raw CAN context for live consumers. |
+
+## firmware/runtime/can_processing/runtime_bridge.py  CAN RX bridge
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `CanRuntimeBridge` | Integration | Polls `READ_CAN_RX_BATCH`, decodes frames via the catalog lookup, updates the CAN parameter store, and tracks runtime counters/errors. |
+
+## firmware/runtime/can_processing/signal_encoder.py  CAN TX/RX frame encoder
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `build_message_payload(...)` | Encode | Encodes physical signal values from the normalized catalog into a raw CAN/CAN-FD payload. |
+| `build_message_frame(...)` | Encode | Builds a validated raw `CanFrame` from a normalized message definition and signal values. |
+| `CanSignalEncodeError` | Errors | Raised when values are out of range, not encodable, or the payload/DLC does not fit. |
+
+## firmware/runtime/can_processing/tx_message_state.py  TX message state
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `CanTxMessageState` | State | Holds last-known TX signal values per message and merges config defaults / catalog defaults / keep-last state into a complete frame build. |
+| `CanTxStateError` | Errors | Raised when a full TX message can not be built from defaults and current state. |
+
+## firmware/runtime/can_processing/tx_control.py  Controlled TX path
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `CanTxControl` | Integration | Validates `tx_capable`, `tx_enable`, min/max, choices and rate-limit, then sends the resulting raw frame through the existing SPI1 data path. |
+| `set_can_signal(network, message, signal, value)` | Control | Public TX API for signal-oriented writes above the raw CAN routing layer. |
+
+## firmware/runtime/can_processing/dbc_rx_simulator.py  DBC-backed RX simulation
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `DbcRxSimulator` | Simulation | Generates RX-observable raw CAN/CAN-FD frames from the normalized catalog using constant/counter/ramp/random/sine profiles. |
+| `step(now_s=...)` | Simulation | Deterministic tick API that emits due frames without requiring a blocking background thread in tests. |
 
 ## sysadmin/scripts/can_monitor.py  CAN monitor
 | Function | Category | Description |
 |----------|----------|-------------|
 | `main()` | CLI | Network/session-based CAN monitor with `--once`, live terminal mode, `--error-only`, and debug-only `--local-files`. |
+
+## sysadmin/scripts/device_control.py  CAN signal control
+| Function | Category | Description |
+|----------|----------|-------------|
+| `can_set_signal` | CLI action | Sends a signal-oriented CAN TX request over the existing device control/session/network path instead of writing raw frames directly to the simulator. |
 
 ## sysinspect/tools/inspect_log.py  Log inspection
 | Function | Category | Description |

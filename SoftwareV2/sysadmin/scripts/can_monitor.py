@@ -103,6 +103,7 @@ class NetworkCanClient:
         self.port = port
         self.session = session
         self.timeout = timeout
+        self._last_status: dict = {}
 
     def events(self, *, limit: int, error_only: bool) -> list[dict]:
         response = send_control_command(
@@ -114,11 +115,19 @@ class NetworkCanClient:
             limit=limit,
             error_only=error_only,
         )
+        can_status = response.get("can")
+        if isinstance(can_status, dict):
+            self._last_status = can_status
         return response.get("events", [])
 
     def status(self) -> dict:
+        if self._last_status:
+            return dict(self._last_status)
         response = send_control_command(self.host, self.port, "can_status", session=self.session, timeout=self.timeout)
-        return response.get("can", {})
+        status = response.get("can", {})
+        if isinstance(status, dict):
+            self._last_status = status
+        return status
 
     def clear(self) -> None:
         send_control_command(self.host, self.port, "can_traffic_clear", session=self.session, timeout=self.timeout, clear_logs=True)
@@ -149,6 +158,19 @@ class NetworkCanClient:
             fd=fd,
             brs=brs,
             extended=extended,
+        )
+
+    def set_signal(self, *, network: str, message: str, signal: str, value: float) -> dict:
+        return send_control_command(
+            self.host,
+            self.port,
+            "can_set_signal",
+            session=self.session,
+            timeout=self.timeout,
+            network=network,
+            message=message,
+            signal=signal,
+            value=value,
         )
 
 
@@ -299,6 +321,7 @@ class CanMonitorApp(App):
         ("i", "inject_rx", "Inject RX"),
         ("t", "send_tx", "TX request"),
         ("f", "send_fd", "TX FD"),
+        ("s", "send_signal", "TX signal"),
     ]
 
     def __init__(self, *, client, mode_label: str, args) -> None:
@@ -333,9 +356,11 @@ class CanMonitorApp(App):
                 self.inject_rx_button = Button("Inject RX 0x123", id="inject_rx_button", classes="control-button")
                 self.tx_request_button = Button("TX request 0x700", id="tx_request_button", classes="control-button")
                 self.tx_fd_button = Button("TX FD 0x121", id="tx_fd_button", classes="control-button")
+                self.tx_signal_button = Button("TX ECU_Mode=2", id="tx_signal_button", classes="control-button")
                 yield self.inject_rx_button
                 yield self.tx_request_button
                 yield self.tx_fd_button
+                yield self.tx_signal_button
             with Vertical(id="center"):
                 yield Label("Traffic", classes="section-title")
                 self.table = DataTable(id="event_table")
@@ -373,6 +398,8 @@ class CanMonitorApp(App):
             self.action_send_tx()
         elif button_id == "tx_fd_button":
             self.action_send_fd()
+        elif button_id == "tx_signal_button":
+            self.action_send_signal()
 
     def action_toggle_pause(self) -> None:
         self.paused = not self.paused
@@ -420,6 +447,16 @@ class CanMonitorApp(App):
             brs=True,
         )
 
+    def action_send_signal(self) -> None:
+        self._debug_call(
+            "TX ECU_Mode=2",
+            self.client.set_signal,
+            network="can0",
+            message="ECU_Control",
+            signal="ECU_Mode",
+            value=2.0,
+        )
+
     def _debug_call(self, label: str, func, **kwargs) -> None:
         try:
             func(**kwargs)
@@ -435,8 +472,8 @@ class CanMonitorApp(App):
             self._update_status()
             return
         try:
-            self.last_status = self.client.status()
             events = self.client.events(limit=int(self.args.limit), error_only=self.error_only)
+            self.last_status = self.client.status()
             self.last_error = ""
         except Exception as exc:
             events = []
@@ -509,7 +546,18 @@ class CanMonitorApp(App):
             f"Overflows: rx {status.get('rx_overflows', 'n/a')} tx {status.get('tx_overflows', 'n/a')}",
             f"Loopback: {status.get('loopback_enabled', 'n/a')}",
             f"Config: {status.get('config_id', '')}",
+            f"Routing: {status.get('active_routing_config_hash', '')}",
         ]
+        rx_sim = status.get("rx_simulation") or status.get("can_rx_simulation") or {}
+        if isinstance(rx_sim, dict) and rx_sim:
+            lines.extend(
+                [
+                    "",
+                    f"RX sim: {rx_sim.get('simulation_enabled', 'n/a')}",
+                    f"Sim msgs: {rx_sim.get('simulated_messages', 'n/a')}",
+                    f"Sim frames: {rx_sim.get('frames_generated', 'n/a')}",
+                ]
+            )
         if status.get("last_activity"):
             lines.append(f"Last activity: {status.get('last_activity')}")
         if status.get("last_error"):

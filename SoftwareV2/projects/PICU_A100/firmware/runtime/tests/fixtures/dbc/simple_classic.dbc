@@ -1,0 +1,13 @@
+VERSION ""
+NS_ :
+BS_:
+BU_: DataLogger BrakeECU ECU
+
+BO_ 288 BrakePressure: 8 BrakeECU
+ SG_ BrakePressureFront : 0|16@1+ (0.01,0) [0|200] "bar" DataLogger
+ SG_ BrakePressureRear : 16|16@1+ (0.01,0) [0|200] "bar" DataLogger
+
+BO_ 1792 ECU_Control: 8 DataLogger
+ SG_ ECU_Mode : 0|8@1+ (1,0) [0|3] "" ECU
+
+VAL_ 1792 ECU_Mode 0 "Off" 1 "Standby" 2 "Run" 3 "Error" ;

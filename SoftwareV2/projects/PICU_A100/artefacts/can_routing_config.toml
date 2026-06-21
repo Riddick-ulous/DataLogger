@@ -1,0 +1,18 @@
+[schema]
+version = 1
+config_hash = ""
+
+[[rx_routes]]
+network = "can0"
+can_id = "0x120"
+extended = false
+fd_format = false
+enabled = true
+queue = "rx0"
+
+[[tx_allow]]
+network = "can0"
+can_id = "0x700"
+extended = false
+fd_format = false
+enabled = true

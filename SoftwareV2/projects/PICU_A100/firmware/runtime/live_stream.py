@@ -39,8 +39,10 @@ SESSION_TIMEOUT = float(PROJECT_NETWORK.get("session_timeout_s", 10.0))
 from connection_state import load_connections, validate_session  # type: ignore
 from logger_core import load_parameters
 from logger_core.metrics import (
+    configure_can_state_file,
     configure_synthetic_signals,
     configure_telemetry_state_file,
+    get_can_parameter_state,
     resolve_metrics_provider,
     resolve_param_value,
 )
@@ -54,6 +56,7 @@ class LiveStreamContext:
         metrics_source: str = "auto",
         metrics_module: str = "modules.windows_system",
         session_timeout: float = SESSION_TIMEOUT,
+        max_fps: float = 20.0,
         stats=None,
     ):
         self.device_root = device_root
@@ -62,9 +65,11 @@ class LiveStreamContext:
         self.metrics_sampler = resolve_metrics_provider(metrics_source, metrics_module)
         configure_synthetic_signals(self.artefact_dir / "synthetic_signals.toml")
         configure_telemetry_state_file(device_root / "state" / "stm_telemetry.json")
+        configure_can_state_file(device_root / "state" / "stm_can_parameters.json")
         self.shutdown_event = threading.Event()
         self.stats = stats
         self.session_timeout = session_timeout
+        self.max_fps = max(0.0, float(max_fps))
         self.start_time = time.monotonic()
         self.metrics_cache: Dict = {}
         self.metrics_ts = 0.0
@@ -131,6 +136,7 @@ class LiveStreamSession:
         self.context = context
         self.slot_id = slot_id
         self.entries = self._prepare_entries(entries)
+        self.min_frame_interval = 1.0 / context.max_fps if context.max_fps > 0 else 0.0
 
     def _prepare_entries(self, entries: List[dict]) -> List[dict]:
         prepared: List[dict] = []
@@ -172,11 +178,18 @@ class LiveStreamSession:
             writer.flush()
         except Exception:
             return
+        last_emit = 0.0
         while not self.context.shutdown_event.is_set():
             now = time.monotonic()
+            if self.min_frame_interval > 0 and (now - last_emit) < self.min_frame_interval:
+                remaining = self.min_frame_interval - (now - last_emit)
+                time.sleep(max(0.001, min(remaining, 0.02)))
+                continue
             due = [entry for entry in self.entries if now >= entry["next_due"]]
             if not due:
-                time.sleep(0.05)
+                next_due = min((entry["next_due"] for entry in self.entries), default=now + 0.05)
+                sleep_s = max(0.001, min(next_due - now, 0.02))
+                time.sleep(sleep_s)
                 continue
             metrics = self.context.get_metrics(now)
             timestamp = datetime.now(timezone.utc).isoformat()
@@ -185,17 +198,33 @@ class LiveStreamSession:
                 sample_idx = self.context.sample_index(entry["rate_hz"], now)
                 param_def = entry["definition"]
                 try:
-                    rng = self.context.noise_rng(entry["name"], sample_idx)
-                    value = resolve_param_value(
-                        param_def,
-                        {"sample_index": sample_idx},
-                        metrics,
-                        sample_idx,
-                        rng=rng,
-                    )
+                    if str(param_def.get("producer_source", "")).lower() == "stm32_can":
+                        can_state = get_can_parameter_state(entry["name"]) or {}
+                        value = float(can_state.get("value", param_def.get("default", 0.0)))
+                        source = str(can_state.get("source", "stm32_can"))
+                        valid = bool(can_state.get("valid", False))
+                        age_ms = can_state.get("age_ms")
+                    else:
+                        rng = self.context.noise_rng(entry["name"], sample_idx)
+                        value = resolve_param_value(
+                            param_def,
+                            {"sample_index": sample_idx},
+                            metrics,
+                            sample_idx,
+                            rng=rng,
+                        )
+                        source = str(param_def.get("producer_source", "unknown"))
+                        valid = True
+                        age_ms = None
                 except Exception:
                     value = 0.0
-                entry["next_due"] += entry["interval"]
+                    source = str(param_def.get("producer_source", "unknown"))
+                    valid = False
+                    age_ms = None
+                next_due = entry["next_due"] + entry["interval"]
+                while next_due <= now:
+                    next_due += entry["interval"]
+                entry["next_due"] = next_due
                 values.append(
                     {
                         "parameter": entry["name"],
@@ -203,6 +232,9 @@ class LiveStreamSession:
                         "unit": entry["unit"],
                         "label": entry["label"],
                         "rate_hz": entry["rate_hz"],
+                        "source": source,
+                        "valid": valid,
+                        "age_ms": age_ms,
                     }
                 )
             payload = {"slot": self.slot_id, "timestamp": timestamp, "values": values}
@@ -212,6 +244,7 @@ class LiveStreamSession:
                 writer.flush()
                 if self.context.stats:
                     self.context.stats.record_send(len(payload_bytes) + 1, len(values), timestamp)
+                last_emit = now
             except BrokenPipeError:
                 break
             except Exception:
@@ -275,6 +308,7 @@ class LiveStreamServer(threading.Thread):
         port: int,
         metrics_source: str = "auto",
         metrics_module: str = "modules.windows_system",
+        max_fps: float = 20.0,
         stats_path: Optional[Path] = None,
         stats_interval: float = 1.0,
     ):
@@ -286,6 +320,7 @@ class LiveStreamServer(threading.Thread):
             device_root,
             metrics_source=metrics_source,
             metrics_module=metrics_module,
+            max_fps=max_fps,
             stats=stats,
         )
         self.server = LiveStreamTCPServer((host, port), LiveStreamRequestHandler, self.context)
@@ -387,6 +422,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=9041)
     parser.add_argument("--metrics-source", default="auto")
     parser.add_argument("--metrics-module", default="modules.windows_system")
+    parser.add_argument("--max-fps", type=float, default=float(PROJECT_NETWORK.get("live_max_fps", 20.0)))
     parser.add_argument("--stats-path", type=Path)
     parser.add_argument("--stats-interval", type=float, default=1.0)
     args = parser.parse_args()
@@ -401,6 +437,7 @@ def main() -> None:
         port=args.port,
         metrics_source=args.metrics_source,
         metrics_module=args.metrics_module,
+        max_fps=args.max_fps,
         stats_path=stats_path,
         stats_interval=args.stats_interval,
     )

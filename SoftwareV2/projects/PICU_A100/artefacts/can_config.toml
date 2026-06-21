@@ -1,0 +1,92 @@
+[can]
+schema_version = 1
+enabled = true
+default_network = "can0"
+
+[can.local_node]
+name = "DataLogger"
+observe_all = false
+
+[can.runtime]
+missing_value_policy = "mark_invalid"
+invalid_value_policy = "mark_invalid"
+default_rx_timeout_ms = 500
+log_unknown_frames = true
+accept_unknown_frames = false
+
+[can.resources]
+max_rx_filters = 64
+max_tx_allowlist_entries = 64
+max_routed_ids = 128
+max_live_signals = 256
+
+[can.role_overrides]
+force_rx_messages = []
+force_tx_messages = []
+ignore_messages = []
+
+[[can.live_signals]]
+network = "can0"
+message = "BrakePressure"
+signal = "BrakePressureFront"
+parameter = "pBrakeFront"
+rate_limit_hz = 100
+timeout_ms = 500
+
+[[can.live_signals]]
+network = "can0"
+message = "BrakePressure"
+signal = "BrakePressureRear"
+parameter = "pBrakeRear"
+rate_limit_hz = 100
+timeout_ms = 500
+
+[[can.logging_signals]]
+network = "can0"
+message = "BrakePressure"
+signal = "BrakePressureFront"
+parameter = "pBrakeFront"
+
+[[can.logging_signals]]
+network = "can0"
+message = "BrakePressure"
+signal = "BrakePressureRear"
+parameter = "pBrakeRear"
+
+[[can.tx_enable]]
+network = "can0"
+message = "ECU_Control"
+signal = "ECU_Mode"
+enabled = true
+rate_limit_hz = 5
+confirm_write = false
+
+[[can.tx_defaults]]
+message = "ECU_Control"
+signal = "EnableFlag"
+value = 1
+
+[can.simulation]
+enabled = false
+profile = "dbc_rx_sim"
+default_period_ms = 100
+random_seed = 1234
+
+[[can.simulation.messages]]
+network = "can0"
+message = "BrakePressure"
+enabled = true
+period_ms = 100
+
+[[can.simulation.messages.signals]]
+signal = "BrakePressureFront"
+mode = "ramp"
+min = 0
+max = 120
+step = 1
+
+[[can.simulation.messages.signals]]
+signal = "BrakePressureRear"
+mode = "counter"
+start = 0
+step = 1

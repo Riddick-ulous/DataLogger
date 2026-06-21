@@ -1,0 +1,11 @@
+VERSION ""
+NS_ :
+BS_:
+BU_: DataLogger BrakeECU ECU
+
+BO_ 289 BrakePressureFD: 16 BrakeECU
+ SG_ BrakePressureFront : 0|16@1+ (0.01,0) [0|200] "bar" DataLogger
+ SG_ BrakePressureRear : 16|16@1+ (0.01,0) [0|200] "bar" DataLogger
+
+BA_ "VFrameFormat" BO_ 289 14;
+BA_ "GenMsgCycleTime" BO_ 289 20;

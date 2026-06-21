@@ -319,7 +319,7 @@ class BiosApp(App):
                     self.status_panel = Static("", id="status_text")
                     yield self.status_panel
                     yield Label("Indicators", id="indicators_title")
-                    self.stream_label = Label("Stream health")
+                    self.stream_label = Label("Stream freshness")
                     yield self.stream_label
                     self.stream_bar = ProgressBar(
                         total=100, show_percentage=True, show_eta=False, id="stream_bar"
@@ -612,6 +612,9 @@ class BiosApp(App):
         if not cmd:
             self._set_status("Command is empty.", level="warning")
             return
+        if action.new_console and action.id in {"start_spi_monitor", "start_can_monitor", "heartbeat_tester"}:
+            if not self._preflight_session(action.label):
+                return
         self._set_status(f"Running: {action.label}", level="info")
 
         def _worker() -> None:
@@ -718,9 +721,47 @@ class BiosApp(App):
             "--control-port",
             str(self.context.port),
         ]
-        creationflags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0) if os.name == "nt" else 0
-        subprocess.Popen(cmd, creationflags=creationflags)
+        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+        subprocess.Popen(
+            cmd,
+            creationflags=creationflags,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL,
+        )
         self._set_status("Live GUI started.", level="info")
+
+    def _current_session(self) -> Optional[dict]:
+        candidates = []
+        if self.context.device_id:
+            candidates.append(self.context.device_id)
+        if self.context.device_alias:
+            candidates.append(self.context.device_alias)
+        seen = set()
+        for candidate in candidates:
+            key = str(candidate)
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            try:
+                session = load_session(key, self.context.sessions_path)
+            except Exception:
+                session = None
+            if session:
+                return session
+        return None
+
+    def _preflight_session(self, label: str) -> bool:
+        if not self.context.device_alias:
+            self._set_status("Select a device first.", level="warning")
+            return False
+        if not self._current_session():
+            self._set_status(f"{label}: no active session. Connect first.", level="warning")
+            return False
+        result = self._run_device_control("heartbeat")
+        if result is None:
+            return False
+        return True
 
     def _connect_device(self) -> None:
         if not self.context.device_alias:
@@ -900,9 +941,9 @@ class BiosApp(App):
         last_error = stats.get("last_error") if stats else ""
         err_line = f"Err: {last_error}" if last_error else ""
         if fps_value is None:
-            self.stream_label.update("Stream health (n/a)")
+            self.stream_label.update("Stream freshness (n/a)")
         else:
-            self.stream_label.update(f"Stream health ({fps_value:.1f} fps)")
+            self.stream_label.update(f"Stream freshness ({fps_value:.1f} fps)")
         if data_rate_kbps is None:
             self.data_label.update("Data rate (n/a)")
         else:

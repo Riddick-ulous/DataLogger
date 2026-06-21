@@ -1,5 +1,6 @@
 from .artefacts import build_gain_offset_map, load_config, load_log_layout, load_parameters, select_log_parameters
 from .metrics import (
+    configure_can_state_file,
     MetricsSampler,
     configure_synthetic_signals,
     configure_telemetry_state_file,
@@ -17,6 +18,7 @@ __all__ = [
     "load_parameters",
     "select_log_parameters",
     "MetricsSampler",
+    "configure_can_state_file",
     "configure_synthetic_signals",
     "configure_telemetry_state_file",
     "resolve_metrics_provider",
