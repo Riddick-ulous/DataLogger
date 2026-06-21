@@ -23,6 +23,9 @@ class DbcImportError(RuntimeError):
     pass
 
 
+DBC_REGISTRY_NAME = "dbc_registry.toml"
+
+
 @dataclass
 class SignalSpec:
     name: str
@@ -129,6 +132,13 @@ def default_can_routing_config() -> dict[str, Any]:
     }
 
 
+def default_dbc_registry() -> dict[str, Any]:
+    return {
+        "schema": {"version": 1},
+        "dbc_files": [],
+    }
+
+
 def load_existing_can_artifact_bundle(artefact_dir: Path) -> dict[str, Any]:
     return {
         "signal_catalog": _load_toml_or_default(artefact_dir / "can_signal_catalog.toml", default_can_signal_catalog),
@@ -137,7 +147,23 @@ def load_existing_can_artifact_bundle(artefact_dir: Path) -> dict[str, Any]:
     }
 
 
-def import_dbc_into_project(project_root: Path, dbc_path: Path, local_node: Optional[str]) -> dict[str, Any]:
+def load_dbc_registry(project_root: Path) -> dict[str, Any]:
+    artefact_dir = project_root / "artefacts"
+    registry = _load_toml_or_default(artefact_dir / DBC_REGISTRY_NAME, default_dbc_registry)
+    registry.setdefault("schema", {"version": 1})
+    registry.setdefault("dbc_files", [])
+    if not isinstance(registry.get("dbc_files"), list):
+        registry["dbc_files"] = []
+    return registry
+
+
+def import_dbc_into_project(
+    project_root: Path,
+    dbc_path: Path,
+    local_node: Optional[str],
+    *,
+    dbc_id: Optional[str] = None,
+) -> dict[str, Any]:
     project_root = project_root.resolve()
     dbc_path = dbc_path.resolve()
     if not dbc_path.exists():
@@ -156,54 +182,365 @@ def import_dbc_into_project(project_root: Path, dbc_path: Path, local_node: Opti
         raise DbcImportError(f"local_node '{local_node}' not found in DBC. Available nodes: {available}")
 
     target_dbc = dbc_dir / dbc_path.name
+    registry = load_dbc_registry(project_root)
+    previous_registry = _clone(registry)
+    target_existed = target_dbc.exists()
+    previous_target_bytes = target_dbc.read_bytes() if target_existed else None
     shutil.copy2(dbc_path, target_dbc)
+    source_hash = sha256_file(target_dbc)
+    entry = _upsert_registry_entry(
+        registry,
+        dbc_id=dbc_id or _make_registry_id(dbc_path.stem),
+        filename=target_dbc.name,
+        path=f"dbc/{target_dbc.name}",
+        file_hash=source_hash,
+        local_node=local_node,
+        source_original=str(dbc_path),
+        model=model,
+    )
+    try:
+        write_dbc_registry(project_root, registry)
+        rebuild = rebuild_can_artifacts_from_registry(project_root)
+    except Exception:
+        write_dbc_registry(project_root, previous_registry)
+        if target_existed and previous_target_bytes is not None:
+            target_dbc.write_bytes(previous_target_bytes)
+        elif target_dbc.exists():
+            target_dbc.unlink()
+        raise
 
+    return {
+        "dbc_file": str(target_dbc),
+        "dbc_id": entry["id"],
+        "local_node": local_node,
+        "messages_total": entry["messages_total"],
+        "signals_total": entry["signals_total"],
+        "rx_messages": entry["rx_messages"],
+        "tx_messages": entry["tx_messages"],
+        "can_fd_messages": entry["can_fd_messages"],
+        "ignored_messages": rebuild.get("ignored_messages", 0),
+        "warnings": list(model.warnings) + list(rebuild.get("warnings", [])),
+        "registry": str(artefact_dir / DBC_REGISTRY_NAME),
+        "artefacts": rebuild["artefacts"] | {"dbc_copy": str(target_dbc)},
+    }
+
+
+def rebuild_can_artifacts_from_registry(project_root: Path) -> dict[str, Any]:
+    project_root = project_root.resolve()
+    artefact_dir = project_root / "artefacts"
+    artefact_dir.mkdir(parents=True, exist_ok=True)
+    registry_path = artefact_dir / DBC_REGISTRY_NAME
+    registry = load_dbc_registry(project_root)
+    enabled_entries = [entry for entry in registry.get("dbc_files", []) if isinstance(entry, Mapping) and bool(entry.get("enabled", True))]
     existing_bundle = load_existing_can_artifact_bundle(artefact_dir)
-    can_config = build_can_config(existing_bundle.get("can_config"), local_node=local_node)
-    apply_role_derivation(model, can_config)
-    signal_catalog = build_signal_catalog(model, source_file=f"dbc/{target_dbc.name}", local_node=local_node)
-    routing_config = build_routing_config(signal_catalog, can_config)
+    if not registry_path.exists() and (existing_bundle.get("signal_catalog") or {}).get("messages"):
+        raise DbcImportError(
+            f"{DBC_REGISTRY_NAME} is missing but existing CAN artefacts contain messages. "
+            "Import the source DBC first so the registry can own future rebuilds."
+        )
+    primary_local_node = _primary_local_node(enabled_entries, existing_bundle.get("can_config"))
+    can_config = build_can_config(existing_bundle.get("can_config"), local_node=primary_local_node)
 
-    catalog_text = dump_can_signal_catalog(signal_catalog)
-    config_text = dump_can_config(can_config)
+    model_entries: list[tuple[DbcModel, Mapping[str, Any]]] = []
+    warnings: list[str] = []
+    for entry in enabled_entries:
+        dbc_rel = Path(str(entry.get("path", "")))
+        dbc_path = artefact_dir / dbc_rel
+        if not dbc_path.exists():
+            raise DbcImportError(f"enabled DBC entry '{entry.get('id')}' points to missing file: {dbc_rel}")
+        model = parse_dbc_file(dbc_path)
+        local_node = str(entry.get("local_node", "") or primary_local_node)
+        if local_node not in model.nodes:
+            available = ", ".join(model.nodes) if model.nodes else "<none>"
+            raise DbcImportError(f"local_node '{local_node}' for DBC '{entry.get('id')}' not found. Available nodes: {available}")
+        role_config = _clone(can_config)
+        role_config.setdefault("can", {}).setdefault("local_node", {})["name"] = local_node
+        apply_role_derivation(model, role_config)
+        model_entries.append((model, entry))
+        warnings.extend(model.warnings)
+
+    if not model_entries:
+        can_config["can"]["enabled"] = False
+    signal_catalog = build_merged_signal_catalog(model_entries, primary_local_node=primary_local_node, registry=registry)
+    routing_config = build_routing_config(signal_catalog, can_config)
     routing_config["schema"]["config_hash"] = stable_hash(
         {
             "rx_routes": routing_config.get("rx_routes", []),
             "tx_allow": routing_config.get("tx_allow", []),
         }
     )
-    routing_text = dump_can_routing_config(routing_config)
+    warnings.extend(_find_stale_can_config_references(signal_catalog, can_config))
 
+    catalog_text = dump_can_signal_catalog(signal_catalog)
+    config_text = dump_can_config(can_config)
+    registry_text = dump_dbc_registry(registry)
+    routing_text = dump_can_routing_config(routing_config)
     validate_generated_toml(catalog_text)
     validate_generated_toml(config_text)
+    validate_generated_toml(registry_text)
     validate_generated_toml(routing_text)
-
     write_atomic_text(artefact_dir / "can_signal_catalog.toml", catalog_text)
     write_atomic_text(artefact_dir / "can_config.toml", config_text)
+    write_atomic_text(artefact_dir / DBC_REGISTRY_NAME, registry_text)
     write_atomic_text(artefact_dir / "can_routing_config.toml", routing_text)
 
-    ignored_messages = [msg for msg in model.messages if msg.ignored]
-    rx_messages = [msg for msg in model.messages if msg.rx_observable]
-    tx_messages = [msg for msg in model.messages if msg.tx_capable]
-    fd_messages = [msg for msg in model.messages if msg.fd_format]
-    total_signals = sum(len(msg.signals) for msg in model.messages)
+    rx_messages = [msg for model, _entry in model_entries for msg in model.messages if msg.rx_observable]
+    tx_messages = [msg for model, _entry in model_entries for msg in model.messages if msg.tx_capable]
+    ignored_messages = [msg for model, _entry in model_entries for msg in model.messages if msg.ignored]
+    fd_messages = [msg for model, _entry in model_entries for msg in model.messages if msg.fd_format]
+    total_signals = sum(len(msg.signals) for model, _entry in model_entries for msg in model.messages)
     return {
-        "dbc_file": str(target_dbc),
-        "local_node": local_node,
-        "messages_total": len(model.messages),
+        "enabled_dbc_files": len(enabled_entries),
+        "messages_total": sum(len(model.messages) for model, _entry in model_entries),
         "signals_total": total_signals,
         "rx_messages": len(rx_messages),
         "tx_messages": len(tx_messages),
         "can_fd_messages": len(fd_messages),
         "ignored_messages": len(ignored_messages),
-        "warnings": list(model.warnings),
+        "warnings": warnings,
         "artefacts": {
+            "dbc_registry": str(artefact_dir / DBC_REGISTRY_NAME),
             "can_signal_catalog": str(artefact_dir / "can_signal_catalog.toml"),
             "can_config": str(artefact_dir / "can_config.toml"),
             "can_routing_config": str(artefact_dir / "can_routing_config.toml"),
-            "dbc_copy": str(target_dbc),
         },
     }
+
+
+def set_dbc_enabled(project_root: Path, dbc_id: str, enabled: bool) -> dict[str, Any]:
+    registry = load_dbc_registry(project_root.resolve())
+    previous_registry = _clone(registry)
+    entry = _find_registry_entry(registry, dbc_id)
+    entry["enabled"] = bool(enabled)
+    try:
+        write_dbc_registry(project_root, registry)
+        result = rebuild_can_artifacts_from_registry(project_root)
+    except Exception:
+        write_dbc_registry(project_root, previous_registry)
+        raise
+    result["dbc_id"] = dbc_id
+    result["enabled"] = bool(enabled)
+    return result
+
+
+def remove_dbc_from_project(project_root: Path, dbc_id: str, *, delete_file: bool = False) -> dict[str, Any]:
+    project_root = project_root.resolve()
+    registry = load_dbc_registry(project_root)
+    previous_registry = _clone(registry)
+    entry = _find_registry_entry(registry, dbc_id)
+    registry["dbc_files"] = [item for item in registry.get("dbc_files", []) if not (isinstance(item, Mapping) and str(item.get("id")) == dbc_id)]
+    removed_path = project_root / "artefacts" / str(entry.get("path", ""))
+    removed_bytes = removed_path.read_bytes() if delete_file and removed_path.exists() else None
+    if delete_file and removed_path.exists():
+        removed_path.unlink()
+    try:
+        write_dbc_registry(project_root, registry)
+        result = rebuild_can_artifacts_from_registry(project_root)
+    except Exception:
+        write_dbc_registry(project_root, previous_registry)
+        if delete_file and removed_bytes is not None and not removed_path.exists():
+            removed_path.parent.mkdir(parents=True, exist_ok=True)
+            removed_path.write_bytes(removed_bytes)
+        raise
+    result["dbc_id"] = dbc_id
+    result["removed"] = True
+    result["deleted_file"] = bool(delete_file)
+    return result
+
+
+def write_dbc_registry(project_root: Path, registry: Mapping[str, Any]) -> None:
+    artefact_dir = project_root.resolve() / "artefacts"
+    write_atomic_text(artefact_dir / DBC_REGISTRY_NAME, dump_dbc_registry(registry))
+
+
+def list_dbc_files(project_root: Path) -> dict[str, Any]:
+    project_root = project_root.resolve()
+    artefact_dir = project_root / "artefacts"
+    registry_path = artefact_dir / DBC_REGISTRY_NAME
+    registry = load_dbc_registry(project_root)
+    existing_bundle = load_existing_can_artifact_bundle(artefact_dir)
+    existing_messages = (existing_bundle.get("signal_catalog") or {}).get("messages") or []
+    return {
+        "registry": str(registry_path),
+        "registry_exists": registry_path.exists(),
+        "legacy_can_artifacts": (not registry_path.exists()) and bool(existing_messages),
+        "legacy_message_count": len(existing_messages),
+        "dbc_files": list(registry.get("dbc_files", []) or []),
+    }
+
+
+def build_merged_signal_catalog(
+    model_entries: list[tuple[DbcModel, Mapping[str, Any]]],
+    *,
+    primary_local_node: str,
+    registry: Mapping[str, Any],
+) -> dict[str, Any]:
+    catalog = default_can_signal_catalog()
+    catalog["schema"] = {
+        "version": 1,
+        "source": "dbc_registry",
+        "source_file": DBC_REGISTRY_NAME,
+        "local_node": primary_local_node,
+        "imported_at": datetime.now(timezone.utc).isoformat(),
+        "regenerated_at": datetime.now(timezone.utc).isoformat(),
+        "registry_hash": stable_hash(registry.get("dbc_files", [])),
+    }
+    networks: dict[tuple[str, str], dict[str, Any]] = {}
+    messages: list[dict[str, Any]] = []
+    seen_names: dict[tuple[str, str], str] = {}
+    seen_frames: dict[tuple[str, int, bool, bool], str] = {}
+    seen_parameters: dict[tuple[str, str], str] = {}
+    for model, entry in model_entries:
+        dbc_id = str(entry.get("id", model.source_path.stem))
+        partial = build_signal_catalog(
+            model,
+            source_file=str(entry.get("path", f"dbc/{model.source_path.name}")),
+            local_node=str(entry.get("local_node", primary_local_node)),
+        )
+        for network in partial.get("networks", []) or []:
+            if not isinstance(network, Mapping):
+                continue
+            key = (str(network.get("name", "can0")), str(network.get("dbc", model.source_path.stem)))
+            networks.setdefault(key, dict(network) | {"dbc_id": dbc_id})
+        for message in partial.get("messages", []) or []:
+            if not isinstance(message, Mapping):
+                continue
+            network = str(message.get("network", "can0"))
+            name = str(message.get("name", ""))
+            can_id = _parse_can_id(message.get("can_id", 0))
+            frame_key = (network, can_id, bool(message.get("extended", False)), bool(message.get("fd_format", False)))
+            name_key = (network, name)
+            source_label = f"{dbc_id}:{name}"
+            if name_key in seen_names:
+                raise DbcImportError(f"duplicate CAN message name in catalog: {network}/{name} from {seen_names[name_key]} and {source_label}")
+            if frame_key in seen_frames:
+                raise DbcImportError(f"duplicate CAN frame id in catalog: {network}/{_hex_id(can_id)} from {seen_frames[frame_key]} and {source_label}")
+            seen_names[name_key] = source_label
+            seen_frames[frame_key] = source_label
+            enriched = dict(message)
+            enriched["dbc_id"] = dbc_id
+            enriched["source_file"] = str(entry.get("path", ""))
+            for signal in enriched.get("signals", []) or []:
+                if not isinstance(signal, Mapping):
+                    continue
+                parameter = str(signal.get("parameter", signal.get("name", "")))
+                parameter_key = (network, parameter)
+                signal_label = f"{source_label}/{signal.get('name', '')}"
+                if parameter_key in seen_parameters:
+                    raise DbcImportError(f"duplicate CAN parameter mapping: {network}/{parameter} from {seen_parameters[parameter_key]} and {signal_label}")
+                seen_parameters[parameter_key] = signal_label
+            messages.append(enriched)
+    catalog["networks"] = list(networks.values())
+    catalog["messages"] = messages
+    return catalog
+
+
+def _upsert_registry_entry(
+    registry: dict[str, Any],
+    *,
+    dbc_id: str,
+    filename: str,
+    path: str,
+    file_hash: str,
+    local_node: str,
+    source_original: str,
+    model: DbcModel,
+) -> dict[str, Any]:
+    now = datetime.now(timezone.utc).isoformat()
+    signals_total = sum(len(msg.signals) for msg in model.messages)
+    rx_messages = [msg for msg in model.messages if msg.transmitter != local_node and (not msg.receivers or local_node in msg.receivers)]
+    tx_messages = [msg for msg in model.messages if msg.transmitter == local_node]
+    fd_messages = [msg for msg in model.messages if msg.fd_format]
+    entry = {
+        "id": dbc_id,
+        "filename": filename,
+        "path": path,
+        "hash": file_hash,
+        "enabled": True,
+        "local_node": local_node,
+        "imported_at": now,
+        "source_original": source_original,
+        "messages_total": len(model.messages),
+        "signals_total": signals_total,
+        "rx_messages": len(rx_messages),
+        "tx_messages": len(tx_messages),
+        "can_fd_messages": len(fd_messages),
+        "warnings": list(model.warnings),
+    }
+    entries = registry.setdefault("dbc_files", [])
+    for index, existing in enumerate(entries):
+        if not isinstance(existing, Mapping):
+            continue
+        if str(existing.get("id")) == dbc_id or str(existing.get("path")) == path:
+            prior_import = existing.get("imported_at")
+            merged = dict(existing)
+            merged.update(entry)
+            if prior_import:
+                merged["first_imported_at"] = existing.get("first_imported_at", prior_import)
+            entries[index] = merged
+            return merged
+    entries.append(entry)
+    return entry
+
+
+def _find_registry_entry(registry: Mapping[str, Any], dbc_id: str) -> dict[str, Any]:
+    for entry in registry.get("dbc_files", []) or []:
+        if isinstance(entry, dict) and str(entry.get("id")) == str(dbc_id):
+            return entry
+    raise DbcImportError(f"DBC registry entry not found: {dbc_id}")
+
+
+def _primary_local_node(entries: list[Mapping[str, Any]], existing_config: Any) -> str:
+    for entry in entries:
+        node = str(entry.get("local_node", "") or "").strip()
+        if node:
+            return node
+    if isinstance(existing_config, Mapping):
+        node = (((existing_config.get("can") or {}).get("local_node") or {}).get("name") or "")
+        if str(node).strip():
+            return str(node)
+    return ""
+
+
+def _find_stale_can_config_references(signal_catalog: Mapping[str, Any], can_config: Mapping[str, Any]) -> list[str]:
+    signals = {
+        (
+            str(message.get("network", "can0")),
+            str(message.get("name", "")),
+            str(signal.get("name", "")),
+        )
+        for message in signal_catalog.get("messages", []) or []
+        if isinstance(message, Mapping)
+        for signal in message.get("signals", []) or []
+        if isinstance(signal, Mapping)
+    }
+    warnings: list[str] = []
+    can = can_config.get("can") or {}
+    for section in ("live_signals", "logging_signals", "tx_enable", "tx_defaults"):
+        for entry in can.get(section, []) or []:
+            if not isinstance(entry, Mapping):
+                continue
+            key = (
+                str(entry.get("network", "can0")),
+                str(entry.get("message", "")),
+                str(entry.get("signal", "")),
+            )
+            if key not in signals:
+                warnings.append(f"stale {section} reference: {key[0]}/{key[1]}/{key[2]}")
+    return warnings
+
+
+def _make_registry_id(seed: str) -> str:
+    text = re.sub(r"[^a-zA-Z0-9]+", "_", str(seed).strip()).strip("_").lower()
+    return text or "dbc"
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fp:
+        for chunk in iter(lambda: fp.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def parse_dbc_file(path: Path) -> DbcModel:
@@ -546,18 +883,19 @@ def dump_can_signal_catalog(catalog: Mapping[str, Any]) -> str:
     lines = []
     schema = catalog.get("schema") or {}
     lines.append("[schema]\n")
-    for key in ("version", "source", "source_file", "local_node", "imported_at"):
+    for key in ("version", "source", "source_file", "local_node", "imported_at", "regenerated_at", "registry_hash"):
         if key in schema:
             lines.append(f"{key} = {_toml_value(schema[key])}\n")
     lines.append("\n")
     for network in catalog.get("networks", []) or []:
         lines.append("[[networks]]\n")
-        for key in ("name", "dbc", "frame_format_default"):
-            lines.append(f"{key} = {_toml_value(network.get(key))}\n")
+        for key in ("name", "dbc", "dbc_id", "frame_format_default"):
+            if key in network:
+                lines.append(f"{key} = {_toml_value(network.get(key))}\n")
         lines.append("\n")
     for message in catalog.get("messages", []) or []:
         lines.append("[[messages]]\n")
-        for key in ("network", "dbc", "name", "can_id", "extended", "fd_format", "dlc", "transmitter", "receivers", "rx_observable", "tx_capable", "cycle_time_ms"):
+        for key in ("network", "dbc", "dbc_id", "source_file", "name", "can_id", "extended", "fd_format", "dlc", "transmitter", "receivers", "rx_observable", "tx_capable", "cycle_time_ms"):
             value = message.get(key)
             if value is None:
                 continue
@@ -571,6 +909,37 @@ def dump_can_signal_catalog(catalog: Mapping[str, Any]) -> str:
                     continue
                 lines.append(f"{key} = {_toml_value(value)}\n")
             lines.append("\n")
+    return "".join(lines)
+
+
+def dump_dbc_registry(registry: Mapping[str, Any]) -> str:
+    schema = registry.get("schema") or {}
+    lines = ["[schema]\n"]
+    lines.append(f"version = {_toml_value(schema.get('version', 1))}\n\n")
+    for entry in registry.get("dbc_files", []) or []:
+        if not isinstance(entry, Mapping):
+            continue
+        lines.append("[[dbc_files]]\n")
+        for key in (
+            "id",
+            "filename",
+            "path",
+            "hash",
+            "enabled",
+            "local_node",
+            "imported_at",
+            "first_imported_at",
+            "source_original",
+            "messages_total",
+            "signals_total",
+            "rx_messages",
+            "tx_messages",
+            "can_fd_messages",
+            "warnings",
+        ):
+            if key in entry:
+                lines.append(f"{key} = {_toml_value(entry.get(key))}\n")
+        lines.append("\n")
     return "".join(lines)
 
 
@@ -681,6 +1050,15 @@ def _normalize_match_keys(values: Iterable[Any]) -> list[str]:
 
 def _hex_id(can_id: int) -> str:
     return f"0x{can_id:X}"
+
+
+def _parse_can_id(value: Any) -> int:
+    if isinstance(value, int):
+        return value
+    text = str(value).strip()
+    if not text:
+        return 0
+    return int(text, 16 if text.lower().startswith("0x") else 10)
 
 
 def _parse_optional_float(raw: str) -> Optional[float]:

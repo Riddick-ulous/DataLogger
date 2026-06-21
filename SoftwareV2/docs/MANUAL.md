@@ -193,12 +193,84 @@ python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --dbc pa
 
 The command:
 - copies the DBC into `projects/PICU_A100/artefacts/dbc/`
+- registers it in `projects/PICU_A100/artefacts/dbc_registry.toml`
 - regenerates `can_signal_catalog.toml`
 - updates `can_config.toml`
 - regenerates `can_routing_config.toml`
 
 If `--local-node` is omitted or invalid, the command aborts with a readable
 message and lists the nodes found in the DBC.
+
+Registry management:
+
+```powershell
+python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --list
+python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --rebuild
+python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --disable main
+python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --enable main
+python sysadmin/scripts/import_dbc.py --project-root projects/PICU_A100 --remove main
+```
+
+`--rebuild` regenerates CAN artefacts from enabled registry entries only. If
+legacy CAN artefacts exist without a registry, re-import the source DBC first so
+the registry owns future rebuilds.
+
+For a browser-style CLI around the same registry logic:
+
+```powershell
+python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --list
+python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --details simple_classic
+python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --import path\to\file.dbc --local-node DataLogger --id simple_classic
+python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --disable simple_classic
+python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --enable simple_classic
+python sysadmin/scripts/dbc_browser.py --project-root projects/PICU_A100 --remove simple_classic
+```
+
+### Channel Browser and Live Layout Editor
+
+The project channel catalog is built from normalized artefacts. It does not
+parse DBC files directly and it keeps legacy artefact warnings visible:
+
+```powershell
+python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --list
+python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --source stm32_can
+python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --rx
+python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --tx
+python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --search Brake
+python sysadmin/scripts/channel_browser.py --project-root projects/PICU_A100 --category CAN
+```
+
+The PySide6 live GUI can open a project channel browser and an editable
+`projects/<project>/artefacts/live_layout.toml`:
+
+```powershell
+python sysadmin/live/live_gui.py --device local-sim --registry sysadmin/state/findsys_devices.toml --project-root projects/PICU_A100
+```
+
+Workflow:
+- Select/search a channel in the left dock.
+- Use `Add to layout`, `Add numeric`, `Add graph`, or `Add control`.
+- Select a widget in the right dock.
+- Change widget type/title/x/y/w/h and press `Apply properties`.
+- Press `Save layout` to persist `artefacts/live_layout.toml`.
+- Writable CAN channels can use a `control` widget; the send button calls the existing `can_set_signal` runtime path.
+
+Current GUI limits: no true drag-and-drop yet, no right-click context menu, and
+the graph/table widgets are functional first-pass renderers.
+
+### CAN and Live Artefact Push
+
+Local debug push supports grouped CAN/DBC and live-layout artefacts:
+
+```powershell
+python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --project-root projects/PICU_A100 --can-all
+python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --project-root projects/PICU_A100 --live-layout
+python sysadmin/scripts/push_artifacts.py --device-root devices/local-sim --project-root projects/PICU_A100 --all-project-artifacts
+```
+
+In network workflows, use the SysAdmin TUI section `DBC / CAN / Live Interface`
+for registry listing, rebuild, channel browser, live GUI, CAN monitor, and local
+debug push helpers.
 
 ### Minimal Runtime Visibility for CAN Parameters
 
@@ -211,6 +283,9 @@ devices/<device>/state/stm_can_parameters.json
 The logger/runtime and live-stream process both read this state through the
 runtime CAN provider (`producer_source = "stm32_can"`). This is the current
 minimal integration path before the later signal-selection/live-viewer work.
+The persisted state includes timeout policy metadata; live/log readers mark
+stale CAN values invalid instead of silently replacing STM/CAN data with local
+synthetic values.
 
 ### TX Signal Control
 

@@ -76,6 +76,9 @@ Open for Phase 5: config CAN, DBC import, signal mapping/routing, live GUI param
   - `can_signal_catalog.toml`
   - `can_config.toml`
   - `can_routing_config.toml`
+- Imported DBCs are tracked in `projects/<project>/artefacts/dbc_registry.toml`.
+- Registry management is available through `import_dbc.py --list`, `--rebuild`, `--enable <id>`, `--disable <id>`, and `--remove <id>`.
+- Rebuilds use enabled registry entries only and refuse to overwrite legacy CAN artefacts if no registry exists. Re-import the source DBC once to migrate such artefacts.
 - The importer prefers `cantools` when available, but also contains a built-in minimal DBC parser so tests and simple workflows do not depend on runtime DBC parsing or a mandatory external package.
 - `local_node` drives default role derivation:
   - transmitter == `local_node` -> `tx_capable`
@@ -111,6 +114,7 @@ Still open after 5A:
 - The parameter store persists its current state to:
   - `devices/<device>/state/stm_can_parameters.json`
 - `logger_core.metrics` now has a CAN-state provider (`configure_can_state_file`, `get_can_parameter_state`) and resolves `producer_source = "stm32_can"` from that persisted store.
+- Persisted CAN state carries timeout policy metadata; readers recompute age on read and mark stale values invalid instead of silently falling back to host/synthetic providers for STM/CAN parameters.
 - `runtime_manager.py` and `live_stream.py` both configure the CAN state file, so logger/runtime and the separate live-stream process can see the same decoded CAN values.
 - Live-stream integration is intentionally minimal: when a parameter has `producer_source = "stm32_can"`, the live stream includes `source`, `valid` and `age_ms` from the CAN state snapshot.
 
@@ -170,6 +174,39 @@ Still open after 5B3/C1:
 - broader live-view signal selection
 - complex DBC features like multiplexing / checksum / rolling counters
 - real hardware CAN backend and real STM-side user code
+
+## Phase 5D: DBC/CAN/Live GUI Interface Foundation
+
+- `sysadmin/core/channel_catalog.py` provides the project-scoped channel catalog used by CLI and GUI.
+- Channel sources currently include:
+  - CAN RX/TX from `can_signal_catalog.toml` + `can_config.toml`
+  - STM telemetry from `stm_io_config.toml`
+  - Runtime control and Raspberry/system parameters from the existing parameter artefacts
+  - Simulation channels only when simulation is explicitly enabled
+- Legacy CAN artefacts without `dbc_registry.toml` are shown as warnings; rebuild remains blocked until the source DBC is re-imported.
+- `sysadmin/core/live_layout.py` provides the persistent project live layout model at:
+  - `projects/<project>/artefacts/live_layout.toml`
+- The PySide6 live GUI accepts `--project-root` and adds:
+  - left channel browser/search/filter dock
+  - add-to-layout actions
+  - right widget/property dock
+  - bottom project layout preview
+  - numeric/gauge/graph/table first-pass widgets
+  - control widget that calls the existing `can_set_signal` path
+- New CLIs:
+  - `sysadmin/scripts/dbc_browser.py`
+  - `sysadmin/scripts/channel_browser.py`
+- `push_artifacts.py` now supports `--can-all`, `--live-layout`, and `--all-project-artifacts`.
+- SysAdmin TUI has a `DBC / CAN / Live Interface` section for registry status, rebuild, channel browser, live GUI, CAN monitor, and debug pushes.
+
+Still open after 5D:
+- true drag-and-drop placement
+- right-click context menu
+- polished graph/table widgets
+- multi-page live layout editing
+- network push of entire DBC folder as a first-class TUI action
+- live GUI smoke tests when PySide6 is available in CI
+- complex DBC features like multiplexing, checksum and rolling counters
 
 - Run via `python projects/PICU_A100/firmware/runtime/simulate_logging.py --device-root devices/local-sim --cycles 100` (cycles = number of ticks at the highest requested log rate).
 - Steps:

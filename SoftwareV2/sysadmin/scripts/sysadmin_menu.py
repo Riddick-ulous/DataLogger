@@ -170,6 +170,9 @@ def launch_live_gui(args, manager: LayoutManager, page_id: Optional[str] = None,
         "--control-port",
         str(args.port),
     ]
+    project_root_ctx = getattr(args, "project_root", None)
+    if project_root_ctx:
+        cmd.extend(["--project-root", str(project_root_ctx)])
     if table_path and table_path.exists():
         cmd.extend(["--dynamic-table", str(table_path)])
     device_root_ctx = getattr(args, "_device_root_current", None)
@@ -840,6 +843,8 @@ def runtime_control_menu(args) -> None:
 
 
 def show_menu(device_root: Path, project_root: Optional[Path], args) -> None:
+    if project_root:
+        args.project_root = project_root
     while True:
         project_runtime = None
         config_path = None

@@ -204,6 +204,9 @@ class LocalFileCanClient:
     def send_tx(self, **_kwargs) -> dict:
         raise RuntimeError("Debug frame TX is only available in network mode.")
 
+    def set_signal(self, **_kwargs) -> dict:
+        raise RuntimeError("DBC signal TX is only available in network mode.")
+
 
 def _resolve_network_client(args) -> NetworkCanClient:
     cfg = load_sysadmin_config()

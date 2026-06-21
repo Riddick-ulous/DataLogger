@@ -32,6 +32,19 @@ from findsys_helpers import load_registry_entries, start_session_watchdog  # typ
 from session_state import DEFAULT_SESSIONS_FILE, get_session  # type: ignore
 from sysadmin.debug_log import log_event, capture_registry_entry, capture_connections_state  # type: ignore
 from device_control import send_control_command  # type: ignore
+from sysadmin.core.channel_catalog import Channel, load_channel_catalog  # type: ignore
+from sysadmin.core.live_layout import (  # type: ignore
+    LiveLayout,
+    LayoutWidget,
+    add_widget as add_layout_widget,
+    load_layout as load_project_live_layout,
+    move_widget,
+    remove_widget,
+    save_layout as save_project_live_layout,
+    update_widget_properties,
+    update_widget_type,
+    validate_layout as validate_project_live_layout,
+)
 
 
 def build_debug_snapshots(context: Optional[dict]) -> dict:
@@ -397,6 +410,95 @@ if QtWidgets is not None:
             return widget
 
 
+    class ProjectValueWidget(LiveWidget):
+        def __init__(self, widget: LayoutWidget, channel: Channel):
+            super().__init__()
+            self.widget_spec = widget
+            self.channel = channel
+            self.samples = deque(maxlen=120)
+            self.setStyleSheet("ProjectValueWidget { border: 1px solid #444; }")
+            layout = QtWidgets.QVBoxLayout()
+            layout.setContentsMargins(6, 6, 6, 6)
+            self.setLayout(layout)
+            title = widget.title or channel.display_name or channel.channel_id
+            self.title_label = QtWidgets.QLabel(title)
+            self.title_label.setStyleSheet("font-weight: bold")
+            self.value_label = QtWidgets.QLabel("--")
+            font = self.value_label.font()
+            font.setPointSize(14)
+            font.setBold(True)
+            self.value_label.setFont(font)
+            self.quality_label = QtWidgets.QLabel("quality --")
+            self.quality_label.setStyleSheet("color: #888")
+            self.progress = None
+            layout.addWidget(self.title_label)
+            if widget.widget_type == "gauge":
+                self.progress = QtWidgets.QProgressBar()
+                self.progress.setRange(int(channel.minimum or 0), int(channel.maximum or 100))
+                layout.addWidget(self.progress)
+            layout.addWidget(self.value_label)
+            layout.addWidget(self.quality_label)
+
+        def update_value(self, value: float, frame: Optional[dict] = None) -> None:
+            self.samples.append(value)
+            unit = self.widget_spec.unit or self.channel.unit
+            quality = "valid"
+            age = ""
+            source = self.channel.source
+            if frame:
+                quality = str(frame.get("quality", "valid"))
+                source = str(frame.get("source", source))
+                if frame.get("age_ms") is not None:
+                    age = f" age {frame.get('age_ms')}ms"
+            if self.widget_spec.widget_type == "graph":
+                text = f"{value:.2f} {unit}".strip()
+                self.value_label.setText(f"{text} ({len(self.samples)} samples)")
+            elif self.widget_spec.widget_type == "table":
+                self.value_label.setText(f"{self.channel.parameter}: {value:.2f} {unit}".strip())
+            else:
+                self.value_label.setText(f"{value:.2f} {unit}".strip())
+            if self.progress is not None:
+                self.progress.setValue(int(value))
+            self.quality_label.setText(f"{source} | {quality}{age}")
+
+
+    class ProjectControlWidget(QtWidgets.QGroupBox):  # type: ignore[misc]
+        def __init__(self, widget: LayoutWidget, channel: Channel, send_callback):
+            super().__init__(widget.title or channel.display_name or channel.channel_id)
+            self.channel = channel
+            self.send_callback = send_callback
+            layout = QtWidgets.QVBoxLayout()
+            self.setLayout(layout)
+            self.input = None
+            if channel.choices:
+                combo = QtWidgets.QComboBox()
+                for raw, label in channel.choices.items():
+                    combo.addItem(f"{raw}: {label}", raw)
+                self.input = combo
+            else:
+                edit = QtWidgets.QLineEdit()
+                edit.setPlaceholderText("value")
+                self.input = edit
+            self.status = QtWidgets.QLabel("ready")
+            button = QtWidgets.QPushButton("Send")
+            button.clicked.connect(self._send)
+            layout.addWidget(QtWidgets.QLabel(f"{channel.network}/{channel.message}/{channel.signal}"))
+            layout.addWidget(self.input)
+            layout.addWidget(button)
+            layout.addWidget(self.status)
+
+        def _send(self) -> None:
+            try:
+                if isinstance(self.input, QtWidgets.QComboBox):
+                    value = self.input.currentData()
+                else:
+                    value = self.input.text()
+                result = self.send_callback(self.channel, value)
+                self.status.setText(f"accepted: {result.get('status', 'ok')}")
+            except Exception as exc:
+                self.status.setText(f"rejected: {exc}")
+
+
     class DashboardWindow(QtWidgets.QMainWindow):  # type: ignore[misc]
         def __init__(
             self,
@@ -410,6 +512,7 @@ if QtWidgets is not None:
             queue_obj: Optional[queue.Queue] = None,
             debug_context: Optional[dict] = None,
             heartbeat_thread: Optional[HeartbeatThread] = None,
+            project_root: Optional[Path] = None,
         ):
             super().__init__()
             self.manager = manager
@@ -432,8 +535,29 @@ if QtWidgets is not None:
             self._diag_last_text = ""
             self._diag_last_logged = 0.0
             self.debug_context = debug_context or {}
+            self.project_root = project_root
+            self.project_channel_catalog = None
+            self.project_channel_map: Dict[str, Channel] = {}
+            self.project_live_layout: Optional[LiveLayout] = None
+            self.channel_search = None
+            self.channel_category = None
+            self.channel_list = None
+            self.channel_details = None
+            self.layout_widget_list = None
+            self.widget_type_combo = None
+            self.widget_title_edit = None
+            self.widget_x_spin = None
+            self.widget_y_spin = None
+            self.widget_w_spin = None
+            self.widget_h_spin = None
+            self.layout_validation_label = None
+            self.project_preview_container = None
+            self.project_preview_layout = None
+            self.project_route_widgets: Dict[str, List[LiveWidget]] = {}
             if table_path:
                 self.status.showMessage(f"Dynamic table: {table_path}")
+            if self.project_root:
+                self._setup_project_editor()
             self.timer = QtCore.QTimer()
             self.timer.timeout.connect(self._pump_queue)
             self.timer.start(100)
@@ -443,6 +567,332 @@ if QtWidgets is not None:
                 self.stream_source.start()
             if self.heartbeat_thread:
                 self.heartbeat_thread.start()
+
+        def _setup_project_editor(self) -> None:
+            assert self.project_root is not None
+            self.project_channel_catalog = load_channel_catalog(self.project_root)
+            self.project_channel_map = self.project_channel_catalog.by_id()
+            self.project_live_layout = load_project_live_layout(self.project_root)
+            self._create_channel_dock()
+            self._create_layout_dock()
+            self._create_preview_dock()
+            self._refresh_channel_list()
+            self._refresh_layout_widgets()
+            self._refresh_project_preview()
+            validation = validate_project_live_layout(self.project_live_layout, self.project_channel_catalog)
+            if validation["warnings"]:
+                self.status.showMessage(validation["warnings"][0])
+
+        def _create_channel_dock(self) -> None:
+            dock = QtWidgets.QDockWidget("Channels", self)
+            panel = QtWidgets.QWidget()
+            layout = QtWidgets.QVBoxLayout()
+            panel.setLayout(layout)
+            self.channel_search = QtWidgets.QLineEdit()
+            self.channel_search.setPlaceholderText("Search channels")
+            self.channel_search.textChanged.connect(self._refresh_channel_list)
+            self.channel_category = QtWidgets.QComboBox()
+            self.channel_category.addItem("All categories", "")
+            categories = sorted({channel.category for channel in self.project_channel_map.values()})
+            for category in categories:
+                self.channel_category.addItem(category, category)
+            self.channel_category.currentIndexChanged.connect(self._refresh_channel_list)
+            self.channel_list = QtWidgets.QListWidget()
+            self.channel_list.itemSelectionChanged.connect(self._show_selected_channel_details)
+            self.channel_details = QtWidgets.QLabel("Select a channel")
+            self.channel_details.setWordWrap(True)
+            add_default = QtWidgets.QPushButton("Add to layout")
+            add_numeric = QtWidgets.QPushButton("Add numeric")
+            add_graph = QtWidgets.QPushButton("Add graph")
+            add_control = QtWidgets.QPushButton("Add control")
+            add_default.clicked.connect(lambda: self._add_selected_channel(None))
+            add_numeric.clicked.connect(lambda: self._add_selected_channel("numeric"))
+            add_graph.clicked.connect(lambda: self._add_selected_channel("graph"))
+            add_control.clicked.connect(lambda: self._add_selected_channel("control"))
+            layout.addWidget(self.channel_search)
+            layout.addWidget(self.channel_category)
+            layout.addWidget(self.channel_list)
+            layout.addWidget(self.channel_details)
+            layout.addWidget(add_default)
+            layout.addWidget(add_numeric)
+            layout.addWidget(add_graph)
+            layout.addWidget(add_control)
+            dock.setWidget(panel)
+            self.addDockWidget(QtCore.Qt.LeftDockWidgetArea, dock)
+
+        def _create_layout_dock(self) -> None:
+            dock = QtWidgets.QDockWidget("Live Layout", self)
+            panel = QtWidgets.QWidget()
+            layout = QtWidgets.QVBoxLayout()
+            panel.setLayout(layout)
+            self.layout_widget_list = QtWidgets.QListWidget()
+            self.layout_widget_list.itemSelectionChanged.connect(self._load_selected_widget_properties)
+            self.widget_type_combo = QtWidgets.QComboBox()
+            for widget_type in ("numeric", "gauge", "graph", "table", "control"):
+                self.widget_type_combo.addItem(widget_type)
+            self.widget_title_edit = QtWidgets.QLineEdit()
+            self.widget_x_spin = QtWidgets.QSpinBox()
+            self.widget_y_spin = QtWidgets.QSpinBox()
+            self.widget_w_spin = QtWidgets.QSpinBox()
+            self.widget_h_spin = QtWidgets.QSpinBox()
+            for spin in (self.widget_x_spin, self.widget_y_spin):
+                spin.setRange(0, 99)
+            for spin in (self.widget_w_spin, self.widget_h_spin):
+                spin.setRange(1, 99)
+            form = QtWidgets.QFormLayout()
+            form.addRow("Type", self.widget_type_combo)
+            form.addRow("Title", self.widget_title_edit)
+            form.addRow("x", self.widget_x_spin)
+            form.addRow("y", self.widget_y_spin)
+            form.addRow("w", self.widget_w_spin)
+            form.addRow("h", self.widget_h_spin)
+            apply_button = QtWidgets.QPushButton("Apply properties")
+            remove_button = QtWidgets.QPushButton("Remove widget")
+            save_button = QtWidgets.QPushButton("Save layout")
+            apply_button.clicked.connect(self._apply_widget_properties)
+            remove_button.clicked.connect(self._remove_selected_widget)
+            save_button.clicked.connect(self._save_project_layout)
+            self.layout_validation_label = QtWidgets.QLabel("")
+            self.layout_validation_label.setWordWrap(True)
+            layout.addWidget(self.layout_widget_list)
+            layout.addLayout(form)
+            layout.addWidget(apply_button)
+            layout.addWidget(remove_button)
+            layout.addWidget(save_button)
+            layout.addWidget(self.layout_validation_label)
+            dock.setWidget(panel)
+            self.addDockWidget(QtCore.Qt.RightDockWidgetArea, dock)
+
+        def _create_preview_dock(self) -> None:
+            dock = QtWidgets.QDockWidget("Project Live Layout Preview", self)
+            scroll = QtWidgets.QScrollArea()
+            scroll.setWidgetResizable(True)
+            self.project_preview_container = QtWidgets.QWidget()
+            self.project_preview_layout = QtWidgets.QGridLayout()
+            self.project_preview_container.setLayout(self.project_preview_layout)
+            scroll.setWidget(self.project_preview_container)
+            dock.setWidget(scroll)
+            self.addDockWidget(QtCore.Qt.BottomDockWidgetArea, dock)
+
+        def _refresh_channel_list(self) -> None:
+            if self.channel_list is None or self.project_channel_catalog is None:
+                return
+            selected = self._selected_channel_id()
+            self.channel_list.clear()
+            search = self.channel_search.text() if self.channel_search else ""
+            category = self.channel_category.currentData() if self.channel_category else ""
+            channels = self.project_channel_catalog.filter(search=search or None, category=category or None)
+            for channel in channels:
+                flags = []
+                if channel.readable:
+                    flags.append("R")
+                if channel.writable:
+                    flags.append("W")
+                text = f"{channel.display_name} [{''.join(flags) or '-'}] - {channel.category}"
+                item = QtWidgets.QListWidgetItem(text)
+                item.setData(QtCore.Qt.UserRole, channel.channel_id)
+                item.setToolTip(channel.channel_id)
+                self.channel_list.addItem(item)
+                if selected and channel.channel_id == selected:
+                    item.setSelected(True)
+            self._show_selected_channel_details()
+
+        def _selected_channel_id(self) -> Optional[str]:
+            if self.channel_list is None:
+                return None
+            items = self.channel_list.selectedItems()
+            if not items:
+                return None
+            return str(items[0].data(QtCore.Qt.UserRole))
+
+        def _selected_layout_widget_id(self) -> Optional[str]:
+            if self.layout_widget_list is None:
+                return None
+            items = self.layout_widget_list.selectedItems()
+            if not items:
+                return None
+            return str(items[0].data(QtCore.Qt.UserRole))
+
+        def _show_selected_channel_details(self) -> None:
+            if self.channel_details is None:
+                return
+            channel_id = self._selected_channel_id()
+            channel = self.project_channel_map.get(channel_id or "")
+            if channel is None:
+                self.channel_details.setText("Select a channel")
+                return
+            warnings = "\n".join(f"warning: {item}" for item in channel.warnings)
+            self.channel_details.setText(
+                "\n".join(
+                    [
+                        channel.channel_id,
+                        f"source: {channel.source}",
+                        f"parameter: {channel.parameter or '-'}",
+                        f"unit: {channel.unit or '-'}",
+                        f"readable: {channel.readable} writable: {channel.writable}",
+                        f"quality: {channel.quality_supported}",
+                        warnings,
+                    ]
+                ).strip()
+            )
+
+        def _add_selected_channel(self, forced_type: Optional[str]) -> None:
+            if self.project_live_layout is None:
+                return
+            channel_id = self._selected_channel_id()
+            channel = self.project_channel_map.get(channel_id or "")
+            if channel is None:
+                self.status.showMessage("Select a channel first")
+                return
+            widget_type = forced_type or channel.default_widget_type
+            if widget_type == "control" and not channel.writable:
+                self.status.showMessage("Control widgets require a writable channel")
+                return
+            if widget_type not in channel.allowed_widget_types:
+                widget_type = channel.default_widget_type
+            add_layout_widget(
+                self.project_live_layout,
+                channel.channel_id,
+                widget_type,
+                title=channel.display_name,
+                unit=channel.unit,
+            )
+            self._save_project_layout()
+            self._refresh_layout_widgets()
+            self._refresh_project_preview()
+
+        def _refresh_layout_widgets(self) -> None:
+            if self.layout_widget_list is None or self.project_live_layout is None:
+                return
+            selected = self._selected_layout_widget_id()
+            self.layout_widget_list.clear()
+            for widget in self.project_live_layout.widgets:
+                channel = self.project_channel_map.get(widget.channel_id)
+                title = widget.title or (channel.display_name if channel else widget.channel_id)
+                item = QtWidgets.QListWidgetItem(f"{widget.id}: {title} ({widget.widget_type})")
+                item.setData(QtCore.Qt.UserRole, widget.id)
+                self.layout_widget_list.addItem(item)
+                if selected and widget.id == selected:
+                    item.setSelected(True)
+            self._load_selected_widget_properties()
+
+        def _load_selected_widget_properties(self) -> None:
+            if self.project_live_layout is None:
+                return
+            widget_id = self._selected_layout_widget_id()
+            widget = self._get_layout_widget(widget_id)
+            if widget is None:
+                return
+            if self.widget_type_combo:
+                index = self.widget_type_combo.findText(widget.widget_type)
+                self.widget_type_combo.setCurrentIndex(max(0, index))
+            if self.widget_title_edit:
+                self.widget_title_edit.setText(widget.title)
+            if self.widget_x_spin:
+                self.widget_x_spin.setValue(widget.x)
+            if self.widget_y_spin:
+                self.widget_y_spin.setValue(widget.y)
+            if self.widget_w_spin:
+                self.widget_w_spin.setValue(widget.w)
+            if self.widget_h_spin:
+                self.widget_h_spin.setValue(widget.h)
+
+        def _apply_widget_properties(self) -> None:
+            if self.project_live_layout is None:
+                return
+            widget_id = self._selected_layout_widget_id()
+            if not widget_id:
+                return
+            widget_type = self.widget_type_combo.currentText() if self.widget_type_combo else "numeric"
+            widget = self._get_layout_widget(widget_id)
+            channel = self.project_channel_map.get(widget.channel_id if widget else "")
+            if widget_type == "control" and channel is not None and not channel.writable:
+                self.status.showMessage("Control widgets require a writable channel")
+                return
+            update_widget_type(self.project_live_layout, widget_id, widget_type)
+            update_widget_properties(
+                self.project_live_layout,
+                widget_id,
+                title=self.widget_title_edit.text() if self.widget_title_edit else "",
+            )
+            move_widget(
+                self.project_live_layout,
+                widget_id,
+                self.widget_x_spin.value() if self.widget_x_spin else 0,
+                self.widget_y_spin.value() if self.widget_y_spin else 0,
+                self.widget_w_spin.value() if self.widget_w_spin else 2,
+                self.widget_h_spin.value() if self.widget_h_spin else 1,
+            )
+            self._save_project_layout()
+            self._refresh_layout_widgets()
+            self._refresh_project_preview()
+
+        def _remove_selected_widget(self) -> None:
+            if self.project_live_layout is None:
+                return
+            widget_id = self._selected_layout_widget_id()
+            if widget_id and remove_widget(self.project_live_layout, widget_id):
+                self._save_project_layout()
+                self._refresh_layout_widgets()
+                self._refresh_project_preview()
+
+        def _save_project_layout(self) -> None:
+            if self.project_live_layout is None or self.project_root is None or self.project_channel_catalog is None:
+                return
+            save_project_live_layout(self.project_root, self.project_live_layout)
+            validation = validate_project_live_layout(self.project_live_layout, self.project_channel_catalog)
+            text = "; ".join(validation["errors"] + validation["warnings"])
+            if self.layout_validation_label:
+                self.layout_validation_label.setText(text or "layout valid")
+            self.status.showMessage(f"Saved project live layout: {self.project_root / 'artefacts' / 'live_layout.toml'}")
+
+        def _refresh_project_preview(self) -> None:
+            if self.project_preview_layout is None or self.project_live_layout is None:
+                return
+            for parameter, widgets in self.project_route_widgets.items():
+                routes = self.param_routes.get(parameter, [])
+                self.param_routes[parameter] = [widget for widget in routes if widget not in widgets]
+            self.project_route_widgets = {}
+            while self.project_preview_layout.count():
+                item = self.project_preview_layout.takeAt(0)
+                widget = item.widget()
+                if widget:
+                    widget.deleteLater()
+            for widget_spec in self.project_live_layout.widgets:
+                channel = self.project_channel_map.get(widget_spec.channel_id)
+                if channel is None:
+                    widget = QtWidgets.QLabel(f"Missing channel: {widget_spec.channel_id}")
+                elif widget_spec.widget_type == "control" and channel.writable:
+                    widget = ProjectControlWidget(widget_spec, channel, self._send_tx_control)
+                else:
+                    widget = ProjectValueWidget(widget_spec, channel)
+                    if channel.parameter:
+                        self.param_routes.setdefault(channel.parameter, []).append(widget)
+                        self.project_route_widgets.setdefault(channel.parameter, []).append(widget)
+                self.project_preview_layout.addWidget(widget, widget_spec.y, widget_spec.x, widget_spec.h, widget_spec.w)
+
+        def _get_layout_widget(self, widget_id: Optional[str]) -> Optional[LayoutWidget]:
+            if not widget_id or self.project_live_layout is None:
+                return None
+            for widget in self.project_live_layout.widgets:
+                if widget.id == widget_id:
+                    return widget
+            return None
+
+        def _send_tx_control(self, channel: Channel, value) -> dict:
+            if not isinstance(self.stream_source, NetworkStreamSource):
+                raise RuntimeError("TX control requires network mode and an active session")
+            return send_control_command(
+                self.stream_source.host,
+                int(self.stream_source.control_port or 0),
+                "can_set_signal",
+                session={"slot": self.stream_source.slot, "session_token": self.stream_source.session_token},
+                timeout=5.0,
+                network=channel.network,
+                message=channel.message,
+                signal=channel.signal,
+                value=float(value),
+            )
 
         def _pump_queue(self) -> None:
             while True:
@@ -664,6 +1114,7 @@ def main() -> None:
     parser.add_argument("--layout-file", type=Path, help="Explicit layout.toml path")
     parser.add_argument("--page", help="Page ID to render")
     parser.add_argument("--dynamic-table", type=Path, help="Use an existing dynamic_table TOML instead of regenerating")
+    parser.add_argument("--project-root", type=Path, help="Project root for Channel Browser and live_layout.toml editor")
     parser.add_argument("--dummy-stream", action="store_true", help="Start a dummy JSON-line stream for preview")
     parser.add_argument("--interval", type=float, default=0.5, help="Dummy stream interval in seconds")
     parser.add_argument("--device", help="Device alias/ID for live streaming (requires active session)")
@@ -689,6 +1140,8 @@ def main() -> None:
     args.registry = registry_value
     if args.dynamic_table and not args.dynamic_table.is_absolute():
         args.dynamic_table = Path.cwd() / args.dynamic_table
+    if args.project_root and not args.project_root.is_absolute():
+        args.project_root = Path.cwd() / args.project_root
     if args.sessions_file and not args.sessions_file.is_absolute():
         args.sessions_file = Path.cwd() / args.sessions_file
     if args.device_root and not args.device_root.is_absolute():
@@ -708,7 +1161,7 @@ def main() -> None:
             raise SystemExit(str(exc)) from exc
 
     entries, table_path = _resolve_dynamic_table(manager, manager.current_page_id, args.dynamic_table)
-    if not entries:
+    if not entries and not args.project_root:
         raise SystemExit("Dynamic table contains no entries - add bindings to the selected page.")
 
     debug_context = None
@@ -754,6 +1207,7 @@ def main() -> None:
         queue_obj=queue_obj,
         debug_context=debug_context,
         heartbeat_thread=heartbeat_thread,
+        project_root=args.project_root,
     )
     window.resize(960, 640)
     window.show()

@@ -61,6 +61,7 @@ _TELEMETRY_STATE_MTIME: float = 0.0
 _TELEMETRY_STATE_TTL_S: float = 0.05
 _CAN_STATE_FILE: Optional[Path] = None
 _CAN_STATE_CACHE: Dict[str, dict] = {}
+_CAN_STATE_META: Dict[str, object] = {}
 _CAN_STATE_TS: float = 0.0
 _CAN_STATE_MTIME: float = 0.0
 _CAN_STATE_TTL_S: float = 0.05
@@ -100,9 +101,10 @@ def configure_state_override_file(path: Optional[Path | str]) -> None:
 
 
 def configure_can_state_file(path: Optional[Path | str]) -> None:
-    global _CAN_STATE_FILE, _CAN_STATE_CACHE, _CAN_STATE_TS, _CAN_STATE_MTIME
+    global _CAN_STATE_FILE, _CAN_STATE_CACHE, _CAN_STATE_META, _CAN_STATE_TS, _CAN_STATE_MTIME
     _CAN_STATE_FILE = Path(path) if path else None
     _CAN_STATE_CACHE = {}
+    _CAN_STATE_META = {}
     _CAN_STATE_TS = 0.0
     _CAN_STATE_MTIME = 0.0
 
@@ -144,7 +146,7 @@ def _load_telemetry_values() -> Dict[str, float]:
 
 
 def _load_can_state() -> Dict[str, dict]:
-    global _CAN_STATE_CACHE, _CAN_STATE_TS, _CAN_STATE_MTIME
+    global _CAN_STATE_CACHE, _CAN_STATE_META, _CAN_STATE_TS, _CAN_STATE_MTIME
     if _CAN_STATE_FILE is None:
         return {}
     now = time.monotonic()
@@ -154,6 +156,7 @@ def _load_can_state() -> Dict[str, dict]:
         mtime = _CAN_STATE_FILE.stat().st_mtime
     except OSError:
         _CAN_STATE_CACHE = {}
+        _CAN_STATE_META = {}
         _CAN_STATE_TS = now
         _CAN_STATE_MTIME = 0.0
         return {}
@@ -164,6 +167,7 @@ def _load_can_state() -> Dict[str, dict]:
         payload = json.loads(_CAN_STATE_FILE.read_text(encoding="utf-8"))
     except Exception:
         _CAN_STATE_CACHE = {}
+        _CAN_STATE_META = {}
         _CAN_STATE_TS = now
         _CAN_STATE_MTIME = mtime
         return {}
@@ -171,14 +175,55 @@ def _load_can_state() -> Dict[str, dict]:
     for name, value in (payload.get("parameters") or {}).items():
         if isinstance(value, dict):
             values[str(name)] = value
+    meta = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
     _CAN_STATE_CACHE = values
+    _CAN_STATE_META = dict(meta)
     _CAN_STATE_TS = now
     _CAN_STATE_MTIME = mtime
     return dict(values)
 
 
 def get_can_parameter_state(name: str) -> Optional[dict]:
-    return _load_can_state().get(name)
+    state = _load_can_state().get(name)
+    if state is None:
+        return None
+    return _apply_can_state_policy(state)
+
+
+def _apply_can_state_policy(state: dict) -> dict:
+    clone = dict(state)
+    now = time.time()
+    try:
+        last_update = float(clone.get("last_update", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        last_update = 0.0
+    age_ms = max(0, int((now - last_update) * 1000)) if last_update > 0 else 0
+    clone["age_ms"] = age_ms
+    timeout_raw = clone.get("timeout_ms")
+    if timeout_raw is None:
+        timeout_raw = _CAN_STATE_META.get("default_timeout_ms", 500)
+    try:
+        timeout_ms = int(timeout_raw)
+    except (TypeError, ValueError):
+        timeout_ms = 500
+    missing_policy = str(_CAN_STATE_META.get("missing_value_policy", "mark_invalid"))
+    invalid_policy = str(_CAN_STATE_META.get("invalid_value_policy", "mark_invalid"))
+    default_value = clone.get("default_value")
+    if timeout_ms > 0 and age_ms > timeout_ms:
+        if missing_policy == "keep_last":
+            clone["quality"] = "stale"
+            clone["valid"] = True
+        elif missing_policy == "default_value" and default_value is not None:
+            clone["value"] = default_value
+            clone["quality"] = "default_value"
+            clone["valid"] = True
+        else:
+            clone["quality"] = "timeout"
+            clone["valid"] = False
+    elif not bool(clone.get("valid", False)) and invalid_policy == "keep_last" and clone.get("value") is not None:
+        clone["quality"] = "stale"
+        clone["valid"] = True
+    return clone
 
 
 def configure_synthetic_signals(path: Optional[Path | str]) -> None:
@@ -279,7 +324,7 @@ def resolve_param_value(
     if producer_source.startswith("stm32"):
         if producer_source == "stm32_can":
             can_state = get_can_parameter_state(name)
-            if can_state is not None and can_state.get("value") is not None:
+            if can_state is not None and can_state.get("value") is not None and bool(can_state.get("valid", False)):
                 try:
                     return float(can_state["value"])
                 except (TypeError, ValueError):

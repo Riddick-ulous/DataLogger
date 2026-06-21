@@ -720,6 +720,8 @@ class BiosApp(App):
             str(self.context.live_port),
             "--control-port",
             str(self.context.port),
+            "--project-root",
+            str(self.context.project_root),
         ]
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
         subprocess.Popen(

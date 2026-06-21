@@ -111,6 +111,3 @@ class CanTxControl:
             raise CanTxControlError(f"value below minimum for {signal.signal}")
         if signal.maximum is not None and value > signal.maximum:
             raise CanTxControlError(f"value above maximum for {signal.signal}")
-        if signal.choices:
-            if int(round(value)) not in signal.choices:
-                raise CanTxControlError(f"value not allowed by choices for {signal.signal}")

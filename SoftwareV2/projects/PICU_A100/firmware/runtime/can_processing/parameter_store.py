@@ -100,6 +100,11 @@ class CanParameterStore:
             return
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
+            "meta": {
+                "default_timeout_ms": self.default_timeout_ms,
+                "missing_value_policy": self.missing_value_policy,
+                "invalid_value_policy": self.invalid_value_policy,
+            },
             "parameters": {
                 key: value.to_dict()
                 for key, value in self._values.items()

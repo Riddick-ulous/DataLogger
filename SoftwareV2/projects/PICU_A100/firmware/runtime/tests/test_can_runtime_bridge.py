@@ -14,7 +14,7 @@ if str(RUNTIME_ROOT) not in sys.path:
 
 from can_processing.artifacts import load_can_artifact_bundle
 from can_processing.runtime_bridge import CanRuntimeBridge
-from logger_core.metrics import configure_can_state_file, resolve_param_value
+from logger_core.metrics import configure_can_state_file, get_can_parameter_state, resolve_param_value
 from spi_comm.can_types import CanFrame
 from spi_comm.factory import create_spi_comm_context
 
@@ -81,6 +81,50 @@ class CanRuntimeBridgeTests(unittest.TestCase):
                 self.assertAlmostEqual(value, 100.0, places=3)
             finally:
                 context.close()
+
+    def test_metrics_reader_applies_timeout_policy_to_persisted_can_state(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
+            state_path = Path(tmp) / "stm_can_parameters.json"
+            state_path.write_text(
+                json.dumps(
+                    {
+                        "meta": {
+                            "default_timeout_ms": 10,
+                            "missing_value_policy": "mark_invalid",
+                            "invalid_value_policy": "mark_invalid",
+                        },
+                        "parameters": {
+                            "pBrakeFront": {
+                                "parameter": "pBrakeFront",
+                                "value": 123.0,
+                                "unit": "bar",
+                                "source": "stm32_can",
+                                "valid": True,
+                                "quality": "valid",
+                                "last_update": time.time() - 10.0,
+                                "age_ms": 0,
+                                "raw_can_id": 0x120,
+                                "raw_message_name": "BrakePressure",
+                                "raw_signal_name": "BrakePressureFront",
+                                "timeout_ms": 10,
+                            }
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            configure_can_state_file(state_path)
+            state = get_can_parameter_state("pBrakeFront")
+            self.assertIsNotNone(state)
+            self.assertFalse(state["valid"])
+            self.assertEqual(state["quality"], "timeout")
+            value = resolve_param_value(
+                {"name": "pBrakeFront", "producer_source": "stm32_can", "default": 0.0},
+                {"sample_index": 0},
+                {},
+                0,
+            )
+            self.assertEqual(value, 0.0)
 
 
 if __name__ == "__main__":

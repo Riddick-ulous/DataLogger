@@ -16,7 +16,14 @@ if str(RUNTIME_ROOT) not in sys.path:
     sys.path.insert(0, str(RUNTIME_ROOT))
 
 import simple_toml  # type: ignore
-from can_dbc_import import DbcImportError, import_dbc_into_project
+from can_dbc_import import (
+    DbcImportError,
+    import_dbc_into_project,
+    list_dbc_files,
+    rebuild_can_artifacts_from_registry,
+    remove_dbc_from_project,
+    set_dbc_enabled,
+)
 from can_processing.artifacts import load_can_artifact_bundle
 
 
@@ -28,8 +35,11 @@ class ImportDbcTests(unittest.TestCase):
     def test_import_generates_catalog_config_and_routing(self) -> None:
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
             project_root = Path(tmp) / "PICU_A100"
-            result = import_dbc_into_project(project_root, FIXTURE_ROOT / "simple_classic.dbc", "DataLogger")
+            result = import_dbc_into_project(project_root, FIXTURE_ROOT / "simple_classic.dbc", "DataLogger", dbc_id="main")
+            self.assertEqual(result["dbc_id"], "main")
             self.assertEqual(result["local_node"], "DataLogger")
+            registry = list_dbc_files(project_root)
+            self.assertEqual(registry["dbc_files"][0]["id"], "main")
             bundle = load_can_artifact_bundle(project_root / "artefacts")
             catalog = bundle["signal_catalog"]
             config = bundle["can_config"]
@@ -40,6 +50,62 @@ class ImportDbcTests(unittest.TestCase):
             self.assertEqual(config["can"]["local_node"]["name"], "DataLogger")
             self.assertEqual(routing["rx_routes"][0]["can_id"], "0x120")
             self.assertEqual(routing["tx_allow"], [])
+
+    def test_registry_disable_enable_and_remove_rebuild_artifacts(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
+            project_root = Path(tmp) / "PICU_A100"
+            import_dbc_into_project(project_root, FIXTURE_ROOT / "simple_classic.dbc", "DataLogger", dbc_id="main")
+
+            disabled = set_dbc_enabled(project_root, "main", False)
+            self.assertFalse(disabled["enabled"])
+            bundle = load_can_artifact_bundle(project_root / "artefacts")
+            self.assertEqual(bundle["signal_catalog"]["messages"], [])
+            self.assertFalse(bundle["can_config"]["can"]["enabled"])
+
+            enabled = set_dbc_enabled(project_root, "main", True)
+            self.assertTrue(enabled["enabled"])
+            bundle = load_can_artifact_bundle(project_root / "artefacts")
+            self.assertEqual(len(bundle["signal_catalog"]["messages"]), 2)
+
+            removed = remove_dbc_from_project(project_root, "main")
+            self.assertTrue(removed["removed"])
+            registry = list_dbc_files(project_root)
+            self.assertEqual(registry["dbc_files"], [])
+            bundle = load_can_artifact_bundle(project_root / "artefacts")
+            self.assertEqual(bundle["signal_catalog"]["messages"], [])
+
+    def test_list_reports_legacy_artifacts_without_registry(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
+            project_root = Path(tmp) / "PICU_A100"
+            artefacts = project_root / "artefacts"
+            artefacts.mkdir(parents=True, exist_ok=True)
+            (artefacts / "can_signal_catalog.toml").write_text(
+                """
+[schema]
+version = 1
+source = "legacy"
+source_file = "dbc/missing.dbc"
+local_node = "DataLogger"
+
+[[messages]]
+network = "can0"
+name = "LegacyFrame"
+can_id = "0x120"
+extended = false
+fd_format = false
+dlc = 8
+rx_observable = true
+tx_capable = false
+""".strip(),
+                encoding="utf-8",
+            )
+
+            registry = list_dbc_files(project_root)
+            self.assertFalse(registry["registry_exists"])
+            self.assertTrue(registry["legacy_can_artifacts"])
+            self.assertEqual(registry["legacy_message_count"], 1)
+            with self.assertRaisesRegex(DbcImportError, "Import the source DBC first"):
+                rebuild_can_artifacts_from_registry(project_root)
 
     def test_fd_message_is_marked_in_catalog(self) -> None:
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:

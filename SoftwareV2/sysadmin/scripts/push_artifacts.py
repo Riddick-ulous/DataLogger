@@ -16,6 +16,27 @@ def copy_file(src: Path, dst: Path) -> None:
     print(f"Copied {src} -> {dst}")
 
 
+def copy_optional_file(src: Path, dst: Path) -> None:
+    if not src.exists():
+        print(f"Skipped missing optional file: {src}")
+        return
+    copy_file(src, dst)
+
+
+def copy_directory_files(src_dir: Path, dst_dir: Path, pattern: str = "*") -> None:
+    if not src_dir.exists():
+        print(f"Skipped missing optional directory: {src_dir}")
+        return
+    copied = 0
+    for src in src_dir.glob(pattern):
+        if not src.is_file():
+            continue
+        copy_file(src, dst_dir / src.name)
+        copied += 1
+    if copied == 0:
+        print(f"No files matched {src_dir / pattern}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Push selected artefacts to a device sandbox")
     parser.add_argument("--device-root", type=Path, default=REPO_ROOT / "devices" / "local-sim")
@@ -26,10 +47,40 @@ def main() -> None:
     parser.add_argument("--can-catalog", action="store_true", help="Copy project artefacts/can_signal_catalog.toml")
     parser.add_argument("--can-config", action="store_true", help="Copy project artefacts/can_config.toml")
     parser.add_argument("--can-routing", action="store_true", help="Copy project artefacts/can_routing_config.toml")
+    parser.add_argument("--dbc-registry", action="store_true", help="Copy project artefacts/dbc_registry.toml")
+    parser.add_argument("--dbc-files", action="store_true", help="Copy project artefacts/dbc/*.dbc")
+    parser.add_argument("--can-all", action="store_true", help="Copy all CAN/DBC artefacts")
+    parser.add_argument("--live-layout", action="store_true", help="Copy project artefacts/live_layout.toml")
+    parser.add_argument("--all-project-artifacts", action="store_true", help="Copy STM IO, CAN/DBC and live layout artefacts")
     args = parser.parse_args()
 
-    if not args.config and not args.log_layout and not args.stm_io and not args.can_catalog and not args.can_config and not args.can_routing:
-        parser.error("Select at least one artefact to copy (--config, --log-layout, --stm-io, --can-catalog, --can-config and/or --can-routing)")
+    if args.can_all or args.all_project_artifacts:
+        args.can_catalog = True
+        args.can_config = True
+        args.can_routing = True
+        args.dbc_registry = True
+        args.dbc_files = True
+    if args.all_project_artifacts:
+        args.stm_io = True
+        args.live_layout = True
+
+    selected = [
+        args.config,
+        args.log_layout,
+        args.stm_io,
+        args.can_catalog,
+        args.can_config,
+        args.can_routing,
+        args.dbc_registry,
+        args.dbc_files,
+        args.live_layout,
+    ]
+    if not any(selected):
+        parser.error(
+            "Select at least one artefact to copy (--config, --log-layout, --stm-io, "
+            "--can-catalog, --can-config, --can-routing, --dbc-registry, --dbc-files, "
+            "--can-all, --live-layout and/or --all-project-artifacts)"
+        )
 
     device_root = args.device_root if args.device_root.is_absolute() else REPO_ROOT / args.device_root
     if not device_root.exists():
@@ -50,6 +101,16 @@ def main() -> None:
         copy_file(project_root / "artefacts" / "can_config.toml", target_dir / "can_config.toml")
     if args.can_routing:
         copy_file(project_root / "artefacts" / "can_routing_config.toml", target_dir / "can_routing_config.toml")
+    if args.dbc_registry:
+        copy_optional_file(project_root / "artefacts" / "dbc_registry.toml", target_dir / "dbc_registry.toml")
+    if args.dbc_files:
+        copy_directory_files(project_root / "artefacts" / "dbc", target_dir / "dbc", "*.dbc")
+    if args.live_layout:
+        copy_file(project_root / "artefacts" / "live_layout.toml", target_dir / "live_layout.toml")
+    if args.can_catalog or args.can_config or args.can_routing or args.dbc_registry or args.dbc_files:
+        print("Note: CAN routing/config changes are applied on runtime start or explicit routing apply.")
+    if args.live_layout:
+        print("Note: Live layout changes affect SysAdmin/GUI workflow; push dynamic tables separately for the device live stream.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,94 @@
+[layout]
+schema_version = 1
+name = "PICU_A100 Live"
+refresh_hz = 10.0
+grid_columns = 12
+
+[[pages]]
+id = "main"
+title = "Main"
+
+[[widgets]]
+id = "w_brake_front"
+page = "main"
+channel_id = "can0.picu_a100.BrakePressure.BrakePressureFront"
+widget_type = "numeric"
+title = "Brake Front"
+x = 0
+y = 0
+w = 2
+h = 1
+unit = "bar"
+
+[[widgets]]
+id = "w_brake_rear"
+page = "main"
+channel_id = "can0.picu_a100.BrakePressure.BrakePressureRear"
+widget_type = "numeric"
+title = "Brake Rear"
+x = 2
+y = 0
+w = 2
+h = 1
+unit = "bar"
+
+[[widgets]]
+id = "w_ecu_mode"
+page = "main"
+channel_id = "can0.picu_a100.ECU_Control.ECU_Mode"
+widget_type = "control"
+title = "ECU Mode"
+x = 0
+y = 1
+w = 2
+h = 1
+unit = ""
+
+[[widgets]]
+id = "w_4"
+page = "main"
+channel_id = "raspi.testCounter"
+widget_type = "numeric"
+title = "testCounter"
+x = 6
+y = 0
+w = 2
+h = 1
+unit = "count"
+
+[[widgets]]
+id = "w_5"
+page = "main"
+channel_id = "raspi.testCounter"
+widget_type = "graph"
+title = "testCounter"
+x = 8
+y = 0
+w = 2
+h = 1
+unit = "count"
+
+[[widgets]]
+id = "w_6"
+page = "main"
+channel_id = "stm32_telemetry.pBrakeFront"
+widget_type = "graph"
+title = "pBrakeFront"
+x = 10
+y = 0
+w = 2
+h = 1
+unit = ""
+
+[[widgets]]
+id = "w_7"
+page = "main"
+channel_id = "stm32_telemetry.pBrakeFront"
+widget_type = "numeric"
+title = "pBrakeFront"
+x = 0
+y = 1
+w = 2
+h = 1
+unit = ""
+

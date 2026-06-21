@@ -58,13 +58,57 @@
 | `build_can_config(existing, local_node=...)` | Normalization | Builds the stable Phase-5 CAN config while preserving user-maintained override sections. |
 | `apply_role_derivation(model, can_config)` | Role model | Derives `rx_observable` / `tx_capable` from `local_node`, receivers and overrides. |
 | `build_signal_catalog(model, source_file, local_node)` | Normalization | Produces the runtime-friendly CAN message/signal catalog. |
+| `build_merged_signal_catalog(model_entries, primary_local_node=..., registry=...)` | Normalization | Merges enabled DBC registry entries and rejects duplicate message names, CAN IDs, or parameter mappings. |
 | `build_routing_config(signal_catalog, can_config)` | Routing | Produces reduced STM routing (`rx_routes`, `tx_allow`) with resource-limit checks. |
-| `import_dbc_into_project(project_root, dbc_path, local_node)` | Workflow | Copies the DBC into the project artefacts directory and atomically regenerates the three Phase-5 CAN artefacts. |
+| `import_dbc_into_project(project_root, dbc_path, local_node)` | Workflow | Copies the DBC into the project artefacts directory, updates `dbc_registry.toml`, and regenerates the Phase-5 CAN artefacts. |
+| `rebuild_can_artifacts_from_registry(project_root)` | Workflow | Regenerates `can_signal_catalog.toml`, `can_config.toml`, and `can_routing_config.toml` from enabled registry entries. |
+| `set_dbc_enabled(project_root, dbc_id, enabled)` | Workflow | Enables/disables one registry entry and rebuilds generated CAN artefacts. |
+| `remove_dbc_from_project(project_root, dbc_id, delete_file=False)` | Workflow | Removes one registry entry, optionally deletes the copied DBC, and rebuilds generated CAN artefacts. |
+| `list_dbc_files(project_root)` | IO | Returns the current `dbc_registry.toml` entries for display/TUI hooks. |
 
 ## sysadmin/scripts/import_dbc.py  DBC import CLI
 | Function | Category | Description |
 |----------|----------|-------------|
-| `main()` | CLI | Imports a DBC into `projects/<name>/artefacts/dbc/`, validates `local_node`, regenerates CAN artefacts, and prints a summary. |
+| `main()` | CLI | Imports a DBC, lists/rebuilds registry-managed CAN artefacts, enables/disables/removes registry entries, and prints text or JSON summaries. |
+
+## sysadmin/core/channel_catalog.py  Project channel catalog
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `Channel` | Model | GUI/CLI-facing channel record with source, category, CAN metadata, readability/writability, quality support and widget hints. |
+| `ChannelCatalog` | Model | Project-scoped channel collection with filtering by source/category/RX/TX/search/network/DBC id. |
+| `load_channel_catalog(project_root)` | IO | Builds channels from normalized CAN artefacts, STM IO config and parameter metadata without parsing DBC files directly. |
+
+## sysadmin/core/live_layout.py  Project live layout model
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `LiveLayout`, `LayoutPage`, `LayoutWidget` | Model | Persistent project layout model stored as `projects/<project>/artefacts/live_layout.toml`. |
+| `load_layout(project_root)` / `save_layout(project_root, layout)` | IO | Loads and saves the project live layout artefact. |
+| `add_widget(...)`, `remove_widget(...)`, `move_widget(...)`, `update_widget_type(...)` | Editing | Testable layout editing operations used by GUI and tests. |
+| `validate_layout(layout, channel_catalog)` | Validation | Reports missing channels, invalid widget types and control widgets on non-writable channels. |
+
+## sysadmin/scripts/dbc_browser.py  DBC registry browser CLI
+| Function | Category | Description |
+|----------|----------|-------------|
+| `main()` | CLI | Thin browser/management wrapper around the existing DBC registry import/rebuild/enable/disable/remove functions. |
+
+## sysadmin/scripts/channel_browser.py  Channel browser CLI
+| Function | Category | Description |
+|----------|----------|-------------|
+| `main()` | CLI | Lists project channels with filters for source, category, RX/TX, writable/readable, search, network and DBC id. |
+
+## sysadmin/live/live_gui.py  PySide6 live GUI
+| Function/Class | Category | Description |
+|----------------|----------|-------------|
+| `DashboardWindow` | GUI | Existing live stream dashboard, extended with optional project channel browser and layout editor when `--project-root` is provided. |
+| `ProjectValueWidget` | GUI | First-pass numeric/gauge/graph/table display widget for project layout channels with quality text. |
+| `ProjectControlWidget` | GUI | Writable-channel control widget that calls the existing `can_set_signal` device-control path. |
+
+## sysadmin/scripts/push_artifacts.py  Artefact push helpers
+| Function | Category | Description |
+|----------|----------|-------------|
+| `--can-all` | CLI flag | Copies CAN catalog/config/routing plus optional DBC registry/files into `artefacts/active`. |
+| `--live-layout` | CLI flag | Copies project `artefacts/live_layout.toml` into `artefacts/active`. |
+| `--all-project-artifacts` | CLI flag | Copies STM IO, CAN/DBC and live layout project artefacts for local debug workflows. |
 
 ## firmware/runtime/simulate_logging.py  Logging simulator
 | Function | Category | Description |

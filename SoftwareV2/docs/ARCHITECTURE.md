@@ -216,6 +216,13 @@ Gemeinsame Pufferstrategie:
   - TX: `device_control.py can_set_signal` -> Receiver-Control-Action -> Runtime-TX-Control -> Signal-Encoding -> `SPI1_DATA / WRITE_CAN_TX_BATCH` -> STM-Routing -> VirtualCanBus.
   - RX-Simulation: normalisierte CAN-Artefakte -> DBC-basierter RX-Simulator -> Raw-Frame-Encoding -> VirtualCanBus -> STM -> `READ_CAN_RX_BATCH` -> Runtime-Decoder -> CAN Parameter Store.
   - CAN-Monitor/Eventlog bleibt bewusst Raw-Level und zeigt Richtung, ID, FD/Classic, DLC, Payload und Status (`tx_allowed`, `tx_rejected`), aber kein DBC-Decoding.
+- Phase 5 GUI Foundation:
+  - `sysadmin/core/channel_catalog.py` bildet projektbezogene Channels aus normalisierten Artefakten. GUI/CLI lesen keine DBC direkt.
+  - Quellen sind CAN RX/TX, STM Telemetry, Runtime Control, Raspberry/Systemwerte und explizite Simulation.
+  - `projects/<project>/artefacts/live_layout.toml` speichert GUI-Widgets per `channel_id`, Widgettyp und Grid-Position.
+  - `sysadmin/live/live_gui.py` bleibt PySide6-basiert und bekommt Channel Browser, Add-to-layout, Properties Panel und Control Widgets als additive Docks.
+  - Control Widgets senden ueber den bestehenden Netzwerkpfad `can_set_signal`; sie umgehen weder Runtime-TX-Control noch STM-Routing.
+  - Echtes Drag-and-Drop, Kontextmenues und ein polierter Graph-Renderer bleiben UI-Ausbau, nicht Protokoll-/Runtime-Voraussetzung.
 - Firmware- und SPI-Monitor: Diagnose fuer STM32-Bridges (Frame Counter, Fehlerstatus), Status der CAN-Schnittstellen.
 - Realtime-Streaming (SysInspector-Tool): Separates Tool (read-only) konsumiert den TLV-Multicast (Konfiguration `realtime_layout.toml`). Dient für Hochfrequenz-Analyse/LTE-Streaming, keine Gegenrichtung; Konfiguration erfolgt über SysAdmin (legt `realtime_layout` fest), Nutzung/Visualisierung im SysInspector.
 - Logfile-Verwaltung (SysInspector): Logger pflegt `laplist.toml` (Liste aller vorhandenen `.dlg`-Dateien mit `abs_counter`, Zeitstempel, Meta). SysInspector kann diese Liste abfragen, Downloads anfordern (nach `log_counter`/Index) und Transferstatus überwachen sowie die Dateien strukturiert unter `sysinspect/logs/<device>/<abs_counter>.dlg` + `.json` ablegen.
