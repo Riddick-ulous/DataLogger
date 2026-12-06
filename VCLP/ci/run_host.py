@@ -45,6 +45,9 @@ def main():
             report["steps"].append({"command": command, "exit_code": result.returncode})
             if index == 0 and result.returncode == 0:
                 report["toolchain"] = json.loads((BUILD / "toolchain.json").read_text(encoding="utf-8"))
+                rust_version = BUILD / "rust-version.txt"
+                if rust_version.is_file():
+                    report["toolchain"]["rust"] = rust_version.read_text(encoding="utf-8").strip()
             if result.returncode:
                 return result.returncode
         suffix = ".exe" if os.name == "nt" else ""
