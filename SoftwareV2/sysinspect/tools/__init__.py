@@ -1,1 +1,0 @@
-"""SysInspector tooling package."""
