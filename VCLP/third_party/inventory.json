@@ -14,6 +14,13 @@
       "license_spdx": "GPL-3.0-or-later",
       "source": "https://pypi.org/project/mdfreader/4.8.1/",
       "scope": "WP3.04 independent host reader test only; not a product dependency"
+    },
+    {
+      "name": "XCPlite",
+      "version": "52c3d13f96a64a144e66cdb567e86cfa95dbfb32",
+      "license_spdx": "MIT",
+      "source": "https://github.com/vectorgrp/XCPlite",
+      "scope": "WP3.08 isolated upstream host build and tests; not a product dependency"
     }
   ]
 }
