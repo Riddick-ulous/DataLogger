@@ -14,6 +14,7 @@ Git-freundlicher Planungsstand vom 06.12.2026. **Host-Referenzimplementierung im
 - [Build und CI](ci/README.md) mit gepinnten Host-Tools und reproduzierbarem Testaufruf.
 - [Implementierungsstand](architecture/verification/README.md) mit Akzeptanztests, Grenzen und Ergebnissen.
 - [Offene Hardware-Nachweise](hardware/p1/BLOCKERS.md).
+- [Hardware-Wissensbasis](docs/README.md) mit lokalen Datenblättern, Schaltplänen, Handbüchern und Beispielcode-Links.
 
 ## Dokumentation (einzige Textfassungen; Originalrevisionen unverändert)
 
