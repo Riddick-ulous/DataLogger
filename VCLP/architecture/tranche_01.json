@@ -1,0 +1,25 @@
+{
+  "start_order": [
+    "WP5.01",
+    "WP1.01",
+    "WP1.02",
+    "WP1.05",
+    "WP3.01",
+    "WP1.04",
+    "WP5.02",
+    "WP3.04",
+    "WP3.08",
+    "WP5.03"
+  ],
+  "hardware_parallel": [
+    "WP2.01",
+    "WP2.02",
+    "WP2.03",
+    "WP2.04"
+  ],
+  "early_followups": [
+    "WP3.05",
+    "WP3.12"
+  ],
+  "note": "Start order is not a sequential completion dependency; early scopes explicit."
+}

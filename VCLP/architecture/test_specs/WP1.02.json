@@ -1,0 +1,26 @@
+[
+  {
+    "id": "CAT-004",
+    "stimulus": "Catalog mit 65.536 eindeutigen Signalen erzeugen.",
+    "expected": "Alle Indizes 0…65535 nutzbar; kein Sentinel-Konflikt.",
+    "status": "not_run"
+  },
+  {
+    "id": "CAT-005",
+    "stimulus": "65.537. Signal einfügen, danach Reihenfolge ändern.",
+    "expected": "Kapazitätsfehler; kanonischer Hash bei semantisch gleichem Input unverändert.",
+    "status": "not_run"
+  },
+  {
+    "id": "CAT-006",
+    "stimulus": "Export/Reimport und Generationwechsel.",
+    "expected": "UUID und Typ bleiben erhalten; alte Runtime-Handles werden abgewiesen.",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-03",
+    "stimulus": "Zwei gleichnamige Signale in unterschiedlichen CAN-Messages importieren.",
+    "expected": "Eindeutige Source-Keys und UUIDs; kein Namenskonflikt-Abbruch.",
+    "status": "not_run"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-3.09-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Historischer Dataset-Stand zu Zeitpunkten rekonstruierbar, unabhängiger Reader; Hashes und Lücken",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-20",
+    "stimulus": "Run Counter reservieren, Neustart und Namenskollision erzwingen.",
+    "expected": "Keine Wiederverwendung einer vergebenen Nummer; UUID eindeutig, sichere Kollisionsbehandlung; Lücken zulässig.",
+    "status": "not_run"
+  }
+]

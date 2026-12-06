@@ -1,0 +1,51 @@
+{
+  "id": "WP1.03",
+  "title": "Configuration Compiler",
+  "workstream": "WS01",
+  "milestone": "M01",
+  "gates": [
+    "G0",
+    "G4"
+  ],
+  "references": "AR07,24,28;ICD-01,02,14;AR49;ICD-01/02/12;AR50;ICD-01/05/09/12",
+  "dependencies": [
+    "WP1.02",
+    "WP1.05",
+    "WP1.10"
+  ],
+  "deliverable_paths": [
+    "core/config_compiler/"
+  ],
+  "scope": "Generierte Handles, Bindings, Ownership, Routing und Manifest GA-002: Codegen/Metadata-Compiler, DBC-Registry/Rebuild, Local Node, RX/TX/Ignore/Overrides und Konfliktbericht.",
+  "acceptance": "Gleicher Input erzeugt identische Artefakte; unbekannte Abhängigkeiten abgelehnt",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-1.03-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Gleicher Input erzeugt identische Artefakte; unbekannte Abhängigkeiten abgelehnt",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-02",
+      "stimulus": "DBC importieren, Local Node nur als Signal-Receiver deklariert.",
+      "expected": "Node erkannt und RX-Rollen korrekt; keine falsche TX-Freigabe.",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-04",
+      "stimulus": "DBC deaktivieren, aktivieren, zweimal identisch rebuilden.",
+      "expected": "Nur aktive Quellen wirksam; identischer Input erzeugt identische Artefakte; Auswirkungen sichtbar.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR49",
+    "AR50"
+  ]
+}

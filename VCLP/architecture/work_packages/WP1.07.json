@@ -1,0 +1,33 @@
+{
+  "id": "WP1.07",
+  "title": "Task Scheduler",
+  "workstream": "WS01",
+  "milestone": "M01",
+  "gates": [
+    "G4"
+  ],
+  "references": "AR06,23;ICD-02,14",
+  "dependencies": [
+    "WP1.05",
+    "WP1.04"
+  ],
+  "deliverable_paths": [
+    "core/scheduler/"
+  ],
+  "scope": "Fixed priority, Phase, Event und bounded Queue; Host-Semantik",
+  "acceptance": "Reproduzierbare Release-Reihenfolge; Overrun und Queue-Full markiert; keine versteckte Migration",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-1.07-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Reproduzierbare Release-Reihenfolge; Overrun und Queue-Full markiert; keine versteckte Migration",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

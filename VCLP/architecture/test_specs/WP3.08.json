@@ -1,0 +1,26 @@
+[
+  {
+    "id": "STD-001",
+    "stimulus": "Gepinnte XCPlite/A2L/CDF Kandidaten lokal bauen; Lizenz/Linkage inventarisieren.",
+    "expected": "Build und SPDX/NOTICE dokumentiert; nicht geeignete Kandidaten begründet.",
+    "status": "not_run"
+  },
+  {
+    "id": "STD-002",
+    "stimulus": "Referenz-XCP-Client gegen Host-Server; scalar/curve/map, DAQ, Page-Switch.",
+    "expected": "A2L-Mapping eindeutig, Read/Write und Eventzeiten korrekt; Fehler nicht als Erfolg quittieren.",
+    "status": "not_run"
+  },
+  {
+    "id": "STD-003",
+    "stimulus": "CDF Roundtrip mit Units/Achsen und native History/Branch-Referenzen.",
+    "expected": "Keine stillen Verluste; Erweiterungen getrennt; Hash- und Conflict-Policy dokumentiert.",
+    "status": "not_run"
+  },
+  {
+    "id": "STD-004",
+    "stimulus": "Zwei native Sessions mit disjunkten/konkurrierenden Writes und XCP-Write testen.",
+    "expected": "Objektrevisionen respektiert oder Integrationsblocker offen; kein unkontrollierter Memory-Write.",
+    "status": "not_run"
+  }
+]

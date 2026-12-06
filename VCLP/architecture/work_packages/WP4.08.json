@@ -1,0 +1,49 @@
+{
+  "id": "WP4.08",
+  "title": "SysInspect Acquisition",
+  "workstream": "WS04",
+  "milestone": "M02",
+  "gates": [
+    "G5"
+  ],
+  "references": "AR31,42;ICD-10,12;AR54;ICD-08/12;AR55;ICD-08/10/12",
+  "dependencies": [
+    "WP4.01",
+    "WP3.10"
+  ],
+  "deliverable_paths": [
+    "engineering/sysinspect/acquisition/"
+  ],
+  "scope": "Ein Fahrzeugstream, LAN-Multicast im Toolprozess GA-002: Session Library Download Latest/Missing/Auto, Resume/Verify/Dedupe/Remote Delete; optionales Host-MDF4 aus demselben Stream.",
+  "acceptance": "1/2/16 Empfänger ohne Fahrzeugstream-Zunahme; Relay-Rejoin, Seq-Lücken und Catalog-Wechsel",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-4.08-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "1/2/16 Empfänger ohne Fahrzeugstream-Zunahme; Relay-Rejoin, Seq-Lücken und Catalog-Wechsel",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-19",
+      "stimulus": "Bundle-Download unterbrechen, ein Video fehlt, danach fortsetzen und verifizieren.",
+      "expected": "Kein COMPLETE vor vollständiger Manifestprüfung; kein Duplikat; kein automatisches Löschen ohne Opt-in.",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-21",
+      "stimulus": "Telemetrie mit Sequenzlücken empfangen, parallel LAN verteilen und MDF4 schreiben.",
+      "expected": "Ein Fahrzeugstream; erhaltene Source-Zeit, Gap-Marker und Herkunft; Onboard unverändert.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR54",
+    "AR55"
+  ]
+}

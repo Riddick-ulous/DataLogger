@@ -1,0 +1,33 @@
+{
+  "id": "WP5.05",
+  "title": "FMI Integration",
+  "workstream": "WS05",
+  "milestone": "M05",
+  "gates": [
+    "G6"
+  ],
+  "references": "AR32;ICD-12",
+  "dependencies": [
+    "WP5.03",
+    "WP3.08"
+  ],
+  "deliverable_paths": [
+    "simulation/fmi/"
+  ],
+  "scope": "FMI 2/3 Kandidat, Co-Simulation/Model Exchange Adapter",
+  "acceptance": "Referenz-FMU steuerbar, Zeit/Parameter/Einheiten stimmen; Lizenz und Toleranzen dokumentiert",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-5.05-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Referenz-FMU steuerbar, Zeit/Parameter/Einheiten stimmen; Lizenz und Toleranzen dokumentiert",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

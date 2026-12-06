@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ABI-001",
+    "stimulus": "C/C++ und Rust Host-Referenz kompilieren; size/align/offsetof vergleichen.",
+    "expected": "ABI-Vertrag identisch je Target; kein Panic/Exception über ABI.",
+    "status": "not_run"
+  },
+  {
+    "id": "ABI-002",
+    "stimulus": "Major mismatch, kleinerer kompatibler Minor-Descriptor und invalid handle.",
+    "expected": "Inkompatibel abgelehnt; additive Minor-Erweiterung über size geprüft.",
+    "status": "not_run"
+  },
+  {
+    "id": "ABI-003",
+    "stimulus": "Referenz-App init/start/step/stop/shutdown ausführen.",
+    "expected": "Erwartete Status und Werte; ARM-Nachweis separat WP2.09/11.",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-15",
+    "stimulus": "Dieselbe Definition per Catalog und C/C++/Rust-Instrumentierung zusammenführen; Typkonflikt injizieren.",
+    "expected": "Kanonische Identität und Capabilities konsistent; Konflikt blockiert Build; keine zweite autoritative Definition.",
+    "status": "not_run"
+  }
+]

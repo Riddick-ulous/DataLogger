@@ -1,0 +1,41 @@
+{
+  "id": "WP1.12",
+  "title": "Function Library",
+  "workstream": "WS01",
+  "milestone": "M05",
+  "gates": [
+    "G4"
+  ],
+  "references": "AR25;ICD-02;AR51;ICD-01/02/07/08",
+  "dependencies": [
+    "WP1.05"
+  ],
+  "deliverable_paths": [
+    "sdk/functions/"
+  ],
+  "scope": "Optionale Math/Filter/Control/Fusion-Hilfen GA-002: Optionale Calibration-korrigierte Gain/Offset/Kennlinien und Filter, Fallback/Invalid-Semantik; User-Code-Alternative.",
+  "acceptance": "Numerische Referenzvektoren, Grenzfälle und dokumentierte Laufzeit; kein Frameworkzwang",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-1.12-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Numerische Referenzvektoren, Grenzfälle und dokumentierte Laufzeit; kein Frameworkzwang",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-16",
+      "stimulus": "Gain/Offset-Dataset während Betrieb aktivieren; Originalwert und Korrektur loggen.",
+      "expected": "Korrektur ab tatsächlicher Aktivierungsgrenze, Originalwert erhalten, Dataset-Historie rekonstruierbar.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR51"
+  ]
+}

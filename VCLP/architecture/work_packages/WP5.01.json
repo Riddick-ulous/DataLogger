@@ -1,0 +1,44 @@
+{
+  "id": "WP5.01",
+  "title": "Development Infrastructure",
+  "workstream": "WS05",
+  "milestone": "M00",
+  "gates": [
+    "G0"
+  ],
+  "references": "AR37;IR11–13;ICD-09,14",
+  "dependencies": [],
+  "deliverable_paths": [
+    "architecture/",
+    "ci/",
+    "CMakePresets.json"
+  ],
+  "scope": "Monorepo skeleton, pinned build, CI, Lizenzinventar; keine Abhängigkeit von CANView, keine Legacy-Migration",
+  "acceptance": "Clean configure/build/test; maschinenlesbarer Report; keine Repo-Initialisierung durch dieses Dokument",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "INF-001",
+      "stimulus": "Clean checkout in leerer Umgebung; Configure/Build/Test auf Windows und Linux (gepinnt).",
+      "expected": "Exit 0; Toolchain-Version, Commit, Artefakthash und Report vorhanden.",
+      "status": "not_run"
+    },
+    {
+      "id": "INF-002",
+      "stimulus": "Unzulässige Abhängigkeit aus core/ auf firmware/ einführen.",
+      "expected": "Boundary-Check schlägt fehl; keine Änderung außerhalb erlaubter Pfade.",
+      "status": "not_run"
+    },
+    {
+      "id": "INF-003",
+      "stimulus": "Bibliothek ohne Lizenz-/Versionsmetadaten eintragen.",
+      "expected": "Validator meldet fehlende Metadaten; kein Release-Pass.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": true,
+  "initial_scope": "Vollständiger Host-/Design-Teil; physische Gates bleiben offen."
+}

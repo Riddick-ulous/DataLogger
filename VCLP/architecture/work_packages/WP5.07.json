@@ -1,0 +1,37 @@
+{
+  "id": "WP5.07",
+  "title": "CAN Performance Suite",
+  "workstream": "WS05",
+  "milestone": "M06",
+  "gates": [
+    "G2",
+    "G4"
+  ],
+  "references": "AR03,38,40;IR04;ICD-05,14",
+  "dependencies": [
+    "WP2.06",
+    "WP2.07",
+    "WP2.09",
+    "WP5.02",
+    "WP5.10"
+  ],
+  "deliverable_paths": [
+    "tests/performance/can/"
+  ],
+  "scope": "Vier-Bus-Lastmatrix mit aktiven User-Kernen",
+  "acceptance": "DLC8 1/4 Mbit/s 100%: 0 Drops, max 500µs lokal/remote; weitere DLC/8M separat",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-5.07-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "DLC8 1/4 Mbit/s 100%: 0 Drops, max 500µs lokal/remote; weitere DLC/8M separat",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "target"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

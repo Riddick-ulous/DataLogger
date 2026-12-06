@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-1.12-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Numerische Referenzvektoren, Grenzfälle und dokumentierte Laufzeit; kein Frameworkzwang",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-16",
+    "stimulus": "Gain/Offset-Dataset während Betrieb aktivieren; Originalwert und Korrektur loggen.",
+    "expected": "Korrektur ab tatsächlicher Aktivierungsgrenze, Originalwert erhalten, Dataset-Historie rekonstruierbar.",
+    "status": "not_run"
+  }
+]

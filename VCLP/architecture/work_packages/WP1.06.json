@@ -1,0 +1,33 @@
+{
+  "id": "WP1.06",
+  "title": "Application Lifecycle",
+  "workstream": "WS01",
+  "milestone": "M01",
+  "gates": [
+    "G4"
+  ],
+  "references": "AR21,29,35;ICD-02,09,11",
+  "dependencies": [
+    "WP1.05",
+    "WP1.07"
+  ],
+  "deliverable_paths": [
+    "core/lifecycle/"
+  ],
+  "scope": "Lifecycle, App-Zustand, Stop/Reset, Fehlerbehandlung",
+  "acceptance": "Illegal transition abgelehnt; kein Unload laufender Task; Fehler nur betroffene App nach Policy",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-1.06-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Illegal transition abgelehnt; kein Unload laufender Task; Fehler nur betroffene App nach Policy",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

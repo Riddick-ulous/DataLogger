@@ -1,0 +1,34 @@
+{
+  "id": "WP1.08",
+  "title": "Signal Stimulation",
+  "workstream": "WS01",
+  "milestone": "M02",
+  "gates": [
+    "G4",
+    "G6"
+  ],
+  "references": "AR39;ICD-01,07",
+  "dependencies": [
+    "WP1.04",
+    "WP1.07"
+  ],
+  "deliverable_paths": [
+    "core/stimulation/"
+  ],
+  "scope": "Source Selection, TTL, Replay, Override und Originalwert",
+  "acceptance": "Priorität/Konflikt/TTL/Reset getestet; Dataset unverändert; Historie vollständig",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-1.08-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Priorität/Konflikt/TTL/Reset getestet; Dataset unverändert; Historie vollständig",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

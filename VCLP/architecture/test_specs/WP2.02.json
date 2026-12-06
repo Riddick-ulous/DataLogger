@@ -1,0 +1,14 @@
+[
+  {
+    "id": "HW-003",
+    "stimulus": "BSP clean build, Image flashen, UART Bootlog und JTAG/Debug prüfen.",
+    "expected": "Reproduzierbare Befehle, Imagehash, Boardrevision und Log; Recovery-Weg getestet.",
+    "status": "not_run"
+  },
+  {
+    "id": "HW-004",
+    "stimulus": "Beschädigtes Testimage bzw. definierten Recovery-Modus im Bench testen.",
+    "expected": "Board wieder flashbar; keine Fahrzeugausgänge aktiv.",
+    "status": "not_run"
+  }
+]

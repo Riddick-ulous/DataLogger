@@ -1,0 +1,33 @@
+{
+  "id": "WP2.13",
+  "title": "Multimedia Hardware",
+  "workstream": "WS02",
+  "milestone": "M05",
+  "gates": [
+    "G7"
+  ],
+  "references": "AR11,12,13;ICD-10",
+  "dependencies": [
+    "WP2.12",
+    "WP3.13"
+  ],
+  "deliverable_paths": [
+    "services/media/"
+  ],
+  "scope": "Dual Kamera/Audio, Vision, GNSS/IMU, HW-Pfade; Funk-/Linkstatus und Ground-Speed-/Vision-Referenz, keine zwingende Nutzeralgorithmik",
+  "acceptance": "2×1080p60 plus Audio und Vision bei Logging; Drops, Sync, thermische Dauerlast messen",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-2.13-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "2×1080p60 plus Audio und Vision bei Logging; Drops, Sync, thermische Dauerlast messen",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "bench"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

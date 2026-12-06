@@ -1,0 +1,49 @@
+{
+  "id": "WP3.12",
+  "title": "Deployment Service",
+  "workstream": "WS03",
+  "milestone": "M05",
+  "gates": [
+    "G8"
+  ],
+  "references": "AR15,29,37;ICD-09;AR53;ICD-07/09/11/12",
+  "dependencies": [
+    "WP1.06",
+    "WP1.03"
+  ],
+  "deliverable_paths": [
+    "services/deployment/"
+  ],
+  "scope": "Stage/validate/activate/verify/rollback, Hash/ABI GA-002: Komponentenweiser Target-Readback/Compare/Pull, Provisioning/Reset-Contract und sichere Staging-Pfade.",
+  "acceptance": "Unterbrochener Transfer, incompatible bundle, partielle Aktivierung, Previous-good",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-3.12-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Unterbrochener Transfer, incompatible bundle, partielle Aktivierung, Previous-good",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-09",
+      "stimulus": "Deployment-Upload vor Hashprüfung unterbrechen.",
+      "expected": "Inkomplette Artefakte bleiben inaktiv; Previous-good unverändert.",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-10",
+      "stimulus": "Absolute Pfade, ../ und Archivpfade mit Traversal als Paketinhalt anbieten.",
+      "expected": "Ablehnung; keine Datei außerhalb Staging/zulässigem Ziel verändert, auch bei Security NONE.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "early_stage": "Virtuelles Stage/Validate/Activate/Verify/Rollback-Backend bis M02; reales Codeload/Power-Cut in M05/M06.",
+  "architecture_additions": [
+    "AR53"
+  ]
+}

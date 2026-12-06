@@ -1,0 +1,44 @@
+{
+  "id": "WP3.02",
+  "title": "Capture Engine",
+  "workstream": "WS03",
+  "milestone": "M01",
+  "gates": [
+    "G5"
+  ],
+  "references": "AR08,26;ICD-04,08;AR51;ICD-01/02/07/08;AR52;ICD-01/03/04/08/12",
+  "dependencies": [
+    "WP1.04",
+    "WP1.07",
+    "WP3.01"
+  ],
+  "deliverable_paths": [
+    "services/capture/"
+  ],
+  "scope": "Periodic/change/delta/event/conditional/burst/raw GA-002: Producer-, requested/admitted/observed Capture- und Fresh-Rate; unabhängige Capture-Zeit, gemeinsame Publikation.",
+  "acceptance": "Ereignisse/Raten korrekt; dedupe nur identische Semantik; Quality/Age erhalten",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-3.02-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Ereignisse/Raten korrekt; dedupe nur identische Semantik; Quality/Age erhalten",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-13",
+      "stimulus": "500-Hz-Producer mit 2-kHz-Latest-Capture betreiben.",
+      "expected": "Raten getrennt ausgewiesen; vier Capture-Zeitpunkte je idealer Producer-Periode, kein erfundener Source-Timestamp.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR51",
+    "AR52"
+  ]
+}

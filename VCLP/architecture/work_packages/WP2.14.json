@@ -1,0 +1,35 @@
+{
+  "id": "WP2.14",
+  "title": "Power / Watchdog / Recovery",
+  "workstream": "WS02",
+  "milestone": "M06",
+  "gates": [
+    "G8"
+  ],
+  "references": "AR16,17,35;ICD-11,13",
+  "dependencies": [
+    "WP2.03",
+    "WP2.12",
+    "WP1.14",
+    "WP3.05"
+  ],
+  "deliverable_paths": [
+    "hardware/power/"
+  ],
+  "scope": "Backup, RTC-AON, Watchdogs, Fehlerdomänen",
+  "acceptance": "60 s Betrieb plus Flush/Shutdown bei nachgewiesener Last; RTC, Brownout, Reset und Rejoin",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-2.14-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "60 s Betrieb plus Flush/Shutdown bei nachgewiesener Last; RTC, Brownout, Reset und Rejoin",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "bench"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

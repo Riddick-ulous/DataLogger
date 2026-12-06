@@ -1,0 +1,36 @@
+{
+  "id": "WP5.09",
+  "title": "Fault & Recovery Suite",
+  "workstream": "WS05",
+  "milestone": "M06",
+  "gates": [
+    "G8"
+  ],
+  "references": "AR20,35,47;ICD-11,14",
+  "dependencies": [
+    "WP5.10",
+    "WP2.14",
+    "WP3.12",
+    "WP3.07",
+    "WP1.09"
+  ],
+  "deliverable_paths": [
+    "tests/fault/"
+  ],
+  "scope": "Reset/Partition/Storage-full/Power Cut/Rollback",
+  "acceptance": "Kein globaler Halt gesunder RT; IN_DOUBT/Gap sichtbar, Recovery und tatsächliche Datenverluste dokumentiert",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-5.09-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Kein globaler Halt gesunder RT; IN_DOUBT/Gap sichtbar, Recovery und tatsächliche Datenverluste dokumentiert",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "target"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

@@ -1,0 +1,38 @@
+{
+  "id": "WP2.01",
+  "title": "P1 Hardware Inventory",
+  "workstream": "WS02",
+  "milestone": "M00",
+  "gates": [
+    "G0"
+  ],
+  "references": "AR01,18,19,36;IR10;ICD-13",
+  "dependencies": [
+    "WP5.01"
+  ],
+  "deliverable_paths": [
+    "hardware/p1/"
+  ],
+  "scope": "Exakte Board-SKU, Schaltplan, Pinout, SDK, BoM, Beschaffungsstatus",
+  "acceptance": "Quellen/Revisionsstand je Board; Dual-MAC/CAN/Timer-Pins als Hypothese oder bestätigt markiert",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "HW-001",
+      "stimulus": "Beschaffbare exakte SKUs, Pinout/Schaltplan, BSP-Commit und Versorgung erfassen.",
+      "expected": "Quellen und Revision je Item; unbekannte Pins markiert, keine SoC-Pinannahme.",
+      "status": "not_run"
+    },
+    {
+      "id": "HW-002",
+      "stimulus": "Peripheral-Matrix für 2 CAN + 2 MAC je RT und PPS/Debug erstellen.",
+      "expected": "Konflikte/Hypothesen explizit; Prüfplan für HW-006; Bestellung nicht als Testpass werten.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "bench"
+  ],
+  "initial_tranche": true,
+  "initial_scope": "Inventar sofort; reale SKU/Pinout und Beschaffungsstatus verifizieren."
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "INF-001",
+    "stimulus": "Clean checkout in leerer Umgebung; Configure/Build/Test auf Windows und Linux (gepinnt).",
+    "expected": "Exit 0; Toolchain-Version, Commit, Artefakthash und Report vorhanden.",
+    "status": "not_run"
+  },
+  {
+    "id": "INF-002",
+    "stimulus": "Unzulässige Abhängigkeit aus core/ auf firmware/ einführen.",
+    "expected": "Boundary-Check schlägt fehl; keine Änderung außerhalb erlaubter Pfade.",
+    "status": "not_run"
+  },
+  {
+    "id": "INF-003",
+    "stimulus": "Bibliothek ohne Lizenz-/Versionsmetadaten eintragen.",
+    "expected": "Validator meldet fehlende Metadaten; kein Release-Pass.",
+    "status": "not_run"
+  }
+]

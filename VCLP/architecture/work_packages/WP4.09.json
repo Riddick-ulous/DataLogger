@@ -1,0 +1,37 @@
+{
+  "id": "WP4.09",
+  "title": "SysInspect Data Engine",
+  "workstream": "WS04",
+  "milestone": "M02",
+  "gates": [
+    "G5"
+  ],
+  "references": "AR31,44;ICD-08,12;AR54;ICD-08/12;AR55;ICD-08/10/12",
+  "dependencies": [
+    "WP3.09",
+    "WP4.01"
+  ],
+  "deliverable_paths": [
+    "engineering/sysinspect/data/"
+  ],
+  "scope": "MDF4 Reader, Lazy Loading, Index/Cache, portable Library GA-002: Session-Bundle-Index/Rebuild, Vollständigkeit, Onboard vs Host-Telemetry und Gap-Provenance.",
+  "acceptance": "Mehrstündige Sessions ohne vollständiges Laden; numerisch korrekte Analyse ohne Display-Decimation",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-4.09-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Mehrstündige Sessions ohne vollständiges Laden; numerisch korrekte Analyse ohne Display-Decimation",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR54",
+    "AR55"
+  ]
+}

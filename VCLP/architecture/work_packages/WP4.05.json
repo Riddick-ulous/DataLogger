@@ -1,0 +1,44 @@
+{
+  "id": "WP4.05",
+  "title": "SysAdmin Measurement",
+  "workstream": "WS04",
+  "milestone": "M02",
+  "gates": [
+    "G6"
+  ],
+  "references": "AR42,43;ICD-12;AR49;ICD-01/02/12;AR51;ICD-01/02/07/08;AR56;ICD-12",
+  "dependencies": [
+    "WP4.04",
+    "WP3.11"
+  ],
+  "deliverable_paths": [
+    "engineering/sysadmin/measurement/"
+  ],
+  "scope": "Layoutabhängige Live Measurement mit Rate/Quality GA-002: Capability-abhängige Controls und Template-Abos, Producer/Capture/Fresh-Rate, Quality und Fallback darstellen.",
+  "acceptance": "Layout öffnen/schließen unter Logging; Hash unverändert, Offer/Reject sichtbar",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-4.05-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Layout öffnen/schließen unter Logging; Hash unverändert, Offer/Reject sichtbar",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-08",
+      "stimulus": "Control Widget an read-only RX binden.",
+      "expected": "Nicht zulässiger Control-Typ abgelehnt; kein TX oder Calibration-Write.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR49",
+    "AR51",
+    "AR56"
+  ]
+}

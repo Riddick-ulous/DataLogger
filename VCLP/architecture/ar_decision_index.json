@@ -1,0 +1,374 @@
+[
+  {
+    "id": "AR01",
+    "status": "confirmed",
+    "decision_excerpt": "2 × RK3506B + RK3576: User-Code-Kapazität, native CAN, Linux/Vision. Günstige Alternativen mit RAM-/SDK-/Verfügbarkeitsrisiken zurückgestellt.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR02",
+    "status": "confirmed",
+    "decision_excerpt": "AD-001: direkter RT-Link + 5-Port-Switch und separater externer 1G; physische Trennung und Erweiterungsreserve.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR03",
+    "status": "confirmed",
+    "decision_excerpt": "Optimierter Rockchip-HAL-CAN-Treiber statt Standardtreiber oder vollständiger Neuimplementierung; FIFO/BRS/Timing optimieren.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR04",
+    "status": "confirmed",
+    "decision_excerpt": "GNSS + batteriegepufferte RTC, PPS/PTP, aktive/Standby RT-Master; GNSS-unabhängig, Failover und Rejoin.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR05",
+    "status": "confirmed",
+    "decision_excerpt": "Lokale Signal Stores, selektive Replikation statt zentralem Zugriff oder Vollreplikation.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR06",
+    "status": "confirmed",
+    "decision_excerpt": "AMP mit RTOS: je MPU 1 Systemkern + 2 User-Kerne, RT-Thread bevorzugt; SMP/Bare Metal als Alternativen.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR07",
+    "status": "confirmed",
+    "decision_excerpt": "Manuelle Zuordnung + Ressourcencheck, später Optimierungsassistent statt unkontrollierter Live-Migration.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR08",
+    "status": "confirmed",
+    "decision_excerpt": "MDF4 nativ (AR30), zyklisch + Event/Change/Delta/Conditional/Burst/Raw; vollständige Session-Zustände, kein Legacy-Format.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR09",
+    "status": "confirmed",
+    "decision_excerpt": "NVMe und lokaler eMMC-Fallback; Hybrid RAM/SSD früh in P1 evaluieren; RAM-only begrenzter Einstieg.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR10",
+    "status": "confirmed",
+    "decision_excerpt": "P1 Hersteller-Debian, getrennte native Dienste statt Monolith/Container-Zwang.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR11",
+    "status": "confirmed",
+    "decision_excerpt": "MIPI CSI, Hardwaretrigger, ISP/MPP/RGA/DMA-BUF; Hardwarebeschleunigung nutzen.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR12",
+    "status": "confirmed",
+    "decision_excerpt": "RT-EKF und asynchrone Linux-Vision; gemeinsame Zeitbasis.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR13",
+    "status": "confirmed",
+    "decision_excerpt": "Priorisierte Binärtelemetrie + zuverlässiger Control-Kanal; unabhängig vom RT-Betrieb.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR14",
+    "status": "confirmed",
+    "decision_excerpt": "CAL01–27 Pflicht; XCP/A2L + Erweiterungen bevorzugt; lokale Engines und zentraler Endpunkt; permissive Lizenzstrategie, PoC offen.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR15",
+    "status": "confirmed",
+    "decision_excerpt": "Zentraler Codeload über Linux, Rollback und unabhängige Recovery.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR16",
+    "status": "confirmed",
+    "decision_excerpt": "Software + M0 + externer Watchdog; unabhängige Fehlerdomänen soweit nachweisbar.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR17",
+    "status": "confirmed",
+    "decision_excerpt": "Batterie und 60-s-Weiterbetrieb, kontrollierter Shutdown, langfristig 8–60 V.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR18",
+    "status": "confirmed",
+    "decision_excerpt": "Vollständige statische Pinmux-/Peripheriematrix vor Carrier-Freeze.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR19",
+    "status": "confirmed",
+    "decision_excerpt": "P1 SBC/Kabel; P2 drei individuelle Module auf Mainboard, RT-Module identisch; passive Kühlung.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR20",
+    "status": "confirmed",
+    "decision_excerpt": "SIL → HiL → Volllast → Fault Injection → Fahrzeugvalidierung; messbare Abnahmekriterien.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-18"
+  },
+  {
+    "id": "AR21",
+    "title": "Application Framework",
+    "status": "confirmed",
+    "decision_excerpt": "F: A und B als Pflichtpfade; C als Erweiterungsziel. Eigener grafischer Entwicklereditor ausgeschlossen.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-21"
+  },
+  {
+    "id": "AR22",
+    "title": "User-Code SDK und Toolchain",
+    "status": "confirmed",
+    "decision_excerpt": "F: A+B, B als Default, VS Code. C/C++ und Rust als Integrationsziel; externe Modellintegration später.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-21"
+  },
+  {
+    "id": "AR23",
+    "title": "Application Scheduler",
+    "status": "confirmed",
+    "decision_excerpt": "F: vier dedizierte User-Kerne, AMP/RTOS, Fixed Priority mit Phasen.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-22"
+  },
+  {
+    "id": "AR24",
+    "title": "Unified Data Model",
+    "status": "confirmed",
+    "decision_excerpt": "F: Ein Signal existiert logisch genau einmal; Metadaten konsistent über sämtliche Tools.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-22"
+  },
+  {
+    "id": "AR25",
+    "title": "Signal Processing und Function Library",
+    "status": "confirmed",
+    "decision_excerpt": "F: offene Programmierplattform; keine verpflichtende interne Math-/Block-Engine.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-23"
+  },
+  {
+    "id": "AR26",
+    "title": "Internal Communication",
+    "status": "confirmed",
+    "decision_excerpt": "F: zwei getrennte Ethernet-Domänen je RT; lokale Signal Stores, selektive Replikation.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-23"
+  },
+  {
+    "id": "AR27",
+    "title": "Measurement & Calibration – Implementierungsgrad",
+    "status": "confirmed",
+    "decision_excerpt": "F: CAL01–27 vollständig, XCP/A2L + native Extensions, lokale Engines / zentraler XCP-Endpunkt. PoC-Nachweis offen.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-24"
+  },
+  {
+    "id": "AR28",
+    "title": "Configuration und Dataset Management",
+    "status": "confirmed",
+    "decision_excerpt": "F: unabhängige Code-, Config- und Calibration-Stände; reproduzierbarer Fahrzeugstand.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-24"
+  },
+  {
+    "id": "AR29",
+    "title": "Deployment Architecture",
+    "status": "confirmed",
+    "decision_excerpt": "F: zentraler Codeload, Ressourcenprüfung und später Vorschlagsoptimierung; keine Live-Migration.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-25"
+  },
+  {
+    "id": "AR30",
+    "title": "Logging Data Architecture",
+    "status": "confirmed",
+    "decision_excerpt": "F: MDF4 nativ; DLG2 entfällt. Vollständiger relevanter Session-Zustand bleibt Pflicht.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-25"
+  },
+  {
+    "id": "AR31",
+    "title": "Data Analysis – SysInspect",
+    "status": "confirmed",
+    "decision_excerpt": "F: sämtliche nachstehenden Analysefunktionen sind Kernfunktionen der vollständigen Plattform.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-26"
+  },
+  {
+    "id": "AR32",
+    "title": "Virtual ECU und Simulation",
+    "status": "confirmed",
+    "decision_excerpt": "F: native SIL + FMI, Host-Mocks zuerst; kein eigener Modellierungseditor.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-26"
+  },
+  {
+    "id": "AR33",
+    "title": "Engineering Toolchain",
+    "status": "confirmed",
+    "decision_excerpt": "F: FindSys, SysAdmin, SysInspect weiterverwenden; Advanced-User-Developer-Workflow.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-27"
+  },
+  {
+    "id": "AR34",
+    "title": "Security Architecture",
+    "status": "confirmed",
+    "decision_excerpt": "F: A für P1, später zuschaltbarer B-Layer. Keine obligatorische Kryptografie oder geschlossene Firmware.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-27"
+  },
+  {
+    "id": "AR35",
+    "title": "System State Machine",
+    "status": "confirmed",
+    "decision_excerpt": "F: verteilte hierarchische Zustandsautomaten, RT bleibt unabhängig von Linux.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-28"
+  },
+  {
+    "id": "AR36",
+    "title": "Hardware Interface Contract",
+    "status": "confirmed",
+    "decision_excerpt": "F: drei individuelle Carrier auf Mainboard; P1 SBCs/Kabel; RT-Modulstandard und separater Linux-Modulstandard. O: konkrete Stecker/Pins.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-28"
+  },
+  {
+    "id": "AR37",
+    "title": "Build & Release Architecture",
+    "status": "confirmed",
+    "decision_excerpt": "F: reproduzierbare Builds, eindeutige Artefakt- und Lizenzprovenienz.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-29"
+  },
+  {
+    "id": "AR38",
+    "title": "System Performance Contract",
+    "status": "confirmed",
+    "decision_excerpt": "F: 4 User-Kerne, CAN-Deadline, Logging-Extrema und Schnittstellen. O: gemessene Kapazitätsregion.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-29"
+  },
+  {
+    "id": "AR39",
+    "title": "Signal Lifecycle & Stimulation",
+    "status": "confirmed",
+    "decision_excerpt": "F: B. Original/effective getrennt, gleiche ID; Overrides mit Priorität, Ownership, Scope, TTL und Audit. Parameter-Overlay getrennt vom Dataset. Timing-API direkt lokal.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-35"
+  },
+  {
+    "id": "AR40",
+    "title": "CAN Communication Engine",
+    "status": "confirmed",
+    "decision_excerpt": "F: B + Raw-Zugriff aus A. Native DBC-Codecs, TX-Scheduler, Counter/CRC, Gateway, Restbus und Stimulation ohne externe Projektabhängigkeit.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-35"
+  },
+  {
+    "id": "AR41",
+    "title": "Application State",
+    "status": "confirmed",
+    "decision_excerpt": "F: B + freie Eigenverwaltung. Deklarierte State-Regionen, asynchrone Persistenz, Cold/Warm/Replay, explizite Schema-Migration; keine Pointer persistieren.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-35"
+  },
+  {
+    "id": "AR42",
+    "title": "Acquisition & Multi-Client",
+    "status": "confirmed",
+    "decision_excerpt": "F: B mit SysInspect-Multicast-Relay im LAN, individuellen SysAdmin-Sessions, bedarfsgerechtem Downlink-Sharing und paralleler Calibration. Multi-ECU erst nach Fahrzeugtests.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-35"
+  },
+  {
+    "id": "AR43",
+    "title": "Engineering UX",
+    "status": "confirmed",
+    "decision_excerpt": "F: B. Docking, Workspaces, Multi-Monitor, verknüpfte Displays, Hotkeys, Custom Displays. Keine Low-Code-Entwicklung.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-35"
+  },
+  {
+    "id": "AR44",
+    "title": "Session & Vehicle Management",
+    "status": "confirmed",
+    "decision_excerpt": "F: B. Offline-first; GNSS/externes Lap-Event/manuell, Zeit-/Distanzachse, portable Session mit Software-/Dataset-Artefakten oder auflösbaren Referenzen.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-36"
+  },
+  {
+    "id": "AR45",
+    "title": "Diagnostics & Profiling",
+    "status": "confirmed",
+    "decision_excerpt": "F: B. Pflichtsatz plus optionales Profiling/Trace; persistenter Crash-Kontext optional, kein zweiter Voll-Logger.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-36"
+  },
+  {
+    "id": "AR46",
+    "title": "External Device Integration",
+    "status": "confirmed",
+    "decision_excerpt": "F: B. Basis DBC, standardisierte Gerätebeschreibungen, keine zwingende proprietäre Gegenstelle.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-36"
+  },
+  {
+    "id": "AR47",
+    "title": "Automated Test Framework",
+    "status": "confirmed",
+    "decision_excerpt": "F: B. pytest/CTest/Cargo als Kandidaten; Testmanifest, virtuelle Zeit, reale Messpunkte und reproduzierbare Reports.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-36"
+  },
+  {
+    "id": "AR48",
+    "title": "Platform Capacity Contract",
+    "status": "confirmed",
+    "decision_excerpt": "F: B. 65.536 verwaltete Signale; 32.768 User-Loggingkanäle, 1.024×2 kHz, Systemreserve zusätzlich. Separate Objektlimits gemäß S. 34.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-36"
+  },
+  {
+    "id": "AR49",
+    "title": "User-Code Instrumentation",
+    "status": "confirmed",
+    "decision_excerpt": "Zwei Deklarationswege, ein kanonischer Catalog. C/C++-Makros und Rust-Attribute/-Makros exportieren Signale, Parameter, State und Tasks samt Typ, Einheit, Owner und Capabilities. Stabile UUIDs bleiben bei Rename/Rebind erhalten; Konflikte blockieren den Build. Optionales Naming-Profil mit Linter, keine verpflichtenden Präfixe.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-43"
+  },
+  {
+    "id": "AR50",
+    "title": "DBC & Communication Management",
+    "status": "confirmed",
+    "decision_excerpt": "Projektbezogene DBC-Registry mit Import/Replace/Enable/Disable/Remove, Bus- und Local-Node-Zuordnung, Force RX/TX, Ignore, Signal-Overrides, Rebuild und Diagnose. TX Message State erhält nicht bearbeitete Signalwerte; Routing und Sendefreigaben werden atomar lokal aktiviert und zurückgelesen. Raw Logging unabhängig von DBC und Decode-Filtern; Advanced Raw/HAL bleibt möglich.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-43"
+  },
+  {
+    "id": "AR51",
+    "title": "Signal Conditioning & Fallback",
+    "status": "confirmed",
+    "decision_excerpt": "Optionale Gain/Offset/Kennlinien-/Filterfunktionen mit normalen Calibration-Datasets; User-Code darf eigene Verarbeitung bereitstellen. Invalid, Keep Last, Default, Application Fallback und Degradation explizit konfigurieren. Reale Signale werden nie still durch synthetische Daten ersetzt; Ersatzwert, Herkunft, Alter und Quality bleiben sichtbar. Producer-, Capture- und Fresh-Sample-Raten getrennt darstellen; Sample-and-hold erlaubt.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-44"
+  },
+  {
+    "id": "AR52",
+    "title": "Capture Consistency",
+    "status": "confirmed",
+    "decision_excerpt": "Eine Signalpublikation entsteht einmalig beim Producer; Consumer sind keine Quellen. Identische Publikation hat konsistente Originalwerte, Source-Time, Source-Quality und Sequenz; lokale Age-/Link-Quality getrennt. Unabhängige Consumer-Raten und Capture-Ereignisse bleiben zulässig. Simulationswerte/Rauschen einmalig im virtuellen Fahrzeug erzeugen.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-44"
+  },
+  {
+    "id": "AR53",
+    "title": "Project Synchronization & Device Provisioning",
+    "status": "confirmed",
+    "decision_excerpt": "Aktive und persistente Fahrzeugstände komponentenweise lesen, vergleichen, bewusst pullen/pushen und kompatible Änderungen mergen. Kein implizites Überschreiben lokaler Working Copies; inkompatible Handles/A2L-Adressen nicht nutzen. Geräte provisionieren, Identität/Netz konfigurieren, Selftest/Recovery/Factory Reset separat. Quellcode auf ECU nicht verpflichtend; verfügbare Binärartefakte und referenzierte Quellen unterscheiden.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-45"
+  },
+  {
+    "id": "AR54",
+    "title": "Session & Storage Lifecycle",
+    "status": "confirmed",
+    "decision_excerpt": "Session Library mit Latest/Missing/Auto-Download, Wiederaufnahme, Manifest-/Hash-Verifikation, Deduplication, explizitem Remote Delete, Retention und Index-Rebuild. Persistente Run-Nummer und konfigurierbares Display-/Dateinamenschema zusätzlich zu UUID; kein globaler Samplecounter. Automatisches Löschen standardmäßig aus; Downloads pausieren Onboard Logging nicht.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-45"
+  },
+  {
+    "id": "AR55",
+    "title": "Host Telemetry Recording",
+    "status": "confirmed",
+    "decision_excerpt": "SysInspect Acquisition Manager kann den bereits empfangenen Fahrzeugstream manuell, automatisch oder ereignisgesteuert als MDF4 aufzeichnen. Kein zusätzlicher Fahrzeugstream, kein Einfluss auf Onboard Logging. Originalzeit, Sequenzen, Lücken und verfügbare Metadaten erhalten; Telemetry Recording eindeutig vom vollständigen Onboard-Bundle unterscheiden und korrelieren.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-46"
+  },
+  {
+    "id": "AR56",
+    "title": "Display Templates & Composite Widgets",
+    "status": "confirmed",
+    "decision_excerpt": "Versionierte Display-Templates, verschachtelte Gruppen, parametrisierte Signalbindungen, Instanz-Properties, Conditions und projektübergreifende Bibliothek. Für SysAdmin und SysInspect soweit sinnvoll; Measurement-Abos aus aktiven Bindings ableiten. Kein grafischer Algorithmus-Editor; keine Änderung von Loggingtable oder Telemetrieprofil durch Layouts.",
+    "reference": "text/VCLP_Architekturbaseline_Rev1.6.md#source-page-46"
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "SIG-001",
+    "stimulus": "65.536 logische Signale, selektive Materialisierung und Slot 65535.",
+    "expected": "Kapazitätsgrenze korrekt; tatsächlicher RAM-Bedarf gemessen.",
+    "status": "not_run"
+  },
+  {
+    "id": "SIG-002",
+    "stimulus": "Falscher Typ und nicht autorisierter Writer publizieren.",
+    "expected": "Explizite Ablehnung ohne Änderung des bisherigen Werts.",
+    "status": "not_run"
+  },
+  {
+    "id": "SIG-003",
+    "stimulus": "Konkurrierender Read/Publish und Reset mit Sequenzprüfung.",
+    "expected": "Wert/Quality/Timing aus derselben Publikation; kein torn read.",
+    "status": "not_run"
+  },
+  {
+    "id": "SIG-004",
+    "stimulus": "Known/unknown Source, RX, Unsync, stale und Override.",
+    "expected": "Alter/Latenz nur bei gültiger Zeitbasis; Originalwert erhalten.",
+    "status": "not_run"
+  },
+  {
+    "id": "SIG-005",
+    "stimulus": "Fast Path mit Allokations-/Blocking-Instrumentierung stressen.",
+    "expected": "Keine Runtime-Heap-Allokation oder blockierender Netzwerkzugriff; Benchmark report.",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-07",
+    "stimulus": "Reales CAN-Signal ausfallen lassen, Simulation deaktiviert.",
+    "expected": "Keine synthetische Substitution; STALE/INVALID bzw. explizite Fallback-Quality mit Originalzeit.",
+    "status": "not_run"
+  }
+]

@@ -1,0 +1,55 @@
+{
+  "id": "WP1.05",
+  "title": "Application SDK / ABI",
+  "workstream": "WS01",
+  "milestone": "M00",
+  "gates": [
+    "G0",
+    "G1"
+  ],
+  "references": "AR21,22,25;IR06;ICD-02;AR49;ICD-01/02/12",
+  "dependencies": [
+    "WP1.01"
+  ],
+  "deliverable_paths": [
+    "sdk/",
+    "contracts/abi/"
+  ],
+  "scope": "C-Header, C++ Wrapper, Rust-Binding, App Descriptor und Host ABI GA-002: Code-First-Deklarationsmechanismen für C/C++/Rust; Signal/Parameter/State/Task-Descriptor mit Catalog-Konfliktprüfung.",
+  "acceptance": "Layout/Alignment/Version/Status Tests; Referenz-App; ARM-Layout später WP2.09/11",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "ABI-001",
+      "stimulus": "C/C++ und Rust Host-Referenz kompilieren; size/align/offsetof vergleichen.",
+      "expected": "ABI-Vertrag identisch je Target; kein Panic/Exception über ABI.",
+      "status": "not_run"
+    },
+    {
+      "id": "ABI-002",
+      "stimulus": "Major mismatch, kleinerer kompatibler Minor-Descriptor und invalid handle.",
+      "expected": "Inkompatibel abgelehnt; additive Minor-Erweiterung über size geprüft.",
+      "status": "not_run"
+    },
+    {
+      "id": "ABI-003",
+      "stimulus": "Referenz-App init/start/step/stop/shutdown ausführen.",
+      "expected": "Erwartete Status und Werte; ARM-Nachweis separat WP2.09/11.",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-15",
+      "stimulus": "Dieselbe Definition per Catalog und C/C++/Rust-Instrumentierung zusammenführen; Typkonflikt injizieren.",
+      "expected": "Kanonische Identität und Capabilities konsistent; Konflikt blockiert Build; keine zweite autoritative Definition.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": true,
+  "initial_scope": "Vollständiger Host-/Design-Teil; physische Gates bleiben offen.",
+  "architecture_additions": [
+    "AR49"
+  ]
+}

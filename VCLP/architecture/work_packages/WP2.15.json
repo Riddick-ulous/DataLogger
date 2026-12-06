@@ -1,0 +1,38 @@
+{
+  "id": "WP2.15",
+  "title": "P2 Carrier / Mainboard",
+  "workstream": "WS02",
+  "milestone": "M07",
+  "gates": [
+    "G9"
+  ],
+  "references": "AR18,19,36;IR10;ICD-13",
+  "dependencies": [
+    "WP2.04",
+    "WP2.06",
+    "WP2.07",
+    "WP2.08",
+    "WP2.14",
+    "WP5.08",
+    "WP5.09"
+  ],
+  "deliverable_paths": [
+    "hardware/p2/"
+  ],
+  "scope": "Zwei identische RT-Carrier, Linux-Carrier, Mainboard",
+  "acceptance": "G1–G4/Pinmux vor Freeze; Schaltplan/SI/Power/Thermik/EMV Review, Bench- und Fahrzeugfreigabe getrennt",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-2.15-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "G1–G4/Pinmux vor Freeze; Schaltplan/SI/Power/Thermik/EMV Review, Bench- und Fahrzeugfreigabe getrennt",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "bench"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

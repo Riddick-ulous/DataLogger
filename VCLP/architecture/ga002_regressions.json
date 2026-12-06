@@ -1,0 +1,194 @@
+[
+  {
+    "id": "REG-01",
+    "work_package": "WP3.11",
+    "stimulus": "Zwei Clients abonnieren dieselbe Producer-Sequenz; einer hat andere Capture-Rate.",
+    "expected": "Identischer Originalwert/Source-Time/Source-Quality je Publikation; kein eigener Producer; lokale Age/Link-Quality separat.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-02",
+    "work_package": "WP1.03",
+    "stimulus": "DBC importieren, Local Node nur als Signal-Receiver deklariert.",
+    "expected": "Node erkannt und RX-Rollen korrekt; keine falsche TX-Freigabe.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-03",
+    "work_package": "WP1.02",
+    "stimulus": "Zwei gleichnamige Signale in unterschiedlichen CAN-Messages importieren.",
+    "expected": "Eindeutige Source-Keys und UUIDs; kein Namenskonflikt-Abbruch.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-04",
+    "work_package": "WP1.03",
+    "stimulus": "DBC deaktivieren, aktivieren, zweimal identisch rebuilden.",
+    "expected": "Nur aktive Quellen wirksam; identischer Input erzeugt identische Artefakte; Auswirkungen sichtbar.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-05",
+    "work_package": "WP1.11",
+    "stimulus": "Zwei disjunkte Signalwerte derselben TX-Message ändern.",
+    "expected": "Beide Werte bleiben erhalten, andere Werte unverändert; konsistenter Frame-Snapshot.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-06",
+    "work_package": "WP1.11",
+    "stimulus": "Unzulässigen Standardprofil-TX auslösen und erlaubten TX vergleichen.",
+    "expected": "Verbotener TX abgelehnt/protokolliert; erlaubter TX erreicht Testbus.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-07",
+    "work_package": "WP1.04",
+    "stimulus": "Reales CAN-Signal ausfallen lassen, Simulation deaktiviert.",
+    "expected": "Keine synthetische Substitution; STALE/INVALID bzw. explizite Fallback-Quality mit Originalzeit.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-08",
+    "work_package": "WP4.05",
+    "stimulus": "Control Widget an read-only RX binden.",
+    "expected": "Nicht zulässiger Control-Typ abgelehnt; kein TX oder Calibration-Write.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-09",
+    "work_package": "WP3.12",
+    "stimulus": "Deployment-Upload vor Hashprüfung unterbrechen.",
+    "expected": "Inkomplette Artefakte bleiben inaktiv; Previous-good unverändert.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-10",
+    "work_package": "WP3.12",
+    "stimulus": "Absolute Pfade, ../ und Archivpfade mit Traversal als Paketinhalt anbieten.",
+    "expected": "Ablehnung; keine Datei außerhalb Staging/zulässigem Ziel verändert, auch bei Security NONE.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-11",
+    "work_package": "WP3.11",
+    "stimulus": "Measurement-Layout bei voll reserviertem Logging/Telemetry ändern.",
+    "expected": "Rate reduziert oder Abo abgelehnt; aktive Konfiguration und Ressourcenreservierung unverändert.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-12",
+    "work_package": "WP3.11",
+    "stimulus": "Client ohne Disconnect ausfallen lassen.",
+    "expected": "Lease/Abos laufen ab, temporäre Ressourcen frei; persistente Konfiguration unverändert.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-13",
+    "work_package": "WP3.02",
+    "stimulus": "500-Hz-Producer mit 2-kHz-Latest-Capture betreiben.",
+    "expected": "Raten getrennt ausgewiesen; vier Capture-Zeitpunkte je idealer Producer-Periode, kein erfundener Source-Timestamp.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-14",
+    "work_package": "WP5.06",
+    "stimulus": "Build, Deploy, Record, Download und Verify mit virtuellem Fahrzeug ausführen.",
+    "expected": "Katalog/Deployment/Dataset konsistent; MDF4 unabhängig lesbar; Aufzeichnung läuft bei Download weiter.",
+    "status": "not_run",
+    "origin": "repository_audit"
+  },
+  {
+    "id": "REG-15",
+    "work_package": "WP1.05",
+    "stimulus": "Dieselbe Definition per Catalog und C/C++/Rust-Instrumentierung zusammenführen; Typkonflikt injizieren.",
+    "expected": "Kanonische Identität und Capabilities konsistent; Konflikt blockiert Build; keine zweite autoritative Definition.",
+    "status": "not_run",
+    "origin": "additional_acceptance_draft"
+  },
+  {
+    "id": "REG-16",
+    "work_package": "WP1.12",
+    "stimulus": "Gain/Offset-Dataset während Betrieb aktivieren; Originalwert und Korrektur loggen.",
+    "expected": "Korrektur ab tatsächlicher Aktivierungsgrenze, Originalwert erhalten, Dataset-Historie rekonstruierbar.",
+    "status": "not_run",
+    "origin": "additional_acceptance_draft"
+  },
+  {
+    "id": "REG-17",
+    "work_package": "WP4.07",
+    "stimulus": "Lokaler Projektstand weicht vom Target ab; Compare/Pull und inkompatibles Write versuchen.",
+    "expected": "Readback ohne stilles Überschreiben; unkompatibles Handle abgelehnt; Pull explizit.",
+    "status": "not_run",
+    "origin": "additional_acceptance_draft"
+  },
+  {
+    "id": "REG-18",
+    "work_package": "WP4.03",
+    "stimulus": "Zwei Geräte mit identischem Alias entdecken; eines neu provisionieren.",
+    "expected": "UUID/MAC/Interface unterscheiden Geräte; Selftest und eindeutige Zuordnung; Factory Reset getrennt.",
+    "status": "not_run",
+    "origin": "additional_acceptance_draft"
+  },
+  {
+    "id": "REG-19",
+    "work_package": "WP4.08",
+    "stimulus": "Bundle-Download unterbrechen, ein Video fehlt, danach fortsetzen und verifizieren.",
+    "expected": "Kein COMPLETE vor vollständiger Manifestprüfung; kein Duplikat; kein automatisches Löschen ohne Opt-in.",
+    "status": "not_run",
+    "origin": "additional_acceptance_draft"
+  },
+  {
+    "id": "REG-20",
+    "work_package": "WP3.09",
+    "stimulus": "Run Counter reservieren, Neustart und Namenskollision erzwingen.",
+    "expected": "Keine Wiederverwendung einer vergebenen Nummer; UUID eindeutig, sichere Kollisionsbehandlung; Lücken zulässig.",
+    "status": "not_run",
+    "origin": "additional_acceptance_draft"
+  },
+  {
+    "id": "REG-21",
+    "work_package": "WP4.08",
+    "stimulus": "Telemetrie mit Sequenzlücken empfangen, parallel LAN verteilen und MDF4 schreiben.",
+    "expected": "Ein Fahrzeugstream; erhaltene Source-Zeit, Gap-Marker und Herkunft; Onboard unverändert.",
+    "status": "not_run",
+    "origin": "additional_acceptance_draft"
+  },
+  {
+    "id": "REG-22",
+    "work_package": "WP4.04",
+    "stimulus": "Vier Template-Instanzen mit unterschiedlichen Bindings und einer unzulässigen Bindung laden.",
+    "expected": "Gültige Bindings korrekt aufgelöst, Fehler sichtbar; deduplizierte Measurement-Abos; Logging/Telemetry unverändert.",
+    "status": "not_run",
+    "origin": "additional_acceptance_draft"
+  },
+  {
+    "id": "REG-23",
+    "work_package": "WP1.11",
+    "stimulus": "Routing-Generation mit ungültiger Regel und danach gültigem Update aktivieren.",
+    "expected": "Ungültiges Update lässt alte Generation aktiv; gültiges lokal atomar; aktiver Hash aus Target-Readback; Raw-Logging getrennt.",
+    "status": "not_run",
+    "origin": "additional_acceptance_draft"
+  },
+  {
+    "id": "REG-24",
+    "work_package": "WP1.01",
+    "stimulus": "Capability-Kombinationen und optionales Naming-Profil validieren.",
+    "expected": "RX-Override erzeugt keine TX-Berechtigung; eigener Naming-Stil bei deaktiviertem Linter zulässig.",
+    "status": "not_run",
+    "origin": "additional_acceptance_draft"
+  }
+]

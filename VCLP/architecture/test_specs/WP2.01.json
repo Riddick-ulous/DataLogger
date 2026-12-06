@@ -1,0 +1,14 @@
+[
+  {
+    "id": "HW-001",
+    "stimulus": "Beschaffbare exakte SKUs, Pinout/Schaltplan, BSP-Commit und Versorgung erfassen.",
+    "expected": "Quellen und Revision je Item; unbekannte Pins markiert, keine SoC-Pinannahme.",
+    "status": "not_run"
+  },
+  {
+    "id": "HW-002",
+    "stimulus": "Peripheral-Matrix für 2 CAN + 2 MAC je RT und PPS/Debug erstellen.",
+    "expected": "Konflikte/Hypothesen explizit; Prüfplan für HW-006; Bestellung nicht als Testpass werten.",
+    "status": "not_run"
+  }
+]

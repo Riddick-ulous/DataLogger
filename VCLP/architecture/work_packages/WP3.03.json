@@ -1,0 +1,34 @@
+{
+  "id": "WP3.03",
+  "title": "Loggingtable / Trigger Engine",
+  "workstream": "WS03",
+  "milestone": "M02",
+  "gates": [
+    "G5"
+  ],
+  "references": "AR08,45,48;ICD-08,11",
+  "dependencies": [
+    "WP3.02",
+    "WP1.13",
+    "WP1.10"
+  ],
+  "deliverable_paths": [
+    "services/logging/"
+  ],
+  "scope": "Versionierte Tabellen, Pflichtsatz, Trigger und Loggerstate",
+  "acceptance": "Leere User-Tabelle enthält Pflichtsatz; getrennte Rates; alle Triggerquellen und Re-Trigger",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-3.03-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Leere User-Tabelle enthält Pflichtsatz; getrennte Rates; alle Triggerquellen und Re-Trigger",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

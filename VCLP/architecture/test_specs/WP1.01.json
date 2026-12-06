@@ -1,0 +1,26 @@
+[
+  {
+    "id": "CAT-001",
+    "stimulus": "Signal UUID anlegen, umbenennen und Producer-MPU wechseln.",
+    "expected": "UUID bleibt identisch; Source-Mapping explizit aktualisiert.",
+    "status": "not_run"
+  },
+  {
+    "id": "CAT-002",
+    "stimulus": "Doppelte UUID, zwei Owner und inkompatible Einheit einspeisen.",
+    "expected": "Alle ungültigen Manifeste mit eindeutiger Fehlerdiagnose abgelehnt.",
+    "status": "not_run"
+  },
+  {
+    "id": "CAT-003",
+    "stimulus": "Alle primitiven Typen, Array/Struct mit Bounds und NaN-Policy validieren.",
+    "expected": "Erlaubte Werte akzeptiert; falsche Typen/Bounds abgelehnt.",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-24",
+    "stimulus": "Capability-Kombinationen und optionales Naming-Profil validieren.",
+    "expected": "RX-Override erzeugt keine TX-Berechtigung; eigener Naming-Stil bei deaktiviertem Linter zulässig.",
+    "status": "not_run"
+  }
+]

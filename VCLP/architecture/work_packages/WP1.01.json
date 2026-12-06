@@ -1,0 +1,53 @@
+{
+  "id": "WP1.01",
+  "title": "Unified Data Model",
+  "workstream": "WS01",
+  "milestone": "M00",
+  "gates": [
+    "G0"
+  ],
+  "references": "AR05,24,28,48;ICD-01;AR49;ICD-01/02/12",
+  "dependencies": [
+    "WP5.01"
+  ],
+  "deliverable_paths": [
+    "contracts/catalog/"
+  ],
+  "scope": "UUID, Typen, Einheiten, Ownership, Timing, Schema GA-002: Capability-Schema, Source-Key, optionale Naming-Profile; funktionale Rechte getrennt von Security.",
+  "acceptance": "Rename/Rebind behält UUID; doppelte ID/Writer, ungültige Typen und Einheiten werden abgelehnt",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "CAT-001",
+      "stimulus": "Signal UUID anlegen, umbenennen und Producer-MPU wechseln.",
+      "expected": "UUID bleibt identisch; Source-Mapping explizit aktualisiert.",
+      "status": "not_run"
+    },
+    {
+      "id": "CAT-002",
+      "stimulus": "Doppelte UUID, zwei Owner und inkompatible Einheit einspeisen.",
+      "expected": "Alle ungültigen Manifeste mit eindeutiger Fehlerdiagnose abgelehnt.",
+      "status": "not_run"
+    },
+    {
+      "id": "CAT-003",
+      "stimulus": "Alle primitiven Typen, Array/Struct mit Bounds und NaN-Policy validieren.",
+      "expected": "Erlaubte Werte akzeptiert; falsche Typen/Bounds abgelehnt.",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-24",
+      "stimulus": "Capability-Kombinationen und optionales Naming-Profil validieren.",
+      "expected": "RX-Override erzeugt keine TX-Berechtigung; eigener Naming-Stil bei deaktiviertem Linter zulässig.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": true,
+  "initial_scope": "Vollständiger Host-/Design-Teil; physische Gates bleiben offen.",
+  "architecture_additions": [
+    "AR49"
+  ]
+}

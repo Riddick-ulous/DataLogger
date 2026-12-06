@@ -1,0 +1,34 @@
+{
+  "id": "WP3.07",
+  "title": "Calibration Transactions",
+  "workstream": "WS03",
+  "milestone": "M02",
+  "gates": [
+    "G6"
+  ],
+  "references": "AR14,27,42;IR07;ICD-07",
+  "dependencies": [
+    "WP3.06",
+    "WP1.07",
+    "WP3.13"
+  ],
+  "deliverable_paths": [
+    "services/calibration/"
+  ],
+  "scope": "Prepare/commit, Revisionen, Leases, Snapshots, Journal; CAL01–27 einschließlich Scheduled Apply, Overlay, History, Bookmarks, Migration und XCP-konformer Fehlersemantik",
+  "acceptance": "Disjunkte Writes parallel, gleiche/abhängige Konflikte; lokale atomare Aktivierung; Partition/Reconcile",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-3.07-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Disjunkte Writes parallel, gleiche/abhängige Konflikte; lokale atomare Aktivierung; Partition/Reconcile",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

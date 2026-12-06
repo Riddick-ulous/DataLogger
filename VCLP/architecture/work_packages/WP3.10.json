@@ -1,0 +1,37 @@
+{
+  "id": "WP3.10",
+  "title": "Telemetry Engine",
+  "workstream": "WS03",
+  "milestone": "M02",
+  "gates": [
+    "G5"
+  ],
+  "references": "AR13,42;ICD-10;AR55;ICD-08/10/12",
+  "dependencies": [
+    "WP3.02",
+    "WP3.01",
+    "WP1.10"
+  ],
+  "deliverable_paths": [
+    "services/telemetry/"
+  ],
+  "scope": "Ein Fahrzeugstream pro aktivem Profil, Rate/Quality/Lease GA-002: Ein Fahrzeugstream; Source-Session/Generation/Sequenzen für Host-Recording ohne zusätzliche Subscription.",
+  "acceptance": "2. Stream unbeabsichtigt verhindert; Relay-Ausfall ändert Storage nicht",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-3.10-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "2. Stream unbeabsichtigt verhindert; Relay-Ausfall ändert Storage nicht",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR55"
+  ]
+}

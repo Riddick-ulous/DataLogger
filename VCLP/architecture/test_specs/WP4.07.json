@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-4.07-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Stage/Verify/Rollback, Fortschritt, Fehler, Versions-/Ressourcencheck sichtbar",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-17",
+    "stimulus": "Lokaler Projektstand weicht vom Target ab; Compare/Pull und inkompatibles Write versuchen.",
+    "expected": "Readback ohne stilles Überschreiben; unkompatibles Handle abgelehnt; Pull explizit.",
+    "status": "not_run"
+  }
+]

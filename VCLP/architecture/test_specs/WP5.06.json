@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-5.06-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Vier Apps, zwei Engineers, MDF4, Relay, Replay und fault tests reproduzierbar",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-14",
+    "stimulus": "Build, Deploy, Record, Download und Verify mit virtuellem Fahrzeug ausführen.",
+    "expected": "Katalog/Deployment/Dataset konsistent; MDF4 unabhängig lesbar; Aufzeichnung läuft bei Download weiter.",
+    "status": "not_run"
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "id": "WP4.06",
+  "title": "SysAdmin Calibration",
+  "workstream": "WS04",
+  "milestone": "M02",
+  "gates": [
+    "G6"
+  ],
+  "references": "AR14,42;ICD-07,12",
+  "dependencies": [
+    "WP4.04",
+    "WP3.07",
+    "WP3.08"
+  ],
+  "deliverable_paths": [
+    "engineering/sysadmin/calibration/"
+  ],
+  "scope": "Alle CAL01–27 im Zusammenspiel mit Backend, Map/Curve/Active Cell",
+  "acceptance": "Zwei Engineers disjunkt, Konflikt sichtbar; Compare/Merge/Commit/Rollback, Scripts und Replay",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-4.06-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Zwei Engineers disjunkt, Konflikt sichtbar; Compare/Merge/Commit/Rollback, Scripts und Replay",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

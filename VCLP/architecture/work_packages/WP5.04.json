@@ -1,0 +1,34 @@
+{
+  "id": "WP5.04",
+  "title": "Virtual CAN und Netzwerk",
+  "workstream": "WS05",
+  "milestone": "M01",
+  "gates": [
+    "G2",
+    "G3"
+  ],
+  "references": "AR32,40,47;ICD-04,05,12",
+  "dependencies": [
+    "WP5.03",
+    "WP1.11"
+  ],
+  "deliverable_paths": [
+    "simulation/transports/"
+  ],
+  "scope": "Virtueller CAN/Netzwerk, Arbitration-Modell, Fehler und Latenzen",
+  "acceptance": "Deterministischer Trace/Seed; Loss/reorder/overflow und Bus-Off injizierbar",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-5.04-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Deterministischer Trace/Seed; Loss/reorder/overflow und Bus-Off injizierbar",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

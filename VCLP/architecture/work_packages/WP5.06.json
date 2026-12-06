@@ -1,0 +1,46 @@
+{
+  "id": "WP5.06",
+  "title": "Reference Vehicle Project",
+  "workstream": "WS05",
+  "milestone": "M02",
+  "gates": [
+    "G0",
+    "G5",
+    "G6"
+  ],
+  "references": "IR09;AR20,32,47;ICD-12",
+  "dependencies": [
+    "WP5.04",
+    "WP3.09",
+    "WP3.07",
+    "WP3.10",
+    "WP4.05",
+    "WP4.06",
+    "WP4.10"
+  ],
+  "deliverable_paths": [
+    "projects/reference_vehicle/"
+  ],
+  "scope": "Dynamics, Traction, Thermal, Energy als vier Referenzapps GA-002: End-to-End-Regression Build–Deploy–Record–Download/Verify bei laufendem Recording.",
+  "acceptance": "Vier Apps, zwei Engineers, MDF4, Relay, Replay und fault tests reproduzierbar",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-5.06-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Vier Apps, zwei Engineers, MDF4, Relay, Replay und fault tests reproduzierbar",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-14",
+      "stimulus": "Build, Deploy, Record, Download und Verify mit virtuellem Fahrzeug ausführen.",
+      "expected": "Katalog/Deployment/Dataset konsistent; MDF4 unabhängig lesbar; Aufzeichnung läuft bei Download weiter.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

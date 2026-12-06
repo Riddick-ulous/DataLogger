@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-4.05-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Layout öffnen/schließen unter Logging; Hash unverändert, Offer/Reject sichtbar",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-08",
+    "stimulus": "Control Widget an read-only RX binden.",
+    "expected": "Nicht zulässiger Control-Typ abgelehnt; kein TX oder Calibration-Write.",
+    "status": "not_run"
+  }
+]

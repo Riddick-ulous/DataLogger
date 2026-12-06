@@ -1,0 +1,33 @@
+{
+  "id": "WP1.14",
+  "title": "System State Machine",
+  "workstream": "WS01",
+  "milestone": "M04",
+  "gates": [
+    "G8"
+  ],
+  "references": "AR35;ICD-11",
+  "dependencies": [
+    "WP1.06",
+    "WP1.13"
+  ],
+  "deliverable_paths": [
+    "core/system_state/"
+  ],
+  "scope": "Lokale Zustände, orthogonale Status, Recovery-Policy",
+  "acceptance": "Linux/GNSS/Peer-Ausfall simuliert; gesunde RT weiter; stale/invalid nach Manifest",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-1.14-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Linux/GNSS/Peer-Ausfall simuliert; gesunde RT weiter; stale/invalid nach Manifest",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

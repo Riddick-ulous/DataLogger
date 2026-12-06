@@ -1,0 +1,42 @@
+{
+  "id": "WP5.10",
+  "title": "Triple-MPU Integration",
+  "workstream": "WS05",
+  "milestone": "M04",
+  "gates": [
+    "G1",
+    "G3",
+    "G4"
+  ],
+  "references": "AR01,02,06,26;IR12;ICD-03,04",
+  "dependencies": [
+    "WP2.05",
+    "WP2.06",
+    "WP2.07",
+    "WP2.08",
+    "WP2.09",
+    "WP2.12",
+    "WP1.14",
+    "WP3.02",
+    "WP3.13"
+  ],
+  "deliverable_paths": [
+    "tests/integration/bench/"
+  ],
+  "scope": "2×RK3506 + RK3576, selektive Replikation, reale Dienste",
+  "acceptance": "Vier User-Kerne aktiv, beide RT-Links, Logging smoke test; volle Performance erst M06",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-5.10-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Vier User-Kerne aktiv, beide RT-Links, Logging smoke test; volle Performance erst M06",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "target"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

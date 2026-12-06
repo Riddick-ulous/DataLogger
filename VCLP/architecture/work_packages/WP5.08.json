@@ -1,0 +1,39 @@
+{
+  "id": "WP5.08",
+  "title": "System Performance Suite",
+  "workstream": "WS05",
+  "milestone": "M06",
+  "gates": [
+    "G3",
+    "G4",
+    "G5",
+    "G7"
+  ],
+  "references": "AR38,48;IR01–05;ICD-14",
+  "dependencies": [
+    "WP5.10",
+    "WP2.13",
+    "WP3.05",
+    "WP1.10",
+    "WP5.07"
+  ],
+  "deliverable_paths": [
+    "tests/performance/system/"
+  ],
+  "scope": "Kombinierte Profile, DDR/Cache, Logging und Download",
+  "acceptance": "Zugesagte Profile inkl. Systemreserve; Worst-case, Drops, WCET, Wire, RAM und Storage evidenziert",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-5.08-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Zugesagte Profile inkl. Systemreserve; Worst-case, Drops, WCET, Wire, RAM und Storage evidenziert",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "target"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

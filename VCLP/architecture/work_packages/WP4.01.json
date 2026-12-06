@@ -1,0 +1,34 @@
+{
+  "id": "WP4.01",
+  "title": "Common Engineering Library",
+  "workstream": "WS04",
+  "milestone": "M02",
+  "gates": [
+    "G0",
+    "G6"
+  ],
+  "references": "AR33,42;ICD-12",
+  "dependencies": [
+    "WP3.01",
+    "WP1.02"
+  ],
+  "deliverable_paths": [
+    "engineering/common/"
+  ],
+  "scope": "In-process Connection, Subscription, Dataset, Session Clients",
+  "acceptance": "Kein PC-Daemon; unabhängige Client-Sessions; Reconnect und Schemawechsel",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-4.01-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Kein PC-Daemon; unabhängige Client-Sessions; Reconnect und Schemawechsel",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

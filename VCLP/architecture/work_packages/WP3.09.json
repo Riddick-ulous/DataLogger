@@ -1,0 +1,45 @@
+{
+  "id": "WP3.09",
+  "title": "Session Management",
+  "workstream": "WS03",
+  "milestone": "M02",
+  "gates": [
+    "G5",
+    "G6"
+  ],
+  "references": "AR30,44;ICD-08;AR54;ICD-08/12;AR55;ICD-08/10/12",
+  "dependencies": [
+    "WP3.04",
+    "WP3.06",
+    "WP3.03"
+  ],
+  "deliverable_paths": [
+    "services/session/"
+  ],
+  "scope": "Manifeste, Checkpoints, Media-Verweise, portable Bundles GA-002: Session UUID + persistenter Run Counter, sichere konfigurierbare Namen; Manifest-Vollständigkeit, Telemetry-Provenance.",
+  "acceptance": "Historischer Dataset-Stand zu Zeitpunkten rekonstruierbar, unabhängiger Reader; Hashes und Lücken",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-3.09-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Historischer Dataset-Stand zu Zeitpunkten rekonstruierbar, unabhängiger Reader; Hashes und Lücken",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-20",
+      "stimulus": "Run Counter reservieren, Neustart und Namenskollision erzwingen.",
+      "expected": "Keine Wiederverwendung einer vergebenen Nummer; UUID eindeutig, sichere Kollisionsbehandlung; Lücken zulässig.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR54",
+    "AR55"
+  ]
+}

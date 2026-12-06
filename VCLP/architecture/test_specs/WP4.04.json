@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-4.04-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Layout speichern/laden, Display-Kontext, Drag/drop; kein globaler Dienst",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-22",
+    "stimulus": "Vier Template-Instanzen mit unterschiedlichen Bindings und einer unzulässigen Bindung laden.",
+    "expected": "Gültige Bindings korrekt aufgelöst, Fehler sichtbar; deduplizierte Measurement-Abos; Logging/Telemetry unverändert.",
+    "status": "not_run"
+  }
+]

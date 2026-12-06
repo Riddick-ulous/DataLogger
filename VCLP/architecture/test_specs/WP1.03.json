@@ -1,0 +1,20 @@
+[
+  {
+    "id": "AC-1.03-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Gleicher Input erzeugt identische Artefakte; unbekannte Abhängigkeiten abgelehnt",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-02",
+    "stimulus": "DBC importieren, Local Node nur als Signal-Receiver deklariert.",
+    "expected": "Node erkannt und RX-Rollen korrekt; keine falsche TX-Freigabe.",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-04",
+    "stimulus": "DBC deaktivieren, aktivieren, zweimal identisch rebuilden.",
+    "expected": "Nur aktive Quellen wirksam; identischer Input erzeugt identische Artefakte; Auswirkungen sichtbar.",
+    "status": "not_run"
+  }
+]

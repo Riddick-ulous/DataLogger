@@ -1,0 +1,20 @@
+[
+  {
+    "id": "AMP-001",
+    "stimulus": "Drei A7-Runtimes mit separaten Memory-/IRQ-Zuordnungen und Heartbeats booten.",
+    "expected": "Drei gleichzeitig lebende Instanzen ohne Linux-Abhängigkeit; zwei exklusive User-Kerne.",
+    "status": "not_run"
+  },
+  {
+    "id": "AMP-002",
+    "stimulus": "User-Workload auf beiden User-Kernen, System-Core IRQ/Load aktiv.",
+    "expected": "Keine Systemdienste auf User-Kernen; Cache/DDR-Interferenz und Fehlerdomänen gemessen.",
+    "status": "not_run"
+  },
+  {
+    "id": "AMP-003",
+    "stimulus": "Eine App/Core gezielt stoppen bzw. Fault injizieren.",
+    "expected": "Tatsächliche Resetgranularität nachgewiesen oder als Blocker; keine unbewiesene Isolation.",
+    "status": "not_run"
+  }
+]

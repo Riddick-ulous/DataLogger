@@ -1,0 +1,20 @@
+[
+  {
+    "id": "HW-005",
+    "stimulus": "Pinmux/Clock/IRQ/DMA-Konfiguration mit realem Board abgleichen.",
+    "expected": "Keine gleichzeitigen Pin-/Ressourcenkonflikte im Pflichtprofil; PPS/Debug dokumentiert.",
+    "status": "not_run"
+  },
+  {
+    "id": "HW-006",
+    "stimulus": "Zwei native CAN FD und zwei MAC gleichzeitig je RK3506 unter Bench-Last betreiben.",
+    "expected": "Alle vier Interfaces gleichzeitig funktionsfähig; tatsächliche Drops/Fehler/Linkrate protokolliert.",
+    "status": "not_run"
+  },
+  {
+    "id": "HW-007",
+    "stimulus": "PPS-Capture, Timer, Debug und Watchdog während Interface-Betrieb prüfen.",
+    "expected": "Capabilities bestätigt oder Blocker mit Fallback/Änderungsbedarf; kein P2-Freeze ohne Nachweis.",
+    "status": "not_run"
+  }
+]

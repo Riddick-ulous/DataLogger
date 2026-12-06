@@ -1,0 +1,33 @@
+{
+  "id": "WP2.08",
+  "title": "Timer / PPS / PTP",
+  "workstream": "WS02",
+  "milestone": "M04",
+  "gates": [
+    "G3"
+  ],
+  "references": "AR04;ICD-06",
+  "dependencies": [
+    "WP2.04",
+    "WP2.07"
+  ],
+  "deliverable_paths": [
+    "firmware/hal/time/"
+  ],
+  "scope": "Counter/PHC/PPS-Korrelation und Hardware-Timestamps",
+  "acceptance": "Monotonie, PPS Capture und Offset/Unsicherheit messen; 10 µs relatives Ziel prüfen",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-2.08-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Monotonie, PPS Capture und Offset/Unsicherheit messen; 10 µs relatives Ziel prüfen",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "bench"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

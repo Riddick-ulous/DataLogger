@@ -1,0 +1,34 @@
+{
+  "id": "WP2.12",
+  "title": "RK3576 Linux Platform",
+  "workstream": "WS02",
+  "milestone": "M04",
+  "gates": [
+    "G7",
+    "G8"
+  ],
+  "references": "AR10,15;ICD-09,10",
+  "dependencies": [
+    "WP2.01",
+    "WP5.01"
+  ],
+  "deliverable_paths": [
+    "platform/rk3576/"
+  ],
+  "scope": "Gepinntes Debian/BSP, Service-Lifecycle, Ethernet/NVMe; Linux Service-Backends für WLAN, LTE, 868 MHz sowie optionaler Security-Provider NONE; offenes Schreibinterface nur isoliert",
+  "acceptance": "Reproduzierbares Image; Dienstneustart; parallele Netz-/Storage-Nutzung",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-2.12-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Reproduzierbares Image; Dienstneustart; parallele Netz-/Storage-Nutzung",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "bench"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

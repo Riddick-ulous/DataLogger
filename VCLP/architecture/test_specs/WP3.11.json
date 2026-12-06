@@ -1,0 +1,26 @@
+[
+  {
+    "id": "AC-3.11-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "16 Clients im zugelassenen Profil; disjunkt/überlappt; Reject/Offer; Logging-/Telemetryhash unverändert",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-01",
+    "stimulus": "Zwei Clients abonnieren dieselbe Producer-Sequenz; einer hat andere Capture-Rate.",
+    "expected": "Identischer Originalwert/Source-Time/Source-Quality je Publikation; kein eigener Producer; lokale Age/Link-Quality separat.",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-11",
+    "stimulus": "Measurement-Layout bei voll reserviertem Logging/Telemetry ändern.",
+    "expected": "Rate reduziert oder Abo abgelehnt; aktive Konfiguration und Ressourcenreservierung unverändert.",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-12",
+    "stimulus": "Client ohne Disconnect ausfallen lassen.",
+    "expected": "Lease/Abos laufen ab, temporäre Ressourcen frei; persistente Konfiguration unverändert.",
+    "status": "not_run"
+  }
+]

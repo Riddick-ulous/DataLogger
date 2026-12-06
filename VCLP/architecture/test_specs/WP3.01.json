@@ -1,0 +1,26 @@
+[
+  {
+    "id": "WIRE-001",
+    "stimulus": "CRC32C ASCII 123456789 und handgefertigte LE-Header/Record-Vektoren.",
+    "expected": "0xE3069283; bitgenaue Encode/Decode; MAX Payload 1424 B.",
+    "status": "not_run"
+  },
+  {
+    "id": "WIRE-002",
+    "stimulus": "Trunkierung, Länge, falsche CRC, Generation, Boot-ID und Typ fuzzing.",
+    "expected": "Ungültiges Paket abgewiesen; keine OOB-Zugriffe/Crashes.",
+    "status": "not_run"
+  },
+  {
+    "id": "WIRE-003",
+    "stimulus": "Sequence wrap, duplicate, reorder, Epochwechsel und Slot 65535.",
+    "expected": "Explizite Gap/Reset-Semantik; kein stale update; 65535 gültig.",
+    "status": "not_run"
+  },
+  {
+    "id": "WIRE-004",
+    "stimulus": "TIMED32/GROUP Entwurf mit Source/RX unbekannt und variabler Unsicherheit.",
+    "expected": "Validitätsbits eindeutig; keine erfundene Latenz; erst nach Review binär einfrieren.",
+    "status": "not_run"
+  }
+]

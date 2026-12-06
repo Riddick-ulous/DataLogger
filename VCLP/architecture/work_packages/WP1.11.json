@@ -1,0 +1,56 @@
+{
+  "id": "WP1.11",
+  "title": "CAN Communication Engine",
+  "workstream": "WS01",
+  "milestone": "M01",
+  "gates": [
+    "G2",
+    "G4"
+  ],
+  "references": "AR03,40;ICD-05;AR50;ICD-01/05/09/12",
+  "dependencies": [
+    "WP1.04",
+    "WP1.07",
+    "WP1.02"
+  ],
+  "deliverable_paths": [
+    "core/can/"
+  ],
+  "scope": "DBC Codec, RX/TX-Scheduler, Counter/CRC, Gateway und Restbus; externe CAN-I/O-Geräteprofile, Capabilities, Timeout und Units; UDS/XCP-Client optional, nicht P1-Blocker GA-002: TX Message State mit disjunkten Patches, Snapshot, Defaults/Keep-last, Routing-Generation und Readback; Raw-Logging unabhängig.",
+  "acceptance": "DBC Golden Vectors inkl. Motorola/mux; bounded TX, Deadline-Miss, Loop-Check und Raw API",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-1.11-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "DBC Golden Vectors inkl. Motorola/mux; bounded TX, Deadline-Miss, Loop-Check und Raw API",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-05",
+      "stimulus": "Zwei disjunkte Signalwerte derselben TX-Message ändern.",
+      "expected": "Beide Werte bleiben erhalten, andere Werte unverändert; konsistenter Frame-Snapshot.",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-06",
+      "stimulus": "Unzulässigen Standardprofil-TX auslösen und erlaubten TX vergleichen.",
+      "expected": "Verbotener TX abgelehnt/protokolliert; erlaubter TX erreicht Testbus.",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-23",
+      "stimulus": "Routing-Generation mit ungültiger Regel und danach gültigem Update aktivieren.",
+      "expected": "Ungültiges Update lässt alte Generation aktiv; gültiges lokal atomar; aktiver Hash aus Target-Readback; Raw-Logging getrennt.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR50"
+  ]
+}

@@ -1,0 +1,146 @@
+[
+  {
+    "id": "TP01",
+    "title": "RK3506 AMP Boot",
+    "priority": "P0",
+    "wp": "WP2.03",
+    "acceptance": "3 unabhängige A7-Instanzen je Modul",
+    "status": "planned"
+  },
+  {
+    "id": "TP02",
+    "title": "Pinmux / Dual Ethernet",
+    "priority": "P0",
+    "wp": "WP2.04",
+    "acceptance": "2 CAN und 2 MAC gleichzeitig",
+    "status": "planned"
+  },
+  {
+    "id": "TP03",
+    "title": "Shared Memory",
+    "priority": "P0",
+    "wp": "WP2.05",
+    "acceptance": "Kohärenz / Reset / bounded Queue",
+    "status": "planned"
+  },
+  {
+    "id": "TP04",
+    "title": "CAN FD Volllast",
+    "priority": "P0",
+    "wp": "WP2.06, WP5.07",
+    "acceptance": "4 native CAN; 0 Drops / max. 500 µs im Pflichtprofil",
+    "status": "planned"
+  },
+  {
+    "id": "TP05",
+    "title": "MDF4 Writer",
+    "priority": "P0",
+    "wp": "WP3.04",
+    "acceptance": "High count/rate, gültige MDF4 und unabhängiger Reader",
+    "status": "planned"
+  },
+  {
+    "id": "TP06",
+    "title": "XCPlite / A2L / CDF",
+    "priority": "P0",
+    "wp": "WP3.08",
+    "acceptance": "DAQ, scalar/curve/map, CDF Roundtrip, Lizenz",
+    "status": "planned"
+  },
+  {
+    "id": "TP07",
+    "title": "Ethernet Fast Path",
+    "priority": "P0",
+    "wp": "WP2.07, WP3.01",
+    "acceptance": "Latenz/Wire-Budget unter Mischlast",
+    "status": "planned"
+  },
+  {
+    "id": "TP08",
+    "title": "Time Synchronisation",
+    "priority": "P0",
+    "wp": "WP2.08, WP3.13",
+    "acceptance": "PPS/PTP, Holdover, Masterwechsel",
+    "status": "planned"
+  },
+  {
+    "id": "TP09",
+    "title": "Static User SDK",
+    "priority": "P1",
+    "wp": "WP2.09",
+    "acceptance": "Host/ARM gleiche Referenz-App",
+    "status": "planned"
+  },
+  {
+    "id": "TP10",
+    "title": "ELF Loader",
+    "priority": "P1",
+    "wp": "WP2.10",
+    "acceptance": "Laden/Entladen, Fault/Recovery",
+    "status": "planned"
+  },
+  {
+    "id": "TP11",
+    "title": "Rust Integration",
+    "priority": "P1",
+    "wp": "WP2.11",
+    "acceptance": "C-ABI / no_std Referenz-App, früh parallel",
+    "status": "planned"
+  },
+  {
+    "id": "TP12",
+    "title": "LAN Multicast",
+    "priority": "P1",
+    "wp": "WP4.08",
+    "acceptance": "Ein Fahrzeugstream, 1/2/16 LAN-Empfänger",
+    "status": "planned"
+  },
+  {
+    "id": "TP13",
+    "title": "FMI",
+    "priority": "P1",
+    "wp": "WP5.05",
+    "acceptance": "FMU steuerbar und zeitkorrekt",
+    "status": "planned"
+  },
+  {
+    "id": "TP14",
+    "title": "Persistent App State",
+    "priority": "P1",
+    "wp": "WP1.09",
+    "acceptance": "Checkpoint, Power Cut, Restore",
+    "status": "planned"
+  },
+  {
+    "id": "TP15",
+    "title": "Multimedia",
+    "priority": "P1",
+    "wp": "WP2.13",
+    "acceptance": "Dual Capture/Encode/Vision bei Logging",
+    "status": "planned"
+  },
+  {
+    "id": "TP16",
+    "title": "Deployment Recovery",
+    "priority": "P1",
+    "wp": "WP3.12",
+    "acceptance": "Fehlerhaftes Update und Rollback",
+    "status": "planned"
+  },
+  {
+    "id": "TP17",
+    "title": "Backup Power",
+    "priority": "P1",
+    "wp": "WP2.14",
+    "acceptance": "60 s plus Finalisierung",
+    "status": "planned"
+  },
+  {
+    "id": "TP18",
+    "title": "SPI CAN FD",
+    "priority": "Optional",
+    "wp": "WP2.06 Erweiterung",
+    "acceptance": "4 Zusatz-CAN nur bei Systemreserve; keine User-Core-Nutzung",
+    "status": "planned"
+  }
+]

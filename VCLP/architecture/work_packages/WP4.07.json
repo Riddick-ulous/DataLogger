@@ -1,0 +1,43 @@
+{
+  "id": "WP4.07",
+  "title": "SysAdmin Deployment",
+  "workstream": "WS04",
+  "milestone": "M05",
+  "gates": [
+    "G8"
+  ],
+  "references": "AR29,33;ICD-09,12;AR50;ICD-01/05/09/12;AR53;ICD-07/09/11/12",
+  "dependencies": [
+    "WP4.04",
+    "WP3.12"
+  ],
+  "deliverable_paths": [
+    "engineering/sysadmin/deployment/"
+  ],
+  "scope": "Software-/Config-/Dataset-Versionen und Codeload UI GA-002: DBC Manager und komponentenweiser Project Compare/Readback/Pull/Push/Merge; veraltete Handles sperren.",
+  "acceptance": "Stage/Verify/Rollback, Fortschritt, Fehler, Versions-/Ressourcencheck sichtbar",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-4.07-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Stage/Verify/Rollback, Fortschritt, Fehler, Versions-/Ressourcencheck sichtbar",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-17",
+      "stimulus": "Lokaler Projektstand weicht vom Target ab; Compare/Pull und inkompatibles Write versuchen.",
+      "expected": "Readback ohne stilles Überschreiben; unkompatibles Handle abgelehnt; Pull explizit.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR50",
+    "AR53"
+  ]
+}

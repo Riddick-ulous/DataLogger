@@ -1,0 +1,50 @@
+{
+  "id": "WP3.04",
+  "title": "MDF4 Writer / Reader",
+  "workstream": "WS03",
+  "milestone": "M02",
+  "gates": [
+    "G5"
+  ],
+  "references": "AR30;IR08;ICD-08",
+  "dependencies": [
+    "WP5.01"
+  ],
+  "deliverable_paths": [
+    "services/mdf/"
+  ],
+  "scope": "Library-PoC, Writer-Schnittstelle, unabhängige Readerprüfung",
+  "acceptance": "32.768×1Hz, 1.024×2kHz, Mixed/Raw/Events; gültige Dateien, CPU/RAM/Disk und Round-trip",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "MDF-001",
+      "stimulus": "32.768 User-Kanäle ×1 Hz, synthetische bekannte Werte, 60 s Host.",
+      "expected": "Unabhängiger Reader prüft Kanalanzahl, Zeit, Werte, Quality und Pflichtsatz; keine Drops.",
+      "status": "not_run"
+    },
+    {
+      "id": "MDF-002",
+      "stimulus": "1.024 User-Kanäle ×2 kHz, 60 s + Raw CAN/Events nach Testprofil.",
+      "expected": "2.048.000 User-Samples/s; Throughput/CPU/RAM/Disk/Größe dokumentiert; keine Datenlücke im Test.",
+      "status": "not_run"
+    },
+    {
+      "id": "MDF-003",
+      "stimulus": "Mixed rates, Calibration-Checkpoint, Change/Event, Raw DLC0/8/64 und Parallel-Read.",
+      "expected": "Werte und historische Dataset-ID rekonstruierbar; Dateien standardkonform.",
+      "status": "not_run"
+    },
+    {
+      "id": "MDF-004",
+      "stimulus": "Writer während Segmentcommit abbrechen; Neustart/Scan.",
+      "expected": "Abgeschlossene Segmente gültig; offenes Segment recovered oder explizit als Lücke; keine erfundene Verlustgrenze.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": true,
+  "initial_scope": "Synthetischer Host-Library-PoC zuerst, Capture-Adapter und Zielhardware-Performance später."
+}

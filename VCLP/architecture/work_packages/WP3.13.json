@@ -1,0 +1,33 @@
+{
+  "id": "WP3.13",
+  "title": "Time Coordination",
+  "workstream": "WS03",
+  "milestone": "M01",
+  "gates": [
+    "G3"
+  ],
+  "references": "AR04;ICD-06",
+  "dependencies": [
+    "WP3.01",
+    "WP1.05"
+  ],
+  "deliverable_paths": [
+    "core/time/"
+  ],
+  "scope": "Virtuelle und reale Mapping-API, Master/Epoch/Holdover",
+  "acceptance": "GNSS-Ausfall, Master-Crash, Partition/Rejoin und Monotonie im Host; physischer Nachweis WP2.08/5.08",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-3.13-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "GNSS-Ausfall, Master-Crash, Partition/Rejoin und Monotonie im Host; physischer Nachweis WP2.08/5.08",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

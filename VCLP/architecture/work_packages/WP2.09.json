@@ -1,0 +1,36 @@
+{
+  "id": "WP2.09",
+  "title": "Static Application Runtime",
+  "workstream": "WS02",
+  "milestone": "M03",
+  "gates": [
+    "G1",
+    "G4"
+  ],
+  "references": "AR21,22,23;IR06;ICD-02",
+  "dependencies": [
+    "WP2.03",
+    "WP2.05",
+    "WP1.05",
+    "WP1.07"
+  ],
+  "deliverable_paths": [
+    "firmware/runtime/"
+  ],
+  "scope": "Statisch gelinkte C/C++-Apps auf beiden User-Kernen",
+  "acceptance": "Host/ARM gleiche Referenzvektoren; Task-Jitter, Stack und FPU-Kontext",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-2.09-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Host/ARM gleiche Referenzvektoren; Task-Jitter, Stack und FPU-Kontext",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "bench"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

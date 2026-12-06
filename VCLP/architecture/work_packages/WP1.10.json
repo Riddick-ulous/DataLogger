@@ -1,0 +1,33 @@
+{
+  "id": "WP1.10",
+  "title": "Resource Manager",
+  "workstream": "WS01",
+  "milestone": "M01",
+  "gates": [
+    "G4"
+  ],
+  "references": "AR07,38,48;IR01–05;ICD-14",
+  "dependencies": [
+    "WP1.02",
+    "WP3.01"
+  ],
+  "deliverable_paths": [
+    "core/admission/"
+  ],
+  "scope": "CPU/Memory/Link/CAN/Logging Modell; explizite Profilgrenzen",
+  "acceptance": "Unschedulable Task/überlasteter Link abgelehnt; Pflichtsatz zusätzlich; keine unbelegten WCET als Release-Pass",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-1.10-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Unschedulable Task/überlasteter Link abgelehnt; Pflichtsatz zusätzlich; keine unbelegten WCET als Release-Pass",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

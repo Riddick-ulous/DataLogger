@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-4.03-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Virtual ECU auffindbar; stale/duplicate/incompatible IDs korrekt; manuelle IP",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-18",
+    "stimulus": "Zwei Geräte mit identischem Alias entdecken; eines neu provisionieren.",
+    "expected": "UUID/MAC/Interface unterscheiden Geräte; Selftest und eindeutige Zuordnung; Factory Reset getrennt.",
+    "status": "not_run"
+  }
+]

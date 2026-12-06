@@ -1,0 +1,48 @@
+{
+  "id": "WP2.04",
+  "title": "Peripheral Matrix",
+  "workstream": "WS02",
+  "milestone": "M03",
+  "gates": [
+    "G1"
+  ],
+  "references": "AR02,03,18,36;IR10;ICD-13",
+  "dependencies": [
+    "WP2.01",
+    "WP2.02"
+  ],
+  "deliverable_paths": [
+    "hardware/p1/pinmux/"
+  ],
+  "scope": "Pinmux/Clock/IRQ/DMA-Konflikte und gleichzeitiger Betrieb",
+  "acceptance": "2 native CAN + 2 MAC je RK3506 gleichzeitig am realen Board; PPS/Timer/Debug prüfen",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "HW-005",
+      "stimulus": "Pinmux/Clock/IRQ/DMA-Konfiguration mit realem Board abgleichen.",
+      "expected": "Keine gleichzeitigen Pin-/Ressourcenkonflikte im Pflichtprofil; PPS/Debug dokumentiert.",
+      "status": "not_run"
+    },
+    {
+      "id": "HW-006",
+      "stimulus": "Zwei native CAN FD und zwei MAC gleichzeitig je RK3506 unter Bench-Last betreiben.",
+      "expected": "Alle vier Interfaces gleichzeitig funktionsfähig; tatsächliche Drops/Fehler/Linkrate protokolliert.",
+      "status": "not_run"
+    },
+    {
+      "id": "HW-007",
+      "stimulus": "PPS-Capture, Timer, Debug und Watchdog während Interface-Betrieb prüfen.",
+      "expected": "Capabilities bestätigt oder Blocker mit Fallback/Änderungsbedarf; kein P2-Freeze ohne Nachweis.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "bench"
+  ],
+  "initial_tranche": true,
+  "initial_scope": "Matrix parallel ab WP2.01; simultaner Bench-Test nach WP2.02.",
+  "early_stage_dependencies": [
+    "WP2.01"
+  ]
+}

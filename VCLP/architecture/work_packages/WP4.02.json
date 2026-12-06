@@ -1,0 +1,33 @@
+{
+  "id": "WP4.02",
+  "title": "CLI und Python API",
+  "workstream": "WS04",
+  "milestone": "M02",
+  "gates": [
+    "G0",
+    "G6"
+  ],
+  "references": "AR33,47;ICD-12",
+  "dependencies": [
+    "WP4.01"
+  ],
+  "deliverable_paths": [
+    "engineering/cli/"
+  ],
+  "scope": "Skriptbare Commands, JSON/Error/Exit Codes",
+  "acceptance": "Build/SIL/Cal/Record/Export Workflow ohne GUI; spätere Backends ergänzen",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-4.02-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Build/SIL/Cal/Record/Export Workflow ohne GUI; spätere Backends ergänzen",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

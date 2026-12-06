@@ -1,0 +1,56 @@
+{
+  "id": "WP3.11",
+  "title": "Measurement / Client Sessions",
+  "workstream": "WS03",
+  "milestone": "M02",
+  "gates": [
+    "G4",
+    "G6"
+  ],
+  "references": "AR42;ICD-07,12;AR52;ICD-01/03/04/08/12",
+  "dependencies": [
+    "WP3.02",
+    "WP3.07",
+    "WP1.10"
+  ],
+  "deliverable_paths": [
+    "services/measurement/"
+  ],
+  "scope": "Individuelle Control-Sessions, Layout-Abos, optionale Downlink-Gruppen GA-002: Identische Producer-Publikationen unabhängig von Client; Capture-Dedupe nur bei gleicher Semantik; Admission und Lease-Cleanup.",
+  "acceptance": "16 Clients im zugelassenen Profil; disjunkt/überlappt; Reject/Offer; Logging-/Telemetryhash unverändert",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-3.11-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "16 Clients im zugelassenen Profil; disjunkt/überlappt; Reject/Offer; Logging-/Telemetryhash unverändert",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-01",
+      "stimulus": "Zwei Clients abonnieren dieselbe Producer-Sequenz; einer hat andere Capture-Rate.",
+      "expected": "Identischer Originalwert/Source-Time/Source-Quality je Publikation; kein eigener Producer; lokale Age/Link-Quality separat.",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-11",
+      "stimulus": "Measurement-Layout bei voll reserviertem Logging/Telemetry ändern.",
+      "expected": "Rate reduziert oder Abo abgelehnt; aktive Konfiguration und Ressourcenreservierung unverändert.",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-12",
+      "stimulus": "Client ohne Disconnect ausfallen lassen.",
+      "expected": "Lease/Abos laufen ab, temporäre Ressourcen frei; persistente Konfiguration unverändert.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR52"
+  ]
+}

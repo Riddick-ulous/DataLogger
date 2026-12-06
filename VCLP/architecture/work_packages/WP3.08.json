@@ -1,0 +1,51 @@
+{
+  "id": "WP3.08",
+  "title": "XCP / A2L / CDF",
+  "workstream": "WS03",
+  "milestone": "M02",
+  "gates": [
+    "G6"
+  ],
+  "references": "AR14,27;ICD-07",
+  "dependencies": [
+    "WP5.01",
+    "WP1.01"
+  ],
+  "deliverable_paths": [
+    "services/standards/"
+  ],
+  "scope": "XCPlite/A2L/CDF-PoC und Mapping-Adapter",
+  "acceptance": "Referenzclient DAQ, scalar/curve/map, Page-Switch, CDF Roundtrip; Lizenz und ACK-Semantik belegt oder Blocker",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "STD-001",
+      "stimulus": "Gepinnte XCPlite/A2L/CDF Kandidaten lokal bauen; Lizenz/Linkage inventarisieren.",
+      "expected": "Build und SPDX/NOTICE dokumentiert; nicht geeignete Kandidaten begründet.",
+      "status": "not_run"
+    },
+    {
+      "id": "STD-002",
+      "stimulus": "Referenz-XCP-Client gegen Host-Server; scalar/curve/map, DAQ, Page-Switch.",
+      "expected": "A2L-Mapping eindeutig, Read/Write und Eventzeiten korrekt; Fehler nicht als Erfolg quittieren.",
+      "status": "not_run"
+    },
+    {
+      "id": "STD-003",
+      "stimulus": "CDF Roundtrip mit Units/Achsen und native History/Branch-Referenzen.",
+      "expected": "Keine stillen Verluste; Erweiterungen getrennt; Hash- und Conflict-Policy dokumentiert.",
+      "status": "not_run"
+    },
+    {
+      "id": "STD-004",
+      "stimulus": "Zwei native Sessions mit disjunkten/konkurrierenden Writes und XCP-Write testen.",
+      "expected": "Objektrevisionen respektiert oder Integrationsblocker offen; kein unkontrollierter Memory-Write.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": true,
+  "initial_scope": "Host-Library-/Interop-PoC zuerst, lokale RT-DAQ/Distributed Calibration später."
+}

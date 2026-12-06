@@ -1,0 +1,42 @@
+[
+  {
+    "id": "M00",
+    "title": "Development Foundation",
+    "exit_criterion": "Reproduzierbarer Host-Build, Catalog-/ABI-/Wire-Entwurf, Test Runner, Inventory."
+  },
+  {
+    "id": "M01",
+    "title": "Virtual Compute Platform",
+    "exit_criterion": "Drei virtuelle MPUs, vier logische User-Kerne, Scheduler/CAN/IPC, Referenzvektoren."
+  },
+  {
+    "id": "M02",
+    "title": "Virtual Engineering Platform",
+    "exit_criterion": "Virtuelles Deployment (früher Backend-Teil WP3.12), Measurement/Calibration/MDF4, zwei Engineers, SysInspect/Relay, Referenzfahrzeug."
+  },
+  {
+    "id": "M03",
+    "title": "Single RK3506 Runtime",
+    "exit_criterion": "Drei reale A7-Runtimes pro Modul, zwei User-Kerne, CAN/MAC/Shared Memory und statische Apps; Rust parallel."
+  },
+  {
+    "id": "M04",
+    "title": "Triple-MPU Integration",
+    "exit_criterion": "Zwei RK3506 + RK3576, vier User-Kerne, direkte RT-Verbindung, Bulk-Netz, Zeitbasis, Storage-Smoke-Test."
+  },
+  {
+    "id": "M05",
+    "title": "Full P1 Feature Integration",
+    "exit_criterion": "Alle initialen Single-ECU-Features inkl. ladbarer Apps, CAL01–27, Multimedia, Hybrid und Recovery integriert."
+  },
+  {
+    "id": "M06",
+    "title": "Performance & Fault Validation",
+    "exit_criterion": "G2–G8 für zugelassene Lastprofile und definierte Fehlerfälle; keine offenen kritischen Performanceannahmen."
+  },
+  {
+    "id": "M07",
+    "title": "P2 Vehicle Prototype",
+    "exit_criterion": "G9, P2-Carrier/Mainboard, Versorgung und dokumentierte Single-ECU-Fahrzeugabnahme. Multi-ECU erst danach."
+  }
+]

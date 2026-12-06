@@ -1,0 +1,35 @@
+{
+  "id": "WP2.10",
+  "title": "Dynamic ELF Loader",
+  "workstream": "WS02",
+  "milestone": "M05",
+  "gates": [
+    "G1",
+    "G4",
+    "G8"
+  ],
+  "references": "AR21,29;IR06;ICD-02,09",
+  "dependencies": [
+    "WP2.09",
+    "WP1.06"
+  ],
+  "deliverable_paths": [
+    "firmware/loader/"
+  ],
+  "scope": "ELF/PIC, Allowlist, Relocation, Lifecycle, Unload",
+  "acceptance": "Inkompatibles ELF abgelehnt; Laden/Start/Stop/Unload ohne dangling callbacks; Fault-Recovery",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-2.10-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Inkompatibles ELF abgelehnt; Laden/Start/Stop/Unload ohne dangling callbacks; Fault-Recovery",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "bench"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

@@ -1,0 +1,36 @@
+{
+  "id": "WP3.06",
+  "title": "Dataset Management",
+  "workstream": "WS03",
+  "milestone": "M02",
+  "gates": [
+    "G6"
+  ],
+  "references": "AR14,27,28;ICD-07;AR53;ICD-07/09/11/12",
+  "dependencies": [
+    "WP1.02",
+    "WP3.08"
+  ],
+  "deliverable_paths": [
+    "core/datasets/"
+  ],
+  "scope": "Immutable Content-ID, Compare/Merge, Branch, Freeze, Migration GA-002: Readback von Active/Persistent-Datasets in separate Working Copy; Compare/Pull/Merge ohne implizite Überschreibung.",
+  "acceptance": "Three-way Konflikt, schema/unit mismatch, CDF Roundtrip, Historie",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-3.06-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Three-way Konflikt, schema/unit mismatch, CDF Roundtrip, Historie",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR53"
+  ]
+}

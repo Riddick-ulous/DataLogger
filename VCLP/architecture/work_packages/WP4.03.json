@@ -1,0 +1,41 @@
+{
+  "id": "WP4.03",
+  "title": "FindSys",
+  "workstream": "WS04",
+  "milestone": "M02",
+  "gates": [
+    "G0"
+  ],
+  "references": "AR33;ICD-12;AR53;ICD-07/09/11/12",
+  "dependencies": [
+    "WP4.01"
+  ],
+  "deliverable_paths": [
+    "engineering/findsys/"
+  ],
+  "scope": "Discovery, Identität, Firmware/Capabilities; Geräteprofil für generische externe CAN-Geräte, keine Multi-ECU-Orchestrierung vor M07 GA-002: UUID/Alias/MAC/Interface, unprovisioniertes Gerät, Netzwerk/Recovery/Selftest und expliziter Factory Reset.",
+  "acceptance": "Virtual ECU auffindbar; stale/duplicate/incompatible IDs korrekt; manuelle IP",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-4.03-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Virtual ECU auffindbar; stale/duplicate/incompatible IDs korrekt; manuelle IP",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-18",
+      "stimulus": "Zwei Geräte mit identischem Alias entdecken; eines neu provisionieren.",
+      "expected": "UUID/MAC/Interface unterscheiden Geräte; Selftest und eindeutige Zuordnung; Factory Reset getrennt.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR53"
+  ]
+}

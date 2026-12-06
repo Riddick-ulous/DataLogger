@@ -1,0 +1,33 @@
+{
+  "id": "WP1.09",
+  "title": "Application State",
+  "workstream": "WS01",
+  "milestone": "M05",
+  "gates": [
+    "G8"
+  ],
+  "references": "AR41;ICD-02,11",
+  "dependencies": [
+    "WP1.06",
+    "WP3.12"
+  ],
+  "deliverable_paths": [
+    "core/app_state/"
+  ],
+  "scope": "State-Regionen, Checkpoint, Migration, async Persistenz",
+  "acceptance": "Previous-good nach unterbrochenem Commit; incompatible schema coldstart/migrate; kein RT-Storage-Wait",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-1.09-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Previous-good nach unterbrochenem Commit; incompatible schema coldstart/migrate; kein RT-Storage-Wait",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

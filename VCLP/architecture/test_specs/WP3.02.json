@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-3.02-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Ereignisse/Raten korrekt; dedupe nur identische Semantik; Quality/Age erhalten",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-13",
+    "stimulus": "500-Hz-Producer mit 2-kHz-Latest-Capture betreiben.",
+    "expected": "Raten getrennt ausgewiesen; vier Capture-Zeitpunkte je idealer Producer-Periode, kein erfundener Source-Timestamp.",
+    "status": "not_run"
+  }
+]

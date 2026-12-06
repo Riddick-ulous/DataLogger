@@ -1,0 +1,64 @@
+{
+  "id": "WP5.03",
+  "title": "Virtual ECU",
+  "workstream": "WS05",
+  "milestone": "M01",
+  "gates": [
+    "G0",
+    "G4"
+  ],
+  "references": "AR32;IR09,12;ICD-12;AR52;ICD-01/03/04/08/12",
+  "dependencies": [
+    "WP1.04",
+    "WP1.05",
+    "WP1.07",
+    "WP3.01",
+    "WP5.02"
+  ],
+  "deliverable_paths": [
+    "simulation/virtual_ecu/"
+  ],
+  "scope": "Drei logische MPUs, vier User-Kerne, Clock, Transport Ports GA-002: Synthetische Daten einmalig pro Producer/Seed/Ereignisindex statt je Client.",
+  "acceptance": "Host-Apps starten, virtuelle Zeit/Reset/Peer-Ausfall reproduzierbar; keine WCET-Behauptung",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "SIL-001",
+      "stimulus": "Boot von drei virtuellen Nodes, vier logische User-Kerne und statische Host-Apps.",
+      "expected": "Eindeutige Boot-IDs, Ownership, reproduzierbarer Start/Stop; keine SoC-Emulation behauptet.",
+      "status": "not_run"
+    },
+    {
+      "id": "SIL-002",
+      "stimulus": "Virtuelle Uhr steppen/beschleunigen; identische Eventzeit auf zwei Nodes.",
+      "expected": "Definierte Tie-Break-Reihenfolge und gleicher Trace bei gleichem Seed.",
+      "status": "not_run"
+    },
+    {
+      "id": "SIL-003",
+      "stimulus": "Linkverlust, Reboot, verspätete/duplizierte Pakete injizieren.",
+      "expected": "Explizite Quality/Gap/Generation, gesunde Nodes bleiben aktiv.",
+      "status": "not_run"
+    },
+    {
+      "id": "SIL-004",
+      "stimulus": "Engineering-Handshake gegen Virtual ECU; fehlende Capability anfordern.",
+      "expected": "Identischer API-Vertrag; Unsupported/Blocked sichtbar. Vollintegration nach WP1.07/5.04.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": true,
+  "initial_scope": "Foundation: virtuelle Uhr, Node/Lifecycle/Transport-Schnittstellen und Smoke-Tests; vollständige Scheduler-/CAN-Integration nach WP1.07/5.04.",
+  "early_stage_dependencies": [
+    "WP5.01",
+    "WP1.05",
+    "WP3.01",
+    "WP5.02"
+  ],
+  "architecture_additions": [
+    "AR52"
+  ]
+}

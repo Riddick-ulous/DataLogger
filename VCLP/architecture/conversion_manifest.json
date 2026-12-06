@@ -1,0 +1,47 @@
+{
+  "purpose": "Text conversion only; original document revisions preserved; layout and typography omitted. Diagrams translated to Mermaid. Decision index is an excerpt, not a normative replacement.",
+  "source_archive": "VCLP_Implementation_Plan_Agent_Paket_Rev1.1.zip",
+  "source_archive_sha256": "8c27c882ba5d5a9131384ca28551d1be5da3210a95e7c15176609281e853bce1",
+  "documents": [
+    {
+      "source": "VCLP_Architekturbaseline_Rev1.6.docx",
+      "sha256": "cc2ff3a5aa673c2c256bc3995594ef09f82b28c8c246557113ba032dd315718b",
+      "markdown": "architecture/text/VCLP_Architekturbaseline_Rev1.6.md",
+      "paragraphs_nonempty": 426,
+      "tables": 55,
+      "code_blocks": 0,
+      "mermaid_diagrams": 2,
+      "prior_markdown_exact_match": true
+    },
+    {
+      "source": "VCLP_ICD_Rev0.5.docx",
+      "sha256": "4c6ce628999681e3d9e635b485f87a7709c42676c7aa586371d1f62d8514b3fd",
+      "markdown": "architecture/text/VCLP_ICD_Rev0.5.md",
+      "paragraphs_nonempty": 259,
+      "tables": 35,
+      "code_blocks": 10,
+      "mermaid_diagrams": 0,
+      "prior_markdown_exact_match": true
+    },
+    {
+      "source": "VCLP_IRR_Rev1.1.docx",
+      "sha256": "d4e12f4b8cb729d140d30496b6929f8b8f53531a8dd5445145ffc9dbff953366",
+      "markdown": "architecture/text/VCLP_IRR_Rev1.1.md",
+      "paragraphs_nonempty": 133,
+      "tables": 15,
+      "code_blocks": 0,
+      "mermaid_diagrams": 0,
+      "prior_markdown_exact_match": true
+    },
+    {
+      "source": "VCLP_MIP_Rev1.1.docx",
+      "sha256": "d351f1ed7f44fdedbae7e209ac8eb9c86e72f74c397927dbeb618e3e6fcd26ba",
+      "markdown": "architecture/text/VCLP_MIP_Rev1.1.md",
+      "paragraphs_nonempty": 268,
+      "tables": 37,
+      "code_blocks": 0,
+      "mermaid_diagrams": 0,
+      "prior_markdown_exact_match": true
+    }
+  ]
+}

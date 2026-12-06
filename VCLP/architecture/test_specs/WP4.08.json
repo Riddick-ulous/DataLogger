@@ -1,0 +1,20 @@
+[
+  {
+    "id": "AC-4.08-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "1/2/16 Empfänger ohne Fahrzeugstream-Zunahme; Relay-Rejoin, Seq-Lücken und Catalog-Wechsel",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-19",
+    "stimulus": "Bundle-Download unterbrechen, ein Video fehlt, danach fortsetzen und verifizieren.",
+    "expected": "Kein COMPLETE vor vollständiger Manifestprüfung; kein Duplikat; kein automatisches Löschen ohne Opt-in.",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-21",
+    "stimulus": "Telemetrie mit Sequenzlücken empfangen, parallel LAN verteilen und MDF4 schreiben.",
+    "expected": "Ein Fahrzeugstream; erhaltene Source-Zeit, Gap-Marker und Herkunft; Onboard unverändert.",
+    "status": "not_run"
+  }
+]

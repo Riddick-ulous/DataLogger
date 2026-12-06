@@ -1,0 +1,33 @@
+{
+  "id": "WP2.05",
+  "title": "Shared Memory",
+  "workstream": "WS02",
+  "milestone": "M03",
+  "gates": [
+    "G1"
+  ],
+  "references": "AR06,26;IR01;ICD-03",
+  "dependencies": [
+    "WP2.03",
+    "WP1.04"
+  ],
+  "deliverable_paths": [
+    "firmware/ipc/"
+  ],
+  "scope": "SPSC, Barrieren, Cache/DMA, Reset-Handshake",
+  "acceptance": "Wrap/full, beidseitiger Reset, Stress mit CRC; keine stillen Korruptionen",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-2.05-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Wrap/full, beidseitiger Reset, Stress mit CRC; keine stillen Korruptionen",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "bench"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

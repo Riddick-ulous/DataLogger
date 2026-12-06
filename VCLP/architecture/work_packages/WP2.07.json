@@ -1,0 +1,35 @@
+{
+  "id": "WP2.07",
+  "title": "Ethernet HAL",
+  "workstream": "WS02",
+  "milestone": "M04",
+  "gates": [
+    "G3"
+  ],
+  "references": "AR02,26;IR02,03;ICD-04",
+  "dependencies": [
+    "WP2.03",
+    "WP2.04",
+    "WP2.05",
+    "WP3.01"
+  ],
+  "deliverable_paths": [
+    "firmware/hal/ethernet/"
+  ],
+  "scope": "Beide MACs, Priorität, DMA, Batching und Wire-Messung",
+  "acceptance": "Direkter RT-Link und Bulk gleichzeitig; 35/70 % reguläre Budgets; Latenz unter Mischlast",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-2.07-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Direkter RT-Link und Bulk gleichzeitig; 35/70 % reguläre Budgets; Latenz unter Mischlast",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "bench"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}

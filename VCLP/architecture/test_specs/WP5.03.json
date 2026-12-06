@@ -1,0 +1,26 @@
+[
+  {
+    "id": "SIL-001",
+    "stimulus": "Boot von drei virtuellen Nodes, vier logische User-Kerne und statische Host-Apps.",
+    "expected": "Eindeutige Boot-IDs, Ownership, reproduzierbarer Start/Stop; keine SoC-Emulation behauptet.",
+    "status": "not_run"
+  },
+  {
+    "id": "SIL-002",
+    "stimulus": "Virtuelle Uhr steppen/beschleunigen; identische Eventzeit auf zwei Nodes.",
+    "expected": "Definierte Tie-Break-Reihenfolge und gleicher Trace bei gleichem Seed.",
+    "status": "not_run"
+  },
+  {
+    "id": "SIL-003",
+    "stimulus": "Linkverlust, Reboot, verspätete/duplizierte Pakete injizieren.",
+    "expected": "Explizite Quality/Gap/Generation, gesunde Nodes bleiben aktiv.",
+    "status": "not_run"
+  },
+  {
+    "id": "SIL-004",
+    "stimulus": "Engineering-Handshake gegen Virtual ECU; fehlende Capability anfordern.",
+    "expected": "Identischer API-Vertrag; Unsupported/Blocked sichtbar. Vollintegration nach WP1.07/5.04.",
+    "status": "not_run"
+  }
+]

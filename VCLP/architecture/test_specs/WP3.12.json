@@ -1,0 +1,20 @@
+[
+  {
+    "id": "AC-3.12-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Unterbrochener Transfer, incompatible bundle, partielle Aktivierung, Previous-good",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-09",
+    "stimulus": "Deployment-Upload vor Hashprüfung unterbrechen.",
+    "expected": "Inkomplette Artefakte bleiben inaktiv; Previous-good unverändert.",
+    "status": "not_run"
+  },
+  {
+    "id": "REG-10",
+    "stimulus": "Absolute Pfade, ../ und Archivpfade mit Traversal als Paketinhalt anbieten.",
+    "expected": "Ablehnung; keine Datei außerhalb Staging/zulässigem Ziel verändert, auch bei Security NONE.",
+    "status": "not_run"
+  }
+]

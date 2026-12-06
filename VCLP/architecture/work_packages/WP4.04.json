@@ -1,0 +1,41 @@
+{
+  "id": "WP4.04",
+  "title": "Common UI Framework",
+  "workstream": "WS04",
+  "milestone": "M02",
+  "gates": [
+    "G0"
+  ],
+  "references": "AR43;ICD-12;AR56;ICD-12",
+  "dependencies": [
+    "WP4.01"
+  ],
+  "deliverable_paths": [
+    "engineering/ui/"
+  ],
+  "scope": "Docking, Workspaces, Multi-Monitor, Properties GA-002: Versionierte Composite-Templates, typed Bindings, Instanz-Overrides, Conditions, projektübergreifende Library.",
+  "acceptance": "Layout speichern/laden, Display-Kontext, Drag/drop; kein globaler Dienst",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-4.04-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Layout speichern/laden, Display-Kontext, Drag/drop; kein globaler Dienst",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-22",
+      "stimulus": "Vier Template-Instanzen mit unterschiedlichen Bindings und einer unzulässigen Bindung laden.",
+      "expected": "Gültige Bindings korrekt aufgelöst, Fehler sichtbar; deduplizierte Measurement-Abos; Logging/Telemetry unverändert.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR56"
+  ]
+}

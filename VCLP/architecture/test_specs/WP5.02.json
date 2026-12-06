@@ -1,0 +1,20 @@
+[
+  {
+    "id": "RUN-001",
+    "stimulus": "Je einen Pass-, Fail-, Skip- und Blocked-Test definieren.",
+    "expected": "Status unterscheidbar, Fehler propagiert; kein falscher Pass.",
+    "status": "not_run"
+  },
+  {
+    "id": "RUN-002",
+    "stimulus": "Gleichen Seed/Stimulus zweimal ausführen, Artefakte hashen.",
+    "expected": "Deterministische Host-Ergebnisse; Metadaten und Exit-Code vorhanden.",
+    "status": "not_run"
+  },
+  {
+    "id": "RUN-003",
+    "stimulus": "HiL ohne Board/Fixture ausführen.",
+    "expected": "BLOCKED, keine Sendefreigabe; kein Hardware-Pass.",
+    "status": "not_run"
+  }
+]

@@ -1,0 +1,41 @@
+{
+  "id": "WP3.05",
+  "title": "Hybrid Storage",
+  "workstream": "WS03",
+  "milestone": "M05",
+  "gates": [
+    "G5",
+    "G8"
+  ],
+  "references": "AR09;IR05;ICD-08;AR54;ICD-08/12",
+  "dependencies": [
+    "WP3.04",
+    "WP3.03"
+  ],
+  "deliverable_paths": [
+    "services/storage/"
+  ],
+  "scope": "RAM short buffer, SSD-Segmente, Pinning, Recovery GA-002: Retention/Remote Delete schützt aktive und gepinnte Segmente; automatische Löschung standardmäßig aus.",
+  "acceptance": "60s Pre/Post im zugelassenen Profil; Storage-full/slow/powercut; kein stilles Kürzen",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-3.05-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "60s Pre/Post im zugelassenen Profil; Storage-full/slow/powercut; kein stilles Kürzen",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "early_stage_dependencies": [
+    "WP3.04"
+  ],
+  "early_stage": "Früher Hybrid-PoC ab MDF4-Writer-PoC, synthetische Daten; produktive Integration nach Capture/Trigger.",
+  "architecture_additions": [
+    "AR54"
+  ]
+}

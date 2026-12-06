@@ -1,0 +1,132 @@
+[
+  {
+    "id": "IR01",
+    "title": "Signal Store",
+    "choice": "B",
+    "decision": "Vorallokierte Hot Values, selektive Mirrors, Timing/Catalog/Override/History separat. 65.536 logische Signale, kein Zwang zur Vollkopie. Value und Timing müssen dieselbe Publikation beschreiben.",
+    "references": "ICD-01/03; AR05/24/39/48",
+    "wp": "WP1.04",
+    "verification": "Grenzindex 65535, kohärente Reads, RAM/Cache und Zeitkosten messen; 16 MiB vorläufig, kein festes 64-B-Slot-Versprechen.",
+    "status": "confirmed"
+  },
+  {
+    "id": "IR02",
+    "title": "RT-IPC",
+    "choice": "B + Gruppierung aus C",
+    "decision": "FAST32 8 B, EXT64 16 B; TIMED32, GROUP und EVENT bei Bedarf. Compiler wählt nach Consumer-Semantik; Source-/RX-Zeit und Quality nicht erfinden.",
+    "references": "ICD-04/06; AR26/39",
+    "wp": "WP3.01",
+    "verification": "Golden Vectors, Versions-/Epochwechsel, Verlust/Reorder, MTU und Wire-Budget. TIMED32-Layout erst nach Review.",
+    "status": "confirmed"
+  },
+  {
+    "id": "IR03",
+    "title": "Echtzeitlatenz",
+    "choice": "B",
+    "decision": "Konfigurierbare maximale Batchzeit je Stream, getrennte RT/Bulk-Pfade. 500 µs RX-Ende bis lokaler/Remote-User-Store bleiben; Reglerketten separat.",
+    "references": "ICD-03/04/05/06; AR03/26",
+    "wp": "WP2.07 / WP3.01",
+    "verification": "Maximalwert unter kombinierter Last, Queue-/Wire-Zeit und Frameblockierung messen. Budget 50+40+100+130+50+30+100 µs nur Entwurf.",
+    "status": "confirmed"
+  },
+  {
+    "id": "IR04",
+    "title": "CAN-Validierung",
+    "choice": "B + C zur Fahrzeugvalidierung",
+    "decision": "Vier native CAN FD 1/4 Mbit/s, DLC8 100 % ohne Drops; kurze Frames, DLC64, Signalanzahl, Gateway/TX, Fehler und aktive User-Workloads gezielt stressen. 8 Mbit/s und SPI separat.",
+    "references": "ICD-05/14; AR03/40",
+    "wp": "WP5.07 / WP2.06",
+    "verification": "Externe Referenz, lokale und Remote-Latenz max. 500 µs im vereinbarten Profil, keine stillen Drops; reale Buslast/Frame-Mix dokumentieren.",
+    "status": "confirmed"
+  },
+  {
+    "id": "IR05",
+    "title": "Logging / Pre-Trigger",
+    "choice": "B",
+    "decision": "Hybrid-Puffer früh in P1 evaluieren; RAM-only begrenzter Einstieg. 60 s Pre/Post und Power-off, 32.768 User-Kanäle / 2,048 MSa/s plus Systemreserve bleiben. Keine stille Kürzung.",
+    "references": "ICD-08/14; AR08/09/30/48",
+    "wp": "WP3.05",
+    "verification": "60-s-Fenster bei zugelassenem Profil, Segment-Pinning, Schreibstalls, Power-Cut, Wiederherstellung und Pflichtdaten prüfen.",
+    "status": "confirmed"
+  },
+  {
+    "id": "IR06",
+    "title": "Application Loader",
+    "choice": "B",
+    "decision": "Application Descriptor zuerst; statische Host-/ARM-Referenz, C/C++ und Rust früh parallel. ELF-Loader danach; Advanced HAL bleibt möglich.",
+    "references": "ICD-02; AR21/22/23",
+    "wp": "WP1.05 / WP2.09–11",
+    "verification": "ABI-Layout/Targets, FPU, Lifecycle, bounded Unload, fehlerhafte Apps; Rust- und Loader-PoCs vor Target-Freeze.",
+    "status": "confirmed"
+  },
+  {
+    "id": "IR07",
+    "title": "Calibration",
+    "choice": "B",
+    "decision": "Immutable lokale Snapshots, objektbezogene Revisionen, Dependency-Readset, optionale Edit-Leases; koordinierte Aktivierung und Journal/Reconcile. Alle CAL01–27 Pflicht.",
+    "references": "ICD-07; AR14/27/42",
+    "wp": "WP3.07",
+    "verification": "Disjunkte Edits parallel, Konflikte sichtbar, Task-Grenze, Partition/Crash und History; keine bedingungslose verteilte Atomizität.",
+    "status": "confirmed"
+  },
+  {
+    "id": "IR08",
+    "title": "MDF4 Engine",
+    "choice": "B",
+    "decision": "MDF4 nativ; 4.2 Startkandidat / 4.3 nach Nachweis. mdflib Kandidat, unabhängiger Reader. Keine universelle Formatabstraktion, kein DLG2/Legacy.",
+    "references": "ICD-08; AR30",
+    "wp": "WP3.04",
+    "verification": "32.768×1 Hz und 1.024×2 kHz, Raw CAN, Events, Quality, Checkpoints, Recovery, paralleler Download.",
+    "status": "confirmed"
+  },
+  {
+    "id": "IR09",
+    "title": "Virtual ECU",
+    "choice": "B",
+    "decision": "Drei logische MPUs, vier User-Kerne, gemeinsame Runtime-Contracts, virtuelle Uhr/Bus/Netz. Referenzfahrzeug mit Dynamics, Traction, Thermal, Energy. FMI statt eigener umfassender Modellsprache.",
+    "references": "ICD-12; AR32/47",
+    "wp": "WP5.03 / WP5.06",
+    "verification": "Reproduzierbarer Host-Workflow, Fault Injection und Replay. Kein physischer WCET-Nachweis durch SIL.",
+    "status": "confirmed"
+  },
+  {
+    "id": "IR10",
+    "title": "Hardware Bring-up",
+    "choice": "B",
+    "decision": "Reale SKU/Pinout, AMP, zwei CAN + zwei MAC je RT, PPS/Timer/Debug/Watchdog und Linux-Peripherie gleichzeitig verifizieren. P2 vorbereiten, nicht einfrieren.",
+    "references": "ICD-13; AR18/19/36",
+    "wp": "WP2.01–04 / WP2.15",
+    "verification": "G1–G4 plus Pinmux-/Rail-/SI-Freigabe; Fahrzeug-Gate G9 separat.",
+    "status": "confirmed"
+  },
+  {
+    "id": "IR11",
+    "title": "Repository",
+    "choice": "C",
+    "decision": "Ein VCLP-Repository, unabhängige Build-Targets, explizite Abhängigkeiten und gemeinsame Contracts. CANView vollständig separat.",
+    "references": "AR28/33/37; ICD-09/12",
+    "wp": "WP5.01",
+    "verification": "Clean checkout/build, dependency boundaries, gepinnte SDK/Libs und dokumentierte Lizenzen.",
+    "status": "confirmed"
+  },
+  {
+    "id": "IR12",
+    "title": "Entwicklungsstrategie",
+    "choice": "C",
+    "decision": "Host/Core/SIL/Engineering und kritische Hardware-PoCs früh parallel. Gemeinsame Schnittstellen; Integration bei M04. Multi-ECU erst nach M07.",
+    "references": "AR20/32/38; ICD-14",
+    "wp": "WP5.03 / WP2.01–04",
+    "verification": "M01/M02 funktional, M03 real; kein Weiterreichen unbewiesener Timing-Annahmen.",
+    "status": "confirmed"
+  },
+  {
+    "id": "IR13",
+    "title": "Entwicklungsorganisation",
+    "choice": "C",
+    "decision": "Fünf Workstreams, 63 geplante WPs, 18 PoCs, M00–M07. Maschinenlesbare WP-Verträge, Abhängigkeiten, Tests und Evidence; agentische Umsetzung mit Review.",
+    "references": "AR20/37/38/47; ICD-14",
+    "wp": "WP5.01 / WP5.02",
+    "verification": "Traceability, DAG, funktionale und Target-Abnahme getrennt; kein Pass ohne Nachweis.",
+    "status": "confirmed"
+  }
+]

@@ -1,0 +1,69 @@
+{
+  "id": "WP1.04",
+  "title": "Signal Store",
+  "workstream": "WS01",
+  "milestone": "M01",
+  "gates": [
+    "G1",
+    "G4"
+  ],
+  "references": "AR05,39,48;IR01;ICD-01,03;AR51;ICD-01/02/07/08;AR52;ICD-01/03/04/08/12",
+  "dependencies": [
+    "WP1.01",
+    "WP1.02",
+    "WP1.05"
+  ],
+  "deliverable_paths": [
+    "core/signal_store/"
+  ],
+  "scope": "Vorallokierte Hot Values, selektive Timing-/Override-/History-Regionen GA-002: Original-/Effective-Value, explizite Ersatzwert-Quality; immutable Producer-Identität und Consumer-Metadaten.",
+  "acceptance": "65.536 Slots; Typ/Owner geprüft; konsistente Value/Timing; kein Heap oder blockierender RPC im Fast Path",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "SIG-001",
+      "stimulus": "65.536 logische Signale, selektive Materialisierung und Slot 65535.",
+      "expected": "Kapazitätsgrenze korrekt; tatsächlicher RAM-Bedarf gemessen.",
+      "status": "not_run"
+    },
+    {
+      "id": "SIG-002",
+      "stimulus": "Falscher Typ und nicht autorisierter Writer publizieren.",
+      "expected": "Explizite Ablehnung ohne Änderung des bisherigen Werts.",
+      "status": "not_run"
+    },
+    {
+      "id": "SIG-003",
+      "stimulus": "Konkurrierender Read/Publish und Reset mit Sequenzprüfung.",
+      "expected": "Wert/Quality/Timing aus derselben Publikation; kein torn read.",
+      "status": "not_run"
+    },
+    {
+      "id": "SIG-004",
+      "stimulus": "Known/unknown Source, RX, Unsync, stale und Override.",
+      "expected": "Alter/Latenz nur bei gültiger Zeitbasis; Originalwert erhalten.",
+      "status": "not_run"
+    },
+    {
+      "id": "SIG-005",
+      "stimulus": "Fast Path mit Allokations-/Blocking-Instrumentierung stressen.",
+      "expected": "Keine Runtime-Heap-Allokation oder blockierender Netzwerkzugriff; Benchmark report.",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-07",
+      "stimulus": "Reales CAN-Signal ausfallen lassen, Simulation deaktiviert.",
+      "expected": "Keine synthetische Substitution; STALE/INVALID bzw. explizite Fallback-Quality mit Originalzeit.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": true,
+  "initial_scope": "Vollständiger Host-/Design-Teil; physische Gates bleiben offen.",
+  "architecture_additions": [
+    "AR51",
+    "AR52"
+  ]
+}

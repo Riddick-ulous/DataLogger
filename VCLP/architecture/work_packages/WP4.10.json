@@ -1,0 +1,38 @@
+{
+  "id": "WP4.10",
+  "title": "SysInspect Analysis",
+  "workstream": "WS04",
+  "milestone": "M02",
+  "gates": [
+    "G5",
+    "G6"
+  ],
+  "references": "AR31,43,44;ICD-12;AR56;ICD-12",
+  "dependencies": [
+    "WP4.04",
+    "WP4.08",
+    "WP4.09"
+  ],
+  "deliverable_paths": [
+    "engineering/sysinspect/analysis/"
+  ],
+  "scope": "Graph/Multi-Y, scatter/hist/math, lap/distance, Video, Replay, T-Hotkey; Statistik, Reports, CSV/Python/MATLAB, Calibration-/Algorithm-Replay und Custom Displays GA-002: Wiederverwendbare SysInspect-Display-Templates und Bindings auch offline.",
+  "acceptance": "Live/Local global und je Display, Drag/drop, Condition Lights, Compare/Export und Calibration Replay",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-4.10-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Live/Local global und je Display, Drag/drop, Condition Lights, Compare/Export und Calibration Replay",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream.",
+  "architecture_additions": [
+    "AR56"
+  ]
+}

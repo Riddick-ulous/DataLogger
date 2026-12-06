@@ -1,0 +1,202 @@
+[
+  {
+    "id": "AR49",
+    "title": "User-Code Instrumentation",
+    "gap_ids": [
+      "GAP23",
+      "GAP24",
+      "GAP33"
+    ],
+    "alternatives": {
+      "A": "Catalog First",
+      "B": "Catalog First + Code First",
+      "C": "Nur Code First"
+    },
+    "selected": "B",
+    "status": "confirmed",
+    "confirmed_date": "2026-12-06",
+    "requirement": "Zwei Deklarationswege, ein kanonischer Catalog. C/C++-Makros und Rust-Attribute/-Makros exportieren Signale, Parameter, State und Tasks samt Typ, Einheit, Owner und Capabilities. Stabile UUIDs bleiben bei Rename/Rebind erhalten; Konflikte blockieren den Build. Optionales Naming-Profil mit Linter, keine verpflichtenden Präfixe.",
+    "icd": "ICD-01/02/12",
+    "work_packages": [
+      "WP1.01",
+      "WP1.02",
+      "WP1.03",
+      "WP1.05",
+      "WP4.05"
+    ],
+    "draft_contract": "D: Metadaten-Descriptor mit object_id, source_key, kind, schema, owner, capabilities, provenance und optional naming_profile. Explizite ID oder stabiler versionierter Source-Key; keine Ableitung allein aus Name/Adresse. Code-First-Extraktion und Catalog-First-Codegen in getrennten Build-Stufen; Konflikte mit Typ/Unit/Owner/Capability nicht still überschreiben. Capabilities (measurable, loggable, telemetry, calibratable, override, rx_observable, tx_capable, tx_enabled, replay, persistent, internal) sind funktionale Rechte, keine Authentifizierung. TX enable ist Runtime-/Konfigurationsstatus, nicht statisches Recht. Konkrete Makro- und ABI-Form nach PoC."
+  },
+  {
+    "id": "AR50",
+    "title": "DBC & Communication Management",
+    "gap_ids": [
+      "GAP25",
+      "GAP26",
+      "GAP27"
+    ],
+    "alternatives": {
+      "A": "Einfacher DBC-Import",
+      "B": "Registry, TX State und Routing Manager",
+      "C": "Universeller grafischer Kommunikationseditor"
+    },
+    "selected": "B",
+    "status": "confirmed",
+    "confirmed_date": "2026-12-06",
+    "requirement": "Projektbezogene DBC-Registry mit Import/Replace/Enable/Disable/Remove, Bus- und Local-Node-Zuordnung, Force RX/TX, Ignore, Signal-Overrides, Rebuild und Diagnose. TX Message State erhält nicht bearbeitete Signalwerte; Routing und Sendefreigaben werden atomar lokal aktiviert und zurückgelesen. Raw Logging unabhängig von DBC und Decode-Filtern; Advanced Raw/HAL bleibt möglich.",
+    "icd": "ICD-01/05/09/12",
+    "work_packages": [
+      "WP1.02",
+      "WP1.03",
+      "WP1.11",
+      "WP4.07"
+    ],
+    "draft_contract": "D: registry entries (dbc_id, content_hash, revision, enabled, bus_id, local_node, overrides); Source-Key (bus, IDE, CAN-ID, Message, Signal/Mux-Kontext). Local-Node-Kandidaten aus BU_, BO_-Transmittern und SG_-Receivern; Mehrdeutigkeit explizit auflösen. TX-State je Message/Mux-Instanz mit Defaults, Request-Revision, immutable Encoded-Snapshot, Queue-Request-ID, bestätigtem TX-Status und optional separat zugeordnetem Feedback. Disjunkte Signal-Patches mergen; Konflikte/Abhängigkeiten prüfen. Counter/CRC erst nach finalem Snapshot gemäß AR40. Routing stage/validate/apply/status/hash; lokale Atomizität, verteilte Fehler gemäß AR35/IR07. Decode-, Raw-Logging-Filter und TX-Freigaben separat; kein Hardwarefilter, der erforderliches Raw Logging verhindert."
+  },
+  {
+    "id": "AR51",
+    "title": "Signal Conditioning & Fallback",
+    "gap_ids": [
+      "GAP28",
+      "GAP29",
+      "GAP30"
+    ],
+    "alternatives": {
+      "A": "Alles im User-Code",
+      "B": "Optionale native Korrektur- und Fallback-Funktionen",
+      "C": "Universeller Signal Processing Graph"
+    },
+    "selected": "B",
+    "status": "confirmed",
+    "confirmed_date": "2026-12-06",
+    "requirement": "Optionale Gain/Offset/Kennlinien-/Filterfunktionen mit normalen Calibration-Datasets; User-Code darf eigene Verarbeitung bereitstellen. Invalid, Keep Last, Default, Application Fallback und Degradation explizit konfigurieren. Reale Signale werden nie still durch synthetische Daten ersetzt; Ersatzwert, Herkunft, Alter und Quality bleiben sichtbar. Producer-, Capture- und Fresh-Sample-Raten getrennt darstellen; Sample-and-hold erlaubt.",
+    "icd": "ICD-01/02/07/08",
+    "work_packages": [
+      "WP1.04",
+      "WP1.12",
+      "WP3.02",
+      "WP4.05"
+    ],
+    "draft_contract": "D: pipeline raw → physical conversion → optionale Calibration-Korrektur → Conditioning → Quality/Fallback → Effective Value; Originalwert, Kalibrierrevision, Source-Time und Ersatzwert-Herkunft abrufbar. Ungültige Eingänge nicht als gültige frische Messungen behandeln; Filter-/Fallback-Verhalten bei invalidem Input und Rejoin deklarieren. Producer-Rate, requested/admitted/observed capture rate, fresh-source-rate und Capture-/Source-Time separat; Source-Event versus Latest explizit. Keine Pflicht zu nativen Filtern im RT-Pfad; Ressourcenbudget für aktivierte Verarbeitung."
+  },
+  {
+    "id": "AR52",
+    "title": "Capture Consistency",
+    "gap_ids": [
+      "GAP31"
+    ],
+    "alternatives": {
+      "A": "Unabhängige Consumer-Sampler",
+      "B": "Gemeinsame Producer-/Capture-Semantik",
+      "C": "Globaler synchroner Capture-Takt"
+    },
+    "selected": "B",
+    "status": "confirmed",
+    "confirmed_date": "2026-12-06",
+    "requirement": "Eine Signalpublikation entsteht einmalig beim Producer; Consumer sind keine Quellen. Identische Publikation hat konsistente Originalwerte, Source-Time, Source-Quality und Sequenz; lokale Age-/Link-Quality getrennt. Unabhängige Consumer-Raten und Capture-Ereignisse bleiben zulässig. Simulationswerte/Rauschen einmalig im virtuellen Fahrzeug erzeugen.",
+    "icd": "ICD-01/03/04/08/12",
+    "work_packages": [
+      "WP1.04",
+      "WP3.02",
+      "WP3.11",
+      "WP5.03"
+    ],
+    "draft_contract": "D: publication identity = producer_id + boot/epoch + source_seq + catalog_generation + object_id; immutable Source-Value/Time/Quality. Capture-Key gemäß AR42; Consumer-Metadaten (Capture-Time, Age, Link-GAP, lokale Validität) separat. Dedup nur bei gleicher Capture-Semantik; kein globaler Takt. Seed und Producer-Ereignisindex determinieren synthetische Werte, nie Client-Identität. Kein Einfluss auf reservierte Recording-/Telemetry-Ressourcen."
+  },
+  {
+    "id": "AR53",
+    "title": "Project Synchronization & Device Provisioning",
+    "gap_ids": [
+      "GAP32",
+      "GAP38"
+    ],
+    "alternatives": {
+      "A": "Push-only",
+      "B": "Readback, Project Compare und Provisioning",
+      "C": "Verpflichtender Projektserver"
+    },
+    "selected": "B",
+    "status": "confirmed",
+    "confirmed_date": "2026-12-06",
+    "requirement": "Aktive und persistente Fahrzeugstände komponentenweise lesen, vergleichen, bewusst pullen/pushen und kompatible Änderungen mergen. Kein implizites Überschreiben lokaler Working Copies; inkompatible Handles/A2L-Adressen nicht nutzen. Geräte provisionieren, Identität/Netz konfigurieren, Selftest/Recovery/Factory Reset separat. Quellcode auf ECU nicht verpflichtend; verfügbare Binärartefakte und referenzierte Quellen unterscheiden.",
+    "icd": "ICD-07/09/11/12",
+    "work_packages": [
+      "WP3.06",
+      "WP3.12",
+      "WP4.03",
+      "WP4.07"
+    ],
+    "draft_contract": "D: target.describe / read_manifest / read_component(hash) / compare / pull / push über individuelle Control-Session. Readback enthält aktive, persistente, staged und previous-good Generationen je verfügbarer Komponente; Source-Referenz und tatsächliche Byte-Verfügbarkeit unterscheiden. Pull erzeugt lokale Kopie/Branch; lokale Änderungen explizit mergen. Vor Writes Schema/Generation/ABI prüfen, veraltete Bindings sperren. Provisioning: discover → identify → network → base image → project → deployment/dataset → selftest → release. Factory Reset explizit bestätigen, Umfang (Identity, Data, Firmware, Network) dokumentieren; Recovery-Pfad erhalten."
+  },
+  {
+    "id": "AR54",
+    "title": "Session & Storage Lifecycle",
+    "gap_ids": [
+      "GAP34",
+      "GAP35"
+    ],
+    "alternatives": {
+      "A": "Manuelle Dateiverwaltung",
+      "B": "Session Library, Transferstatus und Retention",
+      "C": "Verpflichtender Messdatenserver"
+    },
+    "selected": "B",
+    "status": "confirmed",
+    "confirmed_date": "2026-12-06",
+    "requirement": "Session Library mit Latest/Missing/Auto-Download, Wiederaufnahme, Manifest-/Hash-Verifikation, Deduplication, explizitem Remote Delete, Retention und Index-Rebuild. Persistente Run-Nummer und konfigurierbares Display-/Dateinamenschema zusätzlich zu UUID; kein globaler Samplecounter. Automatisches Löschen standardmäßig aus; Downloads pausieren Onboard Logging nicht.",
+    "icd": "ICD-08/12",
+    "work_packages": [
+      "WP3.05",
+      "WP3.09",
+      "WP4.08",
+      "WP4.09"
+    ],
+    "draft_contract": "D: Session UUID bleibt Primärschlüssel; persistente per-device Run-Nummer atomar reservieren, Lücken nach Crash erlaubt, niemals wiederverwenden im selben Counter-Epoch. Konfigurierbare Namen ohne Pfad-Traversal, Kollisionsschutz. Transferzustand per Session/Artefakt: MISSING/PARTIAL/VERIFIED/REMOTE_ONLY/LOCAL_ONLY (Darstellung; Zustandsmodell präzisieren). VERIFIED erst bei vollständigem Manifest und allen Pflichtartefakten. Delete/Retention nur abgeschlossene ungeschützte Sessions; laufende/triggergeschützte nicht löschen; atomarer Index-Rebuild. Auto-Delete standardmäßig aus, explizite Retention-Policy, Transfer best effort mit reserviertem Logging-Budget."
+  },
+  {
+    "id": "AR55",
+    "title": "Host Telemetry Recording",
+    "gap_ids": [
+      "GAP36"
+    ],
+    "alternatives": {
+      "A": "Nur Live-Anzeige",
+      "B": "Optionales PC-seitiges MDF4-Recording",
+      "C": "Verpflichtendes permanentes PC-Recording"
+    },
+    "selected": "B",
+    "status": "confirmed",
+    "confirmed_date": "2026-12-06",
+    "requirement": "SysInspect Acquisition Manager kann den bereits empfangenen Fahrzeugstream manuell, automatisch oder ereignisgesteuert als MDF4 aufzeichnen. Kein zusätzlicher Fahrzeugstream, kein Einfluss auf Onboard Logging. Originalzeit, Sequenzen, Lücken und verfügbare Metadaten erhalten; Telemetry Recording eindeutig vom vollständigen Onboard-Bundle unterscheiden und korrelieren.",
+    "icd": "ICD-08/10/12",
+    "work_packages": [
+      "WP3.09",
+      "WP3.10",
+      "WP4.08",
+      "WP4.09"
+    ],
+    "draft_contract": "D: Acquisition Manager Fan-out aus einem Stream an Live/Multicast/Host-MDF4. Host-Session hat eigene UUID, source device/boot/session ID soweit verfügbar, Catalog/Telemetry-Generation, source time mapping, arrival time optional und Gap-Events. Quelle ONBOARD vs HOST_TELEMETRY, keine stille Rekonstruktion fehlender Samples; unvollständige Metadaten kennzeichnen. Manuell/Auto/Event Start/Stop, lokale Speicher-/Writer-Admission, keine Rückwirkung auf Fahrzeugstream."
+  },
+  {
+    "id": "AR56",
+    "title": "Display Templates & Composite Widgets",
+    "gap_ids": [
+      "GAP37"
+    ],
+    "alternatives": {
+      "A": "Einzelne unabhängige Displays",
+      "B": "Deklarative wiederverwendbare Templates",
+      "C": "Universeller grafischer Low-Code-Editor"
+    },
+    "selected": "B",
+    "status": "confirmed",
+    "confirmed_date": "2026-12-06",
+    "requirement": "Versionierte Display-Templates, verschachtelte Gruppen, parametrisierte Signalbindungen, Instanz-Properties, Conditions und projektübergreifende Bibliothek. Für SysAdmin und SysInspect soweit sinnvoll; Measurement-Abos aus aktiven Bindings ableiten. Kein grafischer Algorithmus-Editor; keine Änderung von Loggingtable oder Telemetrieprofil durch Layouts.",
+    "icd": "ICD-12",
+    "work_packages": [
+      "WP4.04",
+      "WP4.05",
+      "WP4.10"
+    ],
+    "draft_contract": "D: template_id, revision/hash, slots (Typ/Unit/Capabilities), children, conditions, defaults; instance_id, bindings, overrides. Template-Referenzen azyklisch, gebundene Objekte existieren, Controls benötigen passende Capability. Explizites Update auf neue Template-Revision; Instanz-Overrides erhalten. Aktive Measurement-Bindings inklusive Conditions/Hidden-Policy deduplizieren und per AR42 zulassen; Offline-SysInspect keine Fahrzeug-Abos; Layout niemals Loggingtable/Telemetry ändern."
+  }
+]

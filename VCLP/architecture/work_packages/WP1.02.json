@@ -1,0 +1,54 @@
+{
+  "id": "WP1.02",
+  "title": "Channel Catalog",
+  "workstream": "WS01",
+  "milestone": "M00",
+  "gates": [
+    "G0"
+  ],
+  "references": "AR24,48;ICD-01;AR49;ICD-01/02/12;AR50;ICD-01/05/09/12",
+  "dependencies": [
+    "WP1.01"
+  ],
+  "deliverable_paths": [
+    "core/catalog/"
+  ],
+  "scope": "Catalog laden, kanonisieren, validieren und hashen GA-002: Code-First-Metadaten normalisieren/merge; stabile IDs und DBC-Message-Kontext, keine Alias-Kollisionen.",
+  "acceptance": "65.536 Slots eindeutig; Index 65535 gültig; 65.537. Slot abgelehnt; reproduzierbarer Hash",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "CAT-004",
+      "stimulus": "Catalog mit 65.536 eindeutigen Signalen erzeugen.",
+      "expected": "Alle Indizes 0…65535 nutzbar; kein Sentinel-Konflikt.",
+      "status": "not_run"
+    },
+    {
+      "id": "CAT-005",
+      "stimulus": "65.537. Signal einfügen, danach Reihenfolge ändern.",
+      "expected": "Kapazitätsfehler; kanonischer Hash bei semantisch gleichem Input unverändert.",
+      "status": "not_run"
+    },
+    {
+      "id": "CAT-006",
+      "stimulus": "Export/Reimport und Generationwechsel.",
+      "expected": "UUID und Typ bleiben erhalten; alte Runtime-Handles werden abgewiesen.",
+      "status": "not_run"
+    },
+    {
+      "id": "REG-03",
+      "stimulus": "Zwei gleichnamige Signale in unterschiedlichen CAN-Messages importieren.",
+      "expected": "Eindeutige Source-Keys und UUIDs; kein Namenskonflikt-Abbruch.",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "host"
+  ],
+  "initial_tranche": true,
+  "initial_scope": "Vollständiger Host-/Design-Teil; physische Gates bleiben offen.",
+  "architecture_additions": [
+    "AR49",
+    "AR50"
+  ]
+}

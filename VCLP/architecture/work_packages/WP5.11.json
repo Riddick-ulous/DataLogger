@@ -1,0 +1,36 @@
+{
+  "id": "WP5.11",
+  "title": "Vehicle Validation",
+  "workstream": "WS05",
+  "milestone": "M07",
+  "gates": [
+    "G9"
+  ],
+  "references": "AR20,36;ICD-13,14",
+  "dependencies": [
+    "WP2.15",
+    "WP5.08",
+    "WP5.09",
+    "WP5.06",
+    "WP4.07"
+  ],
+  "deliverable_paths": [
+    "tests/vehicle/"
+  ],
+  "scope": "Single-ECU Fahrzeugtests, gestufte Sendefreigabe und sichere Abbruchkriterien",
+  "acceptance": "Freigegebene Fahrzeug-Testprotokolle, unabhängiger Shutdown/Recovery, dokumentierte Grenzen; keine Safety-Zertifizierung",
+  "status": "planned",
+  "acceptance_tests": [
+    {
+      "id": "AC-5.11-01",
+      "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+      "expected": "Freigegebene Fahrzeug-Testprotokolle, unabhängiger Shutdown/Recovery, dokumentierte Grenzen; keine Safety-Zertifizierung",
+      "status": "not_run"
+    }
+  ],
+  "targets": [
+    "target"
+  ],
+  "initial_tranche": false,
+  "initial_scope": "Ausarbeitung in jeweiligem Workstream."
+}
