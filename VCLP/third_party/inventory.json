@@ -1,4 +1,19 @@
 {
   "schema_version": 1,
-  "components": []
+  "components": [
+    {
+      "name": "asammdf",
+      "version": "8.8.35",
+      "license_spdx": "LGPL-3.0-or-later",
+      "source": "https://pypi.org/project/asammdf/8.8.35/",
+      "scope": "WP3.04 isolated host writer probe only; not a product dependency"
+    },
+    {
+      "name": "mdfreader",
+      "version": "4.8.1",
+      "license_spdx": "GPL-3.0-or-later",
+      "source": "https://pypi.org/project/mdfreader/4.8.1/",
+      "scope": "WP3.04 independent host reader test only; not a product dependency"
+    }
+  ]
 }

@@ -1,0 +1,20 @@
+# Isolated WP3.04 library interop probe; Python 3.12 on Linux.
+asammdf==8.8.35
+attrs==26.1.0
+canmatrix==1.2
+chardet==7.7.0
+click==8.5.1
+deflate==0.9.0
+isal==1.9.1
+lxml==6.2.1
+lz4==4.4.5
+mdfreader==4.8.1
+mpmath==1.3.0
+numexpr==2.14.2
+numpy==2.5.5
+pandas==3.1.2
+python-dateutil==4.0.0
+sympy==1.14.0
+typing_extensions==4.16.0
+tzdata==2026.6
+zstd==1.5.7.2

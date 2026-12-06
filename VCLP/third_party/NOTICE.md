@@ -1,6 +1,10 @@
 # Third-party inventory
 
 There are currently no vendored or directly linked third-party product components.
+WP3.04 evaluates asammdf 8.8.35 (LGPL-3.0-or-later) as an isolated host
+writer candidate and mdfreader 4.8.1 (GPL-3.0-or-later) as an independent,
+test-only reader. Their complete Python environment is pinned in
+`ci/mdf-poc-requirements.txt`; neither library is copied into this repository.
 The host build uses CMake (BSD-3-Clause), Ninja (Apache-2.0), CPython
 (Python-2.0), and the platform compiler and runtime. These are development tools
 and prerequisites. Their versions appear in the host evidence report. Product
