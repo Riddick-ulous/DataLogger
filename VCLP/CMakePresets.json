@@ -1,0 +1,21 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "host",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/host",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "Python3_EXECUTABLE": "$env{VCLP_PYTHON}"
+      }
+    }
+  ],
+  "buildPresets": [{"name": "host", "configurePreset": "host"}],
+  "testPresets": [{
+    "name": "host",
+    "configurePreset": "host",
+    "output": {"outputOnFailure": true},
+    "execution": {"noTestsAction": "error"}
+  }]
+}
