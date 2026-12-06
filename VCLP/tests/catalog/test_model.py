@@ -20,6 +20,11 @@ class CatalogContractAcceptance(unittest.TestCase):
         self.assertEqual(changed["aliases"], [SIGNAL["name"]])
         self.assertNotEqual(changed["source_key"], SIGNAL["source_key"])
         self.assertNotEqual(changed["owner"], SIGNAL["owner"])
+        for field in ("name", "owner", "source_key"):
+            arguments = {"name": "roadSpeed", "owner": "producer:b", "source_key": "source:b"}
+            arguments[field] = ""
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "required"):
+                rebind(SIGNAL, **arguments)
 
     def test_cat_002_duplicate_id_two_owners_incompatible_unit(self):
         for objects, diagnostic in [

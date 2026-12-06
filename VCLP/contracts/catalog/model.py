@@ -155,6 +155,7 @@ def validate_objects(objects, units, naming_pattern=None):
 
 def rebind(descriptor, *, name, owner, source_key):
     """Preserve identity and historical aliases across an explicit mapping change."""
+    require(text(name) and text(owner) and text(source_key), "rebind", "name, owner and source key required")
     result = deepcopy(descriptor)
     aliases = [alias for alias in result.get("aliases", []) if alias != name]
     if descriptor["name"] != name:
