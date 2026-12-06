@@ -36,3 +36,9 @@ add_test(NAME infrastructure_acceptance
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 add_test(NAME infrastructure_policy COMMAND "${Python3_EXECUTABLE}" ci/check_policy.py
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+add_test(NAME runner_acceptance
+  COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests/runner
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+add_test(NAME catalog_contract_acceptance
+  COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests/catalog
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
