@@ -1,0 +1,59 @@
+#include "core/signal_store/store.hpp"
+
+#include <atomic>
+#include <cstdlib>
+#include <iostream>
+#include <thread>
+
+using namespace vclp::signal_store;
+
+static void check(bool condition) {
+    if (!condition) std::abort();
+}
+
+int main() {
+    try {
+        Store too_many(kMaxSlots + 1);
+        std::abort();
+    } catch (const std::invalid_argument&) {
+    }
+    Store store(kMaxSlots);
+    check(store.size() == 65536);
+    std::cout << "reserved_slot_bytes=" << store.reserved_slot_bytes() << '\n';
+    check(store.configure(65535, 7, 5));
+    check(!store.configure(65535, 8, 5));
+    Value initial{.bits = 42, .source_ns = 100, .rx_ns = 110,
+                  .source_seq = 1, .epoch = 2, .generation = 3,
+                  .quality = 1, .type = 5};
+    check(!store.publish(65535, 8, initial));
+    Value wrong_type = initial;
+    wrong_type.type = 6;
+    check(!store.publish(65535, 7, wrong_type));
+    Value snapshot;
+    check(!store.read(65535, snapshot));
+    check(store.publish(65535, 7, initial));
+    check(store.read(65535, snapshot));
+    check(snapshot.bits == 42 && snapshot.source_ns == 100 && snapshot.quality == 1);
+    check(store.configure(0, 9, 5));
+    std::atomic<bool> done{false};
+    std::thread writer([&] {
+        for (std::uint64_t n = 1; n <= 100000; ++n) {
+            Value value{.bits = n, .source_ns = n, .rx_ns = n,
+                        .source_seq = static_cast<std::uint32_t>(n),
+                        .epoch = 2, .generation = 3, .quality = 1, .type = 5};
+            check(store.publish(0, 9, value));
+        }
+        done.store(true, std::memory_order_release);
+    });
+    while (!done.load(std::memory_order_acquire)) {
+        if (store.read(0, snapshot)) {
+            check(snapshot.bits == snapshot.source_ns);
+            check(snapshot.bits == snapshot.rx_ns);
+            check(snapshot.bits == snapshot.source_seq);
+            check(snapshot.quality == 1);
+        }
+    }
+    writer.join();
+    check(store.read(0, snapshot) && snapshot.bits == 100000);
+    return 0;
+}

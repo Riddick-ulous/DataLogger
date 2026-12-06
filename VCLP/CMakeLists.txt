@@ -49,6 +49,12 @@ add_test(NAME wire_acceptance
 add_test(NAME standards_mapping_probe
   COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests/standards
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+find_package(Threads REQUIRED)
+add_executable(vclp_signal_store_reference tests/signal_store/test_store.cpp)
+target_include_directories(vclp_signal_store_reference PRIVATE .)
+target_compile_features(vclp_signal_store_reference PRIVATE cxx_std_20)
+target_link_libraries(vclp_signal_store_reference PRIVATE Threads::Threads)
+add_test(NAME signal_store_reference COMMAND vclp_signal_store_reference)
 add_executable(vclp_abi_reference tests/abi/reference_app.c tests/abi/test_abi.cpp)
 target_include_directories(vclp_abi_reference PRIVATE contracts/abi sdk/include)
 target_compile_features(vclp_abi_reference PRIVATE c_std_11 cxx_std_20)

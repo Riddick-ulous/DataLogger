@@ -10,10 +10,10 @@ are not treated as proof of work-package completion.
 | State | Work packages | Evidence / remaining work |
 | --- | --- | --- |
 | Complete | None | No entire WP has all required target and acceptance evidence. |
-| Partial | WP5.01, WP1.01, WP1.02, WP1.05, WP3.01, WP5.02, WP3.04, WP3.08 | Host prototypes and acceptance tests exist for the first six; exact gaps are listed in [host evidence](README.md). Run 001 added WP1.01 rebind validation, a bounded MDF4 interoperability probe, and an isolated XCPlite upstream build. MDF-001–004 and STD-001–004 remain open. |
-| Ready for host work | WP1.04 | Signal Store host work can begin after review of the existing model/catalog/ABI contracts. |
+| Partial | WP5.01, WP1.01, WP1.02, WP1.04, WP1.05, WP3.01, WP5.02, WP3.04, WP3.08 | Host prototypes and acceptance tests exist for the foundation; exact gaps are listed in [host evidence](README.md). WP1.04 now has a fixed-slot host reference. MDF-001–004 and STD-001–004 remain open. |
+| Ready for host work | WP3.04, WP3.08 | Continue their remaining host PoC and interoperability tests. |
 | Ready for design only | WP2.01 | Board inventory can progress, but exact SKU/revision and physical evidence are missing. |
-| Blocked or dependent | WP1.04, WP5.03, WP3.05, WP3.12 and remaining WPs | Prerequisite production contracts, implementations or hardware evidence are missing; inspect each manifest before starting. |
+| Blocked or dependent | WP5.03, WP3.05, WP3.12 and remaining WPs | Prerequisite production contracts, implementations or hardware evidence are missing; inspect each manifest before starting. |
 
 ## Implemented functionality
 
@@ -22,6 +22,7 @@ are not treated as proof of work-package completion.
 - Rebind now rejects empty name, owner and source key before creating a descriptor; identity and aliases remain unchanged on valid rebind.
 - WP3.04 bounded MDF 4.2 writer/independent-reader probe checks two rate groups, explicit quality and integer source timestamps; this is not a production writer.
 - WP3.08 XCPlite candidate builds on the host. A host-only Catalog-to-XCP virtual-address mapping rejects stale generations and unauthorized capabilities; no network adapter or value access exists yet.
+- WP1.04 fixed-slot C++ host reference validates capacity, owner and type, and coherent concurrent snapshots. 65,536 slots reserve 4,194,304 bytes on this host; target guarantees remain open.
 
 ## Commands executed in Run 001
 
@@ -38,7 +39,7 @@ ctest --test-dir /workspace/.vclp-xcplite-build --output-on-failure
 
 Plan validation: 3 PASS diagnostics, covering planning structure, GA-002
 references and AR/tranche references. Host runner: configure and build passed;
-CTest **10/10 passed** on Linux x86_64 after adding the standards mapping probe. The report and JUnit output for this
+CTest **11/11 passed** on Linux x86_64 after adding the signal store reference. The report and JUnit output for this
 run are generated under ignored `out/host/`; they are not target-hardware
 evidence. The MDF probe test passed **1/1**, and the isolated upstream
 XCPlite suite passed **21/21**; upstream A2L tool test was not registered.
