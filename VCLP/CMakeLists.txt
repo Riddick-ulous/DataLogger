@@ -46,6 +46,9 @@ add_test(NAME catalog_contract_acceptance
 add_test(NAME wire_acceptance
   COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests/wire
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+add_test(NAME standards_mapping_probe
+  COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests/standards
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 add_executable(vclp_abi_reference tests/abi/reference_app.c tests/abi/test_abi.cpp)
 target_include_directories(vclp_abi_reference PRIVATE contracts/abi sdk/include)
 target_compile_features(vclp_abi_reference PRIVATE c_std_11 cxx_std_20)

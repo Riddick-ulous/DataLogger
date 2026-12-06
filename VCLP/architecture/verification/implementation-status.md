@@ -21,7 +21,7 @@ are not treated as proof of work-package completion.
 - Reference unified catalog descriptor validation, canonical catalog with 65,536 handles, source-key helper, ABI reference layouts, wire codec and deterministic test runner.
 - Rebind now rejects empty name, owner and source key before creating a descriptor; identity and aliases remain unchanged on valid rebind.
 - WP3.04 bounded MDF 4.2 writer/independent-reader probe checks two rate groups, explicit quality and integer source timestamps; this is not a production writer.
-- WP3.08 XCPlite candidate builds on the host; no VCLP adapter exists yet.
+- WP3.08 XCPlite candidate builds on the host. A host-only Catalog-to-XCP virtual-address mapping rejects stale generations and unauthorized capabilities; no network adapter or value access exists yet.
 
 ## Commands executed in Run 001
 
@@ -38,7 +38,7 @@ ctest --test-dir /workspace/.vclp-xcplite-build --output-on-failure
 
 Plan validation: 3 PASS diagnostics, covering planning structure, GA-002
 references and AR/tranche references. Host runner: configure and build passed;
-CTest **9/9 passed** on Linux x86_64. The report and JUnit output for this
+CTest **10/10 passed** on Linux x86_64 after adding the standards mapping probe. The report and JUnit output for this
 run are generated under ignored `out/host/`; they are not target-hardware
 evidence. The MDF probe test passed **1/1**, and the isolated upstream
 XCPlite suite passed **21/21**; upstream A2L tool test was not registered.
