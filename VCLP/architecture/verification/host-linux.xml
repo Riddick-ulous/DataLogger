@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="(empty)"
+	tests="9"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname=""
+	time="3"
+	timestamp="2026-12-06T21:12:03"
+	>
+	<testcase name="host_smoke" classname="host_smoke" time="0.000839346" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="plan_validation" classname="plan_validation" time="0.0335508" status="run">
+		<properties/>
+		<system-out>PASS: planning structure and dependency DAG only; no implementation tests executed.
+PASS: GA-002 decision references and 24 regression specifications; no tests executed.
+PASS: 56 AR index entries and 14 initial-tranche references; document anchors valid.
+</system-out>
+	</testcase>
+	<testcase name="infrastructure_acceptance" classname="infrastructure_acceptance" time="0.202481" status="run">
+		<properties/>
+		<system-out>..
+----------------------------------------------------------------------
+Ran 2 tests in 0.127s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="infrastructure_policy" classname="infrastructure_policy" time="0.0260569" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="runner_acceptance" classname="runner_acceptance" time="0.302635" status="run">
+		<properties/>
+		<system-out>...
+----------------------------------------------------------------------
+Ran 3 tests in 0.239s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="catalog_contract_acceptance" classname="catalog_contract_acceptance" time="2.44513" status="run">
+		<properties/>
+		<system-out>........
+----------------------------------------------------------------------
+Ran 8 tests in 2.307s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="wire_acceptance" classname="wire_acceptance" time="0.0859668" status="run">
+		<properties/>
+		<system-out>....
+----------------------------------------------------------------------
+Ran 4 tests in 0.003s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="abi_c_cpp_reference" classname="abi_c_cpp_reference" time="0.00215423" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="abi_rust_reference" classname="abi_rust_reference" time="0.00271924" status="run">
+		<properties/>
+		<system-out>
+thread 'main' panicked at /tmp/vclp-final.IDNCPY/repo/VCLP/tests/abi/test_rust.rs:31:37:
+reference panic
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+</system-out>
+	</testcase>
+</testsuite>

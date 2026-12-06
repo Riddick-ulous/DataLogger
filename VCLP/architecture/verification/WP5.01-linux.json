@@ -1,0 +1,47 @@
+{
+  "commit": "a268414e7e39e535cd18e6a0790af0ce1b308bbf",
+  "working_tree_changes": [],
+  "target": "host",
+  "platform": "Linux",
+  "machine": "x86_64",
+  "steps": [
+    {
+      "command": [
+        "cmake",
+        "--preset",
+        "host"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cmake",
+        "--build",
+        "--preset",
+        "host"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "ctest",
+        "--preset",
+        "host",
+        "--output-junit",
+        "/tmp/vclp-clean.UpiRfc/repo/VCLP/out/host/ctest.xml"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "artifacts": {
+    "build/host/vclp_host_smoke": "554acf80990c7f7d318e2fa15c49b530c8eaf6dec1026ef15901bafaeca7494f",
+    "out/host/ctest.xml": "36c5147af8643aaaac878f4bb58c8064dc53c02e30a3681ba12c86de0ccabb0e"
+  },
+  "outcome": "pass",
+  "toolchain": {
+    "compiler": "GNU-14.2.0",
+    "cmake": "4.5.1",
+    "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+    "python": "3.12.14"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "commit": "cf7399ce6ea7282600ed86615a028e782d117d50",
+  "working_tree_changes": [],
+  "target": "host",
+  "platform": "Linux",
+  "machine": "x86_64",
+  "steps": [
+    {
+      "command": [
+        "cmake",
+        "--preset",
+        "host"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cmake",
+        "--build",
+        "--preset",
+        "host"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "ctest",
+        "--preset",
+        "host",
+        "--output-junit",
+        "/tmp/vclp-final.IDNCPY/repo/VCLP/out/host/ctest.xml"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "artifacts": {
+    "out/host/ctest.xml": "4dd23b492e8a12e824b5b796470ea7eda257aaec074436be056e66e0a330955f",
+    "build/host/vclp_host_smoke": "554acf80990c7f7d318e2fa15c49b530c8eaf6dec1026ef15901bafaeca7494f",
+    "build/host/vclp_abi_reference": "0019a59dc4646a462ed21653dd7ec2229efd74cdf73509a1aa7cfca6b0486437",
+    "build/host/vclp_rust_reference": "9721112134ace9aac4c6cf4401f0fb764e41acf01a07e5244552c3d26ac2b9e8"
+  },
+  "outcome": "pass",
+  "toolchain": {
+    "compiler": "GNU-14.2.0",
+    "cmake": "4.5.1",
+    "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+    "python": "3.12.14",
+    "rust": "rustc 1.85.1 (4eb161250 2025-03-15)"
+  }
+}

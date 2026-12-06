@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="(empty)"
+	tests="4"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname=""
+	time="0"
+	timestamp="2026-12-06T21:05:22"
+	>
+	<testcase name="host_smoke" classname="host_smoke" time="0.000831684" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="plan_validation" classname="plan_validation" time="0.0326421" status="run">
+		<properties/>
+		<system-out>PASS: planning structure and dependency DAG only; no implementation tests executed.
+PASS: GA-002 decision references and 24 regression specifications; no tests executed.
+PASS: 56 AR index entries and 14 initial-tranche references; document anchors valid.
+</system-out>
+	</testcase>
+	<testcase name="infrastructure_acceptance" classname="infrastructure_acceptance" time="0.181434" status="run">
+		<properties/>
+		<system-out>..
+----------------------------------------------------------------------
+Ran 2 tests in 0.118s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="infrastructure_policy" classname="infrastructure_policy" time="0.0252031" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+</testsuite>
