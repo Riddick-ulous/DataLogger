@@ -25,3 +25,14 @@ class MdfInteropProbe(unittest.TestCase):
                                           np.arange(2_000))
             np.testing.assert_array_equal(recording.get_channel_data("Dynamics.Counter.source_ns"),
                                           np.arange(2_000, dtype=np.uint64) * 500_000)
+            np.testing.assert_array_equal(recording.get_channel_data("RawCAN.ID"),
+                                          [0x123, 0x456, 0x1ABCDE])
+            np.testing.assert_array_equal(recording.get_channel_data("RawCAN.Length"), [0, 8, 64])
+            payload = recording.get_channel_data("RawCAN.DataBytes")
+            self.assertEqual(bytes(payload[0])[:0], b"")
+            self.assertEqual(bytes(payload[1])[:8], bytes(range(8)))
+            self.assertEqual(bytes(payload[2])[:64], bytes(range(64)))
+            np.testing.assert_array_equal(recording.get_channel_data("Event.Code"), [1, 2])
+            self.assertEqual(bytes(recording.get_channel_data("Event.DatasetID")[0]), bytes(range(32)))
+            np.testing.assert_array_equal(recording.get_channel_data("Event.source_ns"),
+                                          [50_000_000, 150_000_000])

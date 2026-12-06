@@ -20,7 +20,7 @@ are not treated as proof of work-package completion.
 - Host plan validator, pinned CMake/Ninja/Python/C/C++/Rust build and test entry point.
 - Reference unified catalog descriptor validation, canonical catalog with 65,536 handles, source-key helper, ABI reference layouts, wire codec and deterministic test runner.
 - Rebind now rejects empty name, owner and source key before creating a descriptor; identity and aliases remain unchanged on valid rebind.
-- WP3.04 bounded MDF 4.2 writer/independent-reader probe checks two rate groups, explicit quality and integer source timestamps; this is not a production writer.
+- WP3.04 bounded MDF 4.2 writer/independent-reader probe checks two rate groups, explicit quality, integer source timestamps, custom raw CAN payloads and dataset events; this is not a production writer or standard CAN Bus Logging proof.
 - WP3.08 XCPlite candidate builds on the host. A host-only Catalog-to-XCP virtual-address mapping rejects stale generations and unauthorized capabilities; no network adapter or value access exists yet.
 - WP1.04 fixed-slot C++ host reference validates capacity, owner and type, and coherent concurrent snapshots. 65,536 slots reserve 4,194,304 bytes on this host; target guarantees remain open.
 
