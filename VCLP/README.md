@@ -1,6 +1,6 @@
 # VCLP – Vehicle Compute & Logging Platform
 
-Git-freundlicher Planungsstand vom 06.12.2026. **Noch keine Produktimplementierung.** Alle 56 AR- und 13 IR-Entscheidungen sind bestätigt; technische Entwürfe, PoCs und Verifikation sind nicht automatisch freigegeben bzw. erledigt. Alle 63 Work Packages sind geplant.
+Git-freundlicher Planungsstand vom 06.12.2026. **Host-Referenzimplementierung im Aufbau.** Alle 56 AR- und 13 IR-Entscheidungen sind bestätigt; technische Entwürfe, PoCs und Verifikation sind nicht automatisch freigegeben bzw. erledigt. Alle 63 Work Packages sind geplant.
 
 ## Einstieg
 
@@ -8,6 +8,12 @@ Git-freundlicher Planungsstand vom 06.12.2026. **Noch keine Produktimplementieru
 2. `python validate_plan.py` (Python 3.9+; auf Windows ggf. `py -3 validate_plan.py`).
 3. Architektur und ICD lesen, anschließend MIP und `architecture/tranche_01.json`.
 4. WP5.01 starten; alle weiteren WPs anhand ihrer Abhängigkeiten und konkret freigegebener Teil-Contracts bearbeiten. Kein Hardware-Pass aus SIL ableiten.
+
+## Host-Build und Nachweise
+
+- [Build und CI](ci/README.md) mit gepinnten Host-Tools und reproduzierbarem Testaufruf.
+- [Implementierungsstand](architecture/verification/README.md) mit Akzeptanztests, Grenzen und Ergebnissen.
+- [Offene Hardware-Nachweise](hardware/p1/BLOCKERS.md).
 
 ## Dokumentation (einzige Textfassungen; Originalrevisionen unverändert)
 

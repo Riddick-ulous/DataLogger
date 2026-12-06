@@ -47,8 +47,10 @@ def main():
                 report["toolchain"] = json.loads((BUILD / "toolchain.json").read_text(encoding="utf-8"))
             if result.returncode:
                 return result.returncode
-        binary = BUILD / ("vclp_host_smoke.exe" if os.name == "nt" else "vclp_host_smoke")
-        for path in (binary, REPORT / "ctest.xml"):
+        suffix = ".exe" if os.name == "nt" else ""
+        binaries = [BUILD / (name + suffix) for name in
+                    ("vclp_host_smoke", "vclp_abi_reference", "vclp_rust_reference")]
+        for path in [REPORT / "ctest.xml", *(binary for binary in binaries if binary.is_file())]:
             with path.open("rb") as artifact:
                 digest = hashlib.file_digest(artifact, "sha256").hexdigest()
             report["artifacts"][path.relative_to(ROOT).as_posix()] = digest

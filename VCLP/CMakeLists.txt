@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 4.5.1)
-project(VCLP VERSION 0.1.0 LANGUAGES CXX)
+project(VCLP VERSION 0.1.0 LANGUAGES C CXX)
 
 find_package(Python3 3.12.14 EXACT REQUIRED COMPONENTS Interpreter)
 if(NOT CMAKE_VERSION VERSION_EQUAL "4.5.1" OR
@@ -42,3 +42,28 @@ add_test(NAME runner_acceptance
 add_test(NAME catalog_contract_acceptance
   COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests/catalog
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+add_test(NAME wire_acceptance
+  COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests/wire
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+add_executable(vclp_abi_reference tests/abi/reference_app.c tests/abi/test_abi.cpp)
+target_include_directories(vclp_abi_reference PRIVATE contracts/abi sdk/include)
+target_compile_features(vclp_abi_reference PRIVATE c_std_11 cxx_std_20)
+add_test(NAME abi_c_cpp_reference COMMAND vclp_abi_reference)
+find_program(VCLP_RUSTC rustc)
+if(VCLP_RUSTC)
+  execute_process(COMMAND "${VCLP_RUSTC}" --version OUTPUT_VARIABLE rust_version
+    OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+  if(NOT rust_version MATCHES "^rustc 1\\.85\\.1 ")
+    message(FATAL_ERROR "Expected Rust 1.85.1, got ${rust_version}")
+  endif()
+  set(rust_reference "${CMAKE_BINARY_DIR}/vclp_rust_reference${CMAKE_EXECUTABLE_SUFFIX}")
+  add_custom_command(OUTPUT "${rust_reference}"
+    COMMAND "${VCLP_RUSTC}" --edition 2021 -C panic=unwind
+      "${CMAKE_SOURCE_DIR}/tests/abi/test_rust.rs" -o "${rust_reference}"
+    DEPENDS tests/abi/test_rust.rs sdk/rust/abi.rs VERBATIM)
+  add_custom_target(vclp_rust_abi ALL DEPENDS "${rust_reference}")
+  add_test(NAME abi_rust_reference COMMAND "${rust_reference}" "$<TARGET_FILE:vclp_abi_reference>")
+else()
+  add_test(NAME abi_rust_reference COMMAND "${CMAKE_COMMAND}" -E echo "SKIP: Rust 1.85.1 missing")
+  set_tests_properties(abi_rust_reference PROPERTIES SKIP_REGULAR_EXPRESSION "^SKIP:")
+endif()

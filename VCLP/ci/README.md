@@ -3,7 +3,10 @@
 Provision CPython 3.12.14 and GCC 14.2.0 on Linux, or CPython 3.12.14
 and MSVC 19.44.35207 on Windows. Run Windows commands from a Developer
 PowerShell for that toolset. These are development pins, independent
-of the future target SDK. From VCLP:
+of the future target SDK. For the Rust layout acceptance test, install the
+native Rust 1.85.1 toolchain (on Windows, the MSVC variant) and make its
+`rustc` available on PATH. The test shows SKIP when rustc is absent.
+From VCLP:
 
 ```sh
 python -m venv .venv
