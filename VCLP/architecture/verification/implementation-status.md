@@ -2,18 +2,23 @@
 
 ## Current extended session (2026-12-07; historical snapshots below)
 
-Branch `vclp-development`; verified implementation commit `53040d0` before
+Branch `vclp-development`; verified implementation commit `d43520c` before
 this status/evidence update. Milestone M00 is still in progress. This section
 supersedes earlier snapshot wording below; no complete WP or gate is claimed.
+
+Final clean [host evidence](WP5.01-host-linux-run006.json): 12 pass, 0 fail,
+0 skip. Final clean [MDF evidence](WP3.04-mdf-tests-linux-run006.json):
+7 pass, 0 fail, 0 error, 0 skip. Both reports record source commit
+`d43520c` and an empty working-tree change list.
 
 | Work package | Implementation | Hardware-independent acceptance | Physical verification | Fully accepted |
 | --- | --- | --- | --- | --- |
 | WP3.04 | Incomplete: capture queue, approved mandatory profile, calibration checkpoint history and production writer remain | Standard MDF4 CAN Bus Event probe (0/8/64 bytes) independently readable; paced mixed 1,024 × 2 kHz × 60 s writer and full independent read passed with concurrent synthetic Raw CAN/events and provisional system channels; four process-kill commit barriers classified | Power-cut/SSD behavior, target throughput and production capture missing | No |
 | WP1.04 | Incomplete: selective regions, override manager, boot-ID/capture adapter and REG-07 integration | Host capacity/owner/type, coherent sequence-reset snapshots, timing and explicit replacement view pass as detailed in [criterion review](WP1.04-acceptance-review.md) | Target RAM/atomicity/WCET/blocking and real CAN source failure missing | No |
-| WP5.01 | Linux verification runner and separate MDF case runner implemented | INF-001 Linux and INF-002/003 host tests pass; [host report](WP5.01-host-linux-run005.json) is a prior clean snapshot | Windows clean build and hosted CI registration missing; no target claim | No |
+| WP5.01 | Linux verification runner and separate MDF case runner implemented | INF-001 Linux and INF-002/003 host tests pass; missing MDF libraries produce a nonzero exit and per-case error evidence | Windows clean build and hosted CI registration missing; no target claim | No |
 | WP5.02 | Host manifest runner implemented; no physical fixture adapter | RUN-001/002/003 host tests pass, including BLOCKED for missing HiL | Physical HiL adapter/board missing | No |
 | WP3.08 | Catalog-bound XCP virtual-address mapping exists; no DAQ, A2L/CDF runtime or calibration transaction adapter | Pinned XCPlite upstream host suite previously passed 21/21; mapping test passes | Target endpoint/RT budget missing | No |
-| WP5.03 | Deterministic three-node Virtual ECU foundation implemented; native app/SDK/wire/scheduler integration missing | Five host foundation tests cover virtual time, four core identities, replay, link loss, reboot and isolated stop | No target WCET or physical networking claim | No |
+| WP5.03 | Deterministic three-node Virtual ECU foundation and ICD-04 receiver adapter implemented; native app/SDK/scheduler integration missing | Seven host foundation tests cover virtual time, exactly four total RT user cores, replay, link loss, lifecycle isolation, CRC, sequence gaps and stale session blocking | No target WCET or physical networking claim | No |
 
 WP3.04 [paced writer report](WP3.04-paced-fast-linux.json) and
 [independent full read](WP3.04-paced-fast-verify-linux.json) share SHA-256
@@ -50,7 +55,9 @@ PATH=/workspace/.vclp-venv/bin:$PATH ctest --test-dir /workspace/.vclp-xcplite-b
 Latest executed outcomes before this status update: validator 3 PASS
 diagnostics; host CTest 12/12 pass; MDF suite 7/7 pass; paced writer and
 full independent read pass; pinned XCPlite upstream CTest 21/21 pass. A clean final run and machine-readable reports
-are recorded in the next evidence update. No architecture or acceptance
+are linked above. An intentional `python ci/run_mdf.py` run outside the pinned
+venv exited 1 and recorded four import errors with missing dependency versions;
+the pinned run then passed 7/7. No architecture or acceptance
 criteria changed. Exact blocked dependencies: WP1.07 needs the still-partial
 WP1.04 runtime contract; complete WP5.03 also needs WP1.07, while its
 explicitly permitted early foundation can advance. WP3.05 and WP3.12 require
