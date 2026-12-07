@@ -67,3 +67,9 @@ python tests/mdf/stream_profile.py --channels 1024 --rate-hz 2000 --duration-s 6
 This is synthetic host-side generation/writing with no capture queue, Raw CAN
 or event ingest. The exact mandatory system-channel list and rates remain
 open in GA-001; a representative list cannot establish its acceptance.
+`verify_stream.py` performs a separate full-channel, full-sample read with
+mdfreader and records a SHA-256-matched JSON report. Example:
+
+```sh
+python tests/mdf/verify_stream.py out/mdf-stream/fast-1024.mf4 --channels 1024 --rate-hz 2000 --duration-s 60
+```
