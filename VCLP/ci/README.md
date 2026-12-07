@@ -30,3 +30,12 @@ The dependency scan checks direct C/C++ includes and literal core source
 paths. Introduce explicit target dependency checks when the corresponding
 CMake targets are defined. Product SBOM and target release remain separate
 from the inventory check and host smoke test.
+# MDF PoC evidence
+
+After installing `mdf-poc-requirements.txt` in an isolated Python environment,
+run `python ci/run_mdf.py` from `VCLP/`. It executes the MDF interoperability
+suite and writes `out/mdf/tests.json` with individual pass/fail/error/skip
+results, source commit, working-tree changes and pinned library versions.
+The host build runner does not silently skip MDF checks when these separate
+libraries are absent.
+
