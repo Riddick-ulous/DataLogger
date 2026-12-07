@@ -6,7 +6,12 @@ nanoseconds, three raw CAN payload sizes (0/8/64 bytes) and two dataset events
 using asammdf 8.8.35 (LGPL-3.0-or-later). The test opens the result with the
 independent mdfreader 4.8.1 (GPL-3.0-or-later) and checks values, quality,
 timestamps, payloads and event IDs. The raw CAN group is a **custom probe**;
-ASAM CAN Bus Logging interoperability is not yet demonstrated. mdfreader is
+`standard_can_probe.py` separately writes an MDF4 CAN Bus Event channel group
+with the standard `CAN_DataFrame.*` fields, CAN source metadata and 0/8/64-byte
+payload cases. The regression checks bus-event flags and the writer's CAN map,
+then uses independent mdfreader to check IDs, DLC, length, bus, source time,
+payload and timestamps. This establishes host library interoperability for
+the tested frames, not a production Raw CAN capture path. mdfreader is
 test-only and no library code is
 vendored. Transitive versions are pinned in `ci/mdf-poc-requirements.txt`.
 

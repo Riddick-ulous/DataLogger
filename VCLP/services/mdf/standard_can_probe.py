@@ -1,0 +1,38 @@
+"""Standard MDF4 CAN Bus Logging interoperability probe, not the VCLP writer."""
+
+from pathlib import Path
+
+import asammdf
+from asammdf.blocks.source_utils import Source
+import numpy as np
+
+
+def append_standard_can(mdf: asammdf.MDF) -> None:
+    """Append one CAN bus-event group covering Classic and CAN FD payloads."""
+    dtype = np.dtype([
+        ("CAN_DataFrame.ID", "<u4"), ("CAN_DataFrame.IDE", "u1"),
+        ("CAN_DataFrame.DLC", "u1"), ("CAN_DataFrame.DataLength", "u1"),
+        ("CAN_DataFrame.DataBytes", "u1", (64,)),
+        ("CAN_DataFrame.BusChannel", "u1"),
+        ("CAN_DataFrame.SourceNs", "<u8"),
+    ])
+    frames = np.zeros(3, dtype=dtype)
+    for field, values in (("ID", [0x123, 0x456, 0x1ABCDE]),
+                          ("IDE", [0, 0, 1]), ("DLC", [0, 8, 15]),
+                          ("DataLength", [0, 8, 64]),
+                          ("BusChannel", [1, 1, 1]),
+                          ("SourceNs", [0, 100_000_000, 200_000_000])):
+        frames[f"CAN_DataFrame.{field}"] = values
+    frames["CAN_DataFrame.DataBytes"][1, :8] = np.arange(8, dtype=np.uint8)
+    frames["CAN_DataFrame.DataBytes"][2] = np.arange(64, dtype=np.uint8)
+    source = Source("CAN1", "CAN1", "CAN bus 1", Source.SOURCE_BUS, Source.BUS_TYPE_CAN)
+    signal = asammdf.Signal(samples=frames, timestamps=np.array([0.0, 0.1, 0.2]),
+                            name="CAN_DataFrame")
+    signal.source = source
+    mdf.append(signal, acq_source=source, common_timebase=True)
+
+
+def write_standard_can_probe(path: Path) -> None:
+    with asammdf.MDF(version="4.20") as mdf:
+        append_standard_can(mdf)
+        mdf.save(path, overwrite=True)
