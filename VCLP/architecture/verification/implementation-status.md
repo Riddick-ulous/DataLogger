@@ -25,6 +25,14 @@ contracts are reviewed. The queue is a work selection list, not a pass claim.
   hashes all built host executables. Linux run: 11 pass, 0 fail, 0 skip;
   artifact list includes `vclp_signal_store_reference`. Windows clean run and
   hosted CI registration remain open.
+- WP3.04: MDF-001 and MDF-002 user-channel shapes were generated for 60 s of
+  synthetic timestamps and every value/quality channel was checked with
+  `mdfreader`. The [slow](WP3.04-load-slow-linux.json) and
+  [fast](WP3.04-load-fast-linux.json) machine-readable reports contain the
+  exact source commit, library versions, SHA-256, elapsed time, memory and
+  size. Both are offline writes; mandatory system channels, Raw CAN/events,
+  sustained ingest and hardware durability remain unverified. MDF-001/002
+  therefore remain partial.
 
 Initial date: 2026-12-06. Last host check: 2026-12-07. Baseline commit:
 `4a071a2` on `vclp-development`; latest verified base before Run 002:

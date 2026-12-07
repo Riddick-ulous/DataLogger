@@ -1,0 +1,22 @@
+{
+  "target": "Linux host",
+  "format": "MDF 4.20",
+  "capture_mode": "offline synthetic samples, not a sustained 60-second ingest run",
+  "commit": "565e69bc935b82dcb558c5cadf382859e8564b73",
+  "writer_version": "8.8.35",
+  "reader_version": "4.8.1",
+  "channels": 1024,
+  "quality_channels": 1024,
+  "rate_hz": 2000,
+  "duration_s": 60,
+  "user_samples": 122880000,
+  "verified_channel_count": 1024,
+  "verification_mode": "all",
+  "write_wall_s": 2.4834167599999546,
+  "write_cpu_s": 3.05716208,
+  "reader_wall_s": 0.5259296399999585,
+  "peak_rss_kib": 1219484,
+  "file_bytes": 615799848,
+  "file_sha256": "b57868701a0098fbbcf4425bbcca7620bcae3e6680562317629213f9fcc6779d",
+  "outcome": "pass"
+}
