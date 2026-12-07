@@ -13,6 +13,16 @@ import asammdf
 import mdfreader
 import numpy as np
 
+from services.mdf.standard_can_probe import append_standard_can, can_batch
+
+
+SYSTEM_CHANNELS = (
+    "System.Logging.State", "System.Logging.Dropped", "System.CPU.Load",
+    "System.RAM.Used", "System.Queue.HighWater", "System.CAN.Load",
+    "System.CAN.Errors", "System.Clock.Quality", "System.Storage.Free",
+    "System.Power.Voltage",
+)
+
 
 def run(output: Path, channels: int, rate_hz: int, duration_s: int,
         batch_s: int = 1, paced: bool = True) -> dict:
@@ -29,6 +39,9 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
     max_lateness_s = 0.0
     with asammdf.MDF(version="4.20") as recording:
         group = None
+        system_group = None
+        can_group = None
+        event_group = None
         for batch in range(chunks):
             deadline = start + batch * batch_s
             if paced:
@@ -40,6 +53,13 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
                                        dtype=np.int64)
             timestamps = sample_indices.astype(np.float64) / rate_hz
             increments = sample_indices.astype(np.float32) * np.float32(0.25)
+            system_time = np.array([batch * batch_s + 0.5], dtype=np.float64)
+            system_values = [np.array([batch + index], dtype=np.float32)
+                             for index in range(len(SYSTEM_CHANNELS))]
+            event_ns = np.array([batch * batch_s * 1_000_000_000 + 500_000_000],
+                                dtype=np.uint64)
+            dataset_id = np.frombuffer(hashlib.sha256(f"dataset:{batch}".encode()).digest(),
+                                       dtype=np.uint8).reshape(1, 32)
             if group is None:
                 signals = []
                 for channel in range(channels):
@@ -49,12 +69,34 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
                     signals.append(asammdf.Signal(samples=quality, timestamps=timestamps,
                                                   name=name + ".quality"))
                 group = recording.append(signals, common_timebase=True)
+                system_group = recording.append([
+                    asammdf.Signal(samples=value, timestamps=system_time, name=name)
+                    for name, value in zip(SYSTEM_CHANNELS, system_values)
+                ], common_timebase=True)
+                can_group = append_standard_can(recording)
+                event_group = recording.append([
+                    asammdf.Signal(samples=np.array([1], dtype=np.uint8),
+                                    timestamps=event_ns / 1e9, name="Event.Code"),
+                    asammdf.Signal(samples=dataset_id, timestamps=event_ns / 1e9,
+                                    name="Event.DatasetID"),
+                    asammdf.Signal(samples=event_ns, timestamps=event_ns / 1e9,
+                                    name="Event.source_ns"),
+                ], common_timebase=True)
             else:
                 values = [(timestamps, None)]
                 for channel in range(channels):
                     values.append((increments + np.float32(channel), None))
                     values.append((quality, None))
                 recording.extend(group, values)
+                recording.extend(system_group, [(system_time, None)] +
+                                 [(value, None) for value in system_values])
+                frames, can_time = can_batch(batch * batch_s)
+                recording.extend(can_group, [(can_time, None), (frames, None)])
+                recording.extend(event_group, [
+                    (event_ns.astype(np.float64) / 1e9, None),
+                    (np.array([1], dtype=np.uint8), None),
+                    (dataset_id, None), (event_ns, None),
+                ])
         if paced:
             remaining = start + duration_s - time.perf_counter()
             if remaining > 0:
@@ -90,6 +132,17 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
             rtol=0, atol=1e-9
         ):
             raise AssertionError(f"independent timebase mismatch: {name}")
+    auxiliary = mdfreader.Mdf(str(output), channel_list=[
+        "CAN_DataFrame.ID", "CAN_DataFrame.DataLength", "Event.Code",
+        "Event.DatasetID", *SYSTEM_CHANNELS,
+    ])
+    if len(auxiliary.get_channel_data("CAN_DataFrame.ID")) != chunks * 3 or len(
+        auxiliary.get_channel_data("Event.Code")
+    ) != chunks:
+        raise AssertionError("independent CAN/event count mismatch")
+    for name in SYSTEM_CHANNELS:
+        if len(auxiliary.get_channel_data(name)) != chunks:
+            raise AssertionError(f"independent system channel count mismatch: {name}")
     reader_wall_s = time.perf_counter() - reader_start
     with output.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
@@ -100,6 +153,8 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
         "writer_version": version("asammdf"), "reader_version": version("mdfreader"),
         "channels": channels, "rate_hz": rate_hz, "duration_s": duration_s,
         "batch_s": batch_s, "user_samples": channels * rate_hz * duration_s,
+        "provisional_system_channels": list(SYSTEM_CHANNELS),
+        "raw_can_frames": chunks * 3, "event_count": chunks,
         "verified_channels": sorted({0, channels - 1}),
         "max_batch_start_lateness_s": max_lateness_s,
         "write_wall_s": write_wall_s, "write_cpu_s": write_cpu_s,

@@ -64,11 +64,15 @@ For a 60-second host experiment run:
 python tests/mdf/stream_profile.py --channels 1024 --rate-hz 2000 --duration-s 60 --output out/mdf-stream/fast-1024.mf4
 ```
 
-This is synthetic host-side generation/writing with no capture queue, Raw CAN
-or event ingest. The exact mandatory system-channel list and rates remain
-open in GA-001; a representative list cannot establish its acceptance.
-`verify_stream.py` performs a separate full-channel, full-sample read with
-mdfreader and records a SHA-256-matched JSON report. Example:
+The paced probe now adds one standard CAN Bus Event group (DLC 0/8/64), a
+dataset event per second and ten **provisional** one-Hz system channels. All
+are generated during the same paced write loop. This is synthetic host-side
+generation/writing with no capture queue or target input. The exact mandatory
+system-channel list and rates remain open in GA-001; this representative set
+cannot establish its acceptance.
+`verify_stream.py` performs a separate full-channel, full-sample read plus
+Raw CAN/event/system-channel checks with mdfreader and records a SHA-256-matched
+JSON report for the one-second batch profile. Example:
 
 ```sh
 python tests/mdf/verify_stream.py out/mdf-stream/fast-1024.mf4 --channels 1024 --rate-hz 2000 --duration-s 60

@@ -12,6 +12,14 @@ import mdfreader
 import numpy as np
 
 
+SYSTEM_CHANNELS = (
+    "System.Logging.State", "System.Logging.Dropped", "System.CPU.Load",
+    "System.RAM.Used", "System.Queue.HighWater", "System.CAN.Load",
+    "System.CAN.Errors", "System.Clock.Quality", "System.Storage.Free",
+    "System.Power.Voltage",
+)
+
+
 def verify(path: Path, channels: int, rate_hz: int, duration_s: int) -> dict:
     start = time.perf_counter()
     reader = mdfreader.Mdf(str(path))
@@ -37,6 +45,30 @@ def verify(path: Path, channels: int, rate_hz: int, duration_s: int) -> dict:
         if channel == 0 and not np.allclose(reader.get_channel_data(master), timestamps,
                                             rtol=0, atol=1e-9):
             raise AssertionError("timebase mismatch")
+    if duration_s > 0:
+        can_ids = reader.get_channel_data("CAN_DataFrame.ID")
+        lengths = reader.get_channel_data("CAN_DataFrame.DataLength")
+        payloads = reader.get_channel_data("CAN_DataFrame.DataBytes")
+        if not np.array_equal(can_ids, np.tile([0x123, 0x456, 0x1ABCDE], duration_s)) or not np.array_equal(
+            lengths, np.tile([0, 8, 64], duration_s)
+        ):
+            raise AssertionError("Raw CAN IDs or lengths mismatch")
+        for second in range(duration_s):
+            if bytes(payloads[second * 3]) != bytes(64) or bytes(payloads[second * 3 + 1])[:8] != bytes(range(8)) or bytes(
+                payloads[second * 3 + 2]
+            ) != bytes(range(64)):
+                raise AssertionError(f"Raw CAN payload mismatch at {second}")
+        if not np.array_equal(reader.get_channel_data("Event.Code"),
+                              np.ones(duration_s, dtype=np.uint8)):
+            raise AssertionError("event count or code mismatch")
+        dataset_ids = reader.get_channel_data("Event.DatasetID")
+        for second in range(duration_s):
+            if bytes(dataset_ids[second]) != hashlib.sha256(f"dataset:{second}".encode()).digest():
+                raise AssertionError(f"dataset checkpoint mismatch at {second}")
+        for index, name in enumerate(SYSTEM_CHANNELS):
+            if not np.array_equal(reader.get_channel_data(name),
+                                  np.arange(duration_s, dtype=np.float32) + index):
+                raise AssertionError(f"provisional system channel mismatch: {name}")
     with path.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     return {
@@ -45,6 +77,9 @@ def verify(path: Path, channels: int, rate_hz: int, duration_s: int) -> dict:
         "file_sha256": digest, "channels": channels, "rate_hz": rate_hz,
         "duration_s": duration_s, "checked_user_samples": channels * expected_count,
         "checked_quality_samples": channels * expected_count,
+        "checked_raw_can_frames": duration_s * 3,
+        "checked_events": duration_s,
+        "checked_provisional_system_samples": duration_s * len(SYSTEM_CHANNELS),
         "reader_wall_s": time.perf_counter() - start, "outcome": "pass",
     }
 
