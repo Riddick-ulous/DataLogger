@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import subprocess
 import sys
@@ -89,6 +90,11 @@ def run_manifest(manifest, output, seed):
     code = 1 if counts["fail"] else 2 if counts["blocked"] or not counts["pass"] else 0
     report = {
         "schema_version": 1, "seed": seed, "manifest_sha256": hashlib.sha256(data).hexdigest(),
+        "runner_commit": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parents[2],
+            text=True).strip(),
+        "runner_version": 1, "python_version": platform.python_version(),
+        "platform": platform.system(), "machine": platform.machine(),
         "counts": counts, "exit_code": code, "results": results,
     }
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

@@ -10,6 +10,7 @@ gets `VCLP_TEST_SEED` and a fresh `VCLP_TEST_OUTPUT` directory. Put
 deterministic artifacts there for hashing. The report distinguishes
 pass, fail, skip and blocked, and contains the manifest hash, exact argv,
 seed, exit status, combined output path, and artifact hashes.
+It also records the runner Git commit and host Python/platform versions.
 
 Exit 1 signals any failed case. Exit 2 signals any blocked case, no
 passing cases, or invalid input. Exit 0 requires at least one pass and

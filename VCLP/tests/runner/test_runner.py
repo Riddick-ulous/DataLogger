@@ -31,6 +31,9 @@ class RunnerAcceptance(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertEqual(report["counts"], dict.fromkeys(("pass", "fail", "skip", "blocked"), 1))
             self.assertEqual(report["results"][1]["exit_code"], 7)
+            self.assertRegex(report["runner_commit"], r"^[0-9a-f]{40}$")
+            self.assertEqual(report["runner_version"], 1)
+            self.assertTrue(report["python_version"])
 
     def test_run_002_seed_reproduces_artifact(self):
         program = (
