@@ -4,6 +4,8 @@ from dataclasses import dataclass
 import hashlib
 import heapq
 
+from core.wire.codec import Receiver
+
 
 @dataclass
 class Node:
@@ -28,6 +30,7 @@ class VirtualECU:
         self._events = []
         self._serial = 0
         self._links = {(a, b): True for a in self.nodes for b in self.nodes if a != b}
+        self._wire_ports = {}
         self.trace = []
 
     def _boot_id(self, node: Node) -> str:
@@ -78,6 +81,22 @@ class VirtualECU:
         self._schedule(self.now_ns + delay_ns, destination, -1, 0, "packet",
                        (source, sender.boot_id, payload))
 
+    def install_wire_session(self, source: int, destination: int, session,
+                             snapshot_sequence: int, slot_types: dict[int, int]) -> None:
+        """Install the existing ICD-04 receiver after an external HELLO/snapshot."""
+        if source not in self.nodes or destination not in self.nodes or source == destination:
+            raise ValueError("invalid transport endpoints")
+        if session.source != source + 1 or session.destination != destination + 1:
+            raise ValueError("wire session node identity mismatch")
+        receiver = Receiver()
+        receiver.install_snapshot(session, snapshot_sequence)
+        self._wire_ports[(source, destination)] = (receiver, dict(slot_types))
+
+    def _invalidate_wire_ports(self, node_id: int) -> None:
+        for endpoints, (_, slot_types) in tuple(self._wire_ports.items()):
+            if node_id in endpoints:
+                self._wire_ports[endpoints] = (None, slot_types)
+
     def synthetic_value(self, node: int, producer: int, event_index: int) -> int:
         if node not in self.nodes or min(producer, event_index) < 0:
             raise ValueError("invalid producer event")
@@ -91,11 +110,13 @@ class VirtualECU:
         self.now_ns = time_ns
         node = self.nodes[node_id]
         if kind == "reboot":
+            self._invalidate_wire_ports(node_id)
             node.boot_count += 1
             node.boot_id = self._boot_id(node)
             node.running = True
             self._record("reboot", node=node_id, boot_id=node.boot_id)
         elif kind == "stop":
+            self._invalidate_wire_ports(node_id)
             node.running = False
             self._record("stop", node=node_id, boot_id=node.boot_id)
         elif kind in ("link_down", "link_up"):
@@ -112,8 +133,25 @@ class VirtualECU:
                 outcome = "stale_boot"
             else:
                 outcome = "delivered"
+            wire_gap = None
+            wire_records = None
+            if outcome == "delivered" and (source, node_id) in self._wire_ports:
+                receiver, slot_types = self._wire_ports[(source, node_id)]
+                if receiver is None:
+                    outcome = "wire_blocked"
+                    self._record("wire_error", source=source, destination=node_id,
+                                 reason="session invalidated by node lifecycle")
+                else:
+                    try:
+                        _, wire_records, wire_gap = receiver.accept(payload, slot_types)
+                        outcome = "wire_delivered"
+                    except ValueError as error:
+                        outcome = "wire_reject"
+                        self._record("wire_error", source=source, destination=node_id,
+                                     reason=str(error))
             self._record("packet", source=source, destination=node_id,
-                         source_boot=source_boot, payload_hex=payload.hex(), outcome=outcome)
+                         source_boot=source_boot, payload_hex=payload.hex(), outcome=outcome,
+                         wire_gap=wire_gap, wire_records=wire_records)
         return True
 
     def run_until(self, time_ns: int) -> None:

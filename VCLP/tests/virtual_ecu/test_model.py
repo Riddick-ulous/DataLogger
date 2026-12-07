@@ -1,6 +1,8 @@
 import json
 import unittest
 
+from contracts.wire.format import Header
+from core.wire.codec import Session, encode
 from simulation.virtual_ecu import VirtualECU
 
 
@@ -77,3 +79,44 @@ class VirtualECUFoundation(unittest.TestCase):
         self.assertEqual([event["kind"] for event in ecu.trace[-3:]],
                          ["packet", "task_skipped", "task"])
         self.assertEqual(ecu.now_ns, 10)
+
+    def test_existing_wire_receiver_handles_gap_duplicate_and_crc(self):
+        ecu = VirtualECU(17)
+        ecu.boot()
+        session = Session(1, 2, 3, 4, 5, 7)
+        slot_types = {65535: 9}
+        ecu.install_wire_session(0, 1, session, 0, slot_types)
+        def packet(sequence):
+            header = Header(1, 0, 1, 2, 3, 4, 5, sequence, 7, 0, 1)
+            return encode(header, [(65535, 1, 2, 0x3f800000)], slot_types)
+        first = packet(1)
+        ecu.send(0, 1, first, 10)
+        ecu.send(0, 1, first, 10)
+        ecu.send(0, 1, packet(3), 10)
+        broken = bytearray(packet(4))
+        broken[-1] ^= 1
+        ecu.send(0, 1, bytes(broken), 10)
+        ecu.run_until(10)
+        packets = [event for event in ecu.trace if event["kind"] == "packet"]
+        self.assertEqual([event["outcome"] for event in packets],
+                         ["wire_delivered", "wire_reject", "wire_delivered", "wire_reject"])
+        self.assertEqual([event["wire_gap"] for event in packets], [0, None, 1, None])
+        self.assertEqual(packets[0]["wire_records"], ((65535, 1, 2, 0x3f800000),))
+
+    def test_wire_session_requires_reinstallation_after_reboot(self):
+        ecu = VirtualECU(23)
+        ecu.boot()
+        session = Session(1, 2, 3, 4, 5, 7)
+        types = {65535: 9}
+        ecu.install_wire_session(0, 1, session, 0, types)
+        ecu.schedule_fault(5, 0, "reboot")
+        ecu.run_until(5)
+        packet = encode(Header(1, 0, 1, 2, 3, 4, 5, 1, 7, 0, 1),
+                        [(65535, 1, 2, 0x3f800000)], types)
+        ecu.send(0, 1, packet, 1)
+        ecu.run_until(6)
+        self.assertEqual(ecu.trace[-1]["outcome"], "wire_blocked")
+        ecu.install_wire_session(0, 1, session, 0, types)
+        ecu.send(0, 1, packet, 1)
+        ecu.run_until(7)
+        self.assertEqual(ecu.trace[-1]["outcome"], "wire_delivered")
