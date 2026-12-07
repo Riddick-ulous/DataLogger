@@ -108,9 +108,12 @@ int main() {
     std::atomic<bool> done{false};
     std::thread writer([&] {
         for (std::uint64_t n = 1; n <= 100000; ++n) {
+            const auto sequence = static_cast<std::uint32_t>(n <= 50000 ? n : n - 50001);
+            const auto quality = static_cast<std::uint8_t>(
+                n == 50001 ? kQualitySourceReset : (n & 1U ? 1U : 4U));
             Value value{.bits = n, .source_ns = n, .rx_ns = n,
-                        .source_seq = static_cast<std::uint32_t>(n),
-                        .epoch = 2, .generation = 3, .quality = 1, .type = 5};
+                        .source_seq = sequence,
+                        .epoch = 2, .generation = 3, .quality = quality, .type = 5};
             check(store.publish(0, 9, value));
         }
         done.store(true, std::memory_order_release);
@@ -119,11 +122,13 @@ int main() {
         if (store.read(0, snapshot)) {
             check(snapshot.bits == snapshot.source_ns);
             check(snapshot.bits == snapshot.rx_ns);
-            check(snapshot.bits == snapshot.source_seq);
-            check(snapshot.quality == 1);
+            check(snapshot.source_seq == (snapshot.bits <= 50000 ? snapshot.bits : snapshot.bits - 50001));
+            check(snapshot.quality == (snapshot.bits == 50001 ? kQualitySourceReset :
+                  (snapshot.bits & 1U ? 1U : 4U)));
         }
     }
     writer.join();
-    check(store.read(0, snapshot) && snapshot.bits == 100000);
+    check(store.read(0, snapshot) && snapshot.bits == 100000 &&
+          snapshot.source_seq == 49999 && snapshot.quality == 4);
     return 0;
 }
