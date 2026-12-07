@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 
 namespace vclp::signal_store {
@@ -20,6 +21,43 @@ struct Value {
     std::uint8_t quality = 0;
     std::uint8_t type = 0;
 };
+
+constexpr std::uint8_t kQualityStale = 1U << 1;
+constexpr std::uint8_t kQualityTimeUncertain = 1U << 3;
+
+struct TimeContext {
+    bool source_known = false;
+    bool rx_known = false;
+    bool same_domain_epoch = false;
+};
+
+struct TimingView {
+    Value original;
+    std::uint8_t effective_quality = 0;
+    std::optional<std::uint64_t> age_ns;
+    std::optional<std::uint64_t> latency_ns;
+};
+
+// Derived metadata never alters the recorded original. Clock compatibility
+// must be established by the time service; zero is a valid timestamp.
+inline TimingView evaluate_timing(const Value& value, std::uint64_t now_ns,
+                                  std::uint64_t max_age_ns, TimeContext context) noexcept {
+    TimingView result{.original = value, .effective_quality = value.quality};
+    if (!context.source_known || !context.same_domain_epoch || now_ns < value.source_ns) {
+        result.effective_quality |= kQualityTimeUncertain;
+        return result;
+    }
+    result.age_ns = now_ns - value.source_ns;
+    if (*result.age_ns > max_age_ns) result.effective_quality |= kQualityStale;
+    if (context.rx_known) {
+        if (value.rx_ns >= value.source_ns) {
+            result.latency_ns = value.rx_ns - value.source_ns;
+        } else {
+            result.effective_quality |= kQualityTimeUncertain;
+        }
+    }
+    return result;
+}
 
 // Host reference. A slot has one configured owner; no heap or lock wait occurs
 // in publish/read. Value fields are atomic to avoid C++ data races.

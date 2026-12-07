@@ -34,6 +34,24 @@ int main() {
     check(store.publish(65535, 7, initial));
     check(store.read(65535, snapshot));
     check(snapshot.bits == 42 && snapshot.source_ns == 100 && snapshot.quality == 1);
+    const auto fresh = evaluate_timing(snapshot, 150, 50, {true, true, true});
+    check(fresh.age_ns == 50 && fresh.latency_ns == 10);
+    check(fresh.effective_quality == 1 && fresh.original.quality == 1);
+    const auto stale = evaluate_timing(snapshot, 151, 50, {true, true, true});
+    check(stale.age_ns == 51 && (stale.effective_quality & kQualityStale));
+    check(stale.original.quality == 1);
+    const auto unknown = evaluate_timing(snapshot, 151, 50, {false, true, true});
+    check(!unknown.age_ns && !unknown.latency_ns);
+    check(unknown.effective_quality & kQualityTimeUncertain);
+    const auto unsynced = evaluate_timing(snapshot, 151, 50, {true, true, false});
+    check(!unsynced.age_ns && (unsynced.effective_quality & kQualityTimeUncertain));
+    const auto future = evaluate_timing(snapshot, 99, 50, {true, true, true});
+    check(!future.age_ns && (future.effective_quality & kQualityTimeUncertain));
+    Value reversed_rx = snapshot;
+    reversed_rx.rx_ns = 99;
+    const auto invalid_latency = evaluate_timing(reversed_rx, 150, 50, {true, true, true});
+    check(!invalid_latency.latency_ns &&
+          (invalid_latency.effective_quality & kQualityTimeUncertain));
     check(store.configure(0, 9, 5));
     std::atomic<bool> done{false};
     std::thread writer([&] {

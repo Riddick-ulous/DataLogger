@@ -13,7 +13,14 @@ CTest `signal_store_reference` exercises slot 65,535, capacity rejection,
 owner/type rejection and concurrent reads/writes. The implementation uses
 atomic fields and a version counter to avoid torn host snapshots.
 
+`evaluate_timing` derives age and RX latency only when the time service
+confirms a known source and matching domain/epoch. Unknown, unsynchronized or
+future source times add `TIME_UNCERTAIN`; exceeding `max_age_ns` adds `STALE`.
+The original publication and its quality are preserved. A zero source time
+is valid when `source_known` is true. The caller must supply time provenance;
+this helper does not establish synchronization itself.
+
 This is not a target runtime or a complete WP1.04 implementation. A7 atomic
 lock-freedom, cache topology, WCET, selective replication, timing regions,
-stale/unsync handling, original/effective override views, history and reset
+original/effective override views, history and reset
 events still require implementation and their specified acceptance tests.

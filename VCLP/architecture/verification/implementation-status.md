@@ -1,6 +1,8 @@
 # Implementation status — Run 001
 
-Date: 2026-12-06. Baseline commit: `4a071a2` on `vclp-development`.
+Initial date: 2026-12-06. Last host check: 2026-12-07. Baseline commit:
+`4a071a2` on `vclp-development`; latest verified base before Run 002:
+`4952672`.
 Current milestone: M00 foundation in progress; M00 exit has not been verified.
 This report records host evidence only. Manifest `status` and historical prose
 are not treated as proof of work-package completion.
@@ -23,6 +25,7 @@ are not treated as proof of work-package completion.
 - WP3.04 bounded MDF 4.2 writer/independent-reader probe checks two rate groups, explicit quality, integer source timestamps, custom raw CAN payloads and dataset events; this is not a production writer or standard CAN Bus Logging proof.
 - WP3.08 XCPlite candidate builds on the host. A host-only Catalog-to-XCP virtual-address mapping rejects stale generations and unauthorized capabilities; no network adapter or value access exists yet.
 - WP1.04 fixed-slot C++ host reference validates capacity, owner and type, and coherent concurrent snapshots. 65,536 slots reserve 4,194,304 bytes on this host; target guarantees remain open.
+- Run 002 added derived age/latency/STALE/TIME_UNCERTAIN semantics with explicit source and domain provenance. The original published value and quality remain unchanged.
 
 ## Commands executed in Run 001
 
