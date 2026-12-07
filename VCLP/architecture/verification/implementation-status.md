@@ -1,5 +1,48 @@
 # Implementation status — Run 001
 
+## Extended session closeout (2026-12-07)
+
+Verified source HEAD: `ea8d7b4` on `vclp-development`; the final status/evidence
+commit follows this source revision. Current milestone: M00 foundation in
+progress. No whole work package has all acceptance evidence.
+
+- WP5.01 partial: the host runner records per-case JUnit outcomes and hashes
+  JUnit plus all four host executables. The [machine-readable clean run](WP5.01-host-linux-run004.json)
+  has 11 pass, 0 fail, 0 skip and three successful build/test steps.
+- WP5.02 partial: manifest-runner reports include source commit, runner schema
+  version and host Python/platform versions. RUN-001/002/003 pass on Linux;
+  a physical HiL adapter remains blocked by unavailable board/fixture.
+- WP3.04 partial: both MDF-001/002 channel-count and timestamp shapes were
+  generated and fully read independently. The 32,768 × 1 Hz profile had
+  1,966,080 user samples, 23,725,576 bytes, 561,124 KiB peak RSS;
+  the 1,024 × 2 kHz profile had 122,880,000 user samples, 615,799,848 bytes,
+  1,219,484 KiB peak RSS. These are offline synthetic writes, not sustained
+  ingest. Mandatory channels and concurrent Raw CAN/events were not included;
+  MDF-001/002 are not accepted. Standard CAN Bus Logging, interrupted writer
+  commit and power-cut recovery remain open.
+- WP1.04 and WP3.08 remain partial at the previously recorded host evidence.
+  WP5.03 remains dependency-blocked by WP1.07 and runtime contracts; no full
+  Virtual ECU acceptance was attempted.
+
+Executed from `VCLP/` after `ea8d7b4`:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/run_host.py
+/workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/mdf -p 'test_*.py' -v
+/workspace/.vclp-poc-venv/bin/python tests/mdf/load_profile.py --channels 32768 --rate-hz 1 --duration-s 60 --verify-all --output out/mdf-benchmark/slow-32768.mf4
+/workspace/.vclp-poc-venv/bin/python tests/mdf/load_profile.py --channels 1024 --rate-hz 2000 --duration-s 60 --verify-all --output out/mdf-benchmark/fast-1024.mf4
+```
+
+Results: validator 3 PASS diagnostics; host CTest 11/11 pass; MDF tests 3/3
+pass. The two load runs passed with independent `mdfreader` verification;
+their measurements are in the linked JSON reports above. No target-hardware performance, AMP/IPC, RT latency, PTP/PHC,
+physical durability or independent Windows build was verified. No new
+architecture decision was opened. Next dependency-ready work: standard CAN
+Bus Logging plus independent-reader proof, interrupted writer recovery test,
+WP3.08 XCP/A2L/CDF interop, and WP1.04 stress/target integration. WP2.01
+board inventory awaits exact SKU/revision.
+
 ## Extended session queue (started at `f36f1dd`, 2026-12-07)
 
 Ready or ready for an isolated host/design increment, subject to each WP's
