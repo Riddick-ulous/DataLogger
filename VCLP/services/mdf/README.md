@@ -54,3 +54,16 @@ python tests/mdf/load_profile.py --channels 1024 --rate-hz 2000 --duration-s 60 
 These are offline synthetic files, not a 60-second sustained capture or an
 end-to-end logger. The mandatory system-channel profile, Raw CAN/event load,
 concurrent download, SSD durability and target performance are not included.
+
+`tests/mdf/stream_profile.py` separately paces bounded one-second batches and
+extends a single MDF4 group instead of assembling the full sample matrix
+before writing. Its regression checks multiple batches through mdfreader.
+For a 60-second host experiment run:
+
+```sh
+python tests/mdf/stream_profile.py --channels 1024 --rate-hz 2000 --duration-s 60 --output out/mdf-stream/fast-1024.mf4
+```
+
+This is synthetic host-side generation/writing with no capture queue, Raw CAN
+or event ingest. The exact mandatory system-channel list and rates remain
+open in GA-001; a representative list cannot establish its acceptance.
