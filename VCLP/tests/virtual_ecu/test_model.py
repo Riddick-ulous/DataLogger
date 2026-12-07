@@ -1,0 +1,65 @@
+import json
+import unittest
+
+from simulation.virtual_ecu import VirtualECU
+
+
+class VirtualECUFoundation(unittest.TestCase):
+    def test_sil_001_three_nodes_and_four_reserved_user_cores(self):
+        ecu = VirtualECU(42)
+        ecu.boot()
+        self.assertEqual(len(ecu.nodes), 3)
+        self.assertEqual(len({node.boot_id for node in ecu.nodes.values()}), 3)
+        self.assertTrue(all(node.running for node in ecu.nodes.values()))
+        self.assertEqual([event["user_cores"] for event in ecu.trace], [(0, 1, 2, 3)] * 3)
+        with self.assertRaises(ValueError):
+            ecu.schedule_task(1, 0, 4, 1)
+
+    def test_sil_002_virtual_time_tie_break_and_seed_replay(self):
+        def scenario(seed):
+            ecu = VirtualECU(seed)
+            ecu.boot()
+            for node, core, task in ((2, 3, 5), (0, 2, 9), (0, 1, 10), (1, 0, 2)):
+                ecu.schedule_task(100, node, core, task)
+            ecu.run_until(100)
+            return ecu
+        first, replay = scenario(42), scenario(42)
+        self.assertEqual(json.dumps(first.trace), json.dumps(replay.trace))
+        self.assertEqual([(e["node"], e["core"], e["task"]) for e in first.trace[3:]],
+                         [(0, 1, 10), (0, 2, 9), (1, 0, 2), (2, 3, 5)])
+        self.assertEqual(first.synthetic_value(1, 7, 9), first.synthetic_value(1, 7, 9))
+        self.assertNotEqual(first.synthetic_value(1, 7, 9), scenario(43).synthetic_value(1, 7, 9))
+        with self.assertRaises(ValueError):
+            first.run_until(99)
+
+    def test_sil_003_link_loss_and_reboot_do_not_stop_healthy_node(self):
+        ecu = VirtualECU(5)
+        ecu.boot()
+        original_boot = ecu.nodes[0].boot_id
+        ecu.send(0, 1, b"one", 10)
+        ecu.schedule_fault(5, 0, "link_down", 1)
+        ecu.schedule_fault(12, 0, "link_up", 1)
+        ecu.send(0, 2, b"old boot", 20)
+        ecu.schedule_fault(15, 0, "reboot")
+        ecu.schedule_task(20, 2, 3, 1)
+        ecu.run_until(20)
+        self.assertEqual([e["outcome"] for e in ecu.trace if e["kind"] == "packet"],
+                         ["gap", "stale_boot"])
+        self.assertNotEqual(ecu.nodes[0].boot_id, original_boot)
+        self.assertTrue(ecu.nodes[2].running)
+        self.assertEqual(ecu.trace[-1]["kind"], "task")
+
+    def test_duplicate_and_delayed_transport_trace_is_replayable(self):
+        def replay():
+            ecu = VirtualECU(99)
+            ecu.boot()
+            ecu.send(1, 2, b"frame", 30)
+            ecu.send(1, 2, b"frame", 30)
+            ecu.run_until(29)
+            self.assertEqual(len([e for e in ecu.trace if e["kind"] == "packet"]), 0)
+            ecu.run_until(30)
+            return ecu.trace
+        first = replay()
+        self.assertEqual(first, replay())
+        self.assertEqual([e["outcome"] for e in first if e["kind"] == "packet"],
+                         ["delivered", "delivered"])

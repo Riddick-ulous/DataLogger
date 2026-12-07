@@ -49,6 +49,9 @@ add_test(NAME wire_acceptance
 add_test(NAME standards_mapping_probe
   COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests/standards
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+add_test(NAME virtual_ecu_foundation
+  COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests/virtual_ecu
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 find_package(Threads REQUIRED)
 add_executable(vclp_signal_store_reference tests/signal_store/test_store.cpp)
 target_include_directories(vclp_signal_store_reference PRIVATE .)
