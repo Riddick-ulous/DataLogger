@@ -7,12 +7,14 @@ import json
 from pathlib import Path
 import resource
 import subprocess
+import sys
 import time
 
 import asammdf
 import mdfreader
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from services.mdf.standard_can_probe import append_standard_can, can_batch
 
 
