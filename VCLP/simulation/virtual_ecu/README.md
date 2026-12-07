@@ -1,7 +1,8 @@
 # WP5.03 Virtual ECU foundation
 
-`model.py` is a deterministic Linux/Windows host model of three logical nodes,
-four reserved user-core identities per node, a virtual nanosecond clock and a
+`model.py` is a deterministic Linux/Windows host model of three logical nodes:
+Linux node 0 has no user core, RT node 1 owns cores 0–1 and RT node 2 owns
+cores 2–3. It includes a virtual nanosecond clock and a
 mock packet transport. Event ordering at equal timestamps is
 `(time, node, core, task, insertion sequence)`. Fault events have core `-1`,
 so they run before transport and tasks on the same node. A packet from an old

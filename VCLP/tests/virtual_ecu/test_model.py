@@ -13,22 +13,24 @@ class VirtualECUFoundation(unittest.TestCase):
         self.assertEqual(len(ecu.nodes), 3)
         self.assertEqual(len({node.boot_id for node in ecu.nodes.values()}), 3)
         self.assertTrue(all(node.running for node in ecu.nodes.values()))
-        self.assertEqual([event["user_cores"] for event in ecu.trace], [(0, 1, 2, 3)] * 3)
+        self.assertEqual([event["user_cores"] for event in ecu.trace], [(), (0, 1), (2, 3)])
         with self.assertRaises(ValueError):
             ecu.schedule_task(1, 0, 4, 1)
+        with self.assertRaises(ValueError):
+            ecu.schedule_task(1, 1, 2, 1)
 
     def test_sil_002_virtual_time_tie_break_and_seed_replay(self):
         def scenario(seed):
             ecu = VirtualECU(seed)
             ecu.boot()
-            for node, core, task in ((2, 3, 5), (0, 2, 9), (0, 1, 10), (1, 0, 2)):
+            for node, core, task in ((2, 3, 5), (1, 1, 9), (1, 0, 10), (2, 2, 2)):
                 ecu.schedule_task(100, node, core, task)
             ecu.run_until(100)
             return ecu
         first, replay = scenario(42), scenario(42)
         self.assertEqual(json.dumps(first.trace), json.dumps(replay.trace))
         self.assertEqual([(e["node"], e["core"], e["task"]) for e in first.trace[3:]],
-                         [(0, 1, 10), (0, 2, 9), (1, 0, 2), (2, 3, 5)])
+                         [(1, 0, 10), (1, 1, 9), (2, 2, 2), (2, 3, 5)])
         self.assertEqual(first.synthetic_value(1, 7, 9), first.synthetic_value(1, 7, 9))
         self.assertNotEqual(first.synthetic_value(1, 7, 9), scenario(43).synthetic_value(1, 7, 9))
         with self.assertRaises(ValueError):
@@ -72,7 +74,7 @@ class VirtualECUFoundation(unittest.TestCase):
         ecu.send(0, 1, b"late", 10)
         ecu.schedule_fault(5, 1, "stop")
         ecu.schedule_task(10, 1, 0, 1)
-        ecu.schedule_task(10, 2, 0, 1)
+        ecu.schedule_task(10, 2, 2, 1)
         ecu.run_until(10)
         self.assertEqual([event["outcome"] for event in ecu.trace if event["kind"] == "packet"],
                          ["gap"])

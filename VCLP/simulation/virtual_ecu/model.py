@@ -16,10 +16,10 @@ class Node:
 
 
 class VirtualECU:
-    """Three logical MPUs, four reserved user-core identities per MPU."""
+    """Three logical MPUs, four reserved user cores across the two RT MPUs."""
 
     NODE_COUNT = 3
-    USER_CORES = (0, 1, 2, 3)
+    USER_CORES = {0: (), 1: (0, 1), 2: (2, 3)}
 
     def __init__(self, seed: int):
         if type(seed) is not int or seed < 0:
@@ -56,10 +56,10 @@ class VirtualECU:
             node.boot_id = self._boot_id(node)
             node.running = True
             self._record("boot", node=node.node_id, boot_id=node.boot_id,
-                         user_cores=self.USER_CORES)
+                         user_cores=self.USER_CORES[node.node_id])
 
     def schedule_task(self, time_ns: int, node: int, core: int, task: int) -> None:
-        if core not in self.USER_CORES or type(task) is not int or task < 0:
+        if node not in self.nodes or core not in self.USER_CORES[node] or type(task) is not int or task < 0:
             raise ValueError("invalid user core or task")
         self._schedule(time_ns, node, core, task, "task", None)
 
