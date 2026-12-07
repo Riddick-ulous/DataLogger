@@ -26,6 +26,7 @@ are not treated as proof of work-package completion.
 - WP3.08 XCPlite candidate builds on the host. A host-only Catalog-to-XCP virtual-address mapping rejects stale generations and unauthorized capabilities; no network adapter or value access exists yet.
 - WP1.04 fixed-slot C++ host reference validates capacity, owner and type, and coherent concurrent snapshots. 65,536 slots reserve 4,194,304 bytes on this host; target guarantees remain open.
 - Run 002 added derived age/latency/STALE/TIME_UNCERTAIN semantics with explicit source and domain provenance. The original published value and quality remain unchanged.
+- Run 002 added a Linux MDF segment commit/scan probe with checksums and explicit orphan/open/missing/mismatch states. This is limited crash-injection evidence, not a power-cut or SSD durability result.
 
 ## Commands executed in Run 001
 
@@ -44,7 +45,7 @@ Plan validation: 3 PASS diagnostics, covering planning structure, GA-002
 references and AR/tranche references. Host runner: configure and build passed;
 CTest **11/11 passed** on Linux x86_64 after adding the signal store reference. The report and JUnit output for this
 run are generated under ignored `out/host/`; they are not target-hardware
-evidence. The MDF probe test passed **1/1**, and the isolated upstream
+evidence. The MDF probe suite passed **3/3** after the segment scan tests, and the isolated upstream
 XCPlite suite passed **21/21**; upstream A2L tool test was not registered.
 The first runner attempt without the provisioned tool PATH failed
 because `cmake` was missing; a second attempt without `RUSTUP_HOME` failed

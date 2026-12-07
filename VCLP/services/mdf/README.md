@@ -20,3 +20,10 @@ Open: 32,768-channel and 2,048,000 sample/s 60-second profiles, CPU/RAM/disk
 measurements, standard Raw CAN layout, event/checkpoint history, recovery, concurrent
 read, bounded capture queue and production writer selection. No MDF-001–004
 acceptance claim follows from this small probe.
+
+`session_probe.py` adds a Linux host-only commit/recovery probe. It finalizes
+the MDF file, fsyncs it, atomically renames it, then fsyncs an atomic manifest
+with the segment checksum. A scan reports complete, missing, mismatched,
+orphan and still-open segments separately. Tests inject an interruption after
+the segment rename and verify the completed file with the independent reader.
+The probe does not repair open files or establish a power-cut loss bound.

@@ -1,0 +1,81 @@
+"""Crash-observable MDF segment commit probe, not the production session manager."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+
+from services.mdf.poc import write_probe
+
+
+def _sync_directory(path: Path) -> None:
+    descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def commit_probe_segment(root: Path, number: int, *, interrupt_after_segment: bool = False) -> Path:
+    """Finalize an MDF file before atomically recording its checksum."""
+    if type(number) is not int or number < 0:
+        raise ValueError("nonnegative segment number required")
+    root.mkdir(parents=True, exist_ok=True)
+    name = f"segment_{number:06d}.mf4"
+    final = root / name
+    pending = root / f"segment_{number:06d}.open.mf4"
+    if final.exists() or pending.exists():
+        raise FileExistsError(name)
+    write_probe(pending)
+    with pending.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        os.fsync(stream.fileno())
+    pending.rename(final)
+    _sync_directory(root)
+    if interrupt_after_segment:
+        return final  # test-only crash injection before manifest commit
+    manifest_path = root / "manifest.json"
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    else:
+        manifest = {"schema_version": 1, "segments": []}
+    manifest["segments"].append({"name": name, "sha256": digest, "status": "COMPLETE"})
+    temporary_manifest = root / "manifest.json.tmp"
+    with temporary_manifest.open("w", encoding="utf-8") as stream:
+        json.dump(manifest, stream, sort_keys=True)
+        stream.write("\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    temporary_manifest.replace(manifest_path)
+    _sync_directory(root)
+    return final
+
+
+def scan_probe_session(root: Path) -> dict[str, list[str]]:
+    """Report incomplete or mismatched files; never invent their contents."""
+    manifest_path = root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {
+        "schema_version": 1, "segments": []}
+    if manifest.get("schema_version") != 1 or not isinstance(manifest.get("segments"), list):
+        raise ValueError("invalid session manifest")
+    listed = set()
+    result: dict[str, list[str]] = {"complete": [], "missing": [], "checksum_mismatch": [],
+                                    "orphan": [], "open": []}
+    for item in manifest["segments"]:
+        name = item["name"]
+        if not isinstance(name, str) or Path(name).name != name or not name.endswith(".mf4"):
+            raise ValueError("invalid segment name")
+        if name in listed:
+            raise ValueError("duplicate segment name")
+        listed.add(name)
+        path = root / name
+        if not path.is_file():
+            result["missing"].append(name)
+        else:
+            with path.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            result["complete" if digest == item["sha256"] else "checksum_mismatch"].append(name)
+    result["orphan"] = sorted(p.name for p in root.glob("segment_*.mf4")
+                              if p.name not in listed and not p.name.endswith(".open.mf4"))
+    result["open"] = sorted(p.name for p in root.glob("segment_*.open.mf4"))
+    return result
