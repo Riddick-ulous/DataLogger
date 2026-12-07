@@ -1,6 +1,6 @@
 # VCLP – Arbeitsanweisungen für Entwicklungsagenten
 
-Geltungsbereich: `VCLP/`. Dieses Paket enthält die Spezifikation und Planung, noch keinen Firmware-/Produktcode.
+Geltungsbereich: `VCLP/`. Dieses Paket enthält Spezifikation, Planung und erste Host-Referenzimplementierungen. Target-Firmware und Hardwareverifikation stehen noch aus.
 
 ## Quellen und Freigabe
 
@@ -18,3 +18,37 @@ Lies `README.md`, die vier vollständigen Markdown-Spezifikationen in `architect
 ## Grenzen
 
 Greenfield; kein DLG2-Reader/Writer, keine CANView-Integration, kein Multi-ECU vor erfolgreicher Single-ECU-Fahrzeugvalidierung M07. MDF4 nativ, zentrale Semantik mit einheitlichem Catalog, keine stillen Änderungen von Logging/Telemetrie durch SysAdmin-Layouts. Security-NONE nur isoliertes Vertrauensnetz. NanoPi M5 optionaler, noch nicht validierter P1-Kandidat, kein Ersatz der Architekturentscheidung.
+
+## Autonome Umsetzungssitzungen
+
+Eine allgemeine Aufforderung wie „Implementierung fortsetzen“ startet eine
+mehrere Arbeitspakete umfassende Sitzung. Nach einem erfolgreichen Test,
+Commit, Push oder WP-Schritt unmittelbar das nächste abhängigkeitssichere
+Vorhaben auswählen. Nicht wegen eines grünen Testlaufs oder eines einzelnen
+erledigten Schritts zurückgeben. Ziel sind bei verfügbarem Ausführungsbudget
+etwa 30–60 Minuten produktive Entwicklungsarbeit; keine Wartezeit oder
+wiederholten Tests zur künstlichen Verlängerung einbauen.
+
+Vor der Umsetzung aktuellen HEAD, Arbeitsbaum, Architektur/ICD, WP-Verträge,
+Abhängigkeiten und Statusbericht prüfen und mindestens fünf konkrete,
+abhängigkeitssichere Aufgaben identifizieren. Hardwareunabhängige Arbeiten
+priorisieren. Pro Inkrement relevante Anforderungen und Tests prüfen,
+implementieren, verifizieren, den Status mit tatsächlichem Nachweis
+aktualisieren und einen kleinen, überprüfbaren WP-Commit auf
+`vclp-development` erstellen. Am Sitzungsende Regressionen ausführen und
+verifizierte Änderungen pushen; `main` weder ändern noch mergen.
+
+Fehlende Hardware, externe Geräte oder offene Architekturentscheidungen
+präzise als Blocker erfassen und mit unabhängigen Aufgaben fortfahren.
+Komplexe ABI-, AMP-, IPC-, RT- und verteilte Calibration-Entscheidungen für
+vertiefte Prüfung markieren; freigegebene Verträge nicht eigenmächtig
+ändern. Target-Leistung nicht aus Host-Tests ableiten. Akzeptanzkriterien
+nicht abschwächen und ungetestete Fälle nicht als bestanden markieren.
+
+Eine Sitzung endet erst, wenn das Ausführungs- oder Kontextbudget knapp wird,
+das angestrebte Zeitfenster erfüllt ist, keine weitere abhängigkeitssichere
+Arbeit existiert, ein projektweiter Blocker jede sinnvolle Arbeit verhindert
+oder eine Fortsetzung gegen die freigegebenen Grenzen verstoßen würde.
+Vor Abschluss finalen HEAD, vollständige und teilweise WPs, tatsächlich
+ausgeführte Tests, offene Hardware-Nachweise und nächste Tranche im
+persistentem Statusbericht festhalten.

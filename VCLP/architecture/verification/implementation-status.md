@@ -1,5 +1,24 @@
 # Implementation status — Run 001
 
+## Extended session queue (started at `f36f1dd`, 2026-12-07)
+
+Ready or ready for an isolated host/design increment, subject to each WP's
+remaining contract review:
+
+1. WP5.01: include every built host executable and per-test result in persistent evidence.
+2. WP5.02: make manifest runner evidence robust against skipped/blocked cases and nondeterministic log paths.
+3. WP1.04: verify sequence, reset, quality and bounded snapshot behavior under stress.
+4. WP3.04: run the 32,768-channel × 1 Hz / 60 s profile with independent reader and resource measurements.
+5. WP3.04: run a bounded high-rate profile and establish the feasible 1,024 × 2 kHz / 60 s test method.
+6. WP3.04: validate standard CAN Bus Logging with an independent reader.
+7. WP3.04: extend segment scan with explicit recovery outcomes and corruption tests.
+8. WP3.08: assess pinned A2L tooling and test Catalog mapping, CDF and XCP interoperability in isolation.
+9. WP2.01: record exact candidate SKU/revision/source gaps without claiming hardware acceptance.
+
+WP5.03 remains blocked for full acceptance by WP1.07 and other runtime
+contracts; its deterministic host foundation can be designed after those
+contracts are reviewed. The queue is a work selection list, not a pass claim.
+
 Initial date: 2026-12-06. Last host check: 2026-12-07. Baseline commit:
 `4a071a2` on `vclp-development`; latest verified base before Run 002:
 `4952672`.
