@@ -48,11 +48,25 @@ def verify(path: Path, channels: int, rate_hz: int, duration_s: int) -> dict:
     if duration_s > 0:
         can_ids = reader.get_channel_data("CAN_DataFrame.ID")
         lengths = reader.get_channel_data("CAN_DataFrame.DataLength")
+        dlcs = reader.get_channel_data("CAN_DataFrame.DLC")
+        ide = reader.get_channel_data("CAN_DataFrame.IDE")
+        buses = reader.get_channel_data("CAN_DataFrame.BusChannel")
+        source_ns = reader.get_channel_data("CAN_DataFrame.SourceNs")
         payloads = reader.get_channel_data("CAN_DataFrame.DataBytes")
         if not np.array_equal(can_ids, np.tile([0x123, 0x456, 0x1ABCDE], duration_s)) or not np.array_equal(
             lengths, np.tile([0, 8, 64], duration_s)
-        ):
+        ) or not np.array_equal(dlcs, np.tile([0, 8, 15], duration_s)) or not np.array_equal(
+            ide, np.tile([0, 0, 1], duration_s)
+        ) or not np.array_equal(buses, np.ones(duration_s * 3, dtype=np.uint8)):
             raise AssertionError("Raw CAN IDs or lengths mismatch")
+        expected_can_ns = np.repeat(np.arange(duration_s, dtype=np.uint64) * 1_000_000_000,
+                                    3) + np.tile([0, 100_000_000, 200_000_000], duration_s)
+        if not np.array_equal(source_ns, expected_can_ns):
+            raise AssertionError("Raw CAN source time mismatch")
+        can_master = reader.get_channel_master("CAN_DataFrame.ID")
+        if not np.allclose(reader.get_channel_data(can_master), expected_can_ns / 1e9,
+                           rtol=0, atol=1e-9):
+            raise AssertionError("Raw CAN timebase mismatch")
         for second in range(duration_s):
             if bytes(payloads[second * 3]) != bytes(64) or bytes(payloads[second * 3 + 1])[:8] != bytes(range(8)) or bytes(
                 payloads[second * 3 + 2]
@@ -61,6 +75,9 @@ def verify(path: Path, channels: int, rate_hz: int, duration_s: int) -> dict:
         if not np.array_equal(reader.get_channel_data("Event.Code"),
                               np.ones(duration_s, dtype=np.uint8)):
             raise AssertionError("event count or code mismatch")
+        expected_event_ns = np.arange(duration_s, dtype=np.uint64) * 1_000_000_000 + 500_000_000
+        if not np.array_equal(reader.get_channel_data("Event.source_ns"), expected_event_ns):
+            raise AssertionError("event source time mismatch")
         dataset_ids = reader.get_channel_data("Event.DatasetID")
         for second in range(duration_s):
             if bytes(dataset_ids[second]) != hashlib.sha256(f"dataset:{second}".encode()).digest():
