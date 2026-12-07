@@ -27,3 +27,19 @@ with the segment checksum. A scan reports complete, missing, mismatched,
 orphan and still-open segments separately. Tests inject an interruption after
 the segment rename and verify the completed file with the independent reader.
 The probe does not repair open files or establish a power-cut loss bound.
+
+`tests/mdf/load_profile.py` is an explicit, bounded host load experiment. It
+generates the MDF-001 and MDF-002 user-channel shapes with 60 seconds of
+synthetic source timestamps, one quality channel per user channel, then uses
+mdfreader to check channel counts and every value/quality sample when
+`--verify-all` is set. It records file hash, file size, process CPU/wall time
+and peak process RSS in a JSON report beside the generated MDF. Run from VCLP:
+
+```sh
+python tests/mdf/load_profile.py --channels 32768 --rate-hz 1 --duration-s 60 --verify-all --output out/mdf-benchmark/slow-32768.mf4
+python tests/mdf/load_profile.py --channels 1024 --rate-hz 2000 --duration-s 60 --verify-all --output out/mdf-benchmark/fast-1024.mf4
+```
+
+These are offline synthetic files, not a 60-second sustained capture or an
+end-to-end logger. The mandatory system-channel profile, Raw CAN/event load,
+concurrent download, SSD durability and target performance are not included.
