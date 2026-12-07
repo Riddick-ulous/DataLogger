@@ -2,9 +2,12 @@
 
 ## Extended session closeout (2026-12-07)
 
-Verified source HEAD: `ea8d7b4` on `vclp-development`; the final status/evidence
+Verified source HEAD: `c6e70d1` on `vclp-development`; the final status/evidence
 commit follows this source revision. Current milestone: M00 foundation in
 progress. No whole work package has all acceptance evidence.
+
+Final clean [host evidence](WP5.01-host-linux-run005.json) on `c6e70d1`:
+11 pass, 0 fail, 0 skip; working tree clean before evidence capture.
 
 - WP5.01 partial: the host runner records per-case JUnit outcomes and hashes
   JUnit plus all four host executables. The [machine-readable clean run](WP5.01-host-linux-run004.json)
@@ -19,8 +22,12 @@ progress. No whole work package has all acceptance evidence.
   1,219,484 KiB peak RSS. These are offline synthetic writes, not sustained
   ingest. Mandatory channels and concurrent Raw CAN/events were not included;
   MDF-001/002 are not accepted. Standard CAN Bus Logging, interrupted writer
-  commit and power-cut recovery remain open.
+  commit and power-cut recovery remain open. The host segment scan now rejects
+  malformed commit metadata and symlinked segments; this is not physical
+  durability evidence.
 - WP1.04 and WP3.08 remain partial at the previously recorded host evidence.
+  WP1.04 now also stresses coherent value/sequence/quality snapshots across a
+  source reset during concurrent read/publish; host CTest passes.
   WP5.03 remains dependency-blocked by WP1.07 and runtime contracts; no full
   Virtual ECU acceptance was attempted.
 
@@ -34,7 +41,7 @@ PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/wor
 /workspace/.vclp-poc-venv/bin/python tests/mdf/load_profile.py --channels 1024 --rate-hz 2000 --duration-s 60 --verify-all --output out/mdf-benchmark/fast-1024.mf4
 ```
 
-Results: validator 3 PASS diagnostics; host CTest 11/11 pass; MDF tests 3/3
+Results: validator 3 PASS diagnostics; host CTest 11/11 pass; MDF tests 4/4
 pass. The two load runs passed with independent `mdfreader` verification;
 their measurements are in the linked JSON reports above. No target-hardware performance, AMP/IPC, RT latency, PTP/PHC,
 physical durability or independent Windows build was verified. No new
