@@ -28,6 +28,11 @@ a new sequence context. The store does not infer a boot-ID change or invent a
 GAP bit from sequence jumps. A transport/capture adapter must establish those
 facts and preserve their events.
 
+The host test counts global `new`/`new[]` calls around 1,000 Publish/Read
+iterations after store construction and observes zero additional calls. This
+is host evidence for this direct code path, not target allocation, blocking
+or WCET proof.
+
 This is not a target runtime or a complete WP1.04 implementation. A7 atomic
 lock-freedom, cache topology, WCET, selective replication, timing regions,
 original/effective override views, history and reset

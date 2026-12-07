@@ -29,6 +29,7 @@ are not treated as proof of work-package completion.
 - Run 002 added a Linux MDF segment commit/scan probe with checksums and explicit orphan/open/missing/mismatch states. This is limited crash-injection evidence, not a power-cut or SSD durability result.
 - Run 003 rejects duplicate/backward source sequences within an epoch/catalog generation, accepts 32-bit wrap, and allows explicit SOURCE_RESET; rejected publications preserve the last snapshot.
 - Run 003 requires both generation and Catalog hash when resolving host-only XCP virtual addresses; an unchanged generation with changed Catalog content is rejected.
+- Run 003 instruments 1,000 Signal Store Publish/Read iterations after initialization and observes zero host `new`/`new[]` calls. Target fast-path allocation and blocking guarantees remain unverified.
 
 ## Commands executed in Run 001
 

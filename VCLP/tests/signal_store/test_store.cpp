@@ -4,9 +4,26 @@
 #include <cstdlib>
 #include <iostream>
 #include <limits>
+#include <new>
 #include <thread>
 
 using namespace vclp::signal_store;
+
+static std::atomic<std::size_t> allocation_count{0};
+
+void* operator new(std::size_t size) {
+    if (void* memory = std::malloc(size == 0 ? 1 : size)) {
+        allocation_count.fetch_add(1, std::memory_order_relaxed);
+        return memory;
+    }
+    throw std::bad_alloc();
+}
+
+void* operator new[](std::size_t size) { return ::operator new(size); }
+void operator delete(void* memory) noexcept { std::free(memory); }
+void operator delete[](void* memory) noexcept { std::free(memory); }
+void operator delete(void* memory, std::size_t) noexcept { std::free(memory); }
+void operator delete[](void* memory, std::size_t) noexcept { std::free(memory); }
 
 static void check(bool condition) {
     if (!condition) std::abort();
@@ -42,6 +59,15 @@ int main() {
     check(store.publish(1, 10, wrap));
     check(store.read(1, snapshot) && snapshot.source_seq == 0);
     check(store.read(65535, snapshot));
+    const auto allocations_before = allocation_count.load(std::memory_order_relaxed);
+    for (std::uint32_t sequence = 1; sequence <= 1000; ++sequence) {
+        Value measured = initial;
+        measured.source_seq = sequence;
+        check(store.publish(1, 10, measured));
+        check(store.read(1, snapshot));
+        check(snapshot.source_seq == sequence);
+    }
+    check(allocation_count.load(std::memory_order_relaxed) == allocations_before);
     check(snapshot.bits == 42 && snapshot.source_ns == 100 && snapshot.quality == 1);
     Value duplicate = initial;
     duplicate.bits = 99;
