@@ -22,16 +22,22 @@ class XcpMappingProbe(unittest.TestCase):
         mapping = XcpAddressMap(catalog, 7)
         measure_address = catalog.handle(measurement["object_id"]).index + 1
         calibrate_address = catalog.handle(calibration["object_id"]).index + 1
-        self.assertEqual(mapping.resolve(measure_address, 7).object_id, measurement["object_id"])
-        self.assertEqual(mapping.resolve(calibrate_address, 7, write=True).object_id,
+        self.assertEqual(mapping.resolve(measure_address, 7, catalog.sha256).object_id,
+                         measurement["object_id"])
+        self.assertEqual(mapping.resolve(calibrate_address, 7, catalog.sha256, write=True).object_id,
                          calibration["object_id"])
         with self.assertRaises(PermissionError):
-            mapping.resolve(measure_address, 7, write=True)
+            mapping.resolve(measure_address, 7, catalog.sha256, write=True)
         with self.assertRaises(PermissionError):
-            mapping.resolve(calibrate_address, 7)
+            mapping.resolve(calibrate_address, 7, catalog.sha256)
         with self.assertRaises(ValueError):
-            mapping.resolve(measure_address, 8)
+            mapping.resolve(measure_address, 8, catalog.sha256)
         with self.assertRaises(KeyError):
-            mapping.resolve(0, 7)
+            mapping.resolve(0, 7, catalog.sha256)
         with self.assertRaises(ValueError):
             XcpAddressMap(catalog, 8)
+        changed = Catalog([dict(measurement, name="newName"), calibration],
+                          {"1": "dimensionless"}, 7)
+        self.assertNotEqual(changed.sha256, catalog.sha256)
+        with self.assertRaisesRegex(ValueError, "hash mismatch"):
+            mapping.resolve(measure_address, 7, changed.sha256)

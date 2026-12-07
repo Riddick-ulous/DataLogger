@@ -40,9 +40,12 @@ class XcpAddressMap:
                                                     json.dumps(descriptor["type"], sort_keys=True),
                                                     readable, writable)
 
-    def resolve(self, address: int, generation: int, *, write: bool = False) -> XcpObject:
+    def resolve(self, address: int, generation: int, catalog_hash: str,
+                *, write: bool = False) -> XcpObject:
         if generation != self.generation:
             raise ValueError("stale catalog generation")
+        if catalog_hash != self.catalog_hash:
+            raise ValueError("catalog hash mismatch")
         if type(address) is not int or address not in self._objects:
             raise KeyError("unmapped XCP virtual address")
         entry = self._objects[address]

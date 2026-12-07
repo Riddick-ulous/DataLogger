@@ -27,7 +27,7 @@ not become a second authoritative data model.
 
 `xcp_mapping.py` is a host-only mapping probe over the existing Catalog. It
 assigns nonzero virtual addresses from Catalog handles, binds them to a
-generation/hash, and rejects unmapped, stale or capability-incompatible
+generation/hash, and rejects unmapped, stale, hash-mismatched or capability-incompatible
 access. It does **not** read or write values, grant memory access, implement
 DAQ, or claim STD-002. Run its unit test via `standards_mapping_probe` in the
 normal host CTest suite.
