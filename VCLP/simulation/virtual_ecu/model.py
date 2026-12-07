@@ -61,9 +61,9 @@ class VirtualECU:
         self._schedule(time_ns, node, core, task, "task", None)
 
     def schedule_fault(self, time_ns: int, node: int, fault: str, peer: int | None = None) -> None:
-        if fault not in ("reboot", "link_down", "link_up"):
+        if fault not in ("reboot", "stop", "link_down", "link_up"):
             raise ValueError("unknown fault")
-        if fault != "reboot" and (peer not in self.nodes or peer == node):
+        if fault in ("link_down", "link_up") and (peer not in self.nodes or peer == node):
             raise ValueError("invalid peer")
         self._schedule(time_ns, node, -1, -1, fault, peer)
 
@@ -95,6 +95,9 @@ class VirtualECU:
             node.boot_id = self._boot_id(node)
             node.running = True
             self._record("reboot", node=node_id, boot_id=node.boot_id)
+        elif kind == "stop":
+            node.running = False
+            self._record("stop", node=node_id, boot_id=node.boot_id)
         elif kind in ("link_down", "link_up"):
             self._links[(node_id, data)] = kind == "link_up"
             self._record(kind, node=node_id, peer=data)

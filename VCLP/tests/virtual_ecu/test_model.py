@@ -63,3 +63,17 @@ class VirtualECUFoundation(unittest.TestCase):
         self.assertEqual(first, replay())
         self.assertEqual([e["outcome"] for e in first if e["kind"] == "packet"],
                          ["delivered", "delivered"])
+
+    def test_node_stop_does_not_stop_peer_or_sil_clock(self):
+        ecu = VirtualECU(11)
+        ecu.boot()
+        ecu.send(0, 1, b"late", 10)
+        ecu.schedule_fault(5, 1, "stop")
+        ecu.schedule_task(10, 1, 0, 1)
+        ecu.schedule_task(10, 2, 0, 1)
+        ecu.run_until(10)
+        self.assertEqual([event["outcome"] for event in ecu.trace if event["kind"] == "packet"],
+                         ["gap"])
+        self.assertEqual([event["kind"] for event in ecu.trace[-3:]],
+                         ["packet", "task_skipped", "task"])
+        self.assertEqual(ecu.now_ns, 10)

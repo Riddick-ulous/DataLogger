@@ -5,7 +5,9 @@ four reserved user-core identities per node, a virtual nanosecond clock and a
 mock packet transport. Event ordering at equal timestamps is
 `(time, node, core, task, insertion sequence)`. Fault events have core `-1`,
 so they run before transport and tasks on the same node. A packet from an old
-boot or across a down link is recorded as `stale_boot` or `gap`. Source values
+boot or across a down link/stopped node is recorded as `stale_boot` or `gap`.
+Stopping one node skips its scheduled tasks without stopping healthy peers.
+Source values
 are keyed by seed, node, producer and event index once, independent of client
 subscriptions. No wall clock, network or target WCET is involved.
 
