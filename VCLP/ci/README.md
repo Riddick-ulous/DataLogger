@@ -38,4 +38,6 @@ suite and writes `out/mdf/tests.json` with individual pass/fail/error/skip
 results, source commit, working-tree changes and pinned library versions.
 The host build runner does not silently skip MDF checks when these separate
 libraries are absent.
+If the pinned libraries are missing, the MDF runner exits nonzero and still
+records per-case import errors, diagnostics and `null` dependency versions.
 
