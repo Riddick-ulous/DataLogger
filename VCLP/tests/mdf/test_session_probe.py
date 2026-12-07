@@ -37,3 +37,27 @@ class SessionCommitProbe(unittest.TestCase):
             manifest.write_text(json.dumps(data))
             with self.assertRaisesRegex(ValueError, "duplicate"):
                 scan_probe_session(root)
+
+    def test_invalid_commit_metadata_and_symlink_are_never_complete(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            segment = commit_probe_segment(root, 0)
+            manifest = root / "manifest.json"
+            original = json.loads(manifest.read_text())
+            for change in ({"status": "OPEN"}, {"sha256": "bad"},
+                           {"name": "../segment_000000.mf4"}):
+                modified = json.loads(json.dumps(original))
+                modified["segments"][0].update(change)
+                manifest.write_text(json.dumps(modified))
+                with self.assertRaises(ValueError):
+                    scan_probe_session(root)
+            manifest.write_text(json.dumps(original))
+            outside = root.parent / (root.name + ".mf4")
+            segment.rename(outside)
+            try:
+                segment.symlink_to(outside)
+                scan = scan_probe_session(root)
+                self.assertEqual(scan["complete"], [])
+                self.assertEqual(scan["checksum_mismatch"], [segment.name])
+            finally:
+                outside.unlink(missing_ok=True)

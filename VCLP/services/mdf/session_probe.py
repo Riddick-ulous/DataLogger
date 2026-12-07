@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 
 from services.mdf.poc import write_probe
 
@@ -62,14 +63,22 @@ def scan_probe_session(root: Path) -> dict[str, list[str]]:
     result: dict[str, list[str]] = {"complete": [], "missing": [], "checksum_mismatch": [],
                                     "orphan": [], "open": []}
     for item in manifest["segments"]:
-        name = item["name"]
-        if not isinstance(name, str) or Path(name).name != name or not name.endswith(".mf4"):
+        if not isinstance(item, dict):
+            raise ValueError("invalid segment entry")
+        name = item.get("name")
+        if not isinstance(name, str) or not re.fullmatch(r"segment_[0-9]{6}\.mf4", name):
             raise ValueError("invalid segment name")
+        if item.get("status") != "COMPLETE" or not isinstance(item.get("sha256"), str) or not re.fullmatch(
+            r"[0-9a-f]{64}", item["sha256"]
+        ):
+            raise ValueError("invalid segment commit metadata")
         if name in listed:
             raise ValueError("duplicate segment name")
         listed.add(name)
         path = root / name
-        if not path.is_file():
+        if path.is_symlink():
+            result["checksum_mismatch"].append(name)
+        elif not path.is_file():
             result["missing"].append(name)
         else:
             with path.open("rb") as stream:
