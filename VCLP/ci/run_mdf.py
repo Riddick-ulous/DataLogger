@@ -1,6 +1,6 @@
 """Run pinned MDF interoperability tests with machine-readable per-case evidence."""
 
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 import json
 from pathlib import Path
 import platform
@@ -25,11 +25,13 @@ class EvidenceResult(unittest.TextTestResult):
 
     def addFailure(self, test, err):
         super().addFailure(test, err)
-        self.cases.append({"id": test.id(), "status": "fail"})
+        self.cases.append({"id": test.id(), "status": "fail",
+                           "diagnostic": self._exc_info_to_string(err, test)})
 
     def addError(self, test, err):
         super().addError(test, err)
-        self.cases.append({"id": test.id(), "status": "error"})
+        self.cases.append({"id": test.id(), "status": "error",
+                           "diagnostic": self._exc_info_to_string(err, test)})
 
     def addSkip(self, test, reason):
         super().addSkip(test, reason)
@@ -39,6 +41,12 @@ class EvidenceResult(unittest.TextTestResult):
 def main() -> int:
     suite = unittest.defaultTestLoader.discover(str(ROOT / "tests/mdf"), pattern="test_*.py")
     result = unittest.TextTestRunner(verbosity=2, resultclass=EvidenceResult).run(suite)
+    def installed_version(package):
+        try:
+            return version(package)
+        except PackageNotFoundError:
+            return None
+
     report = {
         "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "working_tree_changes": subprocess.check_output(
@@ -46,7 +54,8 @@ def main() -> int:
             cwd=ROOT, text=True).splitlines(),
         "target": "Linux host" if platform.system() == "Linux" else platform.system(),
         "python": platform.python_version(),
-        "asammdf": version("asammdf"), "mdfreader": version("mdfreader"),
+        "asammdf": installed_version("asammdf"),
+        "mdfreader": installed_version("mdfreader"),
         "cases": result.cases,
         "counts": {state: sum(case["status"] == state for case in result.cases)
                    for state in ("pass", "fail", "error", "skip")},
