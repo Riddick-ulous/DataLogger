@@ -21,6 +21,10 @@ recreates its own `build/host` tree and emits `out/host/report.json` and
 archive both files. GitHub Actions discovers workflows from the
 repository root, outside the VCLP scope, so this is a CI entry point
 for a provisioned Linux/Windows matrix.
+The JSON report lists each JUnit test as pass/fail/skip and records SHA-256
+for the JUnit output and every built host reference executable, including
+the Signal Store. On a failed CTest run, available JUnit results and
+artifact hashes remain in the failure report.
 
 The dependency scan checks direct C/C++ includes and literal core source
 paths. Introduce explicit target dependency checks when the corresponding

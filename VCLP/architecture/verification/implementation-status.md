@@ -19,6 +19,13 @@ WP5.03 remains blocked for full acceptance by WP1.07 and other runtime
 contracts; its deterministic host foundation can be designed after those
 contracts are reviewed. The queue is a work selection list, not a pass claim.
 
+## Extended session progress
+
+- WP5.01: Host report now parses JUnit into explicit pass/fail/skip cases and
+  hashes all built host executables. Linux run: 11 pass, 0 fail, 0 skip;
+  artifact list includes `vclp_signal_store_reference`. Windows clean run and
+  hosted CI registration remain open.
+
 Initial date: 2026-12-06. Last host check: 2026-12-07. Baseline commit:
 `4a071a2` on `vclp-development`; latest verified base before Run 002:
 `4952672`.
