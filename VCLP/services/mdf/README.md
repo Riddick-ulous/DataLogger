@@ -32,6 +32,12 @@ with the segment checksum. A scan reports complete, missing, mismatched,
 orphan and still-open segments separately. Tests inject an interruption after
 the segment rename and verify the completed file with the independent reader.
 The probe does not repair open files or establish a power-cut loss bound.
+The host regression also kills a separate writer process with `SIGKILL` after
+open-file sync, segment rename, temporary-manifest sync and manifest replace.
+On restart it checks prior committed segments and classifies the new segment
+as open, orphan or complete as appropriate. Independent mdfreader reopens
+committed segments. This exercises process interruption; SSD power loss and
+the production writer remain unverified.
 
 `tests/mdf/load_profile.py` is an explicit, bounded host load experiment. It
 generates the MDF-001 and MDF-002 user-channel shapes with 60 seconds of

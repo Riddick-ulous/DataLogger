@@ -1,5 +1,8 @@
 import json
+import signal
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -61,3 +64,35 @@ class SessionCommitProbe(unittest.TestCase):
                 self.assertEqual(scan["checksum_mismatch"], [segment.name])
             finally:
                 outside.unlink(missing_ok=True)
+
+    def test_writer_sigkill_at_commit_barriers(self):
+        stages = {
+            "after_open_sync": "open",
+            "after_segment_rename": "orphan",
+            "after_manifest_temp_sync": "orphan",
+            "after_manifest_replace": "complete",
+        }
+        program = (
+            "import os,signal,sys; from pathlib import Path; "
+            "from services.mdf.session_probe import commit_probe_segment; "
+            "stage=sys.argv[2]; "
+            "def_hook=lambda current: os.kill(os.getpid(), signal.SIGKILL) "
+            "if current==stage else None; "
+            "commit_probe_segment(Path(sys.argv[1]),1,stage_hook=def_hook)"
+        )
+        for stage, expected in stages.items():
+            with self.subTest(stage=stage), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                previous = commit_probe_segment(root, 0)
+                child = subprocess.run([sys.executable, "-c", program, str(root), stage],
+                                       capture_output=True, text=True)
+                self.assertEqual(child.returncode, -signal.SIGKILL, child.stderr)
+                scan = scan_probe_session(root)
+                self.assertIn(previous.name, scan["complete"])
+                self.assertEqual(len(mdfreader.Mdf(str(previous)).get_channel_data("Vehicle.Speed")), 3)
+                name = "segment_000001.open.mf4" if expected == "open" else "segment_000001.mf4"
+                self.assertIn(name, scan[expected])
+                if expected != "complete":
+                    self.assertNotIn("segment_000001.mf4", scan["complete"])
+                else:
+                    self.assertEqual(len(mdfreader.Mdf(str(root / name)).get_channel_data("Vehicle.Speed")), 3)

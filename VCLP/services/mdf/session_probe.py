@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+from typing import Callable
 
 from services.mdf.poc import write_probe
 
@@ -17,7 +18,8 @@ def _sync_directory(path: Path) -> None:
         os.close(descriptor)
 
 
-def commit_probe_segment(root: Path, number: int, *, interrupt_after_segment: bool = False) -> Path:
+def commit_probe_segment(root: Path, number: int, *, interrupt_after_segment: bool = False,
+                         stage_hook: Callable[[str], None] | None = None) -> Path:
     """Finalize an MDF file before atomically recording its checksum."""
     if type(number) is not int or number < 0:
         raise ValueError("nonnegative segment number required")
@@ -31,8 +33,12 @@ def commit_probe_segment(root: Path, number: int, *, interrupt_after_segment: bo
     with pending.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
         os.fsync(stream.fileno())
+    if stage_hook:
+        stage_hook("after_open_sync")
     pending.rename(final)
     _sync_directory(root)
+    if stage_hook:
+        stage_hook("after_segment_rename")
     if interrupt_after_segment:
         return final  # test-only crash injection before manifest commit
     manifest_path = root / "manifest.json"
@@ -47,8 +53,12 @@ def commit_probe_segment(root: Path, number: int, *, interrupt_after_segment: bo
         stream.write("\n")
         stream.flush()
         os.fsync(stream.fileno())
+    if stage_hook:
+        stage_hook("after_manifest_temp_sync")
     temporary_manifest.replace(manifest_path)
     _sync_directory(root)
+    if stage_hook:
+        stage_hook("after_manifest_replace")
     return final
 
 
