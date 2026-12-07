@@ -104,6 +104,28 @@ int main() {
     const auto invalid_latency = evaluate_timing(reversed_rx, 150, 50, {true, true, true});
     check(!invalid_latency.latency_ns &&
           (invalid_latency.effective_quality & kQualityTimeUncertain));
+    Value invalid_original = snapshot;
+    invalid_original.quality = 0;
+    const auto unselected = evaluate_replacement(invalid_original, std::nullopt, 100);
+    check(!unselected.substituted && unselected.effective.quality == 0);
+    Replacement replacement{.value = initial, .source_id = 71, .valid_until_ns = 200};
+    replacement.value.bits = 1234;
+    replacement.value.source_ns = 120;
+    const auto selected = evaluate_replacement(invalid_original, replacement, 200);
+    check(selected.substituted && selected.original.bits == invalid_original.bits &&
+          selected.original.quality == 0 && selected.effective.bits == 1234 &&
+          selected.effective.source_ns == 120 &&
+          selected.effective.quality == (kQualityValid | kQualitySubstituted) &&
+          selected.replacement_source_id == 71);
+    check(!evaluate_replacement(invalid_original, replacement, 201).substituted);
+    replacement.value.type = 6;
+    check(!evaluate_replacement(invalid_original, replacement, 199).substituted);
+    replacement.value.type = 5;
+    replacement.value.quality = 0;
+    check(!evaluate_replacement(invalid_original, replacement, 199).substituted);
+    replacement.value.quality = kQualityValid;
+    replacement.source_id = 0;
+    check(!evaluate_replacement(invalid_original, replacement, 199).substituted);
     check(store.configure(0, 9, 5));
     std::atomic<bool> done{false};
     std::thread writer([&] {

@@ -20,6 +20,15 @@ The original publication and its quality are preserved. A zero source time
 is valid when `source_known` is true. The caller must supply time provenance;
 this helper does not establish synchronization itself.
 
+`evaluate_replacement` is a host-only effective-value view for an explicit,
+typed replacement with source ID and expiration. It never writes to the Store
+or promotes an invalid original. It marks a selected valid replacement with
+`SUBSTITUTED` and returns the original publication separately. Missing,
+expired, wrong-type, invalid or anonymous replacements leave the effective
+value equal to the original. Activation, bounds, authorization, priority and
+history belong to the future override manager; this helper does not select
+sources autonomously or change the approved ABI.
+
 For a fixed epoch and catalog generation, `publish` rejects duplicate or
 backward source sequence numbers, leaving the last snapshot unchanged. Modular
 32-bit wrap is accepted. A producer can explicitly signal reinitialization

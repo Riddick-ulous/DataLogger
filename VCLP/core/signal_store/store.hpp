@@ -25,6 +25,8 @@ struct Value {
 constexpr std::uint8_t kQualityStale = 1U << 1;
 constexpr std::uint8_t kQualityTimeUncertain = 1U << 3;
 constexpr std::uint8_t kQualitySourceReset = 1U << 4;
+constexpr std::uint8_t kQualityValid = 1U;
+constexpr std::uint8_t kQualitySubstituted = 1U << 6;
 
 struct TimeContext {
     bool source_known = false;
@@ -38,6 +40,37 @@ struct TimingView {
     std::optional<std::uint64_t> age_ns;
     std::optional<std::uint64_t> latency_ns;
 };
+
+// Host-only effective view. An explicit, typed replacement never mutates the
+// producer's original publication. Policy, authorization and activation are
+// outside this view and must be checked before supplying a replacement.
+struct Replacement {
+    Value value;
+    std::uint64_t source_id = 0;
+    std::uint64_t valid_until_ns = 0;
+};
+
+struct EffectiveView {
+    Value original;
+    Value effective;
+    std::uint64_t replacement_source_id = 0;
+    bool substituted = false;
+};
+
+inline EffectiveView evaluate_replacement(const Value& original,
+                                          const std::optional<Replacement>& replacement,
+                                          std::uint64_t now_ns) noexcept {
+    EffectiveView result{.original = original, .effective = original};
+    if (!replacement || replacement->source_id == 0 ||
+        replacement->value.type != original.type ||
+        !(replacement->value.quality & kQualityValid) ||
+        now_ns > replacement->valid_until_ns) return result;
+    result.effective = replacement->value;
+    result.effective.quality |= kQualitySubstituted;
+    result.replacement_source_id = replacement->source_id;
+    result.substituted = true;
+    return result;
+}
 
 // Derived metadata never alters the recorded original. Clock compatibility
 // must be established by the time service; zero is a valid timestamp.
