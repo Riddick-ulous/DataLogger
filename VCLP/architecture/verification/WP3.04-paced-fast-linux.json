@@ -1,0 +1,25 @@
+{
+  "target": "Linux host",
+  "format": "MDF 4.20",
+  "capture_mode": "paced synthetic user-channel writer, no capture queue or target input",
+  "commit": "95c21a581738fa015e98f62ba4567b55c0565608",
+  "writer_version": "8.8.35",
+  "reader_version": "4.8.1",
+  "channels": 1024,
+  "rate_hz": 2000,
+  "duration_s": 60,
+  "batch_s": 1,
+  "user_samples": 122880000,
+  "verified_channels": [
+    0,
+    1023
+  ],
+  "max_batch_start_lateness_s": 0.0008675760000187438,
+  "write_wall_s": 60.97597269799962,
+  "write_cpu_s": 2.61505703,
+  "reader_wall_s": 0.06679144700001416,
+  "peak_rss_kib": 155360,
+  "file_bytes": 615799848,
+  "file_sha256": "97d6da5af275385a7e5833c09797644cf0fa5dec849f556733d61bc2bdaa8419",
+  "outcome": "pass"
+}

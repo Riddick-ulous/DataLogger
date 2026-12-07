@@ -21,9 +21,9 @@ From VCLP, after installing that requirements file into an isolated venv:
 python -m unittest discover -s tests/mdf -p 'test_*.py'
 ```
 
-Open: 32,768-channel and 2,048,000 sample/s 60-second profiles, CPU/RAM/disk
-measurements, standard Raw CAN layout, event/checkpoint history, recovery, concurrent
-read, bounded capture queue and production writer selection. No MDF-001–004
+Open: sustained capture-adapter input with the approved mandatory system profile,
+concurrent Raw CAN/events, calibration checkpoint history, concurrent read,
+bounded capture queue, power-cut recovery and production writer selection. No MDF-001–004
 acceptance claim follows from this small probe.
 
 `session_probe.py` adds a Linux host-only commit/recovery probe. It finalizes

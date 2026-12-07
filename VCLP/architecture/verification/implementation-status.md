@@ -1,5 +1,56 @@
 # Implementation status — Run 001
 
+## Current extended session (2026-12-07; historical snapshots below)
+
+Branch `vclp-development`; verified implementation commit `97c7714` before
+this status/evidence update. Milestone M00 is still in progress. This section
+supersedes earlier snapshot wording below; no complete WP or gate is claimed.
+
+| Work package | Implementation | Hardware-independent acceptance | Physical verification | Fully accepted |
+| --- | --- | --- | --- | --- |
+| WP3.04 | Incomplete: capture queue, approved mandatory profile, simultaneous Raw CAN/events, calibration checkpoint history and production writer remain | Standard MDF4 CAN Bus Event probe (0/8/64 bytes) independently readable; paced 1,024 × 2 kHz × 60 s writer and full independent read passed; four process-kill commit barriers classified | Power-cut/SSD behavior, target throughput and production capture missing | No |
+| WP1.04 | Incomplete: selective regions, override manager, boot-ID/capture adapter and REG-07 integration | Host capacity/owner/type, coherent sequence-reset snapshots, timing and explicit replacement view pass as detailed in [criterion review](WP1.04-acceptance-review.md) | Target RAM/atomicity/WCET/blocking and real CAN source failure missing | No |
+| WP5.01 | Linux verification runner and separate MDF case runner implemented | INF-001 Linux and INF-002/003 host tests pass; [host report](WP5.01-host-linux-run005.json) is a prior clean snapshot | Windows clean build and hosted CI registration missing; no target claim | No |
+| WP5.02 | Host manifest runner implemented; no physical fixture adapter | RUN-001/002/003 host tests pass, including BLOCKED for missing HiL | Physical HiL adapter/board missing | No |
+| WP3.08 | Catalog-bound XCP virtual-address mapping exists; no DAQ, A2L/CDF runtime or calibration transaction adapter | Pinned XCPlite upstream host suite previously passed 21/21; mapping test passes | Target endpoint/RT budget missing | No |
+| WP5.03 | Deterministic three-node Virtual ECU foundation implemented; native app/SDK/wire/scheduler integration missing | Four host foundation tests cover virtual time, four core identities, replay, link loss and reboot | No target WCET or physical networking claim | No |
+
+WP3.04 [paced writer report](WP3.04-paced-fast-linux.json) and
+[independent full read](WP3.04-paced-fast-verify-linux.json) share SHA-256
+`97d6da5a…2bdaa8419`: 122,880,000 user samples and the same number of
+quality samples checked, 615,799,848 bytes, 60.976 s writer wall time,
+2.615 s writer CPU, 155,360 KiB peak writer RSS, and 0.000868 s maximum
+batch-start lateness. This is a paced synthetic writer without a capture
+queue or simultaneous CAN/events; it cannot complete MDF-002. The exact
+SystemLoggingProfile channel list/rates remain open as a GA-001 design detail,
+so MDF-001 mandatory-channel acceptance is also pending.
+
+Executed from `VCLP/` for the new work:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/run_host.py
+/workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+/workspace/.vclp-poc-venv/bin/python tests/mdf/stream_profile.py --channels 1024 --rate-hz 2000 --duration-s 60 --output out/mdf-stream/fast-1024.mf4
+/workspace/.vclp-poc-venv/bin/python tests/mdf/verify_stream.py out/mdf-stream/fast-1024.mf4 --channels 1024 --rate-hz 2000 --duration-s 60
+```
+
+Latest executed outcomes before this status update: validator 3 PASS
+diagnostics; host CTest 12/12 pass; MDF suite 7/7 pass; paced writer and
+full independent read pass. A clean final run and machine-readable reports
+are recorded in the next evidence update. No architecture or acceptance
+criteria changed. Exact blocked dependencies: WP1.07 needs the still-partial
+WP1.04 runtime contract; complete WP5.03 also needs WP1.07, while its
+explicitly permitted early foundation can advance. WP3.05 and WP3.12 require
+production writer/session contracts absent from WP3.04.
+
+Recommended next dependency-ready work: bounded capture queue and concurrent
+Raw CAN/event ingestion for WP3.04; WP1.04 selective regions and source-failure
+integration; WP3.08 foreign XCP/A2L/CDF interoperability after choosing and
+pinning suitable tooling; WP5.03 host SDK/wire adapters after prerequisite
+contracts are reviewed. Do not equate any host result with four dedicated
+target user cores or the 500 µs contract.
+
 ## Extended session closeout (2026-12-07)
 
 Verified source HEAD: `c6e70d1` on `vclp-development`; the final status/evidence

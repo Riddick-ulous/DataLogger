@@ -19,7 +19,7 @@ ctest --test-dir /workspace/.vclp-xcplite-build --output-on-failure
 The upstream build and **21/21** registered tests passed on 2026-12-06.
 Its A2L tool test was **not registered** because `a2ltool` was absent.
 This establishes build feasibility for a host candidate, not STD-001–004:
-there is no VCLP Catalog mapping, external reference client, DAQ load,
+there is no integrated external reference client, DAQ load,
 scalar/curve/map page-switch evaluation, CDF roundtrip or ARM port yet.
 VCLP calibration writes must still pass the native validation/transaction
 engine; raw A7 memory writes are forbidden by ICD-07. The candidate must
