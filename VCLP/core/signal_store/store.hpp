@@ -24,6 +24,7 @@ struct Value {
 
 constexpr std::uint8_t kQualityStale = 1U << 1;
 constexpr std::uint8_t kQualityTimeUncertain = 1U << 3;
+constexpr std::uint8_t kQualitySourceReset = 1U << 4;
 
 struct TimeContext {
     bool source_known = false;
@@ -80,6 +81,15 @@ public:
         if (s.type.load(std::memory_order_acquire) != value.type ||
             s.owner.load(std::memory_order_relaxed) != owner) return false;
         if (s.writing.test_and_set(std::memory_order_acquire)) return false;
+        if (s.version.load() != 0 &&
+            s.epoch.load() == value.epoch && s.generation.load() == value.generation &&
+            !(value.quality & kQualitySourceReset)) {
+            const auto delta = static_cast<std::uint32_t>(value.source_seq - s.source_seq.load());
+            if (delta == 0 || delta >= (1U << 31)) {
+                s.writing.clear(std::memory_order_release);
+                return false;
+            }
+        }
         s.version.fetch_add(1);
         s.bits.store(value.bits);
         s.source_ns.store(value.source_ns);

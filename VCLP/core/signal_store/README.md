@@ -20,6 +20,14 @@ The original publication and its quality are preserved. A zero source time
 is valid when `source_known` is true. The caller must supply time provenance;
 this helper does not establish synchronization itself.
 
+For a fixed epoch and catalog generation, `publish` rejects duplicate or
+backward source sequence numbers, leaving the last snapshot unchanged. Modular
+32-bit wrap is accepted. A producer can explicitly signal reinitialization
+with the ICD `SOURCE_RESET` quality bit; a new epoch or generation also starts
+a new sequence context. The store does not infer a boot-ID change or invent a
+GAP bit from sequence jumps. A transport/capture adapter must establish those
+facts and preserve their events.
+
 This is not a target runtime or a complete WP1.04 implementation. A7 atomic
 lock-freedom, cache topology, WCET, selective replication, timing regions,
 original/effective override views, history and reset

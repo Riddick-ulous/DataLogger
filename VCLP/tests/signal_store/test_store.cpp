@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <thread>
 
 using namespace vclp::signal_store;
@@ -33,7 +34,32 @@ int main() {
     check(!store.read(65535, snapshot));
     check(store.publish(65535, 7, initial));
     check(store.read(65535, snapshot));
+    check(store.configure(1, 10, 5));
+    Value wrap = initial;
+    wrap.source_seq = std::numeric_limits<std::uint32_t>::max();
+    check(store.publish(1, 10, wrap));
+    wrap.source_seq = 0;
+    check(store.publish(1, 10, wrap));
+    check(store.read(1, snapshot) && snapshot.source_seq == 0);
+    check(store.read(65535, snapshot));
     check(snapshot.bits == 42 && snapshot.source_ns == 100 && snapshot.quality == 1);
+    Value duplicate = initial;
+    duplicate.bits = 99;
+    check(!store.publish(65535, 7, duplicate));
+    check(store.read(65535, snapshot) && snapshot.bits == 42);
+    Value older = duplicate;
+    older.source_seq = 0;
+    check(!store.publish(65535, 7, older));
+    check(store.read(65535, snapshot) && snapshot.bits == 42);
+    Value reset = duplicate;
+    reset.source_seq = 0;
+    reset.quality = kQualitySourceReset;
+    check(store.publish(65535, 7, reset));
+    check(store.read(65535, snapshot));
+    check(snapshot.bits == 99 && snapshot.source_seq == 0 &&
+          (snapshot.quality & kQualitySourceReset));
+    check(store.publish(65535, 7, initial));
+    check(store.read(65535, snapshot));
     const auto fresh = evaluate_timing(snapshot, 150, 50, {true, true, true});
     check(fresh.age_ns == 50 && fresh.latency_ns == 10);
     check(fresh.effective_quality == 1 && fresh.original.quality == 1);

@@ -27,6 +27,7 @@ are not treated as proof of work-package completion.
 - WP1.04 fixed-slot C++ host reference validates capacity, owner and type, and coherent concurrent snapshots. 65,536 slots reserve 4,194,304 bytes on this host; target guarantees remain open.
 - Run 002 added derived age/latency/STALE/TIME_UNCERTAIN semantics with explicit source and domain provenance. The original published value and quality remain unchanged.
 - Run 002 added a Linux MDF segment commit/scan probe with checksums and explicit orphan/open/missing/mismatch states. This is limited crash-injection evidence, not a power-cut or SSD durability result.
+- Run 003 rejects duplicate/backward source sequences within an epoch/catalog generation, accepts 32-bit wrap, and allows explicit SOURCE_RESET; rejected publications preserve the last snapshot.
 
 ## Commands executed in Run 001
 
