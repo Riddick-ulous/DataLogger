@@ -36,8 +36,10 @@ The probe does not repair open files or establish a power-cut loss bound.
 integration test passes the bounded queued stream writer through that path:
 one committed stream is reopened by mdfreader; a second stream interrupted
 after the segment rename is classified as an orphan, never silently counted
-as committed. The four process-kill barriers remain tested with the small
-writer probe. This does not yet make either path a production session manager.
+as committed. A Linux subprocess test also sends SIGKILL to the queued stream
+writer at that barrier and verifies the orphan's full contents independently.
+The other three process-kill barriers remain tested with the small writer
+probe. This does not yet make either path a production session manager.
 The host regression also kills a separate writer process with `SIGKILL` after
 open-file sync, segment rename, temporary-manifest sync and manifest replace.
 On restart it checks prior committed segments and classifies the new segment

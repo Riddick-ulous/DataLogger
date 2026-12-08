@@ -10,6 +10,35 @@ from services.mdf.session_probe import commit_segment, scan_probe_session
 
 
 class StreamProfile(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith("linux"), "SIGKILL host fault injection")
+    def test_sigkill_queued_writer_after_segment_rename(self):
+        with tempfile.TemporaryDirectory() as directory:
+            script = """
+import os
+from pathlib import Path
+import signal
+import sys
+sys.path.insert(0, str(Path.cwd() / 'tests/mdf'))
+from stream_profile import run
+from services.mdf.session_probe import commit_segment
+root = Path(sys.argv[1])
+def write(path):
+    run(path, 4, 50, 2, paced=False, can_frames_per_bus_s=25)
+def stage(name):
+    if name == 'after_segment_rename':
+        os.kill(os.getpid(), signal.SIGKILL)
+commit_segment(root, 0, write, stage_hook=stage)
+"""
+            process = subprocess.run([sys.executable, "-c", script, directory],
+                                     capture_output=True, text=True)
+            self.assertEqual(process.returncode, -9, process.stderr)
+            root = Path(directory)
+            scan = scan_probe_session(root)
+            self.assertEqual(scan["complete"], [])
+            self.assertEqual(scan["orphan"], ["segment_000000.mf4"])
+            self.assertEqual(verify(root / scan["orphan"][0], 4, 50, 2, 25)["outcome"],
+                             "pass")
+
     def test_queued_writer_segment_commit_and_orphan_recovery(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
