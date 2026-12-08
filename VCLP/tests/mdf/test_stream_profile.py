@@ -6,9 +6,24 @@ import unittest
 
 from stream_profile import run
 from verify_stream import verify
+from services.mdf.session_probe import commit_segment, scan_probe_session
 
 
 class StreamProfile(unittest.TestCase):
+    def test_queued_writer_segment_commit_and_orphan_recovery(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def write(path):
+                run(path, 4, 50, 2, paced=False, can_frames_per_bus_s=25)
+            completed = commit_segment(root, 0, write)
+            interrupted = commit_segment(root, 1, write, interrupt_after_segment=True)
+            scan = scan_probe_session(root)
+            self.assertEqual(scan["complete"], [completed.name])
+            self.assertEqual(scan["orphan"], [interrupted.name])
+            self.assertEqual(scan["open"], [])
+            self.assertEqual(verify(completed, 4, 50, 2, 25)["outcome"], "pass")
+            self.assertEqual(verify(interrupted, 4, 50, 2, 25)["outcome"], "pass")
+
     def test_four_bus_logging_profile_is_independently_readable(self):
         import mdfreader
         import numpy as np

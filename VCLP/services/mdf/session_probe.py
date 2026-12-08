@@ -18,8 +18,9 @@ def _sync_directory(path: Path) -> None:
         os.close(descriptor)
 
 
-def commit_probe_segment(root: Path, number: int, *, interrupt_after_segment: bool = False,
-                         stage_hook: Callable[[str], None] | None = None) -> Path:
+def commit_segment(root: Path, number: int, write_segment: Callable[[Path], None], *,
+                   interrupt_after_segment: bool = False,
+                   stage_hook: Callable[[str], None] | None = None) -> Path:
     """Finalize an MDF file before atomically recording its checksum."""
     if type(number) is not int or number < 0:
         raise ValueError("nonnegative segment number required")
@@ -29,7 +30,7 @@ def commit_probe_segment(root: Path, number: int, *, interrupt_after_segment: bo
     pending = root / f"segment_{number:06d}.open.mf4"
     if final.exists() or pending.exists():
         raise FileExistsError(name)
-    write_probe(pending)
+    write_segment(pending)
     with pending.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
         os.fsync(stream.fileno())
@@ -60,6 +61,14 @@ def commit_probe_segment(root: Path, number: int, *, interrupt_after_segment: bo
     if stage_hook:
         stage_hook("after_manifest_replace")
     return final
+
+
+def commit_probe_segment(root: Path, number: int, *, interrupt_after_segment: bool = False,
+                         stage_hook: Callable[[str], None] | None = None) -> Path:
+    """Existing small writer probe using the common segment commit path."""
+    return commit_segment(root, number, write_probe,
+                          interrupt_after_segment=interrupt_after_segment,
+                          stage_hook=stage_hook)
 
 
 def scan_probe_session(root: Path) -> dict[str, list[str]]:

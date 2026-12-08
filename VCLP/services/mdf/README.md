@@ -32,6 +32,12 @@ with the segment checksum. A scan reports complete, missing, mismatched,
 orphan and still-open segments separately. Tests inject an interruption after
 the segment rename and verify the completed file with the independent reader.
 The probe does not repair open files or establish a power-cut loss bound.
+`commit_segment` now accepts any finalized MDF segment writer. A host
+integration test passes the bounded queued stream writer through that path:
+one committed stream is reopened by mdfreader; a second stream interrupted
+after the segment rename is classified as an orphan, never silently counted
+as committed. The four process-kill barriers remain tested with the small
+writer probe. This does not yet make either path a production session manager.
 The host regression also kills a separate writer process with `SIGKILL` after
 open-file sync, segment rename, temporary-manifest sync and manifest replace.
 On restart it checks prior committed segments and classifies the new segment
