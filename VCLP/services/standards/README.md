@@ -23,6 +23,10 @@ isolated Rust 1.90.0 toolchain: the VCLP-pinned Rust 1.85.1 build fails on
 locked dependency minimum versions. The isolated release build and binary
 version check and its 85/85 unit tests passed; see the
 [evaluation](../../architecture/verification/WP3.08-xcpclient-evaluation.md).
+An upstream-only localhost run against `c_demo` exercised DAQ, A2L upload,
+scalar calibration and RAM/FLASH page switching; seven optional task-counter
+objects were unavailable. Curve/map, CDF and VCLP-runtime interoperability
+remain open. The evaluation retains the exact client log.
 This establishes build feasibility for a host candidate, not STD-001–004:
 there is no integrated external reference client, DAQ load,
 scalar/curve/map page-switch evaluation, CDF roundtrip or ARM port yet.

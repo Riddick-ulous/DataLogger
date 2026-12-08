@@ -59,3 +59,15 @@ reported missing `params.*` characteristics and said those checks were not
 executed, despite printing “Calibration test passed.” Calibration and
 page-switch interoperability are therefore **not verified**. These results
 come from the upstream demo on localhost, not VCLP or target hardware.
+
+A second upstream-only run used the `c_demo` server, built from the same
+checkout, with `XCP_104.aml` beside the client working directory. The client
+exited 0, uploaded/parsed an A2L with 35 instances, one event and two
+calibration segments, recorded 9,321 DAQ events in about 10 s with zero
+reported packet loss/counter errors, read and wrote scalar calibration
+values, switched XCP and ECU pages between RAM and FLASH, and completed its
+direct/atomic calibration checks. The [exact log](WP3.08-upstream-c-demo-interop-linux.log)
+also warns that seven `task_*.counter` measurement objects were unavailable;
+those objects were not verified. Curve/map and CDF roundtrips were not
+executed. This demonstrates the upstream toolchain's localhost behavior,
+not VCLP's Catalog, transaction engine or target timing.

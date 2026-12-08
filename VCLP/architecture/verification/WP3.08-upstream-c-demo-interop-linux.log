@@ -1,0 +1,61 @@
+[INFO ] xcp_client - version 4.2.0
+[INFO ] XCP CONNECT
+[INFO ]   dest_addr: 127.0.0.1:5555
+[INFO ]   local_addr: 0.0.0.0:0
+[INFO ] UDP receive buffer size set to 8192 KB (default 208 KB)
+[INFO ] Upload A2L to test.a2l.a2l
+[INFO ] 0 A2L warnings:
+[INFO ] 2 A2L checker finding:
+[WARN ] Check: Limit check error: CHARACTERISTIC g_param64 on line 84 has limits 0 .. 100000000000000000000, but the calculated limits are 0 .. 18446744073709552000
+[WARN ] Check: Limit check error: TYPEDEF_MEASUREMENT M_delay_us on line 126 has limits 0 .. 4294970000, but the calculated limits are 0 .. 4294967295
+[INFO ] Load A2L file into registry:
+[INFO ] XCPlite A2L detected, XCPLITE__CASDD addressing mode
+[INFO ] Registry set application info, app_name='c_demo', app_id=0, description='created from a2lfile project c_demo'
+[INFO ] Event found in IF_DATA XCP: mainloop - 0
+[INFO ] Characteristic g_param8 has event id 0
+[INFO ] Characteristic g_param16 has event id 0
+[INFO ] Characteristic g_param32 has event id 0
+[INFO ] Characteristic g_param64 has event id 0
+[INFO ] Characteristic array_f32 has event id 0
+[INFO ] Characteristic matrix_f32 has event id 0
+[INFO ] Flattening typedef structure in registry into mangled instance names !
+[INFO ]  A2L file contains 35 instances, 1 events and 2 calibration segments
+[INFO ] A2L file uploaded from XCP server into registry from "test.a2l"
+[INFO ] Upload EPK = V2.1.10 [86, 50, 46, 49, 46, 49, 48, 0]
+[INFO ] GET_DAQ_CLOCK: latency1 = 25us, latency2 = 93us, latency3 = 22us, daq_dt = 11193639ns, host_dt = 11173262ns, diff = 20377ns
+[INFO ] Start DAQ test
+[INFO ] Start daq test
+[WARN ] Failed to create measurement object 'task_1.counter'
+[WARN ] Failed to create measurement object 'task_2.counter'
+[WARN ] Failed to create measurement object 'task_3.counter'
+[WARN ] Failed to create measurement object 'task_4.counter'
+[WARN ] Failed to create measurement object 'task_5.counter'
+[WARN ] Failed to create measurement object 'task_6.counter'
+[WARN ] Failed to create measurement object 'task_7.counter'
+[INFO ] GET_DAQ_CLOCK: clock drift server to client = 8.66ppm (fit through 10 window minima), constant delay send to clock sampling <= 15.3us
+[INFO ] GET_DAQ_CLOCK round trip (193 samples): min = 24.6us, median = 70.9us, avg = 95.2us, p90 = 132.5us, p99 = 1090.8us, max = 1711.6us
+[INFO ] GET_DAQ_CLOCK send to clock sampling, drift compensated, relative to best case (193 samples): min = 0.0us, median = 20.9us, avg = 40.6us, p90 = 51.7us, p99 = 815.7us, max = 1647.8us
+[INFO ] DAQ test done, duration = 10002ms, packet_loss = 0, counter_error = 0
+[INFO ] Daq test results:
+[INFO ]   cycles = 9321
+[INFO ]   events = 9321
+[INFO ]   bytes = 111852
+[INFO ]   events/s = 932
+[INFO ]   datarate = 0.011 MByte/s
+[INFO ]   average task cycle time = 1073.1us
+[INFO ] Start calibration test
+[INFO ] RAM delay_us=1000
+[INFO ] RAM counter_max=1024
+[INFO ] RAM counter_max=512
+[INFO ] Set XCP page to FLASH
+[INFO ] FLASH counter_max=1024
+[INFO ] Set ECU page to FLASH
+[INFO ] Set XCP page to RAM
+[INFO ] RAM counter_max=512
+[INFO ] Set ECU page to RAM
+[INFO ] Created calibration object params.test_byte1 at addr=0x80010008 ext=0x0
+[INFO ] Created calibration object params.test_byte2 at addr=0x80010009 ext=0x0
+[INFO ] Average direct calibration cycle time: 23us
+[INFO ] Average atomic calibration cycle time: 2164us
+[INFO ] Calibration test passed
+[INFO ] Disconnect from XCP server
