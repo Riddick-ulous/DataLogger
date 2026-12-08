@@ -9,6 +9,32 @@ from verify_stream import verify
 
 
 class StreamProfile(unittest.TestCase):
+    def test_four_bus_logging_profile_is_independently_readable(self):
+        import mdfreader
+        import numpy as np
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "four-bus.mf4"
+            result = run(path, 8, 100, 2, paced=False, can_frames_per_bus_s=250)
+            self.assertEqual(result["raw_can_frames"], 2000)
+            reader = mdfreader.Mdf(str(path), channel_list=[
+                "CAN_DataFrame.BusChannel", "CAN_DataFrame.SourceNs", "CAN_DataFrame.ID",
+                "CAN_DataFrame.DataLength", "CAN_DataFrame.DataBytes",
+            ])
+            buses = reader.get_channel_data("CAN_DataFrame.BusChannel")
+            self.assertEqual([int(np.count_nonzero(buses == bus)) for bus in range(1, 5)],
+                             [500] * 4)
+            self.assertTrue(np.all(reader.get_channel_data("CAN_DataFrame.DataLength") == 8))
+            source_ns = reader.get_channel_data("CAN_DataFrame.SourceNs")
+            self.assertEqual(len(source_ns), 2000)
+            self.assertEqual(source_ns[0], 0)
+            self.assertEqual(source_ns[4], 4_000_000)
+            self.assertEqual(source_ns[1000], 1_000_000_000)
+            self.assertEqual(reader.get_channel_data("CAN_DataFrame.ID")[0], 0x200)
+            self.assertTrue(np.array_equal(
+                np.frombuffer(bytes(reader.get_channel_data("CAN_DataFrame.DataBytes")[0]),
+                              dtype=np.uint8)[:8],
+                np.arange(8, dtype=np.uint8)))
+
     def test_multi_batch_writer_is_independently_readable(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "stream.mf4"

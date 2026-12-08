@@ -5,7 +5,7 @@ import hashlib
 from importlib.metadata import version
 import json
 from pathlib import Path
-from queue import Full, Queue
+from queue import Full
 import resource
 import subprocess
 import sys
@@ -17,7 +17,8 @@ import mdfreader
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from services.mdf.standard_can_probe import append_standard_can, can_batch
+from services.mdf.standard_can_probe import append_standard_can, can_batch, four_bus_batch
+from services.mdf.capture_queue import CaptureQueue
 
 
 SYSTEM_CHANNELS = (
@@ -29,10 +30,13 @@ SYSTEM_CHANNELS = (
 
 
 def run(output: Path, channels: int, rate_hz: int, duration_s: int,
-        batch_s: int = 1, paced: bool = True, writer_delay_s: float = 0) -> dict:
+        batch_s: int = 1, paced: bool = True, writer_delay_s: float = 0,
+        can_frames_per_bus_s: int = 0) -> dict:
     if not (1 <= channels <= 1024 and 1 <= rate_hz <= 2000 and
             1 <= duration_s <= 60 and 1 <= batch_s <= duration_s and
-            duration_s % batch_s == 0 and writer_delay_s >= 0):
+            duration_s % batch_s == 0 and writer_delay_s >= 0 and
+            0 <= can_frames_per_bus_s <= 100_000 and
+            (can_frames_per_bus_s == 0 or batch_s == 1)):
         raise ValueError("profile outside bounded host experiment")
     output.parent.mkdir(parents=True, exist_ok=True)
     count = rate_hz * batch_s
@@ -41,16 +45,15 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
     start = time.perf_counter()
     cpu_start = time.process_time()
     max_lateness_s = 0.0
-    capture_queue = Queue(maxsize=2)
+    capture_queue = CaptureQueue(capacity=2)
     writer_faults = []
-    max_queue_depth = 0
 
     def writer() -> None:
         try:
             with asammdf.MDF(version="4.20") as recording:
                 group = system_group = can_group = event_group = None
                 while True:
-                    block = capture_queue.get()
+                    block = capture_queue.receive()
                     if block is None:
                         break
                     if writer_delay_s:
@@ -69,7 +72,9 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
                             asammdf.Signal(samples=value, timestamps=system_time, name=name)
                             for name, value in zip(SYSTEM_CHANNELS, system_values)
                         ], common_timebase=True)
-                        can_group = append_standard_can(recording)
+                        frames, can_time = (four_bus_batch(batch, can_frames_per_bus_s)
+                                            if can_frames_per_bus_s else can_batch(batch * batch_s))
+                        can_group = append_standard_can(recording, frames, can_time)
                         event_group = recording.append([
                             asammdf.Signal(samples=np.array([1], dtype=np.uint8),
                                             timestamps=event_ns / 1e9, name="Event.Code"),
@@ -86,7 +91,8 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
                         recording.extend(group, values)
                         recording.extend(system_group, [(system_time, None)] +
                                          [(value, None) for value in system_values])
-                        frames, can_time = can_batch(batch * batch_s)
+                        frames, can_time = (four_bus_batch(batch, can_frames_per_bus_s)
+                                            if can_frames_per_bus_s else can_batch(batch * batch_s))
                         recording.extend(can_group, [(can_time, None), (frames, None)])
                         recording.extend(event_group, [
                             (event_ns.astype(np.float64) / 1e9, None),
@@ -124,11 +130,10 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
             if writer_faults:
                 raise RuntimeError("MDF writer failed") from writer_faults[0]
             try:
-                capture_queue.put_nowait((batch, timestamps, increments, system_time,
-                                         system_values, event_ns, dataset_id))
-            except Full as error:
+                capture_queue.submit((batch, timestamps, increments, system_time,
+                                      system_values, event_ns, dataset_id))
+            except RuntimeError as error:
                 raise RuntimeError(f"capture queue full at batch {batch}") from error
-            max_queue_depth = max(max_queue_depth, capture_queue.qsize())
         if paced:
             remaining = start + duration_s - time.perf_counter()
             if remaining > 0:
@@ -136,7 +141,7 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
     finally:
         while writer_thread.is_alive():
             try:
-                capture_queue.put(None, timeout=0.1)
+                capture_queue.close(timeout=0.1)
                 break
             except Full:
                 if writer_faults:
@@ -175,13 +180,20 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
         ):
             raise AssertionError(f"independent timebase mismatch: {name}")
     auxiliary = mdfreader.Mdf(str(output), channel_list=[
-        "CAN_DataFrame.ID", "CAN_DataFrame.DataLength", "Event.Code",
+        "CAN_DataFrame.ID", "CAN_DataFrame.DataLength", "CAN_DataFrame.BusChannel", "Event.Code",
         "Event.DatasetID", *SYSTEM_CHANNELS,
     ])
-    if len(auxiliary.get_channel_data("CAN_DataFrame.ID")) != chunks * 3 or len(
+    expected_can = (duration_s * 4 * can_frames_per_bus_s
+                    if can_frames_per_bus_s else chunks * 3)
+    if len(auxiliary.get_channel_data("CAN_DataFrame.ID")) != expected_can or len(
         auxiliary.get_channel_data("Event.Code")
     ) != chunks:
         raise AssertionError("independent CAN/event count mismatch")
+    if can_frames_per_bus_s:
+        buses = auxiliary.get_channel_data("CAN_DataFrame.BusChannel")
+        if any(np.count_nonzero(buses == bus) != duration_s * can_frames_per_bus_s
+               for bus in range(1, 5)):
+            raise AssertionError("independent four-bus distribution mismatch")
     for name in SYSTEM_CHANNELS:
         if len(auxiliary.get_channel_data(name)) != chunks:
             raise AssertionError(f"independent system channel count mismatch: {name}")
@@ -196,12 +208,13 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
         "channels": channels, "rate_hz": rate_hz, "duration_s": duration_s,
         "batch_s": batch_s, "user_samples": channels * rate_hz * duration_s,
         "provisional_system_channels": list(SYSTEM_CHANNELS),
-        "raw_can_frames": chunks * 3, "event_count": chunks,
+        "raw_can_frames": expected_can, "can_frames_per_bus_s": can_frames_per_bus_s,
+        "event_count": chunks,
         "verified_channels": sorted({0, channels - 1}),
         "max_batch_start_lateness_s": max_lateness_s,
-        "capture_queue_capacity": capture_queue.maxsize,
-        "capture_queue_peak_depth": max_queue_depth,
-        "capture_queue_drops": 0,
+        "capture_queue_capacity": capture_queue.capacity,
+        "capture_queue_peak_depth": capture_queue.peak_depth,
+        "capture_queue_drops": capture_queue.rejected_blocks,
         "fault_injection_writer_delay_s": writer_delay_s,
         "write_wall_s": write_wall_s, "write_cpu_s": write_cpu_s,
         "reader_wall_s": reader_wall_s,
@@ -220,11 +233,13 @@ def main() -> None:
     parser.add_argument("--unpaced", action="store_true")
     parser.add_argument("--writer-delay-ms", type=float, default=0,
                         help="host-only writer stall injection")
+    parser.add_argument("--can-frames-per-bus-s", type=int, default=0)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
         result = run(args.output, args.channels, args.rate_hz, args.duration_s,
-                     args.batch_s, not args.unpaced, args.writer_delay_ms / 1000)
+                     args.batch_s, not args.unpaced, args.writer_delay_ms / 1000,
+                     args.can_frames_per_bus_s)
     except Exception as error:
         result = {"outcome": "fail", "error": str(error),
                   "capture_mode": "bounded host capture queue",

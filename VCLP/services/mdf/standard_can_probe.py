@@ -34,9 +34,32 @@ def can_batch(second: int) -> tuple[np.ndarray, np.ndarray]:
     return frames, frames["CAN_DataFrame.SourceNs"].astype(np.float64) / 1e9
 
 
-def append_standard_can(mdf: asammdf.MDF) -> int:
+def four_bus_batch(second: int, frames_per_bus: int) -> tuple[np.ndarray, np.ndarray]:
+    """Deterministic host load, evenly spaced on four native logical buses.
+
+    This is a logging input profile, not a physical 1/4-Mbit/s bus model.
+    """
+    if second < 0 or not 1 <= frames_per_bus <= 100_000:
+        raise ValueError("invalid four-bus profile")
+    count = 4 * frames_per_bus
+    frames = np.zeros(count, dtype=CAN_DTYPE)
+    index = np.arange(count, dtype=np.uint64)
+    bus = index % 4 + 1
+    ordinal = index // 4
+    source_ns = np.uint64(second) * 1_000_000_000 + ordinal * (1_000_000_000 // frames_per_bus)
+    frames["CAN_DataFrame.ID"] = (0x100 + bus * 0x100 + ordinal % 0x100).astype(np.uint32)
+    frames["CAN_DataFrame.DLC"] = 8
+    frames["CAN_DataFrame.DataLength"] = 8
+    frames["CAN_DataFrame.BusChannel"] = bus.astype(np.uint8)
+    frames["CAN_DataFrame.SourceNs"] = source_ns
+    frames["CAN_DataFrame.DataBytes"][:, :8] = (index[:, None] + np.arange(8)) % 256
+    return frames, source_ns.astype(np.float64) / 1e9
+
+
+def append_standard_can(mdf: asammdf.MDF, frames=None, timestamps=None) -> int:
     """Append one CAN bus-event group covering Classic and CAN FD payloads."""
-    frames, timestamps = can_batch(0)
+    if frames is None or timestamps is None:
+        frames, timestamps = can_batch(0)
     source = Source("CAN1", "CAN1", "CAN bus 1", Source.SOURCE_BUS, Source.BUS_TYPE_CAN)
     signal = asammdf.Signal(samples=frames, timestamps=timestamps,
                             name="CAN_DataFrame")

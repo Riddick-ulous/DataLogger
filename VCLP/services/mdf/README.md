@@ -65,6 +65,12 @@ python tests/mdf/stream_profile.py --channels 1024 --rate-hz 2000 --duration-s 6
 ```
 
 The paced probe now uses a two-block bounded host Capture-to-Writer queue.
+`capture_queue.py` provides that reusable host handoff with FIFO order, peak
+occupancy and an explicit rejected-block count. The producer's blocks remain
+immutable once submitted. This is not the target capture IPC or RT queue.
+`--can-frames-per-bus-s N` adds a deterministic four-logical-bus DLC8 profile
+to the standard CAN Bus Event group. `N` is an explicit host input rate; it
+does not model 1/4-Mbit/s electrical timing or establish G2 bus-load acceptance.
 The synthetic producer never waits for space: a full queue is an explicit
 failure, and the CLI writes a nonzero JSON result. A test-only writer-delay
 option injects stalls to exercise this path. Successful runs record peak queue
