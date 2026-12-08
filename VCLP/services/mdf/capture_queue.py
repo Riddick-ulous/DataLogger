@@ -8,7 +8,12 @@ from queue import Full, Queue
 
 
 class CaptureOverflow(RuntimeError):
-    pass
+    def __init__(self, message: str, capacity: int, peak_depth: int,
+                 rejected_blocks: int):
+        super().__init__(message)
+        self.capacity = capacity
+        self.peak_depth = peak_depth
+        self.rejected_blocks = rejected_blocks
 
 
 class CaptureQueue:
@@ -30,7 +35,8 @@ class CaptureQueue:
             self._queue.put_nowait(block)
         except Full as error:
             self.rejected_blocks += 1
-            raise CaptureOverflow("capture queue full") from error
+            raise CaptureOverflow("capture queue full", self.capacity,
+                                  self.peak_depth, self.rejected_blocks) from error
         self.peak_depth = max(self.peak_depth, self._queue.qsize())
 
     def receive(self):

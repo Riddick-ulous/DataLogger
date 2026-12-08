@@ -70,3 +70,5 @@ class StreamProfile(unittest.TestCase):
             report = json.loads(target.with_suffix(".json").read_text())
             self.assertEqual(report["outcome"], "fail")
             self.assertIn("capture queue full", report["error"])
+            self.assertEqual(report["capture_queue_capacity"], 2)
+            self.assertGreaterEqual(report["capture_queue_drops"], 1)

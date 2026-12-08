@@ -18,7 +18,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from services.mdf.standard_can_probe import append_standard_can, can_batch, four_bus_batch
-from services.mdf.capture_queue import CaptureQueue
+from services.mdf.capture_queue import CaptureOverflow, CaptureQueue
 
 
 SYSTEM_CHANNELS = (
@@ -132,8 +132,10 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
             try:
                 capture_queue.submit((batch, timestamps, increments, system_time,
                                       system_values, event_ns, dataset_id))
-            except RuntimeError as error:
-                raise RuntimeError(f"capture queue full at batch {batch}") from error
+            except CaptureOverflow as error:
+                raise CaptureOverflow(f"capture queue full at batch {batch}",
+                                      error.capacity, error.peak_depth,
+                                      error.rejected_blocks) from error
         if paced:
             remaining = start + duration_s - time.perf_counter()
             if remaining > 0:
@@ -244,6 +246,10 @@ def main() -> None:
         result = {"outcome": "fail", "error": str(error),
                   "capture_mode": "bounded host capture queue",
                   "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()}
+        if isinstance(error, CaptureOverflow):
+            result.update(capture_queue_capacity=error.capacity,
+                          capture_queue_peak_depth=error.peak_depth,
+                          capture_queue_drops=error.rejected_blocks)
         args.output.with_suffix(".json").write_text(json.dumps(result, indent=2) + "\n")
         print(str(error), file=sys.stderr)
         raise SystemExit(1) from error

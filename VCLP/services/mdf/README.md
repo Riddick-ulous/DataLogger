@@ -71,6 +71,12 @@ immutable once submitted. This is not the target capture IPC or RT queue.
 `--can-frames-per-bus-s N` adds a deterministic four-logical-bus DLC8 profile
 to the standard CAN Bus Event group. `N` is an explicit host input rate; it
 does not model 1/4-Mbit/s electrical timing or establish G2 bus-load acceptance.
+The independent `verify_stream.py` accepts the same option and checks every
+generated CAN ID, bus, source timestamp and payload, alongside every user
+value and quality sample. The 60 s × 5,000 frames/s/bus host result is in
+`architecture/verification/WP3.04-four-bus-20k-60s-linux.json` with its
+matching independent reader report. The host bus-event schema does not yet
+carry the ICD-05 FDF/BRS flags from an actual CAN_RAW acquisition record.
 The synthetic producer never waits for space: a full queue is an explicit
 failure, and the CLI writes a nonzero JSON result. A test-only writer-delay
 option injects stalls to exercise this path. Successful runs record peak queue
