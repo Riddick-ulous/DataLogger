@@ -4,6 +4,7 @@ No remote pointer or raw memory access is exposed. Catalog is authoritative.
 """
 
 from dataclasses import dataclass
+import hashlib
 import json
 
 from core.catalog.catalog import Catalog
@@ -39,6 +40,17 @@ class XcpAddressMap:
                                                     descriptor["name"],
                                                     json.dumps(descriptor["type"], sort_keys=True),
                                                     readable, writable)
+
+    def export(self) -> bytes:
+        """Derived, deterministic PoC input for A2L generation, never a catalog."""
+        entries = [self._objects[address].__dict__ for address in sorted(self._objects)]
+        return json.dumps({"schema_version": 1, "catalog_sha256": self.catalog_hash,
+                           "generation": self.generation, "objects": entries},
+                          sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+    @property
+    def sha256(self) -> str:
+        return hashlib.sha256(self.export()).hexdigest()
 
     def resolve(self, address: int, generation: int, catalog_hash: str,
                 *, write: bool = False) -> XcpObject:

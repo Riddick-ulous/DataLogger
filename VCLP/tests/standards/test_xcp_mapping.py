@@ -1,4 +1,6 @@
 import unittest
+import hashlib
+import json
 from uuid import UUID
 
 from core.catalog.catalog import Catalog
@@ -15,6 +17,24 @@ def descriptor(number, capability):
 
 
 class XcpMappingProbe(unittest.TestCase):
+    def test_derived_map_is_deterministic_and_catalog_bound(self):
+        first = descriptor(1, "measurable")
+        second = descriptor(2, "calibratable")
+        catalog = Catalog([second, first], {"1": "dimensionless"}, 7)
+        mapping = XcpAddressMap(catalog, 7)
+        replay = XcpAddressMap(Catalog([first, second], {"1": "dimensionless"}, 7), 7)
+        self.assertEqual(mapping.export(), replay.export())
+        self.assertEqual(mapping.sha256, hashlib.sha256(mapping.export()).hexdigest())
+        manifest = json.loads(mapping.export())
+        self.assertEqual(manifest["catalog_sha256"], catalog.sha256)
+        self.assertEqual(manifest["generation"], 7)
+        self.assertEqual([item["address"] for item in manifest["objects"]], [1, 2])
+        self.assertFalse(manifest["objects"][0]["writable"])
+        self.assertFalse(manifest["objects"][1]["readable"])
+        renamed = Catalog([dict(first, name="renamed"), second],
+                          {"1": "dimensionless"}, 7)
+        self.assertNotEqual(mapping.sha256, XcpAddressMap(renamed, 7).sha256)
+
     def test_virtual_addresses_are_catalog_bound_and_no_raw_writes(self):
         measurement = descriptor(1, "measurable")
         calibration = descriptor(2, "calibratable")

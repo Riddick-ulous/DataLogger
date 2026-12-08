@@ -1,5 +1,12 @@
 # WP3.08 — XCP/A2L/CDF candidate evaluation
 
+`xcp_mapping.py` now exports a deterministic, derived virtual-address map
+with the Catalog SHA-256, deployment generation, capability flags and a map
+hash. Reordering source declarations leaves the export unchanged; changing a
+Catalog object changes the hash. This is a host PoC input for future A2L
+generation, not an independent semantic model or an XCP endpoint. No VCLP
+scalar/DAQ/calibration interoperability is claimed by this map test.
+
 XCPlite was evaluated at upstream commit
 `52c3d13f96a64a144e66cdb567e86cfa95dbfb32` from
 <https://github.com/vectorgrp/XCPlite>. Its repository `LICENSE` declares
