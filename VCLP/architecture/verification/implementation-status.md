@@ -1,6 +1,98 @@
 # Implementation status — Run 001
 
-## Continuation 2026-12-08 (newest status)
+## Vertical Slice 01 — 2026-12-08 (current)
+
+Branch `vclp-development`, implementation commit `4480abb` before this status
+update; milestone M00 remains open. No WP is fully accepted. The complete
+Virtual ECU → CAN acquisition → Catalog → Signal Store → Capture → MDF4 →
+independent reader path is **not yet connected**. The largest verified
+connected subset remains synthetic host capture → bounded CaptureQueue →
+asammdf writer → independent mdfreader. Existing Catalog, Signal Store,
+Virtual ECU and XCP mapping host references are separate components.
+
+| WP / criterion | Implementation incomplete | Hardware-independent evidence | Physical hardware verification pending | Fully accepted |
+| --- | --- | --- | --- | --- |
+| WP3.04 / MDF-001 | Approved mandatory SystemLoggingProfile not enumerated; production Capture source absent | Earlier 32,768 × 1 Hz synthetic host profile; provisional channels only | Target SSD/power/throughput | No |
+| WP3.04 / MDF-002 | Acquisition-to-Store-to-Capture adapter absent; CAN electrical load not modeled | 1,024 × 2 kHz × 60 s plus four-bus raw CAN/event host run, bounded queue and independent full read; see reports below | G2 four physical 1/4-Mbit/s buses and target capture | No |
+| WP3.04 / MDF-003 | Calibration checkpoint and change history, concurrent production read missing | Standard CAN layout, DLC 0/8/64 small test and four-bus DLC8 mixed profile | Target sustained mixed load | No |
+| WP3.04 / MDF-004 | Production writer transaction/recovery not integrated | Four process-kill barriers classified by prior host probe | SSD power-cut durability and bounded loss | No |
+| WP1.04 | Selective timing/history, override manager and actual source failure integration | Existing host owner/type/quality/sequence/coherent snapshot tests | Target WCET, allocation and RAM | No |
+| WP5.01 / WP5.02 | Hosted/Windows CI and physical HiL adapter | Linux host 12/12; MDF 12/12; deterministic host runner | Board/fixture for HiL | No |
+| WP3.08 | VCLP endpoint, DAQ, A2L/CDF and calibration transaction adapter | Existing Catalog-bound address mapping and upstream-only interop | Target endpoint/RT budget | No |
+| WP5.03 | Native SDK application/scheduler and CAN input path | Seeded three-node/fault/wire simulation plus reproducible source-clock discontinuity injection and reboot reset | Target timing and network | No |
+
+The higher-load [writer report](WP3.04-four-bus-20k-60s-linux.json) and
+[independent full read](WP3.04-four-bus-20k-60s-verify-linux.json) share
+SHA-256 `76ff3f56…3b3494edc`. A paced 60 s host input produced 122,880,000
+user values plus quality, 1,200,000 raw frames (5,000/s on each of four
+logical buses), 60 events and 600 provisional system values. Queue capacity
+2, peak 1, rejected blocks 0; writer wall 61.202 s, process CPU 3.142 s,
+peak RSS 178,824 KiB and file size 721,412,192 bytes. Independent mdfreader
+checked every user value/quality and raw frame ID/bus/DLC/payload/source
+time in 3.951 s. This rate is a declared synthetic input, not a measured
+100% electrical CAN FD bus load or a zero-drop hardware result.
+
+The first four-bus run produced 122,880,000 user values plus quality,
+60,000 raw frames (250/s per bus), 60 events and 600 **provisional** system
+values in 60 s. [Writer report](WP3.04-four-bus-60s-linux.json) and
+[independent full read](WP3.04-four-bus-60s-verify-linux.json) share SHA-256
+`1122cfc3…83c828c3aa2a99`. The queue capacity was 2, peak 1, rejected
+blocks 0; writer wall 60.570 s, process CPU 2.352 s, peak RSS 156,396 KiB,
+file 621,091,464 bytes; independent reader checked every user value/quality,
+CAN ID/bus/DLC/payload/source time, event and provisional system sample.
+The writer is still a host library PoC and these measurements do not prove
+target or electrical bus performance. A separate queue-stall regression
+produced explicit failure evidence; interrupted commit recovery remains the
+separate existing session probe, not an integrated production path.
+The host `CAN_DataFrame` schema records DLC8 and bus IDs but does not encode
+the physical FD/BRS wire mode; that requires the approved CAN_RAW flags and
+the acquisition path before G2 can be claimed.
+
+Dependency closure: WP1.07 scheduler depends on WP1.04/WP1.05; WP1.11
+acquisition/DBC depends on WP1.04/WP1.07/WP1.02; full WP5.03 depends on
+WP1.04/WP1.05/WP1.07/WP3.01/WP5.02. WP3.04 host PoC is ready through
+WP5.01, while a production Capture adapter requires the approved acquisition
+and Signal Store interfaces. WP3.08 host candidate work is permitted by
+WP5.01/WP1.01, but its VCLP DAQ and calibration path lacks a runtime
+transaction interface. Mandatory SystemLoggingProfile IDs/rates remain open
+under GA-001; no provisional list is promoted to a product requirement.
+WP5.03 now accepts a `clock_step` scenario fault, records prior/new node-local
+source timestamps and keeps virtual event time monotonic. Reboot resets the
+offset. The 11 Virtual ECU host tests pass, including fixed-seed replay and
+invalid offset rejection. No Store quality propagation is asserted.
+
+Next dependency-ready tasks: (1) WP1.04 selective regions and source-failure
+integration; (2) WP1.07 deterministic host scheduler and bounded queue
+semantics; (3) WP1.11 DBC golden vectors after those gates; (4) WP5.03
+native SDK app runner after scheduler contract; (5) WP3.04 approved Capture
+adapter after acquisition; (6) WP3.08 VCLP scalar read-only endpoint;
+(7) WP3.08 A2L generation/hash and independent client; (8) WP5.01 hosted
+Linux/Windows CI. Hardware-only G2/target durability/HiL verification
+remain separate. No approved architecture or acceptance text was changed.
+Open specification decision: GA-001 identifies SystemLoggingProfile categories,
+but its exact channel IDs, sampling periods and event classes have not been
+approved. No new ABI/AMP/IPC/RT or distributed-calibration decision was made
+in this run. Physical G2, SSD power cut, target WCET/RAM and HiL evidence
+remain outstanding.
+
+Executed from `VCLP/` for this continuation:
+
+```sh
+python validate_plan.py
+/workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/run_host.py
+/workspace/.vclp-poc-venv/bin/python tests/mdf/stream_profile.py --channels 1024 --rate-hz 2000 --duration-s 60 --can-frames-per-bus-s 250 --output out/mdf-stream/four-bus-60s.mf4
+/workspace/.vclp-poc-venv/bin/python tests/mdf/verify_stream.py out/mdf-stream/four-bus-60s.mf4 --channels 1024 --rate-hz 2000 --duration-s 60 --can-frames-per-bus-s 250
+/workspace/.vclp-poc-venv/bin/python tests/mdf/stream_profile.py --channels 1024 --rate-hz 2000 --duration-s 60 --can-frames-per-bus-s 5000 --output out/mdf-stream/four-bus-20k-60s.mf4
+/workspace/.vclp-poc-venv/bin/python tests/mdf/verify_stream.py out/mdf-stream/four-bus-20k-60s.mf4 --channels 1024 --rate-hz 2000 --duration-s 60 --can-frames-per-bus-s 5000
+python -m unittest discover -s tests/virtual_ecu -v
+```
+
+Results: plan validator pass; Linux host 12/12 pass; MDF 12/12 pass;
+writer and full independent read pass. Build artifacts remain under ignored
+`out/`/`build/`; only small JSON evidence is committed.
+
+## Earlier continuation 2026-12-08 (historical snapshot)
 
 Branch `vclp-development`; latest clean verified implementation commit
 `af07b7f` before the final status/evidence commit. M00 remains in progress.
