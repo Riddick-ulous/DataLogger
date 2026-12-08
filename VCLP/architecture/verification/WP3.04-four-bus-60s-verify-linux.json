@@ -1,0 +1,16 @@
+{
+  "target": "Linux host",
+  "reader_version": "4.8.1",
+  "commit": "e3e343277068080496d3feff249ce384d41651bd",
+  "file_sha256": "1122cfc3352d8bb613f8e85777372db3cd97d7c82d348790af483828c3aa2a99",
+  "channels": 1024,
+  "rate_hz": 2000,
+  "duration_s": 60,
+  "checked_user_samples": 122880000,
+  "checked_quality_samples": 122880000,
+  "checked_raw_can_frames": 60000,
+  "checked_events": 60,
+  "checked_provisional_system_samples": 600,
+  "reader_wall_s": 1.9312496009999904,
+  "outcome": "pass"
+}

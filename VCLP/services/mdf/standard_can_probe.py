@@ -60,7 +60,8 @@ def append_standard_can(mdf: asammdf.MDF, frames=None, timestamps=None) -> int:
     """Append one CAN bus-event group covering Classic and CAN FD payloads."""
     if frames is None or timestamps is None:
         frames, timestamps = can_batch(0)
-    source = Source("CAN1", "CAN1", "CAN bus 1", Source.SOURCE_BUS, Source.BUS_TYPE_CAN)
+    label = "CAN0-3" if len(frames) > 3 else "CAN1"
+    source = Source(label, label, label, Source.SOURCE_BUS, Source.BUS_TYPE_CAN)
     signal = asammdf.Signal(samples=frames, timestamps=timestamps,
                             name="CAN_DataFrame")
     signal.source = source

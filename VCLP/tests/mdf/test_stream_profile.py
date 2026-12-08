@@ -34,6 +34,8 @@ class StreamProfile(unittest.TestCase):
                 np.frombuffer(bytes(reader.get_channel_data("CAN_DataFrame.DataBytes")[0]),
                               dtype=np.uint8)[:8],
                 np.arange(8, dtype=np.uint8)))
+            checked = verify(path, 8, 100, 2, can_frames_per_bus_s=250)
+            self.assertEqual(checked["checked_raw_can_frames"], 2000)
 
     def test_multi_batch_writer_is_independently_readable(self):
         with tempfile.TemporaryDirectory() as directory:
