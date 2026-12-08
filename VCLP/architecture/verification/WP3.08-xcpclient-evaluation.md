@@ -36,3 +36,26 @@ transitive license review remains necessary before product inclusion.
 This build is a tool feasibility check, not an XCP/A2L/CDF interoperability
 pass. No VCLP runtime, DAQ, page switch, native calibration transaction or
 foreign client session is validated here.
+
+## Upstream-only localhost interoperability
+
+The upstream `cpp_demo` server was built with `XCPLITE_BUILD_EXAMPLES=ON` and
+run on localhost UDP port 5555. The client was invoked from the upstream root
+so that its A2L include `XCP_104.aml` was available:
+
+```sh
+/workspace/.vclp-xcplite-examples-build/cpp_demo
+/workspace/.vclp-xcplite/tools/xcpclient/target/release/xcpclient --dest-addr 127.0.0.1 --port 5555 --udp --test --time 2 --yes
+```
+
+The first client attempt from `/workspace` exited 101: the uploaded A2L
+included `XCP_104.aml`, which was absent there. The retry from the upstream
+root exited 0 and uploaded/parsed an A2L with 26 instances, three events and
+four calibration segments. DAQ ran for about 10 s with 9,329 events and
+reported zero packet loss and counter errors. Exact output is retained in the
+[interop log](WP3.08-upstream-interop-linux.log). The client warned that seven
+task-counter measurements could not be created. Its calibration checks then
+reported missing `params.*` characteristics and said those checks were not
+executed, despite printing “Calibration test passed.” Calibration and
+page-switch interoperability are therefore **not verified**. These results
+come from the upstream demo on localhost, not VCLP or target hardware.

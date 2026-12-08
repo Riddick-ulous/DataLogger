@@ -22,7 +22,7 @@ is in its JSON report and is not a target latency guarantee.
 | WP1.04 | Selective timing/history regions, full override manager and real source-failure integration remain | Host capacity/owner/type, coherent reset/quality snapshots, explicit replacement view and [10,000-pair host benchmark](WP1.04-host-benchmark-linux.json) pass with zero observed `new`/`new[]` calls | Target allocation/blocking/WCET, RAM and real CAN source failure | No |
 | WP5.01 | Windows clean build and hosted CI registration remain | Linux host runner and per-case MDF runner pass; missing dependency case produces a failure report | No target claim | No |
 | WP5.02 | Verified physical HiL adapter remains | RUN-001/002/003 host results pass, including BLOCKED without fixture | Board/fixture | No |
-| WP3.08 | VCLP DAQ, A2L/CDF, page switch and calibration transaction adapter remain | Pinned upstream XCPlite 21/21, Catalog-bound address mapping host tests, and an isolated Rust 1.90.0 [xcpclient build and 85/85 tests](WP3.08-xcpclient-evaluation.md) pass; no VCLP client interoperability pass | Target endpoint/RT budget | No |
+| WP3.08 | VCLP DAQ, A2L/CDF, page switch and calibration transaction adapter remain | Pinned upstream XCPlite 21/21, Catalog-bound mapping host tests and isolated Rust 1.90.0 [xcpclient build and 85/85 tests](WP3.08-xcpclient-evaluation.md) pass; upstream-only localhost A2L/DAQ run was partial, with missing measurements and unexecuted calibration checks | Target endpoint/RT budget | No |
 | WP5.03 | Native SDK app, scheduler and Engineering integration remain | Three-node foundation, exactly four total RT user cores, virtual time/fault replay and session-bound wire adapter host tests pass | Target WCET/network behavior | No |
 
 The [queued mixed writer report](WP3.04-queued-mixed-linux.json) and
@@ -63,6 +63,10 @@ Rust 1.88–1.90. An isolated `cargo +1.90.0 build --locked --release` succeeded
 `xcpclient --version` returned 4.2.0, and upstream client tests passed 85/85.
 No product dependency or XCP
 interoperability claim follows from that build.
+An upstream-only localhost client/server test subsequently parsed the
+generated A2L and recorded 9,329 DAQ events with zero reported packet loss;
+its calibration variables were missing, so calibration/page-switch remain
+unverified. See the [full evaluation](WP3.08-xcpclient-evaluation.md).
 
 ## Current extended session (2026-12-07; historical snapshots below)
 

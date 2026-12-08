@@ -1,0 +1,49 @@
+[INFO ] xcp_client - version 4.2.0
+[INFO ] XCP CONNECT
+[INFO ]   dest_addr: 127.0.0.1:5555
+[INFO ]   local_addr: 0.0.0.0:0
+[INFO ] UDP receive buffer size set to 8192 KB (default 208 KB)
+[INFO ] Upload A2L to test.a2l.a2l
+[INFO ] 0 A2L warnings:
+[INFO ] 0 A2L checker finding:
+[INFO ] Load A2L file into registry:
+[INFO ] XCPlite A2L detected, XCPLITE__CASDD addressing mode
+[INFO ] Registry set application info, app_name='cpp_demo', app_id=0, description='created from a2lfile project cpp_demo'
+[INFO ] Event found in IF_DATA XCP: SigGen1 - 0
+[INFO ] Event found in IF_DATA XCP: SigGen2 - 1
+[INFO ] Event found in IF_DATA XCP: mainloop - 2
+[INFO ] Flattening typedef structure in registry into mangled instance names !
+[INFO ]  A2L file contains 26 instances, 3 events and 4 calibration segments
+[INFO ] A2L file uploaded from XCP server into registry from "test.a2l"
+[INFO ] Upload EPK = V2.3 [86, 50, 46, 51, 0, 0, 0, 0]
+[INFO ] GET_DAQ_CLOCK: latency1 = 59us, latency2 = 63us, latency3 = 34us, daq_dt = 11194425ns, host_dt = 11197407ns, diff = -2982ns
+[INFO ] Start DAQ test
+[INFO ] Start daq test
+[WARN ] Failed to create measurement object 'task_1.counter'
+[WARN ] Failed to create measurement object 'task_2.counter'
+[WARN ] Failed to create measurement object 'task_3.counter'
+[WARN ] Failed to create measurement object 'task_4.counter'
+[WARN ] Failed to create measurement object 'task_5.counter'
+[WARN ] Failed to create measurement object 'task_6.counter'
+[WARN ] Failed to create measurement object 'task_7.counter'
+[INFO ] GET_DAQ_CLOCK: clock drift server to client = 8.44ppm (fit through 10 window minima), constant delay send to clock sampling <= 21.6us
+[INFO ] GET_DAQ_CLOCK round trip (193 samples): min = 22.3us, median = 63.5us, avg = 78.7us, p90 = 120.0us, p99 = 497.8us, max = 567.6us
+[INFO ] GET_DAQ_CLOCK send to clock sampling, drift compensated, relative to best case (193 samples): min = 0.0us, median = 13.7us, avg = 23.7us, p90 = 60.5us, p99 = 225.3us, max = 310.0us
+[INFO ] DAQ test done, duration = 10002ms, packet_loss = 0, counter_error = 0
+[INFO ] Daq test results:
+[INFO ]   cycles = 9329
+[INFO ]   events = 9329
+[INFO ]   bytes = 111948
+[INFO ]   events/s = 933
+[INFO ]   datarate = 0.011 MByte/s
+[INFO ]   average task cycle time = 1072.1us
+[INFO ] Start calibration test
+[ERROR] Characteristic params.delay_us not found
+[WARN ] Could not find calibration parameter params.delay_us: Measurement or calibration variable not found
+[ERROR] Characteristic params.counter_max not found
+[ERROR] Could not find calibration parameter params.counter_max, test not executed
+[ERROR] Characteristic params.test_byte1 not found
+[ERROR] Characteristic params.test_byte2 not found
+[ERROR] Could not find calibration parameters params.test_byte1 or params.test_byte2, test not executed
+[INFO ] Calibration test passed
+[INFO ] Disconnect from XCP server
