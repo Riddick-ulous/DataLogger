@@ -64,10 +64,17 @@ For a 60-second host experiment run:
 python tests/mdf/stream_profile.py --channels 1024 --rate-hz 2000 --duration-s 60 --output out/mdf-stream/fast-1024.mf4
 ```
 
-The paced probe now adds one standard CAN Bus Event group (DLC 0/8/64), a
+The paced probe now uses a two-block bounded host Capture-to-Writer queue.
+The synthetic producer never waits for space: a full queue is an explicit
+failure, and the CLI writes a nonzero JSON result. A test-only writer-delay
+option injects stalls to exercise this path. Successful runs record peak queue
+depth and zero rejected blocks. This Python queue does not prove target RT
+allocation, blocking or admission behavior.
+
+The paced probe adds one standard CAN Bus Event group (DLC 0/8/64), a
 dataset event per second and ten **provisional** one-Hz system channels. All
 are generated during the same paced write loop. This is synthetic host-side
-generation/writing with no capture queue or target input. The exact mandatory
+generation/writing with no target input. The exact mandatory
 system-channel list and rates remain open in GA-001; this representative set
 cannot establish its acceptance.
 `verify_stream.py` performs a separate full-channel, full-sample read plus

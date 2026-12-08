@@ -5,9 +5,11 @@ import hashlib
 from importlib.metadata import version
 import json
 from pathlib import Path
+from queue import Full, Queue
 import resource
 import subprocess
 import sys
+from threading import Thread
 import time
 
 import asammdf
@@ -27,10 +29,10 @@ SYSTEM_CHANNELS = (
 
 
 def run(output: Path, channels: int, rate_hz: int, duration_s: int,
-        batch_s: int = 1, paced: bool = True) -> dict:
+        batch_s: int = 1, paced: bool = True, writer_delay_s: float = 0) -> dict:
     if not (1 <= channels <= 1024 and 1 <= rate_hz <= 2000 and
             1 <= duration_s <= 60 and 1 <= batch_s <= duration_s and
-            duration_s % batch_s == 0):
+            duration_s % batch_s == 0 and writer_delay_s >= 0):
         raise ValueError("profile outside bounded host experiment")
     output.parent.mkdir(parents=True, exist_ok=True)
     count = rate_hz * batch_s
@@ -39,11 +41,65 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
     start = time.perf_counter()
     cpu_start = time.process_time()
     max_lateness_s = 0.0
-    with asammdf.MDF(version="4.20") as recording:
-        group = None
-        system_group = None
-        can_group = None
-        event_group = None
+    capture_queue = Queue(maxsize=2)
+    writer_faults = []
+    max_queue_depth = 0
+
+    def writer() -> None:
+        try:
+            with asammdf.MDF(version="4.20") as recording:
+                group = system_group = can_group = event_group = None
+                while True:
+                    block = capture_queue.get()
+                    if block is None:
+                        break
+                    if writer_delay_s:
+                        time.sleep(writer_delay_s)
+                    batch, timestamps, increments, system_time, system_values, event_ns, dataset_id = block
+                    if group is None:
+                        signals = []
+                        for channel in range(channels):
+                            name = f"User.{channel:05d}"
+                            signals.append(asammdf.Signal(samples=increments + np.float32(channel),
+                                                          timestamps=timestamps, name=name))
+                            signals.append(asammdf.Signal(samples=quality, timestamps=timestamps,
+                                                          name=name + ".quality"))
+                        group = recording.append(signals, common_timebase=True)
+                        system_group = recording.append([
+                            asammdf.Signal(samples=value, timestamps=system_time, name=name)
+                            for name, value in zip(SYSTEM_CHANNELS, system_values)
+                        ], common_timebase=True)
+                        can_group = append_standard_can(recording)
+                        event_group = recording.append([
+                            asammdf.Signal(samples=np.array([1], dtype=np.uint8),
+                                            timestamps=event_ns / 1e9, name="Event.Code"),
+                            asammdf.Signal(samples=dataset_id, timestamps=event_ns / 1e9,
+                                            name="Event.DatasetID"),
+                            asammdf.Signal(samples=event_ns, timestamps=event_ns / 1e9,
+                                            name="Event.source_ns"),
+                        ], common_timebase=True)
+                    else:
+                        values = [(timestamps, None)]
+                        for channel in range(channels):
+                            values.append((increments + np.float32(channel), None))
+                            values.append((quality, None))
+                        recording.extend(group, values)
+                        recording.extend(system_group, [(system_time, None)] +
+                                         [(value, None) for value in system_values])
+                        frames, can_time = can_batch(batch * batch_s)
+                        recording.extend(can_group, [(can_time, None), (frames, None)])
+                        recording.extend(event_group, [
+                            (event_ns.astype(np.float64) / 1e9, None),
+                            (np.array([1], dtype=np.uint8), None),
+                            (dataset_id, None), (event_ns, None),
+                        ])
+                recording.save(output, overwrite=True)
+        except Exception as error:
+            writer_faults.append(error)
+
+    writer_thread = Thread(target=writer, name="mdf-host-writer")
+    writer_thread.start()
+    try:
         for batch in range(chunks):
             deadline = start + batch * batch_s
             if paced:
@@ -62,48 +118,32 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
                                 dtype=np.uint64)
             dataset_id = np.frombuffer(hashlib.sha256(f"dataset:{batch}".encode()).digest(),
                                        dtype=np.uint8).reshape(1, 32)
-            if group is None:
-                signals = []
-                for channel in range(channels):
-                    name = f"User.{channel:05d}"
-                    signals.append(asammdf.Signal(samples=increments + np.float32(channel),
-                                                  timestamps=timestamps, name=name))
-                    signals.append(asammdf.Signal(samples=quality, timestamps=timestamps,
-                                                  name=name + ".quality"))
-                group = recording.append(signals, common_timebase=True)
-                system_group = recording.append([
-                    asammdf.Signal(samples=value, timestamps=system_time, name=name)
-                    for name, value in zip(SYSTEM_CHANNELS, system_values)
-                ], common_timebase=True)
-                can_group = append_standard_can(recording)
-                event_group = recording.append([
-                    asammdf.Signal(samples=np.array([1], dtype=np.uint8),
-                                    timestamps=event_ns / 1e9, name="Event.Code"),
-                    asammdf.Signal(samples=dataset_id, timestamps=event_ns / 1e9,
-                                    name="Event.DatasetID"),
-                    asammdf.Signal(samples=event_ns, timestamps=event_ns / 1e9,
-                                    name="Event.source_ns"),
-                ], common_timebase=True)
-            else:
-                values = [(timestamps, None)]
-                for channel in range(channels):
-                    values.append((increments + np.float32(channel), None))
-                    values.append((quality, None))
-                recording.extend(group, values)
-                recording.extend(system_group, [(system_time, None)] +
-                                 [(value, None) for value in system_values])
-                frames, can_time = can_batch(batch * batch_s)
-                recording.extend(can_group, [(can_time, None), (frames, None)])
-                recording.extend(event_group, [
-                    (event_ns.astype(np.float64) / 1e9, None),
-                    (np.array([1], dtype=np.uint8), None),
-                    (dataset_id, None), (event_ns, None),
-                ])
+            for array in (timestamps, increments, system_time, event_ns, dataset_id,
+                          *system_values):
+                array.setflags(write=False)
+            if writer_faults:
+                raise RuntimeError("MDF writer failed") from writer_faults[0]
+            try:
+                capture_queue.put_nowait((batch, timestamps, increments, system_time,
+                                         system_values, event_ns, dataset_id))
+            except Full as error:
+                raise RuntimeError(f"capture queue full at batch {batch}") from error
+            max_queue_depth = max(max_queue_depth, capture_queue.qsize())
         if paced:
             remaining = start + duration_s - time.perf_counter()
             if remaining > 0:
                 time.sleep(remaining)
-        recording.save(output, overwrite=True)
+    finally:
+        while writer_thread.is_alive():
+            try:
+                capture_queue.put(None, timeout=0.1)
+                break
+            except Full:
+                if writer_faults:
+                    break
+        writer_thread.join()
+    if writer_faults:
+        raise RuntimeError("MDF writer failed") from writer_faults[0]
     write_wall_s = time.perf_counter() - start
     write_cpu_s = time.process_time() - cpu_start
     reader_start = time.perf_counter()
@@ -150,7 +190,7 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     return {
         "target": "Linux host", "format": "MDF 4.20",
-        "capture_mode": "paced synthetic user-channel writer, no capture queue or target input",
+        "capture_mode": "paced synthetic producer with bounded host capture queue, no target input",
         "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "writer_version": version("asammdf"), "reader_version": version("mdfreader"),
         "channels": channels, "rate_hz": rate_hz, "duration_s": duration_s,
@@ -159,6 +199,10 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
         "raw_can_frames": chunks * 3, "event_count": chunks,
         "verified_channels": sorted({0, channels - 1}),
         "max_batch_start_lateness_s": max_lateness_s,
+        "capture_queue_capacity": capture_queue.maxsize,
+        "capture_queue_peak_depth": max_queue_depth,
+        "capture_queue_drops": 0,
+        "fault_injection_writer_delay_s": writer_delay_s,
         "write_wall_s": write_wall_s, "write_cpu_s": write_cpu_s,
         "reader_wall_s": reader_wall_s,
         "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
@@ -174,10 +218,20 @@ def main() -> None:
     parser.add_argument("--duration-s", type=int, required=True)
     parser.add_argument("--batch-s", type=int, default=1)
     parser.add_argument("--unpaced", action="store_true")
+    parser.add_argument("--writer-delay-ms", type=float, default=0,
+                        help="host-only writer stall injection")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    result = run(args.output, args.channels, args.rate_hz, args.duration_s,
-                 args.batch_s, not args.unpaced)
+    try:
+        result = run(args.output, args.channels, args.rate_hz, args.duration_s,
+                     args.batch_s, not args.unpaced, args.writer_delay_ms / 1000)
+    except Exception as error:
+        result = {"outcome": "fail", "error": str(error),
+                  "capture_mode": "bounded host capture queue",
+                  "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()}
+        args.output.with_suffix(".json").write_text(json.dumps(result, indent=2) + "\n")
+        print(str(error), file=sys.stderr)
+        raise SystemExit(1) from error
     args.output.with_suffix(".json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 
