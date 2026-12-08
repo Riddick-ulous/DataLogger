@@ -2,7 +2,7 @@
 
 ## Vertical Slice 01 — 2026-12-08 (current)
 
-Branch `vclp-development`, implementation commit `4480abb` before this status
+Branch `vclp-development`, implementation commit `e069f07` before this status
 update; milestone M00 remains open. No WP is fully accepted. The complete
 Virtual ECU → CAN acquisition → Catalog → Signal Store → Capture → MDF4 →
 independent reader path is **not yet connected**. The largest verified
@@ -15,10 +15,10 @@ Virtual ECU and XCP mapping host references are separate components.
 | WP3.04 / MDF-001 | Approved mandatory SystemLoggingProfile not enumerated; production Capture source absent | Earlier 32,768 × 1 Hz synthetic host profile; provisional channels only | Target SSD/power/throughput | No |
 | WP3.04 / MDF-002 | Acquisition-to-Store-to-Capture adapter absent; CAN electrical load not modeled | 1,024 × 2 kHz × 60 s plus four-bus raw CAN/event host run, bounded queue and independent full read; see reports below | G2 four physical 1/4-Mbit/s buses and target capture | No |
 | WP3.04 / MDF-003 | Calibration checkpoint and change history, concurrent production read missing | Standard CAN layout, DLC 0/8/64 small test and four-bus DLC8 mixed profile | Target sustained mixed load | No |
-| WP3.04 / MDF-004 | Production writer transaction/recovery not integrated | Four process-kill barriers classified by prior host probe | SSD power-cut durability and bounded loss | No |
+| WP3.04 / MDF-004 | Production writer transaction/recovery not integrated | Four process-kill barriers classified by small host probe; queued writer now uses the same segment commit scanner in a complete/orphan integration test | SSD power-cut durability and bounded loss | No |
 | WP1.04 | Selective timing/history, override manager and actual source failure integration | Existing host owner/type/quality/sequence/coherent snapshot tests | Target WCET, allocation and RAM | No |
-| WP5.01 / WP5.02 | Hosted/Windows CI and physical HiL adapter | Linux host 12/12; MDF 12/12; deterministic host runner | Board/fixture for HiL | No |
-| WP3.08 | VCLP endpoint, DAQ, A2L/CDF and calibration transaction adapter | Existing Catalog-bound address mapping and upstream-only interop | Target endpoint/RT budget | No |
+| WP5.01 / WP5.02 | Hosted/Windows CI and physical HiL adapter | Linux host 12/12; MDF 13/13; deterministic host runner | Board/fixture for HiL | No |
+| WP3.08 | VCLP endpoint, DAQ, A2L/CDF and calibration transaction adapter | Catalog-bound address mapping now has deterministic derived export/hash; upstream-only interop | Target endpoint/RT budget | No |
 | WP5.03 | Native SDK application/scheduler and CAN input path | Seeded three-node/fault/wire simulation plus reproducible source-clock discontinuity injection and reboot reset | Target timing and network | No |
 
 The higher-load [writer report](WP3.04-four-bus-20k-60s-linux.json) and
@@ -29,7 +29,10 @@ logical buses), 60 events and 600 provisional system values. Queue capacity
 2, peak 1, rejected blocks 0; writer wall 61.202 s, process CPU 3.142 s,
 peak RSS 178,824 KiB and file size 721,412,192 bytes. Independent mdfreader
 checked every user value/quality and raw frame ID/bus/DLC/payload/source
-time in 3.951 s. This rate is a declared synthetic input, not a measured
+time in 3.951 s. Observed producer rates were 2,048,000 user values/s and
+20,000 raw frames/s; process CPU time divided by wall time was about 5.1%
+of one logical CPU. The 0 rejected blocks measure host queue loss only.
+This rate is a declared synthetic input, not a measured
 100% electrical CAN FD bus load or a zero-drop hardware result.
 
 The first four-bus run produced 122,880,000 user values plus quality,
@@ -47,6 +50,11 @@ separate existing session probe, not an integrated production path.
 The host `CAN_DataFrame` schema records DLC8 and bus IDs but does not encode
 the physical FD/BRS wire mode; that requires the approved CAN_RAW flags and
 the acquisition path before G2 can be claimed.
+The host `commit_segment` probe now accepts the queued stream writer. Its
+integration test independently reopens one completed segment, interrupts a
+second after the segment rename, and classifies that file as an orphan. This
+is not an integrated process-kill test of the queued writer; the four
+process-kill barriers apply to the existing small writer probe.
 
 Dependency closure: WP1.07 scheduler depends on WP1.04/WP1.05; WP1.11
 acquisition/DBC depends on WP1.04/WP1.07/WP1.02; full WP5.03 depends on
@@ -60,6 +68,10 @@ WP5.03 now accepts a `clock_step` scenario fault, records prior/new node-local
 source timestamps and keeps virtual event time monotonic. Reboot resets the
 offset. The 11 Virtual ECU host tests pass, including fixed-seed replay and
 invalid offset rejection. No Store quality propagation is asserted.
+WP3.08 now exports a deterministic map derived from the canonical Catalog,
+including generation, Catalog SHA-256, virtual addresses and capabilities.
+Reordered declarations preserve the map hash; changed Catalog content changes
+it. This is a preparatory A2L input, not a VCLP XCP runtime/client test.
 
 Next dependency-ready tasks: (1) WP1.04 selective regions and source-failure
 integration; (2) WP1.07 deterministic host scheduler and bounded queue
@@ -86,9 +98,10 @@ PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/wor
 /workspace/.vclp-poc-venv/bin/python tests/mdf/stream_profile.py --channels 1024 --rate-hz 2000 --duration-s 60 --can-frames-per-bus-s 5000 --output out/mdf-stream/four-bus-20k-60s.mf4
 /workspace/.vclp-poc-venv/bin/python tests/mdf/verify_stream.py out/mdf-stream/four-bus-20k-60s.mf4 --channels 1024 --rate-hz 2000 --duration-s 60 --can-frames-per-bus-s 5000
 python -m unittest discover -s tests/virtual_ecu -v
+python -m unittest discover -s tests/standards -v
 ```
 
-Results: plan validator pass; Linux host 12/12 pass; MDF 12/12 pass;
+Results: plan validator pass; Linux host 12/12 pass; MDF 13/13 pass;
 writer and full independent read pass. Build artifacts remain under ignored
 `out/`/`build/`; only small JSON evidence is committed.
 
