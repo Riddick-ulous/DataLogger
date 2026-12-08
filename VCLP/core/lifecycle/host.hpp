@@ -1,0 +1,79 @@
+#pragma once
+
+#include "sdk/include/vclp_sdk.hpp"
+
+#include <cstdint>
+
+namespace vclp::lifecycle {
+
+enum class State { loaded, ready, running, fault, shutdown, unloaded };
+
+// Host reference invoking the approved C ABI descriptor. The caller owns the
+// opaque context and controls placement/scheduling separately.
+class HostApp {
+public:
+    HostApp(const vclp_app_desc_v1_t* descriptor, vclp_ctx_t* context)
+        : descriptor_(descriptor), context_(context) {}
+
+    State state() const noexcept { return state_; }
+
+    vclp_status_t validate() const noexcept {
+        if (!context_) return VCLP_INVALID;
+        const auto status = vclp::check_descriptor(descriptor_);
+        if (status != VCLP_OK) return status;
+        for (std::uint32_t i = 0; i < descriptor_->task_count; ++i) {
+            if (!descriptor_->tasks[i].step) return VCLP_INVALID;
+            for (std::uint32_t j = 0; j < i; ++j) {
+                if (descriptor_->tasks[i].task_id == descriptor_->tasks[j].task_id)
+                    return VCLP_INVALID;
+            }
+        }
+        return VCLP_OK;
+    }
+
+    vclp_status_t init() noexcept {
+        if (state_ != State::loaded) return VCLP_INVALID;
+        const auto status = validate();
+        if (status != VCLP_OK) return status;
+        return invoke(descriptor_->init, State::ready);
+    }
+    vclp_status_t start() noexcept {
+        if (state_ != State::ready) return VCLP_INVALID;
+        return invoke(descriptor_->start, State::running);
+    }
+    vclp_status_t step(std::uint32_t task_id) noexcept {
+        if (state_ != State::running) return VCLP_INVALID;
+        for (std::uint32_t i = 0; i < descriptor_->task_count; ++i) {
+            if (descriptor_->tasks[i].task_id == task_id)
+                return invoke(descriptor_->tasks[i].step, State::running);
+        }
+        return VCLP_NOT_FOUND;
+    }
+    vclp_status_t stop() noexcept {
+        if (state_ != State::running) return VCLP_INVALID;
+        return invoke(descriptor_->stop, State::ready);
+    }
+    vclp_status_t shutdown() noexcept {
+        if (state_ != State::ready) return VCLP_INVALID;
+        return invoke(descriptor_->shutdown, State::shutdown);
+    }
+    vclp_status_t unload() noexcept {
+        if (state_ != State::shutdown) return VCLP_BUSY;
+        descriptor_ = nullptr;
+        context_ = nullptr;
+        state_ = State::unloaded;
+        return VCLP_OK;
+    }
+
+private:
+    vclp_status_t invoke(vclp_hook_t hook, State next) noexcept {
+        vclp_status_t status = VCLP_FAULT;
+        try { status = hook(context_); } catch (...) { status = VCLP_FAULT; }
+        state_ = status == VCLP_OK ? next : State::fault;
+        return status;
+    }
+    const vclp_app_desc_v1_t* descriptor_;
+    vclp_ctx_t* context_;
+    State state_ = State::loaded;
+};
+} // namespace vclp::lifecycle
