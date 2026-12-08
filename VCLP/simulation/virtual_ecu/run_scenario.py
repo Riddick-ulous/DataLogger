@@ -28,7 +28,8 @@ def execute(payload: dict, seed: int) -> list[dict]:
         if kind == "task":
             ecu.schedule_task(time_ns, event["node"], event["core"], event["task"])
         elif kind == "fault":
-            ecu.schedule_fault(time_ns, event["node"], event["fault"], event.get("peer"))
+            ecu.schedule_fault(time_ns, event["node"], event["fault"],
+                               event.get("peer"), event.get("offset_ns"))
         elif kind == "send":
             try:
                 data = bytes.fromhex(event["payload_hex"])

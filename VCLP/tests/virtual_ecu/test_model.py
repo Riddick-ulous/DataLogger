@@ -7,6 +7,28 @@ from simulation.virtual_ecu import VirtualECU
 
 
 class VirtualECUFoundation(unittest.TestCase):
+    def test_source_clock_discontinuity_is_explicit_and_replayable(self):
+        def replay():
+            ecu = VirtualECU(41)
+            ecu.boot()
+            ecu.schedule_fault(100, 1, "clock_step", offset_ns=-40)
+            ecu.schedule_task(100, 1, 0, 3)
+            ecu.run_until(100)
+            self.assertEqual(ecu.now_ns, 100)
+            self.assertEqual(ecu.source_time_ns(1), 60)
+            self.assertEqual(ecu.source_time_ns(2), 100)
+            ecu.schedule_fault(120, 1, "reboot")
+            ecu.run_until(120)
+            self.assertEqual(ecu.source_time_ns(1), 120)
+            return ecu.trace
+        first = replay()
+        self.assertEqual(first, replay())
+        self.assertEqual(first[3]["kind"], "clock_step")
+        self.assertEqual((first[3]["previous_source_ns"], first[3]["source_ns"]),
+                         (100, 60))
+        with self.assertRaises(ValueError):
+            VirtualECU(1).schedule_fault(10, 1, "clock_step", offset_ns=-11)
+
     def test_sil_001_three_nodes_and_four_reserved_user_cores(self):
         ecu = VirtualECU(42)
         ecu.boot()

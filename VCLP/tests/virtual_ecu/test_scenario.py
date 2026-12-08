@@ -10,6 +10,20 @@ SCENARIO = Path(__file__).resolve().parents[2] / "simulation/virtual_ecu/scenari
 
 
 class ScenarioRunner(unittest.TestCase):
+    def test_scenario_replays_source_clock_step(self):
+        payload = {"schema_version": 1, "until_ns": 120, "events": [
+            {"time_ns": 100, "kind": "fault", "node": 1,
+             "fault": "clock_step", "offset_ns": -40},
+            {"time_ns": 100, "kind": "task", "node": 1, "core": 0, "task": 2},
+        ]}
+        first = execute(payload, 7)
+        self.assertEqual(first, execute(payload, 7))
+        self.assertEqual(first[3]["source_ns"], 60)
+        self.assertEqual(first[4]["kind"], "task")
+        payload["events"][0]["offset_ns"] = -101
+        with self.assertRaisesRegex(ValueError, "invalid source clock offset"):
+            execute(payload, 7)
+
     def test_seeded_trace_replays_and_keeps_healthy_node_active(self):
         with tempfile.TemporaryDirectory() as directory:
             first = run(SCENARIO, Path(directory) / "first.json", 42)

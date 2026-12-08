@@ -13,6 +13,7 @@ class Node:
     boot_count: int = 0
     boot_id: str = ""
     running: bool = False
+    clock_offset_ns: int = 0
 
 
 class VirtualECU:
@@ -55,6 +56,7 @@ class VirtualECU:
             node.boot_count += 1
             node.boot_id = self._boot_id(node)
             node.running = True
+            node.clock_offset_ns = 0
             self._record("boot", node=node.node_id, boot_id=node.boot_id,
                          user_cores=self.USER_CORES[node.node_id])
 
@@ -63,12 +65,24 @@ class VirtualECU:
             raise ValueError("invalid user core or task")
         self._schedule(time_ns, node, core, task, "task", None)
 
-    def schedule_fault(self, time_ns: int, node: int, fault: str, peer: int | None = None) -> None:
-        if fault not in ("reboot", "stop", "link_down", "link_up"):
+    def schedule_fault(self, time_ns: int, node: int, fault: str,
+                       peer: int | None = None, offset_ns: int | None = None) -> None:
+        if fault not in ("reboot", "stop", "link_down", "link_up", "clock_step"):
             raise ValueError("unknown fault")
         if fault in ("link_down", "link_up") and (peer not in self.nodes or peer == node):
             raise ValueError("invalid peer")
-        self._schedule(time_ns, node, -1, -1, fault, peer)
+        if fault == "clock_step":
+            if peer is not None or type(offset_ns) is not int or time_ns + offset_ns < 0:
+                raise ValueError("invalid source clock offset")
+        elif offset_ns is not None:
+            raise ValueError("clock offset only valid for clock_step")
+        self._schedule(time_ns, node, -1, -1, fault,
+                       offset_ns if fault == "clock_step" else peer)
+
+    def source_time_ns(self, node: int) -> int:
+        if node not in self.nodes:
+            raise ValueError("unknown node")
+        return self.now_ns + self.nodes[node].clock_offset_ns
 
     def send(self, source: int, destination: int, payload: bytes, delay_ns: int) -> None:
         if source not in self.nodes or destination not in self.nodes or source == destination:
@@ -120,7 +134,13 @@ class VirtualECU:
             node.boot_count += 1
             node.boot_id = self._boot_id(node)
             node.running = True
+            node.clock_offset_ns = 0
             self._record("reboot", node=node_id, boot_id=node.boot_id)
+        elif kind == "clock_step":
+            previous_ns = self.source_time_ns(node_id)
+            node.clock_offset_ns = data
+            self._record("clock_step", node=node_id, previous_source_ns=previous_ns,
+                         source_ns=self.source_time_ns(node_id), offset_ns=data)
         elif kind == "stop":
             self._invalidate_wire_ports(node_id)
             node.running = False

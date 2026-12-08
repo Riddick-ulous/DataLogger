@@ -11,6 +11,11 @@ Stopping one node skips its scheduled tasks without stopping healthy peers.
 Source values
 are keyed by seed, node, producer and event index once, independent of client
 subscriptions. No wall clock, network or target WCET is involved.
+`clock_step` faults set a node-local source-clock offset at a deterministic
+virtual time and record both sides of the discontinuity. The virtual event
+clock remains monotonic; reboot clears the node offset. This is a fault input
+for later time-quality integration, not an implementation of PPS/PTP or the
+Signal Store's quality propagation.
 
 An optional wire port installs the existing ICD-04 `Receiver` only after a
 caller-supplied session and snapshot sequence. It checks virtual-node identity,
