@@ -10,3 +10,6 @@ remain open. The public ABI currently leaves `vclp_ctx_t` opaque without an
 approved way for a separately compiled native application to obtain the
 `vclp_api_v1_t` table. This prevents a native app from publishing through the
 approved ABI in the host demonstrator; see the runtime decision request.
+`tests/runtime/test_native_host.cpp` connects this lifecycle to the WP1.07
+host scheduler and executes three releases of a compiled native hook on one
+fixed virtual core. It does not exercise Catalog, Store or Capture I/O.
