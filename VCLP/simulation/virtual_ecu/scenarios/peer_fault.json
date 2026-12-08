@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "until_ns": 60,
+  "events": [
+    {"kind": "send", "time_ns": 10, "source": 1, "destination": 2, "payload_hex": "01", "delay_ns": 10},
+    {"kind": "fault", "time_ns": 15, "node": 1, "fault": "link_down", "peer": 2},
+    {"kind": "task", "time_ns": 20, "node": 2, "core": 2, "task": 7},
+    {"kind": "fault", "time_ns": 25, "node": 1, "fault": "link_up", "peer": 2},
+    {"kind": "send", "time_ns": 30, "source": 1, "destination": 2, "payload_hex": "02", "delay_ns": 5},
+    {"kind": "fault", "time_ns": 40, "node": 1, "fault": "reboot"},
+    {"kind": "send", "time_ns": 45, "source": 1, "destination": 2, "payload_hex": "03", "delay_ns": 5},
+    {"kind": "fault", "time_ns": 55, "node": 2, "fault": "stop"},
+    {"kind": "task", "time_ns": 60, "node": 2, "core": 2, "task": 7}
+  ]
+}

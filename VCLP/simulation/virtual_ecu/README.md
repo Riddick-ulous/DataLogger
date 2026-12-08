@@ -21,6 +21,10 @@ caller explicitly installs a new snapshot. HELLO negotiation and live
 transport are still absent.
 
 Run `python -m unittest discover -s tests/virtual_ecu -v` from `VCLP/`.
+Run the checked-in fault scenario with
+`python simulation/virtual_ecu/run_scenario.py simulation/virtual_ecu/scenarios/peer_fault.json --seed 42 --out out/sil/peer-fault.json`.
+The JSON report contains the manifest hash, seed, ordered trace and trace
+SHA-256; a repeated run with the same seed must match exactly.
 The suite covers the host foundation of SIL-001/002/003. Native host SDK apps,
 real Catalog/wire adapters, scheduler semantics, CAN, Engineering handshake,
 dataset control and full SIL acceptance remain dependent on WP1.07 and other

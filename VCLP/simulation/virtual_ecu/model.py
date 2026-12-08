@@ -81,6 +81,12 @@ class VirtualECU:
         self._schedule(self.now_ns + delay_ns, destination, -1, 0, "packet",
                        (source, sender.boot_id, payload))
 
+    def schedule_send(self, time_ns: int, source: int, destination: int,
+                      payload: bytes, delay_ns: int) -> None:
+        if destination not in self.nodes or destination == source or not isinstance(payload, bytes) or delay_ns < 0:
+            raise ValueError("invalid scheduled transport")
+        self._schedule(time_ns, source, -1, 1, "send", (destination, payload, delay_ns))
+
     def install_wire_session(self, source: int, destination: int, session,
                              snapshot_sequence: int, slot_types: dict[int, int]) -> None:
         """Install the existing ICD-04 receiver after an external HELLO/snapshot."""
@@ -125,6 +131,15 @@ class VirtualECU:
         elif kind == "task":
             self._record("task" if node.running else "task_skipped",
                          node=node_id, core=core, task=task)
+        elif kind == "send":
+            destination, payload, delay_ns = data
+            if node.running:
+                self.send(node_id, destination, payload, delay_ns)
+                self._record("send", source=node_id, destination=destination,
+                             payload_hex=payload.hex(), delay_ns=delay_ns)
+            else:
+                self._record("send_rejected", source=node_id, destination=destination,
+                             reason="source node stopped")
         else:
             source, source_boot, payload = data
             if not node.running or not self._links[(source, node_id)]:
