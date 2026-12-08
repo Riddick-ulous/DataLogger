@@ -2,7 +2,7 @@
 
 ## Vertical Slice 01 — 2026-12-08 (current)
 
-Branch `vclp-development`, implementation commit `e069f07` before this status
+Branch `vclp-development`, implementation commit `cfd9430` before this status
 update; milestone M00 remains open. No WP is fully accepted. The complete
 Virtual ECU → CAN acquisition → Catalog → Signal Store → Capture → MDF4 →
 independent reader path is **not yet connected**. The largest verified
@@ -15,9 +15,9 @@ Virtual ECU and XCP mapping host references are separate components.
 | WP3.04 / MDF-001 | Approved mandatory SystemLoggingProfile not enumerated; production Capture source absent | Earlier 32,768 × 1 Hz synthetic host profile; provisional channels only | Target SSD/power/throughput | No |
 | WP3.04 / MDF-002 | Acquisition-to-Store-to-Capture adapter absent; CAN electrical load not modeled | 1,024 × 2 kHz × 60 s plus four-bus raw CAN/event host run, bounded queue and independent full read; see reports below | G2 four physical 1/4-Mbit/s buses and target capture | No |
 | WP3.04 / MDF-003 | Calibration checkpoint and change history, concurrent production read missing | Standard CAN layout, DLC 0/8/64 small test and four-bus DLC8 mixed profile | Target sustained mixed load | No |
-| WP3.04 / MDF-004 | Production writer transaction/recovery not integrated | Four process-kill barriers classified by small host probe; queued writer now uses the same segment commit scanner in a complete/orphan integration test | SSD power-cut durability and bounded loss | No |
+| WP3.04 / MDF-004 | Production writer transaction/recovery not integrated | Four process-kill barriers classified by small host probe; queued writer uses the same segment commit scanner and has a SIGKILL-at-rename orphan/reopen test | SSD power-cut durability and bounded loss | No |
 | WP1.04 | Selective timing/history, override manager and actual source failure integration | Existing host owner/type/quality/sequence/coherent snapshot tests | Target WCET, allocation and RAM | No |
-| WP5.01 / WP5.02 | Hosted/Windows CI and physical HiL adapter | Linux host 12/12; MDF 13/13; deterministic host runner | Board/fixture for HiL | No |
+| WP5.01 / WP5.02 | Hosted/Windows CI and physical HiL adapter | Linux host 12/12; MDF 14/14; deterministic host runner | Board/fixture for HiL | No |
 | WP3.08 | VCLP endpoint, DAQ, A2L/CDF and calibration transaction adapter | Catalog-bound address mapping now has deterministic derived export/hash; upstream-only interop | Target endpoint/RT budget | No |
 | WP5.03 | Native SDK application/scheduler and CAN input path | Seeded three-node/fault/wire simulation plus reproducible source-clock discontinuity injection and reboot reset | Target timing and network | No |
 
@@ -52,9 +52,10 @@ the physical FD/BRS wire mode; that requires the approved CAN_RAW flags and
 the acquisition path before G2 can be claimed.
 The host `commit_segment` probe now accepts the queued stream writer. Its
 integration test independently reopens one completed segment, interrupts a
-second after the segment rename, and classifies that file as an orphan. This
-is not an integrated process-kill test of the queued writer; the four
-process-kill barriers apply to the existing small writer probe.
+second after the segment rename, and classifies that file as an orphan. A
+separate Linux subprocess is killed with SIGKILL at the same queued-writer
+barrier; the scan classifies the orphan and mdfreader reopens it fully. The
+other three process-kill barriers apply to the existing small writer probe.
 
 Dependency closure: WP1.07 scheduler depends on WP1.04/WP1.05; WP1.11
 acquisition/DBC depends on WP1.04/WP1.07/WP1.02; full WP5.03 depends on
@@ -101,7 +102,7 @@ python -m unittest discover -s tests/virtual_ecu -v
 python -m unittest discover -s tests/standards -v
 ```
 
-Results: plan validator pass; Linux host 12/12 pass; MDF 13/13 pass;
+Results: plan validator pass; Linux host 12/12 pass; MDF 14/14 pass;
 writer and full independent read pass. Build artifacts remain under ignored
 `out/`/`build/`; only small JSON evidence is committed.
 
