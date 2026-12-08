@@ -23,7 +23,7 @@ is in its JSON report and is not a target latency guarantee.
 | WP5.01 | Windows clean build and hosted CI registration remain | Linux host runner and per-case MDF runner pass; missing dependency case produces a failure report | No target claim | No |
 | WP5.02 | Verified physical HiL adapter remains | RUN-001/002/003 host results pass, including BLOCKED without fixture | Board/fixture | No |
 | WP3.08 | VCLP DAQ, A2L/CDF, page switch and calibration transaction adapter remain | Pinned upstream XCPlite 21/21, Catalog-bound mapping host tests and isolated Rust 1.90.0 [xcpclient build and 85/85 tests](WP3.08-xcpclient-evaluation.md) pass; upstream-only `c_demo` localhost DAQ/scalar/page-switch tests passed with seven unavailable measurement objects; curve/map/CDF and VCLP interop remain unverified | Target endpoint/RT budget | No |
-| WP5.03 | Native SDK app, scheduler and Engineering integration remain | Three-node foundation, exactly four total RT user cores, virtual time/fault replay and session-bound wire adapter host tests pass | Target WCET/network behavior | No |
+| WP5.03 | Native SDK app, scheduler and Engineering integration remain | Three-node foundation, exactly four total RT user cores, virtual time/fault replay, session-bound wire adapter and [seeded scenario runner](WP5.03-peer-fault-linux.json) host tests pass | Target WCET/network behavior | No |
 
 The [queued mixed writer report](WP3.04-queued-mixed-linux.json) and
 [independent full read](WP3.04-queued-mixed-verify-linux.json) share SHA-256
@@ -70,6 +70,16 @@ unverified in that demo. A second upstream `c_demo` run exercised scalar
 calibration and RAM/FLASH page switching, with seven unavailable measurement
 objects; no VCLP or curve/map/CDF acceptance follows. See the
 [full evaluation](WP3.08-xcpclient-evaluation.md).
+
+WP5.03 continuation: `python simulation/virtual_ecu/run_scenario.py
+simulation/virtual_ecu/scenarios/peer_fault.json --seed 42 --out
+out/sil/peer-fault.json` produced a 15-entry trace with SHA-256
+`8a897aee…a8e800bb` on commit `8573114`. The suite reruns the same scenario
+twice and checks identical traces; a different seed changes the trace.
+Link loss yields an explicit gap, a later packet is delivered, reboot changes
+the boot identity, and a stopped peer skips its task. Invalid scenarios
+produce a machine-readable failure report. This is a host logical model,
+not native SDK app or scheduler integration.
 
 ## Current extended session (2026-12-07; historical snapshots below)
 

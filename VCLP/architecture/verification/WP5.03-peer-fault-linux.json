@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "commit": "8573114830d4c502741b12f6751596aa86319aeb",
+  "seed": 42,
+  "manifest_sha256": "f554ab17efe06a4b74cce91ffc13ffcdef15b30105027b3c3f36e3e3facb0c0b",
+  "trace_sha256": "8a897aeefc65bf2c64cc9c31ffedaf1b0e6dce7261d39675b6ed3384a8e800bb",
+  "trace": [
+    {
+      "boot_id": "d1081c16f18fe4cf4d074d48792f30e0",
+      "kind": "boot",
+      "node": 0,
+      "time_ns": 0,
+      "user_cores": []
+    },
+    {
+      "boot_id": "b774d9ea71ac1a5247ba85dcdd555f93",
+      "kind": "boot",
+      "node": 1,
+      "time_ns": 0,
+      "user_cores": [
+        0,
+        1
+      ]
+    },
+    {
+      "boot_id": "9753500f5befad649f94d96fd147f4bc",
+      "kind": "boot",
+      "node": 2,
+      "time_ns": 0,
+      "user_cores": [
+        2,
+        3
+      ]
+    },
+    {
+      "delay_ns": 10,
+      "destination": 2,
+      "kind": "send",
+      "payload_hex": "01",
+      "source": 1,
+      "time_ns": 10
+    },
+    {
+      "kind": "link_down",
+      "node": 1,
+      "peer": 2,
+      "time_ns": 15
+    },
+    {
+      "destination": 2,
+      "kind": "packet",
+      "outcome": "gap",
+      "payload_hex": "01",
+      "source": 1,
+      "source_boot": "b774d9ea71ac1a5247ba85dcdd555f93",
+      "time_ns": 20,
+      "wire_gap": null,
+      "wire_records": null
+    },
+    {
+      "core": 2,
+      "kind": "task",
+      "node": 2,
+      "task": 7,
+      "time_ns": 20
+    },
+    {
+      "kind": "link_up",
+      "node": 1,
+      "peer": 2,
+      "time_ns": 25
+    },
+    {
+      "delay_ns": 5,
+      "destination": 2,
+      "kind": "send",
+      "payload_hex": "02",
+      "source": 1,
+      "time_ns": 30
+    },
+    {
+      "destination": 2,
+      "kind": "packet",
+      "outcome": "delivered",
+      "payload_hex": "02",
+      "source": 1,
+      "source_boot": "b774d9ea71ac1a5247ba85dcdd555f93",
+      "time_ns": 35,
+      "wire_gap": null,
+      "wire_records": null
+    },
+    {
+      "boot_id": "95d152cef75b85e2a68149328a95bf4d",
+      "kind": "reboot",
+      "node": 1,
+      "time_ns": 40
+    },
+    {
+      "delay_ns": 5,
+      "destination": 2,
+      "kind": "send",
+      "payload_hex": "03",
+      "source": 1,
+      "time_ns": 45
+    },
+    {
+      "destination": 2,
+      "kind": "packet",
+      "outcome": "delivered",
+      "payload_hex": "03",
+      "source": 1,
+      "source_boot": "95d152cef75b85e2a68149328a95bf4d",
+      "time_ns": 50,
+      "wire_gap": null,
+      "wire_records": null
+    },
+    {
+      "boot_id": "9753500f5befad649f94d96fd147f4bc",
+      "kind": "stop",
+      "node": 2,
+      "time_ns": 55
+    },
+    {
+      "core": 2,
+      "kind": "task_skipped",
+      "node": 2,
+      "task": 7,
+      "time_ns": 60
+    }
+  ],
+  "outcome": "pass",
+  "limitations": "host logical model; no native SDK app, target WCET or physical link evidence"
+}
