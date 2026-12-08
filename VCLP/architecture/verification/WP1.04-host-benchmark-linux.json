@@ -1,0 +1,16 @@
+{
+  "commit": "e400c7aeb220c1e60271121ececda911229b5379",
+  "target": "Linux x86_64 host",
+  "command": [
+    "build/host/vclp_signal_store_reference"
+  ],
+  "exit_code": 0,
+  "metrics": {
+    "reserved_slot_bytes": 4194304,
+    "publish_read_pairs": 10000,
+    "elapsed_ns": 578482,
+    "allocation_delta": 0
+  },
+  "outcome": "pass",
+  "limitations": "host reference only; not target WCET, allocation or blocking evidence"
+}

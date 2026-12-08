@@ -1,5 +1,52 @@
 # Implementation status — Run 001
 
+## Continuation 2026-12-08 (newest status)
+
+Branch `vclp-development`; implementation HEAD `e400c7a` before this status
+commit. M00 remains in progress. No full work package or target gate is
+accepted. The 2026-12-07 sections below are historical snapshots.
+
+| Work package | Implementation incomplete | Hardware-independent acceptance satisfied | Physical hardware verification pending | Fully accepted |
+| --- | --- | --- | --- | --- |
+| WP3.04 | Approved mandatory SystemLoggingProfile, production capture source, calibration history and production writer remain | Standard CAN layout, four process-kill commit barriers, and a 60-second synthetic mixed profile through a bounded two-block Capture-to-Writer queue passed independent full read; queue-full fault is explicit | SSD power-cut/durability, target throughput and real input | No |
+| WP1.04 | Selective timing/history regions, full override manager and real source-failure integration remain | Host capacity/owner/type, coherent reset/quality snapshots, explicit replacement view and [10,000-pair host benchmark](WP1.04-host-benchmark-linux.json) pass with zero observed `new`/`new[]` calls | Target allocation/blocking/WCET, RAM and real CAN source failure | No |
+| WP5.01 | Windows clean build and hosted CI registration remain | Linux host runner and per-case MDF runner pass; missing dependency case produces a failure report | No target claim | No |
+| WP5.02 | Verified physical HiL adapter remains | RUN-001/002/003 host results pass, including BLOCKED without fixture | Board/fixture | No |
+| WP3.08 | VCLP DAQ, A2L/CDF, page switch and calibration transaction adapter remain | Pinned upstream XCPlite 21/21 and Catalog-bound address mapping host tests pass | Target endpoint/RT budget | No |
+| WP5.03 | Native SDK app, scheduler and Engineering integration remain | Three-node foundation, exactly four total RT user cores, virtual time/fault replay and session-bound wire adapter host tests pass | Target WCET/network behavior | No |
+
+The [queued mixed writer report](WP3.04-queued-mixed-linux.json) and
+[independent full read](WP3.04-queued-mixed-verify-linux.json) share SHA-256
+`64608ccb…990fbbc6`. In 60 s the synthetic producer submitted 122,880,000
+user samples plus quality, 180 standard CAN Bus Event frames, 60 dataset
+events and 600 provisional system samples. Queue capacity was 2, peak depth
+1, rejected blocks 0. Writer wall time was 60.722 s, CPU 2.427 s, peak
+RSS 155,924 KiB and file size 615,827,216 bytes. `mdfreader` checked every
+sample and all auxiliary records. A separate injected writer stall filled
+the queue; the CLI returned 1 and persisted an explicit failure JSON. This
+is host synthetic ingestion, not hardware performance or the final mandatory
+system profile.
+
+Commands executed from `VCLP/`:
+
+```sh
+/workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+/workspace/.vclp-poc-venv/bin/python tests/mdf/stream_profile.py --channels 1024 --rate-hz 2000 --duration-s 60 --output out/mdf-stream/queued-mixed-1024.mf4
+/workspace/.vclp-poc-venv/bin/python tests/mdf/verify_stream.py out/mdf-stream/queued-mixed-1024.mf4 --channels 1024 --rate-hz 2000 --duration-s 60
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/run_host.py
+python ci/run_signal_store_bench.py
+```
+
+Observed so far: MDF suite 9/9 pass; host CTest 12/12 pass; the linked
+Signal Store benchmark records its exact host time and zero allocation
+delta. Final clean regression evidence follows the status commit. No
+architecture or acceptance criterion changed. Next dependency-ready work:
+real Capture adapters with explicit source/boot identity, approved mandatory
+profile once its list/rates are specified, WP1.04 selective regions and
+override manager, and WP3.08 XCP/A2L/CDF interoperability after choosing
+tooling and validation semantics. WP5.03 full acceptance remains gated by
+WP1.07 and native SDK runtime integration.
+
 ## Current extended session (2026-12-07; historical snapshots below)
 
 Branch `vclp-development`; verified implementation commit `d43520c` before

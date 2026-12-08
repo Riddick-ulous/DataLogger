@@ -1,0 +1,43 @@
+{
+  "target": "Linux host",
+  "format": "MDF 4.20",
+  "capture_mode": "paced synthetic producer with bounded host capture queue, no target input",
+  "commit": "14975eb2ca62d0709d3737309e7b0ccef493d371",
+  "writer_version": "8.8.35",
+  "reader_version": "4.8.1",
+  "channels": 1024,
+  "rate_hz": 2000,
+  "duration_s": 60,
+  "batch_s": 1,
+  "user_samples": 122880000,
+  "provisional_system_channels": [
+    "System.Logging.State",
+    "System.Logging.Dropped",
+    "System.CPU.Load",
+    "System.RAM.Used",
+    "System.Queue.HighWater",
+    "System.CAN.Load",
+    "System.CAN.Errors",
+    "System.Clock.Quality",
+    "System.Storage.Free",
+    "System.Power.Voltage"
+  ],
+  "raw_can_frames": 180,
+  "event_count": 60,
+  "verified_channels": [
+    0,
+    1023
+  ],
+  "max_batch_start_lateness_s": 0.0066829199999745015,
+  "capture_queue_capacity": 2,
+  "capture_queue_peak_depth": 1,
+  "capture_queue_drops": 0,
+  "fault_injection_writer_delay_s": 0.0,
+  "write_wall_s": 60.721719448,
+  "write_cpu_s": 2.426853818,
+  "reader_wall_s": 0.0714952000000153,
+  "peak_rss_kib": 155924,
+  "file_bytes": 615827216,
+  "file_sha256": "64608ccb53e9cfbb03ee6c9e1ce6caf55756e06acb5f78aaf49bea39890fbbc6",
+  "outcome": "pass"
+}
