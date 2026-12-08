@@ -44,10 +44,10 @@ def four_bus_batch(second: int, frames_per_bus: int) -> tuple[np.ndarray, np.nda
     count = 4 * frames_per_bus
     frames = np.zeros(count, dtype=CAN_DTYPE)
     index = np.arange(count, dtype=np.uint64)
-    bus = index % 4 + 1
+    bus = index % 4
     ordinal = index // 4
     source_ns = np.uint64(second) * 1_000_000_000 + ordinal * (1_000_000_000 // frames_per_bus)
-    frames["CAN_DataFrame.ID"] = (0x100 + bus * 0x100 + ordinal % 0x100).astype(np.uint32)
+    frames["CAN_DataFrame.ID"] = (0x200 + bus * 0x100 + ordinal % 0x100).astype(np.uint32)
     frames["CAN_DataFrame.DLC"] = 8
     frames["CAN_DataFrame.DataLength"] = 8
     frames["CAN_DataFrame.BusChannel"] = bus.astype(np.uint8)

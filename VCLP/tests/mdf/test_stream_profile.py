@@ -21,7 +21,7 @@ class StreamProfile(unittest.TestCase):
                 "CAN_DataFrame.DataLength", "CAN_DataFrame.DataBytes",
             ])
             buses = reader.get_channel_data("CAN_DataFrame.BusChannel")
-            self.assertEqual([int(np.count_nonzero(buses == bus)) for bus in range(1, 5)],
+            self.assertEqual([int(np.count_nonzero(buses == bus)) for bus in range(4)],
                              [500] * 4)
             self.assertTrue(np.all(reader.get_channel_data("CAN_DataFrame.DataLength") == 8))
             source_ns = reader.get_channel_data("CAN_DataFrame.SourceNs")

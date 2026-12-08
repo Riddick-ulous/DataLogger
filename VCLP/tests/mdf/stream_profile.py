@@ -192,7 +192,7 @@ def run(output: Path, channels: int, rate_hz: int, duration_s: int,
     if can_frames_per_bus_s:
         buses = auxiliary.get_channel_data("CAN_DataFrame.BusChannel")
         if any(np.count_nonzero(buses == bus) != duration_s * can_frames_per_bus_s
-               for bus in range(1, 5)):
+               for bus in range(4)):
             raise AssertionError("independent four-bus distribution mismatch")
     for name in SYSTEM_CHANNELS:
         if len(auxiliary.get_channel_data(name)) != chunks:
