@@ -1,6 +1,51 @@
 # Implementation status — Run 001
 
-## Vertical Slice 01 — 2026-12-08 (current)
+## Runtime dependency closure — 2026-12-08 (current)
+
+Branch `vclp-development`; implementation HEAD before this status commit:
+`f5eb7cf`. The final branch HEAD is the commit containing this report
+(`git rev-parse HEAD`); no WP is fully accepted. M00/M01 remain open.
+
+| Work package / acceptance | Host implementation and executed evidence | Remaining gap |
+| --- | --- | --- |
+| WP1.07 / AC-1.07-01 partial | Deterministic cyclic release `anchor + phase + k·period`, fixed four-core placement, high-priority tie order, explicit deadline miss and skip; `scheduler_host_reference` passes | Event queue/max rate, snapshots, staged publication, target preemption/WCET |
+| WP1.06 / AC-1.06-01 partial | Native ABI descriptor lifecycle, validation, illegal transition and running-unload rejection, per-app fault isolation; `lifecycle_host_reference` passes | Fault recovery policy, task-safe unload synchronization, target/static loader |
+| WP5.03 / SIL-001/002 partial | Compiled native ABI hook executes through lifecycle and cyclic scheduler with three deterministic releases on fixed core; `native_host_app_run` passes | Virtual ECU node/clock integration, service API access, Catalog/Store binding, target timing |
+| WP1.05 / ABI-003 partial | Existing reference app and new lifecycle runner execute approved hook signatures | API-table access from opaque context uncontracted; ARM ABI evidence pending |
+| WP3.02, WP1.11, WP3.08 | No runtime acceptance newly claimed | Acquisition/DBC and Capture still depend on full scheduler/Store interfaces; XCP endpoint/calibration transaction interface absent |
+| WP3.04 | Previous host writer, mixed-load and recovery evidence retained | Production Capture input, approved system profile and hardware durability pending |
+
+Closed host dependency edges: existing WP1.05 app descriptor → new WP1.06
+host lifecycle → new WP1.07 cyclic host scheduler → native host task execution.
+This does not close the full WP1.07 gate: event scheduling, task snapshots and
+end-of-task publication remain. Consequently WP1.11, WP3.02, full WP5.03
+and the complete CAN → Store → Capture → MDF chain are still blocked.
+The host integration does not publish to Signal Store or record MDF output.
+
+The [system information inventory](system-channel-inventory.md) distinguishes
+approved categories from unapproved IDs/types/rates. Two open decisions are
+documented: [native app API-table access and staged publication](DR-runtime-api-access.md)
+and the [versioned mandatory system profile](DR-system-logging-profile.md).
+No ABI or acceptance criterion was changed to work around either gap.
+
+Next dependency-ready tranche: implement WP1.07 bounded event releases and
+task snapshots using existing ICD-02 semantics; then WP1.06 recovery policy
+once specified. Continue WP1.02 deployment binding and WP1.05 instrumented
+declarations where contracts are explicit. Once API-table access and staged
+publication are approved, connect a native app to Catalog-bound Signal Store,
+then WP1.11 acquisition and WP3.02 Capture. Preserve the existing MDF tests as
+regressions. Hardware-only evidence still needed: A7/ARM ABI, RTOS WCET,
+four physical CAN FD buses, SSD power cut, HiL, AMP/IPC and target memory.
+
+Commands from `VCLP/`: `python validate_plan.py`,
+`PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/run_host.py`,
+`/workspace/.vclp-poc-venv/bin/python ci/run_mdf.py`.
+Executed final regression: plan validator pass (DAG, 24 regression references,
+56 AR entries); `ci/run_host.py` Linux CTest **15/15 pass** including scheduler,
+lifecycle and native app run; `ci/run_mdf.py` **14/14 pass**. These are host
+results only; no target or hardware acceptance follows.
+
+## Vertical Slice 01 — 2026-12-08 (historical snapshot)
 
 Branch `vclp-development`, implementation commit `cfd9430` before this status
 update; milestone M00 remains open. No WP is fully accepted. The complete
