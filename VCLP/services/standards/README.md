@@ -18,6 +18,11 @@ ctest --test-dir /workspace/.vclp-xcplite-build --output-on-failure
 
 The upstream build and **21/21** registered tests passed on 2026-12-06.
 Its A2L tool test was **not registered** because `a2ltool` was absent.
+The pinned Rust `xcpclient` 4.2.0 candidate from the same commit requires an
+isolated Rust 1.90.0 toolchain: the VCLP-pinned Rust 1.85.1 build fails on
+locked dependency minimum versions. The isolated release build and binary
+version check and its 85/85 unit tests passed; see the
+[evaluation](../../architecture/verification/WP3.08-xcpclient-evaluation.md).
 This establishes build feasibility for a host candidate, not STD-001–004:
 there is no integrated external reference client, DAQ load,
 scalar/curve/map page-switch evaluation, CDF roundtrip or ARM port yet.

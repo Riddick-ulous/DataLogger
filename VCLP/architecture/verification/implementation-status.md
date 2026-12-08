@@ -2,9 +2,19 @@
 
 ## Continuation 2026-12-08 (newest status)
 
-Branch `vclp-development`; implementation HEAD `e400c7a` before this status
-commit. M00 remains in progress. No full work package or target gate is
+Branch `vclp-development`; latest clean verified implementation commit
+`9924c21` before the final status/evidence commit. M00 remains in progress.
+No full work package or target gate is
 accepted. The 2026-12-07 sections below are historical snapshots.
+
+Clean source commit `9924c21` subsequently passed
+[host CTest 12/12](WP5.01-host-linux-run007.json),
+[MDF 9/9](WP3.04-mdf-tests-linux-run007.json) and the
+[Signal Store benchmark](WP1.04-host-benchmark-linux-run007.json).
+The host and MDF reports both record a clean working tree at that commit.
+The host benchmark measured 4,194,304 reserved slot bytes and 10,000
+Publish/Read pairs with zero observed `new`/`new[]` calls; elapsed host time
+is in its JSON report and is not a target latency guarantee.
 
 | Work package | Implementation incomplete | Hardware-independent acceptance satisfied | Physical hardware verification pending | Fully accepted |
 | --- | --- | --- | --- | --- |
@@ -12,7 +22,7 @@ accepted. The 2026-12-07 sections below are historical snapshots.
 | WP1.04 | Selective timing/history regions, full override manager and real source-failure integration remain | Host capacity/owner/type, coherent reset/quality snapshots, explicit replacement view and [10,000-pair host benchmark](WP1.04-host-benchmark-linux.json) pass with zero observed `new`/`new[]` calls | Target allocation/blocking/WCET, RAM and real CAN source failure | No |
 | WP5.01 | Windows clean build and hosted CI registration remain | Linux host runner and per-case MDF runner pass; missing dependency case produces a failure report | No target claim | No |
 | WP5.02 | Verified physical HiL adapter remains | RUN-001/002/003 host results pass, including BLOCKED without fixture | Board/fixture | No |
-| WP3.08 | VCLP DAQ, A2L/CDF, page switch and calibration transaction adapter remain | Pinned upstream XCPlite 21/21 and Catalog-bound address mapping host tests pass | Target endpoint/RT budget | No |
+| WP3.08 | VCLP DAQ, A2L/CDF, page switch and calibration transaction adapter remain | Pinned upstream XCPlite 21/21, Catalog-bound address mapping host tests, and an isolated Rust 1.90.0 [xcpclient build and 85/85 tests](WP3.08-xcpclient-evaluation.md) pass; no VCLP client interoperability pass | Target endpoint/RT budget | No |
 | WP5.03 | Native SDK app, scheduler and Engineering integration remain | Three-node foundation, exactly four total RT user cores, virtual time/fault replay and session-bound wire adapter host tests pass | Target WCET/network behavior | No |
 
 The [queued mixed writer report](WP3.04-queued-mixed-linux.json) and
@@ -37,15 +47,22 @@ PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/wor
 python ci/run_signal_store_bench.py
 ```
 
-Observed so far: MDF suite 9/9 pass; host CTest 12/12 pass; the linked
+Observed: MDF suite 9/9 pass; host CTest 12/12 pass; the linked
 Signal Store benchmark records its exact host time and zero allocation
-delta. Final clean regression evidence follows the status commit. No
+delta. Final clean regression evidence is linked above. No
 architecture or acceptance criterion changed. Next dependency-ready work:
 real Capture adapters with explicit source/boot identity, approved mandatory
 profile once its list/rates are specified, WP1.04 selective regions and
 override manager, and WP3.08 XCP/A2L/CDF interoperability after choosing
 tooling and validation semantics. WP5.03 full acceptance remains gated by
 WP1.07 and native SDK runtime integration.
+
+WP3.08 tooling note: `cargo build --locked --release` for the pinned external
+`xcpclient` failed under Rust 1.85.1 because locked A2L/registry crates need
+Rust 1.88–1.90. An isolated `cargo +1.90.0 build --locked --release` succeeded,
+`xcpclient --version` returned 4.2.0, and upstream client tests passed 85/85.
+No product dependency or XCP
+interoperability claim follows from that build.
 
 ## Current extended session (2026-12-07; historical snapshots below)
 
