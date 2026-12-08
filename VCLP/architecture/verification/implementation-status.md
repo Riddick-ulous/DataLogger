@@ -3,14 +3,14 @@
 ## Continuation 2026-12-08 (newest status)
 
 Branch `vclp-development`; latest clean verified implementation commit
-`9924c21` before the final status/evidence commit. M00 remains in progress.
+`af07b7f` before the final status/evidence commit. M00 remains in progress.
 No full work package or target gate is
 accepted. The 2026-12-07 sections below are historical snapshots.
 
-Clean source commit `9924c21` subsequently passed
-[host CTest 12/12](WP5.01-host-linux-run007.json),
-[MDF 9/9](WP3.04-mdf-tests-linux-run007.json) and the
-[Signal Store benchmark](WP1.04-host-benchmark-linux-run007.json).
+Clean source commit `af07b7f` passed
+[host CTest 12/12](WP5.01-host-linux-run008.json),
+[MDF 9/9](WP3.04-mdf-tests-linux-run008.json) and the
+[Signal Store benchmark](WP1.04-host-benchmark-linux-run008.json).
 The host and MDF reports both record a clean working tree at that commit.
 The host benchmark measured 4,194,304 reserved slot bytes and 10,000
 Publish/Read pairs with zero observed `new`/`new[]` calls; elapsed host time
