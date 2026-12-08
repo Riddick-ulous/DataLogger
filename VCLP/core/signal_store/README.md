@@ -42,6 +42,11 @@ iterations after store construction and observes zero additional calls. This
 is host evidence for this direct code path, not target allocation, blocking
 or WCET proof.
 
+After the pinned host build, `python ci/run_signal_store_bench.py` executes
+10,000 additional Publish/Read pairs, captures elapsed host nanoseconds,
+allocation delta and reserved slot bytes in `out/host/signal-store-bench.json`.
+It is a reproducible host microbenchmark, not a target latency bound.
+
 This is not a target runtime or a complete WP1.04 implementation. A7 atomic
 lock-freedom, cache topology, WCET, selective replication, timing regions,
 original/effective override views, history and reset

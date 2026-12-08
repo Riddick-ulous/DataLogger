@@ -1,6 +1,7 @@
 #include "core/signal_store/store.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -68,6 +69,18 @@ int main() {
         check(snapshot.source_seq == sequence);
     }
     check(allocation_count.load(std::memory_order_relaxed) == allocations_before);
+    const auto benchmark_start = std::chrono::steady_clock::now();
+    for (std::uint32_t sequence = 1001; sequence <= 11000; ++sequence) {
+        Value measured = initial;
+        measured.source_seq = sequence;
+        check(store.publish(1, 10, measured));
+        check(store.read(1, snapshot) && snapshot.source_seq == sequence);
+    }
+    const auto benchmark_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now() - benchmark_start).count();
+    check(allocation_count.load(std::memory_order_relaxed) == allocations_before);
+    std::cout << "publish_read_pairs=10000 elapsed_ns=" << benchmark_ns
+              << " allocation_delta=0\n";
     check(snapshot.bits == 42 && snapshot.source_ns == 100 && snapshot.quality == 1);
     Value duplicate = initial;
     duplicate.bits = 99;
