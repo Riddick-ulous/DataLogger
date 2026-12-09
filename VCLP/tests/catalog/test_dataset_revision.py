@@ -60,3 +60,18 @@ class DatasetRevision(unittest.TestCase):
                 Dataset.create(model, {CURVE: value})
         self.assertEqual(Dataset.create(model, {CURVE: {"x": [1, 2], "values": [1, 2]}})
                          .read(CURVE)["values"], [1, 2])
+
+    def test_merge_preserves_distinct_edits_and_reports_same_object_conflict(self):
+        from core.datasets.revision import merge
+
+        model = catalog()
+        curve = {"x": [1, 2], "values": [1, 2]}
+        base = Dataset.create(model, {SCALAR: 7, CURVE: curve})
+        left = Dataset.create(model, {SCALAR: 8, CURVE: curve})
+        right = Dataset.create(model, {SCALAR: 7, CURVE: {"x": [1, 2], "values": [3, 4]}})
+        result, conflicts = merge(model, base, left, right)
+        self.assertEqual(conflicts, ())
+        self.assertEqual(result.read(SCALAR), 8)
+        self.assertEqual(result.read(CURVE)["values"], [3, 4])
+        incompatible = Dataset.create(model, {SCALAR: 9, CURVE: curve})
+        self.assertEqual(merge(model, base, left, incompatible), (None, (SCALAR,)))

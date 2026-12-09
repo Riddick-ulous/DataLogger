@@ -136,3 +136,46 @@ class CheckpointHistory:
         if not position:
             raise LookupError("no prior dataset checkpoint")
         return self._datasets[position - 1]
+
+
+def merge(catalog, base, left, right):
+    """Three-way merge by complete object. Return conflicts without a candidate."""
+    if any(item.catalog_hash != catalog.sha256 for item in (base, left, right)):
+        raise ValueError("incompatible Catalog schemas")
+    base_values, left_values, right_values = (
+        json.loads(item.serialized)["parameters"] for item in (base, left, right))
+    absent = object()
+    result, conflicts = {}, []
+    for key in sorted(base_values.keys() | left_values.keys() | right_values.keys()):
+        old, a, b = [item.get(key, absent) for item in (base_values, left_values, right_values)]
+        def equal(first, second):
+            if first is absent or second is absent:
+                return first is second
+            return canonical_bytes(first) == canonical_bytes(second)
+        if equal(a, b) or equal(b, old):
+            chosen = a
+        elif equal(a, old):
+            chosen = b
+        else:
+            conflicts.append(key)
+            continue
+        if chosen is not absent:
+            result[key] = chosen
+    return (None if conflicts else Dataset.create(catalog, result)), tuple(conflicts)
+
+
+def checkpoints_from_events(payloads):
+    """Extract checkpoints from already integrity-verified local Core V1 events."""
+    from core.diagnostics.events import RECORD
+
+    result = []
+    for data in payloads:
+        version, quality, kind, flags, _, _, _, source_ns, _, _, _, _, _, count, _, _, artifact, *_ = RECORD.unpack(data)
+        if version != 1:
+            raise ValueError("unsupported event serialization")
+        if kind != 16:
+            continue
+        if flags & 7 != 5 or quality & 9 != 1 or count != 1 or not any(artifact):
+            raise ValueError("invalid or untimed dataset checkpoint")
+        result.append((source_ns, artifact.hex()))
+    return tuple(result)
