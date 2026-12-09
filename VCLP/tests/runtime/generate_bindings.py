@@ -29,3 +29,25 @@ Path(sys.argv[1]).write_text(
     + "\n".join(rows) + "\n};\n"
     + f"inline constexpr unsigned generated_generation = {artifact['generation']};\n",
     encoding="utf-8")
+
+if virtual:
+    from core.can.dbc_rx import compile_route
+
+    def cpp_field(field):
+        return "{" + ", ".join(str(value).lower() for value in
+                               (field.start, field.width, field.motorola, field.signed)) + "}"
+
+    lines = []
+    for bus, name in enumerate(("Intel", "Motorola")):
+        dbc = Path(__file__).with_name("dbc") / f"bus{bus}.dbc"
+        identifier, selector, field = compile_route(dbc.read_text(encoding="utf-8"), name, "Value")
+        mux_field = "vclp::can::Field" + cpp_field(selector) if selector else "{}"
+        mux_value = field.role[1:] if selector else "{}"
+        lines.append(
+            f"inline vclp::can::RxRoute make_route_{bus}(vclp::signal_store::Store& store) {{\n"
+            f"    return {{store, 1, generated_generation, {bus}, {identifier}, false, {mux_field},\n"
+            f"             {{{{0, {cpp_field(field)}, {field.factor}, {field.offset}, {mux_value}}}}}}};\n"
+            "}\n"
+        )
+    with Path(sys.argv[1]).open("a", encoding="utf-8") as generated:
+        generated.write('#include "core/can/acquisition.hpp"\n' + "".join(lines))

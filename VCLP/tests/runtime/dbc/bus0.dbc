@@ -1,0 +1,4 @@
+VERSION "1"
+BO_ 801 Intel: 8 ECU
+ SG_ Multiplex M : 0|4@1+ (1,0) [0|15] "" ECU
+ SG_ Value m2 : 8|12@1+ (0.25,1) [0|1025] "" ECU

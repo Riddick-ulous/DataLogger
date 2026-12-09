@@ -50,10 +50,8 @@ int main() {
     check(bool(std::cin >> boot_hex) && hex_bytes(boot_hex, source.boot));
     vclp::signal_store::Store store(2);
     check(store.configure(0, 1, 10) && store.configure(1, 2, 10));
-    RxRoute intel(store, 1, 3, 0, 0x321, false, Field{0, 4, false, false},
-                  {{0, {8, 12, false, false}, 0.25, 1, 2}});
-    RxRoute motorola(store, 1, 3, 1, 0x321, false, {},
-                     {{0, {23, 12, true, true}, 2, 0, {}}});
+    auto intel = make_route_0(store);
+    auto motorola = make_route_1(store);
     BatchRing ring(2, 1);
     StaticLoader loader;
     check(loader.load({generated_generation, 3}, vclp_get_app_v1(),
