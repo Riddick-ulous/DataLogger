@@ -1,6 +1,51 @@
 # Implementation status — Run 001
 
-## Runtime dependency closure — 2026-12-08 (current)
+## Architecture decision review — 2026-12-09 (current)
+
+Reviewed source `b6ec9ef1faa0dbf2231c505f9c754d9b192eeb08`. Regressions ran
+from clean source `ac12c22f0afd297e653ff2ac914b72eca6bf0628`. The branch HEAD
+includes this status and its evidence. M00/M01 remain open.
+
+| Decision | Preferred proposal | Status |
+| --- | --- | --- |
+| [A — Native runtime API](DR-runtime-api-access.md) | Add SDK v1.1 `vclp_get_api_v1(ctx)` with invocation-scoped access, opaque context, local binding and target-specific layout checks | Awaiting explicit approval before ABI implementation |
+| [B — Task publication](DR-task-publication.md) | Bounded staging and whole-batch release on per-core SPSC, with receiver-local snapshots and separate Capture/DAQ visibility | Awaiting approval of caps, rollback, coherence scope and measurement gates |
+| [C — System logging](DR-system-logging-profile.md) | 76 Core samples/s, 19 mandatory event kinds, separate optional Extended Diagnostics and Development Trace profiles, 63,232 modeled records bytes/s for Core with event reserve | Awaiting profile, schema and budget approval |
+
+WP1.07 now admits bounded event releases with per-source FIFO, minimum
+interarrival, rolling rate cap and counters for overflow and rate violations.
+It optionally copies admitted slots from the existing Store before dispatch,
+preserves source/RX time and Quality, rejects stale deployment generations
+and closes the read-only view after a hook. The test verifies an update
+during the hook appears only in the next snapshot. Release-build checks
+are now active in the scheduler, lifecycle and native host tests.
+AC-1.07-01 has partial host evidence. Event payload delivery, coherent
+groups, staged outputs, runtime API binding, RT scheduling and full
+WP5.03 remain open. No WP or physical gate is closed by this run.
+
+Affected changes, alternatives and proposed tests are in A/B/C. The
+existing architecture and ICD text and production ABI remain at the
+reviewed contract. Independent next work includes deployment binding
+from existing Catalog identities and readiness evidence for core IPC.
+Implement the decision-bound paths only after approval. Target work
+still requires ARM ABI/link tests, AMP/cache validation, WCET measurement,
+four-bus G2 with active workloads and MDF storage/recovery validation.
+
+Executed from `VCLP/`:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo /workspace/.vclp-venv/bin/python ci/run_host.py
+/workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+```
+
+Plan validator passed. [Host 15/15](WP5.01-host-runtime-decisions-linux.json)
+and [MDF 14/14](WP3.04-mdf-runtime-decisions-linux.json) passed without
+skips. A separate document consistency check expanded the proposed
+Catalog names, reproduced six UUID vectors and recalculated the Core byte
+rate. The software runs did not execute proposed acceptance tests A/B/C.
+
+## Runtime dependency closure — 2026-12-08 (historical snapshot)
 
 Branch `vclp-development`; implementation HEAD before this status commit:
 `f5eb7cf`. The final branch HEAD is the commit containing this report
