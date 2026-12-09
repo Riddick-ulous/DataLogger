@@ -86,6 +86,8 @@ class CommittedMeasurement:
         return access.address - 1, _TYPE_IDS[kind]
 
     def admit(self, access, generation, catalog_hash):
+        if self._retired:
+            raise PermissionError("measurement boot is retired")
         self._resolve(access, generation, catalog_hash)
 
     def pin_reader(self):

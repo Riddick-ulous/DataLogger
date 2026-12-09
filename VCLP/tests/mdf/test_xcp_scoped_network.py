@@ -135,9 +135,18 @@ class ScopedXcpNetwork(unittest.TestCase):
                 retired.connect(("127.0.0.1", port))
                 retired.send(pack("<HHBB", 2, 1, 0xff, 0))
                 self.assertEqual(retired.recv(4096)[4], 0xff)
-                denied = pack("<BBBBI", 0xf4, 8, 0, 0x80, 2)
-                retired.send(pack("<HH", len(denied), 2) + denied)
-                self.assertEqual(retired.recv(4096)[4:], b"\xfe\x24")
+                def retired_command(payload):
+                    retired.send(pack("<HH", len(payload), 2) + payload)
+                    return retired.recv(4096)[4:]
+                self.assertEqual(retired_command(pack("<BBBBI", 0xf4, 8, 0, 0x80, 2)),
+                                 b"\xfe\x24")
+                for daq_setup in (b"\xd6", pack("<BBH", 0xd5, 0, 1),
+                                  pack("<BBHB", 0xd4, 0, 0, 1),
+                                  pack("<BBHBB", 0xd3, 0, 0, 0, 1),
+                                  pack("<BBHBB", 0xe2, 0, 0, 0, 0)):
+                    self.assertEqual(retired_command(daq_setup)[0], 0xff)
+                self.assertEqual(retired_command(pack("<BBBBI", 0xe1, 0xff, 8, 0x80, 2)),
+                                 b"\xfe\x24")
             with tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / "checked.mf4"
                 write_committed(path, observations, {1: "Derived"})
