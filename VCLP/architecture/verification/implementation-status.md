@@ -1,6 +1,39 @@
 # Implementation status — Run 001
 
-## Architecture decision review — 2026-12-09 (current)
+## Approved runtime implementation · 2026-12-09
+
+The [approval and traceability supplement](architecture-approval-2026-12-09.md)
+records the authorized changes against reviewed HEAD `5e40807`. Verified
+implementation source: `054008b`. This status and test evidence follow it.
+
+| Packages | Host evidence and scope | Still open |
+| --- | --- | --- |
+| WP1.03 | Catalog identities produce deterministic generation-tagged typed binding records. Unknown generation and unauthorized owners are rejected. | Production manifest/loader consumes generated artifact, tag retirement and admission integration |
+| WP1.05/06 | Separately compiled C descriptor and SDK 1.1 provider run through the host lifecycle. Per-thread active context and phase enforced. Existing C/C++ and Rust layout regressions pass. | Native ARM link/import and layout evidence, parameter snapshots and CAN/event capabilities |
+| WP1.07/04 | Scheduled native hook reads a frozen Store snapshot, stages outputs and commits to host SPSC. Receiver validates every write before applying and observes only a successful whole batch at dispatch boundary. Tests cover deadline rollback, ignored authorization error, invalid tail record, full ring/reuse, snapshot read-after-publish, 65 outputs rejected by standard admission and accepted by a larger fixed host configuration. | Coherence groups, source boot/time-domain/commit envelope, counter wrap and reset/rejoin fault tests, calibrated target admission |
+| WP1.13 | Core V1 registers 76 periodic definitions and 19 event definitions with deterministic UUIDs. Empty user selection includes Core. 32,768 user channels and 17 Extended channels coexist in planning. Trace admission rejects insufficient independent reserve. | Actual producers, event serialization and capability observations, runtime rate admission and mixed-load MDF measurements |
+| WP2.05/09, WP5.03, WP3.02/04/08 | Host boundary is native app → lifecycle/scheduler → staging → SPSC → Store dispatch observer. Existing MDF and upstream standards regressions retained. | ARM/AMP cache and IRQ evidence, virtual node runner integration, Capture/MDF and XCP observations from the committed data, simulated CAN acquisition |
+
+Current scheduler time is simulated. The host Store applies batches as one
+owning dispatch unit. Other consumers are limited to ordinary per-slot reads
+until a complete batch or group view is routed to them. Receiver availability
+is separate from queue commit. No full WP or physical gate is closed.
+
+From `VCLP/`:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo /workspace/.vclp-venv/bin/python ci/run_host.py
+/workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+```
+
+Plan validation passed. [Host CTest 16/16](WP5.01-approved-runtime-linux.json) and [MDF regression 14/14](WP3.04-approved-runtime-regression-linux.json) passed.
+Next tranche: bind generated records to the runtime loader, add boot and
+commit metadata and reset/rejoin tests, then connect a committed observer
+to Capture and MDF. Known physical gates include ARM ABI, AMP/IPC memory
+ordering, WCET, four-bus 500 µs G2 and storage/power durability.
+
+## Architecture decision review — 2026-12-09 (historical snapshot)
 
 Reviewed source `b6ec9ef1faa0dbf2231c505f9c754d9b192eeb08`. Regressions ran
 from clean source `ac12c22f0afd297e653ff2ac914b72eca6bf0628`. The branch HEAD
