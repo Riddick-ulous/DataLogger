@@ -5,6 +5,8 @@ from dataclasses import dataclass
 import asammdf
 import numpy as np
 
+from services.mdf.standard_can_probe import CAN_DTYPE, append_standard_can
+
 
 @dataclass(frozen=True)
 class Observation:
@@ -33,7 +35,8 @@ TYPES = {
 }
 
 
-def write_committed(path, observations, names):
+def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0,
+                    session_end_ns=0):
     """Write one admitted capture window; the caller owns its size limit."""
     grouped = defaultdict(list)
     for row in observations:
@@ -74,4 +77,38 @@ def write_committed(path, observations, names):
                                    for row in rows], dtype="<u8")
                 signals.append(asammdf.Signal(boot, stamps, name=f"{name}.Boot{offset}"))
             recording.append(signals, common_timebase=True)
+        if raw_frames:
+            append_raw_observations(recording, raw_frames)
+        if terminal_loss:
+            recording.append([
+                asammdf.Signal(np.asarray([terminal_loss], dtype=np.uint32),
+                              np.asarray([session_end_ns / 1e9]),
+                              name="Capture.TerminalRejectedBlocks"),
+            ], common_timebase=True)
         recording.save(path, overwrite=True)
+
+
+def append_raw_observations(recording, raw_frames):
+    """Host capture records with CAN bus layout and VCLP metadata."""
+    dtype = np.dtype(CAN_DTYPE.descr + [
+        ("CAN_DataFrame.EDL", "u1"), ("CAN_DataFrame.BRS", "u1"),
+        ("CAN_DataFrame.ReceiveNs", "<u8"), ("CAN_DataFrame.Sequence", "<u4"),
+        ("CAN_DataFrame.Epoch", "<u4"), ("CAN_DataFrame.Quality", "u1"),
+        ("CAN_DataFrame.BootHigh", "<u8"), ("CAN_DataFrame.BootLow", "<u8"),
+    ])
+    frames = np.zeros(len(raw_frames), dtype=dtype)
+    for index, row in enumerate(raw_frames):
+        boot = bytes.fromhex(row.boot)
+        if len(boot) != 16 or len(row.payload) != 8 or (row.brs and not row.fd):
+            raise ValueError("invalid virtual DLC8 capture record")
+        fields = {"ID": 0x321, "DLC": 8, "DataLength": 8,
+                  "BusChannel": row.bus, "SourceNs": row.source_ns, "ReceiveNs": row.rx_ns,
+                  "EDL": row.fd, "BRS": row.brs, "Sequence": row.sequence,
+                  "Epoch": row.epoch, "Quality": row.quality,
+                  "BootHigh": int.from_bytes(boot[:8], "big"),
+                  "BootLow": int.from_bytes(boot[8:], "big")}
+        for field, value in fields.items():
+            frames[f"CAN_DataFrame.{field}"][index] = value
+        frames["CAN_DataFrame.DataBytes"][index, :8] = np.frombuffer(row.payload, dtype=np.uint8)
+    stamps = frames["CAN_DataFrame.ReceiveNs"].astype(np.float64) / 1e9
+    append_standard_can(recording, frames, stamps)

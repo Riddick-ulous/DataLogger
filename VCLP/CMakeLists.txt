@@ -118,3 +118,13 @@ add_executable(vclp_can_acquisition tests/can/test_acquisition.cpp)
 target_include_directories(vclp_can_acquisition PRIVATE .)
 target_compile_features(vclp_can_acquisition PRIVATE cxx_std_20)
 add_test(NAME can_acquisition COMMAND vclp_can_acquisition)
+
+add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated_virtual_bindings.hpp"
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/runtime/generate_bindings.py"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated_virtual_bindings.hpp" virtual
+  DEPENDS tests/runtime/generate_bindings.py core/catalog/catalog.py
+    core/config_compiler/runtime_bindings.py contracts/catalog/model.py VERBATIM)
+add_executable(vclp_virtual_runtime core/runtime/host.cpp tests/runtime/virtual_runtime.cpp
+  tests/runtime/virtual_native.c "${CMAKE_CURRENT_BINARY_DIR}/generated_virtual_bindings.hpp")
+target_include_directories(vclp_virtual_runtime PRIVATE . contracts/abi "${CMAKE_CURRENT_BINARY_DIR}")
+target_compile_features(vclp_virtual_runtime PRIVATE c_std_11 cxx_std_20)

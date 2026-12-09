@@ -31,6 +31,9 @@ public:
         return queue_.consume_commit(std::forward<Receive>(receive));
     }
 
+    // Call only after the producer is quiescent and the consumer drained.
+    std::uint32_t terminal_loss_after_drain() const noexcept { return pending_; }
+
     std::uint32_t rejected() const noexcept {
         return rejected_.load(std::memory_order_relaxed);
     }

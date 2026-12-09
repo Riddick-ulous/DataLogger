@@ -1,0 +1,26 @@
+#include "vclp_abi.h"
+#include <string.h>
+
+static vclp_status_t lifecycle(vclp_ctx_t* ctx) {
+    return vclp_get_api_v1(ctx) ? VCLP_OK : VCLP_FAULT;
+}
+
+static vclp_status_t step(vclp_ctx_t* ctx) {
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    vclp_value_t value;
+    vclp_status_t status = api->read(ctx, 0x30000, &value);
+    if (status != VCLP_OK) return status;
+    double derived;
+    memcpy(&derived, &value.bits, sizeof(derived));
+    derived = derived * 2.0 + 1.0;
+    memcpy(&value.bits, &derived, sizeof(derived));
+    return api->publish(ctx, 0x30001, &value);
+}
+
+static const vclp_task_entry_t tasks[] = {{9, step}};
+static const vclp_app_desc_v1_t app = {
+    sizeof(vclp_app_desc_v1_t), 1, 1, {1}, 1, tasks,
+    lifecycle, lifecycle, lifecycle, lifecycle
+};
+
+const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &app; }
