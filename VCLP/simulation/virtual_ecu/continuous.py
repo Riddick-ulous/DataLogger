@@ -93,8 +93,13 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
                 if now >= next_core_ns:
                     # Preserve the 1 Hz sample time by closing the Core-bearing
                     # window at this tick instead of relabeling it at rotation.
-                    core = core_samples({f"System.Can.{channel}.Rx": (count, now)
-                                         for channel, count in counters.items()}, now)
+                    active = {
+                        f"System.Can.{channel}.Rx": (count, now)
+                        for channel, count in counters.items()
+                    }
+                    active["System.Logging.Committed"] = (writer.bytes_committed, now)
+                    active["System.Logging.State"] = (5 if writer.failure else 2, now)
+                    core = core_samples(active, now)
                     next_core_ns += 1_000_000_000
                     rotate(now)
                 elif len(raw) >= frames_per_segment:

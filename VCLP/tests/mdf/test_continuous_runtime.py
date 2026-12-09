@@ -27,6 +27,7 @@ class ContinuousRuntime(unittest.TestCase):
         mapping = XcpAddressMap(catalog, 3)
         fanout = ObservationFanout({"fast": 2, "stalled": 1})
         values = []
+        live_commits = []
         session = None
         active_boot = None
 
@@ -46,6 +47,7 @@ class ContinuousRuntime(unittest.TestCase):
             identity, data = session.sample((Access(0x80, 2, 8),), 3, catalog.sha256)
             self.assertEqual(identity[0].hex(), boot)
             self.assertEqual(identity[-1], rows[0].commit)
+            live_commits.append((identity[0], identity[-1]))
             values.append(unpack("<d", data[0])[0])
 
         with tempfile.TemporaryDirectory() as directory:
@@ -65,20 +67,33 @@ class ContinuousRuntime(unittest.TestCase):
             scan = scan_probe_session(root)
             self.assertGreater(len(scan["complete"]), 3)
             persisted = []
+            recorded_commits = []
+            committed_bytes = []
             raw_count = 0
             core_ticks = 0
             for name in sorted(scan["complete"]):
                 reader = mdfreader.Mdf(str(root / name))
                 persisted.extend(reader.get_channel_data("Derived").tolist())
+                recorded_commits.extend(
+                    (int(hi).to_bytes(8, "big") + int(lo).to_bytes(8, "big"), int(seq))
+                    for hi, lo, seq in zip(reader.get_channel_data("Derived.Boot0"),
+                                           reader.get_channel_data("Derived.Boot8"),
+                                           reader.get_channel_data("Derived.Commit"), strict=True))
                 raw_count += len(reader.get_channel_data("CAN_DataFrame.ID"))
                 if "System.Can.0.Rx" in reader:
                     core_ticks += 1
+                    self.assertEqual(reader.get_channel_data("System.Logging.State").tolist(), [2])
+                    self.assertEqual(reader.get_channel_data("System.Logging.Committed.Quality").tolist(), [1])
+                    committed_bytes.extend(reader.get_channel_data("System.Logging.Committed").tolist())
             self.assertEqual(raw_count, 120)
             self.assertEqual(core_ticks, 2)
             expected = [131 + index / 2 if not index % 2 else 65
                         for index in range(120)]
             self.assertEqual(values, expected)
             self.assertEqual(persisted, values)
+            self.assertEqual(recorded_commits, live_commits)
+            self.assertEqual(committed_bytes[0], 0)
+            self.assertEqual(committed_bytes, sorted(committed_bytes))
             for access in (Access(0, 2, 8), Access(0x80, 1, 8),
                            Access(0x80, 2, 7), Access(0x80, 0xffffffff, 8)):
                 with self.assertRaises((PermissionError, ValueError)):
