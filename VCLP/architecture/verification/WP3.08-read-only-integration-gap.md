@@ -1,5 +1,17 @@
 # WP3.08 read-only integration gap
 
+**Current status.** The pinned [read-only patch and build instructions](../../third_party/xcplite/README.md)
+now provide gated scalar, generated A2L and bounded DTO paths. Both the
+separate UDP test client and xcpclient 4.2.0 ran against the patched binary
+on loopback. Read responses and a DAQ DTO matched the same native host
+commit and independent MDF reader. Calibration writes, raw-address
+modes, unrelated artifacts and commands, and retired boot scalar and DAQ
+admission were rejected. Wider network deployment, concurrent active
+measurement across boot changes and ARM qualification remain open.
+
+The sections below document the original unpatched candidate investigation.
+
+
 The pinned XCPlite checkout at `52c3d13f96a64a144e66cdb567e86cfa95dbfb32`
 has a usable application-memory callback path. Its `src/xcp_cfg.h` also
 enables absolute addressing in the existing address mode combinations.

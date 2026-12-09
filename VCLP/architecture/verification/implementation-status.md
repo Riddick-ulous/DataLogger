@@ -1,5 +1,58 @@
 # Implementation status — Run 001
 
+## Integration blockers follow-up · 2026-12-09
+
+Starting HEAD `e925954`. Verified host source `eb023c2` and final
+MDF/XCP source `b723d28`. The branch HEAD includes this status and evidence.
+No complete WP or physical gate closed.
+
+| Packages | Newly implemented and verified | Remaining scope |
+| --- | --- | --- |
+| WP3.08 | Reproducible MIT XCPlite patch at `52c3d13f96a64a144e66cdb567e86cfa95dbfb32`. Loopback adapter permits Catalog-bound scalar reads, generated in-memory A2L and bounded DAQ. Absolute/native MTA paths are removed from the scoped build. DAQ configuration uses exact Catalog bindings and DTO packing uses copied pinned values. Independent UDP client and xcpclient 4.2.0 verified connect, generated A2L retrieval, scalar/DAQ parity with native/MDF values, invalid/partial/range access, forbidden writes and post-retirement scalar/DAQ rejection. | Production transport and wider client coverage, distributed boot reconfiguration and sustained DAQ workload acceptance. Calibration writes stay disabled. |
+| WP1.04 / WP1.07 / WP5.03 | Two virtual node endpoints negotiate HELLO, matching Catalog/deployment identities, boot/generation and complete one-packet group resnapshot through the virtual carrier. Tested disconnect, same and changed boot reconnect, stale control replies, old-boot data, sequence wrap/gap, incomplete group and incompatible generation. | A deployed control encoding and heartbeat handling, native remote task/Capture binding and independently running production transport peers. The current carrier envelope is simulation-only. |
+| WP1.11 / WP5.03 | Generated routes admitted for four logical buses. Configurable rate and segment bounds in the same connected pipeline, including separate no-file-I/O comparison runs. | Production CAN and full user throughput, physical G2. |
+| WP3.06 | Typed scalar/curve/map validation on existing Catalog descriptors, immutable canonical revisions with SHA-256, comparison/merge with conflicts, and historical read-only reconstruction from independently read MDF Core events and verified artifacts. | CDF round-trip, deployment integration and complete WP3.06 acceptance. WP3.07 distributed activation and rollback still depend on calibration/clock contracts and evidence. |
+
+[Connected load reports](WP5.03-connected-load-profiles-linux.json) include
+CPU/RSS, writer rate, queue depth, latency and independent reader parity.
+
+| Configured connected rate | Window | Actual frames/s | Raw + derived samples each | Capture loss |
+| --- | ---: | ---: | ---: | ---: |
+| 1,000 (two buses) | 60 s | 999.9 | 60,000 | 0 |
+| 5,000 (two buses) | 10 s | 4,995.5 | 50,000 | 0 |
+| 20,000 (four buses) | 5 s stimulus, 5.122 s wall | 19,524.9 | 100,000 | 0 |
+
+All fast measurement observations matched independent MDF readback. The
+stalled measurement queue intentionally rejected every copy after the first.
+Comparable short 100 frames/s runs reproduced divergent P99 values:
+324 and 1,223 µs with MDF, 333 and 735 µs without writer I/O. Run-to-run
+jitter also occurs without file I/O, so this evidence does not isolate a
+cause for the earlier 340.5-to-1,173 µs change. The metric includes host
+process scheduling, pipe/IPC and native execution; it is not physical G2.
+
+Executed from `VCLP/`:
+
+```sh
+python third_party/xcplite/prepare_readonly.py /workspace/.vclp-xcplite /tmp/vclp-xcp-blockers-final-src
+/workspace/.vclp-venv/bin/cmake -S /tmp/vclp-xcp-blockers-final-src -B /tmp/vclp-xcp-blockers-final-build -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_TYPE=Release
+/workspace/.vclp-venv/bin/cmake --build /tmp/vclp-xcp-blockers-final-build -j4
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo /workspace/.vclp-venv/bin/python ci/run_host.py
+VCLP_SCOPED_XCPLITE=/tmp/vclp-xcp-blockers-final-build/libxcplite.so VCLP_XCP_REFERENCE_CLIENT=/workspace/.vclp-xcplite/tools/xcpclient/target/release/xcpclient /workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+/workspace/.vclp-poc-venv/bin/python ci/run_continuous.py --rate 1000 --seconds 60 --out /tmp/vclp-blockers-rate1000
+/workspace/.vclp-poc-venv/bin/python ci/run_continuous.py --rate 5000 --seconds 10 --window 500 --out /tmp/vclp-blockers-rate5000
+/workspace/.vclp-poc-venv/bin/python ci/run_continuous.py --rate 20000 --buses 4 --seconds 5 --window 1000 --out /tmp/vclp-blockers-rate20000
+python validate_plan.py
+```
+
+The latency control runs used `--rate 100 --seconds 5`, twice with the
+writer and twice with `--no-file-io`. [Host 18/18](WP5.01-close-integration-linux.json),
+[MDF/XCP 26/26](WP3.04-close-integration-linux.json) and plan validation
+passed. Next: attach the remote recovery state to native task and
+measurement consumers, add CDF/dataset deployment compatibility, and
+profile host IPC vs. runtime separately under comparable repeat runs.
+ARM, AMP, WCET, physical 500 µs G2, full-rate recording, and SSD durability
+remain open.
+
 ## Continuous virtual ECU follow-up · 2026-12-09
 
 Starting HEAD `1fac273`. Clean host/MDF regression source `e26be4d`.

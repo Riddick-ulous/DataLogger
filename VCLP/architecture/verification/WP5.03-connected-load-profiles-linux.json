@@ -1,0 +1,271 @@
+{
+  "rate1000": {
+    "source_commit": "4aa6f3836f6ea852541e0faabcc64ac37cf6b1fd",
+    "frames": 60000,
+    "recorded_outputs": 60000,
+    "measurements": 60000,
+    "target_frames_per_second": 1000,
+    "buses": 2,
+    "file_io": true,
+    "duration_wall_s": 60.00520529900041,
+    "frames_per_wall_second": 999.9132525424341,
+    "python_cpu_s": 5.293701668000001,
+    "native_child_cpu_s": 0.5172100000000001,
+    "python_peak_rss_kib": 113652,
+    "native_children_peak_rss_kib": 110868,
+    "mdf_bytes_per_wall_second": 355023.59993350244,
+    "host_round_trip_latency_ns": {
+      "p50": 14832,
+      "p95": 55042,
+      "p99": 197805,
+      "max": 1502570
+    },
+    "latency_sample_count": 4096,
+    "capture": {
+      "segments": 603,
+      "bytes_committed": 21303264,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "measurement_queue_drops": {
+      "fast": 0,
+      "stalled": 59999
+    },
+    "measurement_matches_independent_mdf": true
+  },
+  "rate5000": {
+    "source_commit": "a42d57b26a8380fa9bc930f855d0e151967faf14",
+    "frames": 50000,
+    "recorded_outputs": 50000,
+    "measurements": 50000,
+    "target_frames_per_second": 5000,
+    "buses": 2,
+    "file_io": true,
+    "duration_wall_s": 10.009030253000674,
+    "frames_per_wall_second": 4995.488947094566,
+    "python_cpu_s": 2.1262545719999997,
+    "native_child_cpu_s": 0.49726499999999996,
+    "python_peak_rss_kib": 114332,
+    "native_children_peak_rss_kib": 110612,
+    "mdf_bytes_per_wall_second": 1208073.079444931,
+    "host_round_trip_latency_ns": {
+      "p50": 31557,
+      "p95": 68012,
+      "p99": 239668,
+      "max": 1931080
+    },
+    "latency_sample_count": 4096,
+    "capture": {
+      "segments": 103,
+      "bytes_committed": 12091640,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "measurement_queue_drops": {
+      "fast": 0,
+      "stalled": 49999
+    },
+    "measurement_matches_independent_mdf": true
+  },
+  "rate20000": {
+    "source_commit": "a42d57b26a8380fa9bc930f855d0e151967faf14",
+    "frames": 100000,
+    "recorded_outputs": 100000,
+    "measurements": 100000,
+    "target_frames_per_second": 20000,
+    "buses": 4,
+    "file_io": true,
+    "duration_wall_s": 5.121675726999456,
+    "frames_per_wall_second": 19524.85970028118,
+    "python_cpu_s": 3.2722706419999996,
+    "native_child_cpu_s": 1.254344,
+    "python_peak_rss_kib": 115936,
+    "native_children_peak_rss_kib": 111032,
+    "mdf_bytes_per_wall_second": 4384286.939844051,
+    "host_round_trip_latency_ns": {
+      "p50": 32057,
+      "p95": 64586,
+      "p99": 146859,
+      "max": 2963259
+    },
+    "latency_sample_count": 4096,
+    "capture": {
+      "segments": 103,
+      "bytes_committed": 22454896,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "measurement_queue_drops": {
+      "fast": 0,
+      "stalled": 99999
+    },
+    "measurement_matches_independent_mdf": true
+  },
+  "comparable-1": {
+    "source_commit": "a42d57b26a8380fa9bc930f855d0e151967faf14",
+    "frames": 500,
+    "recorded_outputs": 500,
+    "measurements": 500,
+    "target_frames_per_second": 100,
+    "buses": 2,
+    "file_io": true,
+    "duration_wall_s": 4.996235636000165,
+    "frames_per_wall_second": 100.0753440044483,
+    "python_cpu_s": 0.07962070499999996,
+    "native_child_cpu_s": 0.010886999999999999,
+    "python_peak_rss_kib": 113300,
+    "native_children_peak_rss_kib": 110856,
+    "mdf_bytes_per_wall_second": 92142.9719372797,
+    "host_round_trip_latency_ns": {
+      "p50": 38798,
+      "p95": 107300,
+      "p99": 323893,
+      "max": 1491144
+    },
+    "latency_sample_count": 500,
+    "capture": {
+      "segments": 8,
+      "bytes_committed": 460368,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "measurement_queue_drops": {
+      "fast": 0,
+      "stalled": 499
+    },
+    "measurement_matches_independent_mdf": true
+  },
+  "comparable-2": {
+    "source_commit": "a42d57b26a8380fa9bc930f855d0e151967faf14",
+    "frames": 500,
+    "recorded_outputs": 500,
+    "measurements": 500,
+    "target_frames_per_second": 100,
+    "buses": 2,
+    "file_io": true,
+    "duration_wall_s": 5.008837112999572,
+    "frames_per_wall_second": 99.8235695671429,
+    "python_cpu_s": 0.10141373500000006,
+    "native_child_cpu_s": 0.013734,
+    "python_peak_rss_kib": 113296,
+    "native_children_peak_rss_kib": 110896,
+    "mdf_bytes_per_wall_second": 91911.15414897288,
+    "host_round_trip_latency_ns": {
+      "p50": 74732,
+      "p95": 172608,
+      "p99": 1222593,
+      "max": 2888207
+    },
+    "latency_sample_count": 500,
+    "capture": {
+      "segments": 8,
+      "bytes_committed": 460368,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "measurement_queue_drops": {
+      "fast": 0,
+      "stalled": 499
+    },
+    "measurement_matches_independent_mdf": true
+  },
+  "counting-1": {
+    "source_commit": "a42d57b26a8380fa9bc930f855d0e151967faf14",
+    "frames": 500,
+    "recorded_outputs": 0,
+    "measurements": 500,
+    "target_frames_per_second": 100,
+    "buses": 2,
+    "file_io": false,
+    "duration_wall_s": 4.991205487000116,
+    "frames_per_wall_second": 100.17620017895055,
+    "python_cpu_s": 0.05430745699999995,
+    "native_child_cpu_s": 0.014478000000000001,
+    "python_peak_rss_kib": 111216,
+    "native_children_peak_rss_kib": 110960,
+    "mdf_bytes_per_wall_second": 0.0,
+    "host_round_trip_latency_ns": {
+      "p50": 78037,
+      "p95": 120800,
+      "p99": 332635,
+      "max": 1526854
+    },
+    "latency_sample_count": 500,
+    "capture": {
+      "status": "COMPLETE",
+      "bytes_committed": 0
+    },
+    "measurement_queue_drops": {
+      "fast": 0,
+      "stalled": 499
+    },
+    "measurement_matches_independent_mdf": null
+  },
+  "counting-2": {
+    "source_commit": "a42d57b26a8380fa9bc930f855d0e151967faf14",
+    "frames": 500,
+    "recorded_outputs": 0,
+    "measurements": 500,
+    "target_frames_per_second": 100,
+    "buses": 2,
+    "file_io": false,
+    "duration_wall_s": 4.991135609000594,
+    "frames_per_wall_second": 100.17760268792178,
+    "python_cpu_s": 0.05888099300000005,
+    "native_child_cpu_s": 0.020096999999999997,
+    "python_peak_rss_kib": 110912,
+    "native_children_peak_rss_kib": 110656,
+    "mdf_bytes_per_wall_second": 0.0,
+    "host_round_trip_latency_ns": {
+      "p50": 88702,
+      "p95": 141501,
+      "p99": 735115,
+      "max": 1953913
+    },
+    "latency_sample_count": 500,
+    "capture": {
+      "status": "COMPLETE",
+      "bytes_committed": 0
+    },
+    "measurement_queue_drops": {
+      "fast": 0,
+      "stalled": 499
+    },
+    "measurement_matches_independent_mdf": null
+  }
+}
