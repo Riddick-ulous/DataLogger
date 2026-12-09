@@ -1,5 +1,61 @@
 # Implementation status — Run 001
 
+## Continuous virtual ECU follow-up · 2026-12-09
+
+Starting HEAD `1fac273`. Clean host/MDF regression source `e26be4d`.
+The branch HEAD includes this status and its evidence.
+
+- WP5.03 executes two planned virtual disconnect/reboot cycles through the
+  continuous runner and native process. The previous boot's measurement
+  session retires, and recording resumes from the first new-boot commit.
+  Independent MDF readback verifies that disconnected ticks produce no
+  derived records. This is local simulated node lifecycle coverage.
+  The remote HELLO/resnapshot handshake remains open.
+- WP3.08 copies scalar fields at the measurement boundary, rejects
+  publication after boot retirement and preserves the commit high-water
+  mark across transient invalidation. The XCPlite network and independent
+  XCP client tests remain gated by the separate native address and DTO
+  paths in [the pinned candidate](WP3.08-read-only-integration-gap.md).
+- WP3.04 creates an OPEN status before accepting data, accounts for
+  windows discarded after writer failure, and persists incomplete status
+  after input failure. Recovery authorizes only checksum-verified committed
+  segments and handles a corrupt manifest fail closed. Orphan and open
+  segments never qualify as a complete recording.
+- WP1.13 continues sampling Core through a virtual disconnect. CAN
+  counters are invalid while the node is unavailable. The logging
+  counter remains valid and reports observation losses from the bounded
+  writer and the single-output native capture. The remaining producers,
+  target diagnostics, and storage power-loss acceptance are open.
+
+Commands from `VCLP/`:
+
+```sh
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo /workspace/.vclp-venv/bin/python ci/run_host.py
+/workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+/workspace/.vclp-poc-venv/bin/python ci/run_continuous.py --out /tmp/vclp-continuous-recovery-002
+/workspace/.vclp-poc-venv/bin/python ci/run_continuous.py --frames 120 --unpaced --out /tmp/vclp-continuous-recovery-quick-002
+python validate_plan.py
+```
+
+[Host 18/18](WP5.01-continuous-recovery-linux.json),
+[MDF 24/24](WP3.04-continuous-recovery-linux.json) and plan validator
+passed. The [paced profile](WP5.03-continuous-recovery-paced-linux.json)
+loaded `0dfe16c` at launch. Its old reporting code sampled `e26be4d` at
+completion. The tool now captures the source at launch. The run
+recorded 6,000 raw frames and matched derived observations across 63
+segments in 59.999 s with a sampled writer queue peak of 2. Capture and
+fast measurement recorded no losses. The undrained measurement consumer
+rejected 5,999 copies. Host round trip p50/p95/p99 was 34.8/113.7/1,173 µs
+for the first 4,096 observations. CPU, storage and RSS are in the report.
+The [unpaced smoke](WP5.03-continuous-recovery-quick-linux.json) recorded
+120 of 120 values and frames under `321c78a`. Neither run qualifies
+the full 32,768-channel or 2,048,000-value/s requirements or physical G2.
+
+Next: add remote HELLO and automatic complete snapshot recovery, scope
+the XCPlite command and DTO paths to Catalog copies, and extend
+authoritative diagnostics before scaling connected load. ARM/AMP,
+WCET, physical 500 µs G2, combined target load and SSD durability are open.
+
 ## Continuous virtual ECU · 2026-12-09
 
 Starting HEAD `f5a8dde`. Clean regression source `bd7fc92`. Branch HEAD

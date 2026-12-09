@@ -1,0 +1,38 @@
+{
+  "source_commit": "e26be4d21338b3489815ece8a24c371a4734bf9f",
+  "frames": 6000,
+  "recorded_outputs": 6000,
+  "measurements": 6000,
+  "duration_wall_s": 59.998657864999586,
+  "frames_per_wall_second": 100.00223694170532,
+  "python_cpu_s": 0.9622138980000001,
+  "native_child_cpu_s": 0.112369,
+  "python_peak_rss_kib": 113524,
+  "native_children_peak_rss_kib": 110628,
+  "mdf_bytes_per_wall_second": 87432.35576708072,
+  "host_round_trip_latency_ns": {
+    "p50": 34832,
+    "p95": 113659,
+    "p99": 1172979,
+    "max": 4656442
+  },
+  "latency_sample_count": 4096,
+  "capture": {
+    "segments": 63,
+    "bytes_committed": 5245824,
+    "dropped_windows": 0,
+    "dropped_observations": 0,
+    "dropped_raw": 0,
+    "failed_windows": 0,
+    "failed_observations": 0,
+    "failed_raw": 0,
+    "observed_queue_peak": 2,
+    "terminal_capture_loss": 0,
+    "status": "COMPLETE"
+  },
+  "measurement_queue_drops": {
+    "fast": 0,
+    "stalled": 5999
+  },
+  "measurement_matches_independent_mdf": true
+}
