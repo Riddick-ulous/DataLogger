@@ -2,6 +2,7 @@
 #include "core/lifecycle/host.hpp"
 #include "core/runtime/store_receiver.hpp"
 #include "core/scheduler/host.hpp"
+#include "generated_runtime_bindings.hpp"
 
 #include <cstdlib>
 
@@ -34,7 +35,7 @@ int main() {
     check(store.publish(0, 1, {.bits = 42, .source_seq = 1, .generation = 3,
                                .quality = 1, .type = 5}));
     BatchRing ring(2, 65);
-    HostContext context(3, {{0x30000, 5, true, true}, {0x30001, 5, false, true}},
+    HostContext context(generated_generation, {std::begin(generated_bindings), std::end(generated_bindings)},
                         store, ring, {.inputs = 1, .outputs = 65, .attempts = 2});
     check(vclp_get_api_v1(context.opaque()) == nullptr);
     check(context.invoke(native_init, Phase::lifecycle, 0) == VCLP_OK);

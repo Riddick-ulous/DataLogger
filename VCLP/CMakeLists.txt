@@ -94,8 +94,15 @@ else()
   set_tests_properties(abi_rust_reference PROPERTIES SKIP_REGULAR_EXPRESSION "^SKIP:")
 endif()
 
+add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated_runtime_bindings.hpp"
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/runtime/generate_bindings.py"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated_runtime_bindings.hpp"
+  DEPENDS tests/runtime/generate_bindings.py core/catalog/catalog.py
+    core/config_compiler/runtime_bindings.py contracts/catalog/model.py VERBATIM)
+
 add_executable(vclp_runtime_api_host core/runtime/host.cpp
+  "${CMAKE_CURRENT_BINARY_DIR}/generated_runtime_bindings.hpp"
   tests/runtime/native_api_app.c tests/runtime/test_api_host.cpp)
-target_include_directories(vclp_runtime_api_host PRIVATE . contracts/abi)
+target_include_directories(vclp_runtime_api_host PRIVATE . contracts/abi "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_features(vclp_runtime_api_host PRIVATE c_std_11 cxx_std_20)
 add_test(NAME runtime_api_host COMMAND vclp_runtime_api_host)
