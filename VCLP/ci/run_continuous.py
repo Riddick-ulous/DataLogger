@@ -28,6 +28,8 @@ def main():
     parser.add_argument("--frames", type=int, default=6000)
     parser.add_argument("--unpaced", action="store_true")
     args = parser.parse_args()
+    source_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT,
+                                            text=True).strip()
     build = ROOT / "build/host"
     catalog = Catalog.load((build / "generated_virtual_bindings.catalog.json").read_bytes(), 3)
     mapping = XcpAddressMap(catalog, 3)
@@ -80,7 +82,7 @@ def main():
         raw += len(recording.get_channel_data("CAN_DataFrame.ID"))
     latencies = sorted(latencies)
     report = {
-        "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        "source_commit": source_commit,
         "frames": raw, "recorded_outputs": decoded, "measurements": measured,
         "duration_wall_s": wall, "frames_per_wall_second": raw / wall,
         "python_cpu_s": cpu, "native_child_cpu_s": child.ru_utime + child.ru_stime -
