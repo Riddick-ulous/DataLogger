@@ -69,10 +69,16 @@ int main() {
         check(action == 1 || action == 0);
         Frame frame{.id = 0x321, .length = 8, .extended = false};
         unsigned bus, quality;
-        std::string payload;
+        std::string payload, frame_boot;
         check(bool(std::cin >> bus >> frame.sequence >> frame.epoch >> frame.source_ns
-                            >> frame.rx_ns >> quality >> payload));
+                            >> frame.rx_ns >> quality >> frame_boot >> payload));
         check(bus <= 1 && quality <= 127 && hex_bytes(payload, std::span{frame.payload}.first(8)));
+        std::array<std::uint8_t, 16> decoded_boot;
+        check(hex_bytes(frame_boot, decoded_boot));
+        if (decoded_boot != source.boot) {
+            std::cout << "rx 4\n";  // stale boot
+            continue;
+        }
         frame.bus = bus;
         frame.quality = quality;
         auto& route = bus == 0 ? intel : motorola;

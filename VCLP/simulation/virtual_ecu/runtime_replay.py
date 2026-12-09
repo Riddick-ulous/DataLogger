@@ -37,6 +37,7 @@ def run_capture(executable, seed=42):
     commands, raw = [], []
     boot = ecu.nodes[1].boot_id
     epoch = 0
+    previous_boot = None
 
     def flush():
         output = subprocess.run([str(executable)], input="\n".join([boot, *commands, ""]),
@@ -62,6 +63,7 @@ def run_capture(executable, seed=42):
         (200_000, 0, 0xFFFFFFFF, 1, "0234f2a000000000"),
         (300_000, 1, 0, 0, "0234f2a000000000"),
         (700_000, 1, 2, 1, "0234f2a000000000"),
+        (1_050_000, 0, 3, 1, "0234f2a000000000"),
         (1_100_000, 0, 1, 1, "0204000000000000"),
         (1_200_000, 1, 2, 1, "0200010000000000"),
     ):
@@ -72,16 +74,18 @@ def run_capture(executable, seed=42):
                 epoch += 1
         if boot != ecu.nodes[1].boot_id:
             flush()
-            boot = ecu.nodes[1].boot_id
+            previous_boot, boot = boot, ecu.nodes[1].boot_id
             commands, raw, epoch = [], [], 0
         # The injected discontinuity is explicitly visible as time
         # uncertainty, and the known missing frame marks a gap.
         quality = 1 | (12 if time == 700_000 else 0)
-        frame = RawFrame(boot, bus, seq, epoch, ecu.source_time_ns(1),
+        delayed = time == 1_050_000
+        frame = RawFrame(previous_boot if delayed else boot, bus, seq,
+                         1 if delayed else epoch, 900_000 if delayed else ecu.source_time_ns(1),
                          ecu.now_ns, quality, bytes.fromhex(payload))
         raw.append(frame)
         commands.append(f"{action} {bus} {seq} {epoch} {frame.source_ns} "
-                        f"{frame.rx_ns} {quality} {payload}")
+                        f"{frame.rx_ns} {quality} {frame.boot} {payload}")
         if time in (100_000, 700_000):
             commands.append("2")
     flush()

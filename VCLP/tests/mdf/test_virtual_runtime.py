@@ -16,7 +16,7 @@ class VirtualRuntimeMdf(unittest.TestCase):
         before, after = run_capture(FIXTURE)
         self.assertNotEqual(before.boot, after.boot)
         self.assertEqual(before.outcomes, (0, 3, 0, 0))
-        self.assertEqual(after.outcomes, (0, 0))
+        self.assertEqual(after.outcomes, (4, 0, 0))
         self.assertEqual([before.terminal_loss, after.terminal_loss], [0, 1])
         with tempfile.TemporaryDirectory() as directory:
             for index, (replay, expected) in enumerate(((before, [285., -855.]), (after, [5.]))):
@@ -32,7 +32,7 @@ class VirtualRuntimeMdf(unittest.TestCase):
                 def contents(name):
                     return reader.get_channel_data(name).tolist()
                 self.assertEqual(contents("CAN_DataFrame.BusChannel"),
-                                 [0, 0, 1, 1] if index == 0 else [0, 1])
+                                 [0, 0, 1, 1] if index == 0 else [0, 0, 1])
                 self.assertEqual(contents("CAN_DataFrame.EDL"), [1] * len(replay.raw))
                 self.assertEqual(contents("CAN_DataFrame.BRS"), [1] * len(replay.raw))
                 self.assertEqual(contents("CAN_DataFrame.ReceiveNs"), [r.rx_ns for r in replay.raw])
@@ -47,6 +47,8 @@ class VirtualRuntimeMdf(unittest.TestCase):
                     self.assertNotIn("Capture.TerminalRejectedBlocks", reader)
                 else:
                     self.assertEqual(contents("Capture.TerminalRejectedBlocks"), [1])
+                    self.assertEqual(contents("CAN_DataFrame.BootHigh"),
+                                     [int(before.boot[:16], 16)] + [int(after.boot[:16], 16)] * 2)
 
     @unittest.skipUnless(FIXTURE.is_file(), "build the pinned host runtime fixture first")
     def test_empty_user_selection_retains_core_and_real_capture_loss(self):
