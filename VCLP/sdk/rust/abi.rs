@@ -63,3 +63,7 @@ pub struct Api {
 pub fn guarded_hook(hook: impl FnOnce() -> Status + UnwindSafe) -> Status {
     catch_unwind(hook).unwrap_or(FAULT)
 }
+
+extern "C" {
+    pub fn vclp_get_api_v1(ctx: *mut Context) -> *const Api;
+}

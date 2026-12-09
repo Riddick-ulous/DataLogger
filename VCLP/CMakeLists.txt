@@ -93,3 +93,9 @@ else()
   add_test(NAME abi_rust_reference COMMAND "${CMAKE_COMMAND}" -E echo "SKIP: Rust 1.85.1 missing")
   set_tests_properties(abi_rust_reference PROPERTIES SKIP_REGULAR_EXPRESSION "^SKIP:")
 endif()
+
+add_executable(vclp_runtime_api_host core/runtime/host.cpp
+  tests/runtime/native_api_app.c tests/runtime/test_api_host.cpp)
+target_include_directories(vclp_runtime_api_host PRIVATE . contracts/abi)
+target_compile_features(vclp_runtime_api_host PRIVATE c_std_11 cxx_std_20)
+add_test(NAME runtime_api_host COMMAND vclp_runtime_api_host)

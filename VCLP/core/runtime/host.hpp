@@ -1,0 +1,91 @@
+#pragma once
+
+#include "contracts/abi/vclp_abi.h"
+#include "core/scheduler/task_snapshot.hpp"
+
+#include <atomic>
+#include <span>
+
+namespace vclp::runtime {
+
+struct Output {
+    std::uint16_t slot;
+    vclp_value_t value;
+};
+
+// Host coherent-memory SPSC. One producer and one consumer, both fixed for
+// the lifetime of the ring. A receiver must finish using the view in its call.
+class BatchRing {
+public:
+    BatchRing(std::uint32_t depth, std::size_t capacity);
+
+    bool submit(std::span<const Output> values) noexcept;
+    std::size_t capacity() const noexcept { return slots_.front().values.size(); }
+
+    template<class Receive>
+    bool consume(Receive&& receive) {
+        const auto tail = tail_.load(std::memory_order_relaxed);
+        if (tail == head_.load(std::memory_order_acquire)) return false;
+        const auto& slot = slots_[tail & mask_];
+        receive(std::span<const Output>{slot.values.data(), slot.count});
+        tail_.store(tail + 1, std::memory_order_release);
+        return true;
+    }
+
+private:
+    struct Slot { std::vector<Output> values; std::size_t count = 0; };
+    std::vector<Slot> slots_;
+    std::uint32_t mask_;
+    alignas(64) std::atomic<std::uint32_t> head_{0};
+    alignas(64) std::atomic<std::uint32_t> tail_{0};
+};
+
+struct Binding {
+    std::uint32_t token;
+    std::uint8_t type;
+    bool readable;
+    bool writable;
+    bool allow_nan = false;
+    bool allow_inf = false;
+};
+
+struct TaskLimits {
+    std::size_t inputs = 256;
+    std::size_t outputs = 64;
+    std::size_t attempts = 256;
+};
+
+enum class Phase { lifecycle, step };
+
+class HostContext {
+public:
+    HostContext(std::uint32_t generation, std::vector<Binding> bindings,
+                const signal_store::Store& store, BatchRing& ring, TaskLimits admitted);
+
+    vclp_ctx_t* opaque() noexcept { return reinterpret_cast<vclp_ctx_t*>(this); }
+    // commit_allowed is the scheduler's deadline decision in the host model.
+    vclp_status_t invoke(vclp_hook_t hook, Phase phase, std::uint64_t time_ns,
+                         bool commit_allowed = true) noexcept;
+    static HostContext* active(vclp_ctx_t* ctx) noexcept;
+
+private:
+    static vclp_status_t read(vclp_ctx_t*, vclp_handle_t, vclp_value_t*) noexcept;
+    static vclp_status_t publish(vclp_ctx_t*, vclp_handle_t, const vclp_value_t*) noexcept;
+    static std::uint64_t now(vclp_ctx_t*) noexcept;
+    vclp_status_t resolve(vclp_handle_t, const Binding*&) const noexcept;
+    friend const vclp_api_v1_t* ::vclp_get_api_v1(vclp_ctx_t*);
+
+    static const vclp_api_v1_t api_;
+    static thread_local HostContext* current_;
+    std::uint32_t generation_;
+    std::vector<Binding> bindings_;
+    scheduler::TaskSnapshot snapshot_;
+    BatchRing& ring_;
+    std::vector<Output> staged_;
+    std::vector<std::size_t> ordinals_;
+    std::size_t attempt_limit_, attempts_ = 0, used_ = 0;
+    std::uint64_t time_ns_ = 0;
+    vclp_status_t staging_status_ = VCLP_OK;
+    Phase phase_ = Phase::lifecycle;
+};
+} // namespace vclp::runtime

@@ -65,6 +65,8 @@ typedef struct {
     vclp_hook_t shutdown;
 } vclp_app_desc_v1_t;
 
+/* SDK 1.1. Borrowed for the active hook on the invoking thread only. */
+const vclp_api_v1_t* vclp_get_api_v1(vclp_ctx_t* ctx);
 const vclp_app_desc_v1_t* vclp_get_app_v1(void);
 
 #undef VCLP_ALIGN8
