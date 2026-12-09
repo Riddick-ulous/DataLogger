@@ -104,4 +104,31 @@ int main() {
     check(ring.consume([](std::span<const Output> batch) {
         check(batch.size() == 65 && batch.back().slot == 64);
     }));
+    BatchRing epoch_ring(2, 1);
+    SourceIdentity boot_a{{1}, 10, 1, 0, 9};
+    SourceIdentity boot_b{{2}, 10, 1, 0, 9};
+    StoreReceiver wrapped(store, epoch_ring, 1, 3, boot_a, UINT64_MAX);
+    const auto discard = [](std::span<const Output>, const CommitIdentity&) noexcept {};
+    Output record{0, {.bits = 44, .source_seq = 3, .quality = 1, .type = 5, .generation = 3}};
+    const auto inject = [&](auto source, auto sequence) {
+        check(epoch_ring.submit(std::span{&record, 1}, {source, 1, sequence, 0, 3}));
+        return wrapped.receive_commit(discard);
+    };
+    check(inject(boot_b, UINT64_MAX) == VCLP_STALE);
+    check(inject(boot_a, UINT64_MAX) == VCLP_OK);
+    ++record.value.source_seq;
+    check(inject(boot_a, std::uint64_t{0}) == VCLP_OK);
+    ++record.value.source_seq;
+    check(inject(boot_a, std::uint64_t{2}) == VCLP_STALE);
+    check(inject(boot_a, std::uint64_t{1}) == VCLP_STALE);
+
+    // Rejoin installs a receiver with a known boot and sequence baseline.
+    StoreReceiver rejoined(store, epoch_ring, 1, 3, boot_b);
+    record.value.epoch = 1;
+    record.value.source_seq = 1;
+    record.value.quality |= vclp::signal_store::kQualitySourceReset;
+    check(epoch_ring.submit(std::span{&record, 1}, {boot_a, 1, 1, 0, 3}));
+    check(rejoined.receive_commit(discard) == VCLP_STALE);
+    check(epoch_ring.submit(std::span{&record, 1}, {boot_b, 1, 1, 0, 3}));
+    check(rejoined.receive_commit(discard) == VCLP_OK);
 }
