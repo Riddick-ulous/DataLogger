@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <span>
 
 namespace vclp::signal_store {
 
@@ -114,26 +115,42 @@ public:
         if (s.type.load(std::memory_order_acquire) != value.type ||
             s.owner.load(std::memory_order_relaxed) != owner) return false;
         if (s.writing.test_and_set(std::memory_order_acquire)) return false;
-        if (s.version.load() != 0 &&
-            s.epoch.load() == value.epoch && s.generation.load() == value.generation &&
-            !(value.quality & kQualitySourceReset)) {
-            const auto delta = static_cast<std::uint32_t>(value.source_seq - s.source_seq.load());
-            if (delta == 0 || delta >= (1U << 31)) {
-                s.writing.clear(std::memory_order_release);
-                return false;
+        const bool accepted = accepts(s, value);
+        if (accepted) write(s, value);
+        s.writing.clear(std::memory_order_release);
+        return accepted;
+    }
+
+    struct Update {
+        std::size_t index;
+        std::uint32_t owner;
+        Value value;
+    };
+
+    // Host dispatch unit. The owning consumer calls readers of the batch only
+    // after return. Ordinary concurrent per-slot reads have scalar semantics.
+    bool publish_batch(std::span<const Update> batch) noexcept {
+        std::size_t locked = 0;
+        for (const auto& item : batch) {
+            if (item.index >= count_ || item.owner == 0 ||
+                (locked && batch[locked - 1].index >= item.index)) break;
+            auto& slot = slots_[item.index];
+            if (slot.type.load(std::memory_order_acquire) != item.value.type ||
+                slot.owner.load(std::memory_order_relaxed) != item.owner ||
+                slot.writing.test_and_set(std::memory_order_acquire)) break;
+            ++locked;
+            if (!accepts(slot, item.value)) {
+                slot.writing.clear(std::memory_order_release);
+                --locked;
+                break;
             }
         }
-        s.version.fetch_add(1);
-        s.bits.store(value.bits);
-        s.source_ns.store(value.source_ns);
-        s.rx_ns.store(value.rx_ns);
-        s.source_seq.store(value.source_seq);
-        s.epoch.store(value.epoch);
-        s.generation.store(value.generation);
-        s.quality.store(value.quality);
-        s.version.fetch_add(1);
-        s.writing.clear(std::memory_order_release);
-        return true;
+        const bool accepted = locked == batch.size();
+        if (accepted)
+            for (const auto& item : batch) write(slots_[item.index], item.value);
+        for (const auto& item : batch.first(locked))
+            slots_[item.index].writing.clear(std::memory_order_release);
+        return accepted;
     }
 
     bool read(std::size_t index, Value& out, unsigned attempts = 64) const noexcept {
@@ -177,6 +194,25 @@ private:
         std::atomic<std::uint32_t> source_seq{0}, epoch{0}, generation{0};
         std::atomic<std::uint8_t> quality{0};
     };
+    static bool accepts(const Slot& slot, const Value& value) noexcept {
+        if (slot.version.load() == 0 || slot.epoch.load() != value.epoch ||
+            slot.generation.load() != value.generation || (value.quality & kQualitySourceReset))
+            return true;
+        const auto delta = static_cast<std::uint32_t>(value.source_seq - slot.source_seq.load());
+        return delta != 0 && delta < (1U << 31);
+    }
+
+    static void write(Slot& slot, const Value& value) noexcept {
+        slot.version.fetch_add(1);
+        slot.bits.store(value.bits);
+        slot.source_ns.store(value.source_ns);
+        slot.rx_ns.store(value.rx_ns);
+        slot.source_seq.store(value.source_seq);
+        slot.epoch.store(value.epoch);
+        slot.generation.store(value.generation);
+        slot.quality.store(value.quality);
+        slot.version.fetch_add(1);
+    }
     std::size_t count_;
     std::unique_ptr<Slot[]> slots_;
 };

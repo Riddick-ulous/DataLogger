@@ -67,6 +67,9 @@ public:
     vclp_status_t invoke(vclp_hook_t hook, Phase phase, std::uint64_t time_ns,
                          bool commit_allowed = true) noexcept;
     static HostContext* active(vclp_ctx_t* ctx) noexcept;
+    // Internal adapter for a context owned by this runtime.
+    static vclp_status_t lifecycle_hook(vclp_ctx_t*, vclp_hook_t, bool task,
+                                        std::uint64_t, bool) noexcept;
 
 private:
     static vclp_status_t read(vclp_ctx_t*, vclp_handle_t, vclp_value_t*) noexcept;

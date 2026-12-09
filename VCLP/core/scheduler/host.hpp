@@ -15,6 +15,9 @@ namespace vclp::scheduler {
 
 // Deterministic host reference for ICD-02 release ordering. It does not
 // model target preemption, WCET or shared-memory transport.
+using ManagedDispatch = vclp_status_t (*)(vclp_ctx_t*, std::uint32_t,
+                                           std::uint64_t, bool) noexcept;
+
 struct CyclicTask {
     std::uint32_t id;
     std::uint8_t core;
@@ -26,6 +29,7 @@ struct CyclicTask {
     vclp_hook_t step;
     vclp_ctx_t* context;
     TaskSnapshot* snapshot = nullptr;
+    ManagedDispatch dispatch = nullptr;
 };
 
 struct Release {
@@ -51,6 +55,7 @@ struct EventTask {
     std::size_t max_events_per_second;
     std::size_t queue_depth;
     TaskSnapshot* snapshot = nullptr;
+    ManagedDispatch dispatch = nullptr;
 };
 
 struct EventCounters {
@@ -64,7 +69,7 @@ public:
 
     void add(CyclicTask task) {
         if (task.core >= 4 || task.period_ns == 0 || task.phase_ns >= task.period_ns ||
-            task.deadline_ns == 0 || task.deadline_ns > task.period_ns || !task.step ||
+            task.deadline_ns == 0 || task.deadline_ns > task.period_ns || (!task.step && !task.dispatch) ||
             !task.context) {
             throw std::invalid_argument("invalid cyclic task configuration");
         }
@@ -74,7 +79,7 @@ public:
 
     void add_event(EventTask task) {
         check_registration(task.id);
-        if (task.core >= 4 || !task.deadline_ns || !task.step || !task.context ||
+        if (task.core >= 4 || !task.deadline_ns || (!task.step && !task.dispatch) || !task.context ||
             !task.min_interarrival_ns || !task.max_events_per_second || !task.queue_depth)
             throw std::invalid_argument("invalid event task configuration");
         EventSource source;
@@ -86,7 +91,7 @@ public:
         try {
             tasks_.push_back({task.id, task.core, task.priority, 0, events_.size() - 1,
                               task.deadline_ns, task.simulated_cost_ns, task.step, task.context,
-                              task.snapshot});
+                              task.snapshot, task.dispatch});
         } catch (...) {
             events_.pop_back();
             throw;
@@ -191,7 +196,11 @@ public:
             const auto& task = tasks_[pending[i].index];
             if (!release.skipped) {
                 if (task.snapshot) task.snapshot->begin();
-                try { release.status = task.step(task.context); }
+                try {
+                    release.status = task.dispatch
+                        ? task.dispatch(task.context, task.id, release.start_ns, !release.deadline_missed)
+                        : task.step(task.context);
+                }
                 catch (...) { release.status = VCLP_FAULT; }
                 if (task.snapshot) task.snapshot->end();
             }

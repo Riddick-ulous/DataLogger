@@ -12,8 +12,12 @@ enum class State { loaded, ready, running, fault, shutdown, unloaded };
 // opaque context and controls placement/scheduling separately.
 class HostApp {
 public:
-    HostApp(const vclp_app_desc_v1_t* descriptor, vclp_ctx_t* context)
-        : descriptor_(descriptor), context_(context) {}
+    using InvokeHook = vclp_status_t (*)(vclp_ctx_t*, vclp_hook_t, bool,
+                                         std::uint64_t, bool) noexcept;
+
+    HostApp(const vclp_app_desc_v1_t* descriptor, vclp_ctx_t* context,
+            InvokeHook adapter = nullptr)
+        : descriptor_(descriptor), context_(context), adapter_(adapter) {}
 
     State state() const noexcept { return state_; }
 
@@ -41,11 +45,12 @@ public:
         if (state_ != State::ready) return VCLP_INVALID;
         return invoke(descriptor_->start, State::running);
     }
-    vclp_status_t step(std::uint32_t task_id) noexcept {
+    vclp_status_t step(std::uint32_t task_id, std::uint64_t start_ns = 0,
+                       bool commit_allowed = true) noexcept {
         if (state_ != State::running) return VCLP_INVALID;
         for (std::uint32_t i = 0; i < descriptor_->task_count; ++i) {
             if (descriptor_->tasks[i].task_id == task_id)
-                return invoke(descriptor_->tasks[i].step, State::running);
+                return invoke(descriptor_->tasks[i].step, State::running, true, start_ns, commit_allowed);
         }
         return VCLP_NOT_FOUND;
     }
@@ -66,14 +71,21 @@ public:
     }
 
 private:
-    vclp_status_t invoke(vclp_hook_t hook, State next) noexcept {
+    vclp_status_t invoke(vclp_hook_t hook, State next, bool task = false,
+                         std::uint64_t start_ns = 0, bool commit_allowed = true) noexcept {
         vclp_status_t status = VCLP_FAULT;
-        try { status = hook(context_); } catch (...) { status = VCLP_FAULT; }
-        state_ = status == VCLP_OK ? next : State::fault;
+        try {
+            status = adapter_ ? adapter_(context_, hook, task, start_ns, commit_allowed)
+                              : hook(context_);
+        } catch (...) { status = VCLP_FAULT; }
+        if (status == VCLP_OK) state_ = next;
+        else if (!adapter_ || !task || (status != VCLP_TIMEOUT && status != VCLP_NO_RESOURCE))
+            state_ = State::fault;
         return status;
     }
     const vclp_app_desc_v1_t* descriptor_;
     vclp_ctx_t* context_;
+    InvokeHook adapter_;
     State state_ = State::loaded;
 };
 } // namespace vclp::lifecycle

@@ -61,6 +61,13 @@ HostContext* HostContext::active(vclp_ctx_t* ctx) noexcept {
     return current_ && current_->opaque() == ctx ? current_ : nullptr;
 }
 
+vclp_status_t HostContext::lifecycle_hook(vclp_ctx_t* ctx, vclp_hook_t hook, bool task,
+                                         std::uint64_t start_ns, bool commit_allowed) noexcept {
+    if (!ctx) return VCLP_INVALID;
+    return reinterpret_cast<HostContext*>(ctx)->invoke(
+        hook, task ? Phase::step : Phase::lifecycle, start_ns, commit_allowed);
+}
+
 vclp_status_t HostContext::invoke(vclp_hook_t hook, Phase phase, std::uint64_t time_ns,
                                  bool commit_allowed) noexcept {
     if (!hook) return VCLP_INVALID;

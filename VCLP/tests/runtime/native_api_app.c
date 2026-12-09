@@ -23,3 +23,11 @@ vclp_status_t native_step(vclp_ctx_t* ctx) {
         return VCLP_FAULT;
     return VCLP_OK;
 }
+
+static const vclp_task_entry_t native_tasks[] = {{9, native_step}};
+static const vclp_app_desc_v1_t native_app = {
+    sizeof(vclp_app_desc_v1_t), 1, 1, {1}, 1, native_tasks,
+    native_init, native_init, native_init, native_init
+};
+
+const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &native_app; }
