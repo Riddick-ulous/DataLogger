@@ -9,7 +9,7 @@ import mdfreader
 
 from core.catalog.catalog import Catalog
 from services.capture.fanout import ObservationFanout
-from services.mdf.segment_writer import SegmentWriter, Window
+from services.mdf.segment_writer import SegmentWriter, Window, recover_capture
 from services.mdf.session_probe import scan_probe_session
 from services.standards.committed_measurement import Access, CommittedMeasurement
 from services.standards.xcp_mapping import XcpAddressMap
@@ -59,6 +59,7 @@ class ContinuousRuntime(unittest.TestCase):
             finally:
                 report = writer.close()
             self.assertEqual(report["status"], "COMPLETE")
+            self.assertEqual(recover_capture(root)["status"], "COMPLETE")
             self.assertEqual(len(latency), 120)
             self.assertEqual(fanout.drops, {"fast": 0, "stalled": 119})
             self.assertEqual(fanout.take("stalled")[1][0].commit, 1)
@@ -142,6 +143,7 @@ class ContinuousRuntime(unittest.TestCase):
             scan = scan_probe_session(writer.root)
             self.assertEqual(scan["complete"], [])
             self.assertEqual(scan["orphan"], ["segment_000000.mf4"])
+            self.assertEqual(recover_capture(writer.root)["status"], "INCOMPLETE")
 
     def test_interrupted_input_does_not_finalize_as_complete(self):
         import json
@@ -150,6 +152,7 @@ class ContinuousRuntime(unittest.TestCase):
             writer = SegmentWriter(Path(directory) / "session", {})
             path = writer.root / "capture_status.json"
             self.assertEqual(json.loads(path.read_text())["status"], "OPEN")
+            self.assertEqual(recover_capture(writer.root)["status"], "INCOMPLETE")
             writer.fail_input(EOFError("native process disconnected"))
             report = writer.close()
             self.assertEqual(report["status"], "INCOMPLETE")

@@ -6,7 +6,7 @@ from queue import Full, Queue
 from threading import Thread
 
 from services.mdf.committed import write_committed
-from services.mdf.session_probe import _sync_directory, commit_segment
+from services.mdf.session_probe import _sync_directory, commit_segment, scan_probe_session
 
 
 @dataclass(frozen=True)
@@ -119,3 +119,24 @@ class SegmentWriter:
             os.fsync(file.fileno())
         pending.replace(self.root / "capture_status.json")
         _sync_directory(self.root)
+
+
+def recover_capture(root):
+    """Report durable segments and explicit incompleteness after a host restart."""
+    scan = scan_probe_session(root)
+    status_path = root / "capture_status.json"
+    try:
+        report = json.loads(status_path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        report = {}
+    if not isinstance(report, dict):
+        report = {}
+    failures = any(items for kind, items in scan.items() if kind != "complete")
+    complete = (report.get("status") == "COMPLETE" and
+                report.get("segments") == len(scan["complete"]) and not failures)
+    return {
+        "status": "COMPLETE" if complete else "INCOMPLETE",
+        "segments": tuple(sorted(scan["complete"])),
+        "scan": scan,
+        "capture_report": report,
+    }
