@@ -220,3 +220,14 @@ class ContinuousRuntime(unittest.TestCase):
                                          df.get_channel_data("System.Logging.Dropped").tolist(),
                                          df.get_channel_data("System.Logging.Dropped.Quality").tolist()))
             self.assertEqual(core_samples, [([1], [0], [1]), ([0], [0], [1])])
+
+    def test_recovery_does_not_authorize_segments_from_corrupt_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            writer = SegmentWriter(Path(directory) / "session", {})
+            writer.submit(Window(end_ns=100, terminal_loss=1))
+            writer.close()
+            (writer.root / "manifest.json").write_text("{")
+            recovered = recover_capture(writer.root)
+            self.assertEqual(recovered["status"], "INCOMPLETE")
+            self.assertEqual(recovered["segments"], ())
+            self.assertIn("manifest_error", recovered)

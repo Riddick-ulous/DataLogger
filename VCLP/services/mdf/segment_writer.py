@@ -123,7 +123,13 @@ class SegmentWriter:
 
 def recover_capture(root):
     """Report durable segments and explicit incompleteness after a host restart."""
-    scan = scan_probe_session(root)
+    try:
+        scan = scan_probe_session(root)
+    except (ValueError, OSError) as exc:
+        # A corrupt manifest cannot authorize any segment, even if a file
+        # happens to be independently readable.
+        return {"status": "INCOMPLETE", "segments": (), "scan": {},
+                "capture_report": {}, "manifest_error": str(exc)}
     status_path = root / "capture_status.json"
     try:
         report = json.loads(status_path.read_text(encoding="utf-8"))
