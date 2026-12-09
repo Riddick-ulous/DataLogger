@@ -32,6 +32,7 @@ class VirtualECU:
         self._serial = 0
         self._links = {(a, b): True for a in self.nodes for b in self.nodes if a != b}
         self._wire_ports = {}
+        self._recovery_links = {}
         self.trace = []
 
     def _boot_id(self, node: Node) -> str:
@@ -112,6 +113,22 @@ class VirtualECU:
         receiver.install_snapshot(session, snapshot_sequence)
         self._wire_ports[(source, destination)] = (receiver, dict(slot_types))
 
+    def attach_recovery_link(self, link):
+        a, b = link.peer.source, link.peer.destination
+        if a == b or a not in self.nodes or b not in self.nodes:
+            raise ValueError("invalid recovery endpoints")
+        if (a, b) in self._recovery_links or (b, a) in self._recovery_links:
+            raise ValueError("recovery endpoints already assigned")
+        self._recovery_links[a, b] = self._recovery_links[b, a] = link
+        link.request()
+
+    def _refresh_recovery_links(self, node_id, *, restart=False):
+        for (src, dst), link in self._recovery_links.items():
+            if src == link.peer.source and node_id in (src, dst):
+                link.invalidate()
+                if restart:
+                    link.request()
+
     def _invalidate_wire_ports(self, node_id: int) -> None:
         for endpoints, (_, slot_types) in tuple(self._wire_ports.items()):
             if node_id in endpoints:
@@ -136,6 +153,7 @@ class VirtualECU:
             node.running = True
             node.clock_offset_ns = 0
             self._record("reboot", node=node_id, boot_id=node.boot_id)
+            self._refresh_recovery_links(node_id, restart=True)
         elif kind == "clock_step":
             previous_ns = self.source_time_ns(node_id)
             node.clock_offset_ns = data
@@ -145,9 +163,15 @@ class VirtualECU:
             self._invalidate_wire_ports(node_id)
             node.running = False
             self._record("stop", node=node_id, boot_id=node.boot_id)
+            self._refresh_recovery_links(node_id)
         elif kind in ("link_down", "link_up"):
             self._links[(node_id, data)] = kind == "link_up"
             self._record(kind, node=node_id, peer=data)
+            recovery = self._recovery_links.get((node_id, data))
+            if recovery:
+                recovery.invalidate()
+                if kind == "link_up":
+                    recovery.request()
         elif kind == "task":
             self._record("task" if node.running else "task_skipped",
                          node=node_id, core=core, task=task)
@@ -184,6 +208,14 @@ class VirtualECU:
                         outcome = "wire_reject"
                         self._record("wire_error", source=source, destination=node_id,
                                      reason=str(error))
+            recovery = self._recovery_links.get((source, node_id))
+            if recovery and outcome == "delivered":
+                try:
+                    outcome = recovery.deliver(source, payload, source_boot)
+                except (ValueError, TypeError) as error:
+                    outcome = "peer_rejected"
+                    self._record("peer_error", source=source, destination=node_id,
+                                 reason=str(error))
             self._record("packet", source=source, destination=node_id,
                          source_boot=source_boot, payload_hex=payload.hex(), outcome=outcome,
                          wire_gap=wire_gap, wire_records=wire_records)
