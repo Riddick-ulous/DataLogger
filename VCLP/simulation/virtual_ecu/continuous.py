@@ -59,6 +59,27 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
                 writer.submit(Window(tuple(rows), tuple(raw), tuple(core), end_ns, terminal_loss))
                 raw, rows, core = [], [], ()
 
+        def sample_core(now, *, can_available):
+            nonlocal core, next_core_ns
+            if now < next_core_ns:
+                return False
+            active = {
+                f"System.Can.{channel}.Rx": (count, now)
+                for channel, count in counters.items()
+            } if can_available else {}
+            active["System.Logging.Committed"] = (writer.bytes_committed, now)
+            active["System.Logging.State"] = (5 if writer.failure else 2, now)
+            # This admitted deployment publishes exactly one observation per
+            # native capture block, including blocks lost at boot shutdown.
+            active["System.Logging.Dropped"] = (
+                writer.dropped_observations + writer.failed_observations + writer.terminal_loss,
+                now,
+            )
+            core = core_samples(active, now)
+            next_core_ns = (now // 1_000_000_000 + 1) * 1_000_000_000
+            rotate(now)
+            return True
+
         def close_boot(end_ns):
             send("3")
             remaining, terminal = read_until("terminal")
@@ -82,6 +103,7 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
                     if active_boot:
                         close_boot(now)
                         active_boot = False
+                    sample_core(now, can_available=False)
                     continue
                 if node.boot_id != boot:
                     if active_boot:
@@ -108,19 +130,7 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
                     latencies.append(monotonic_ns() - started)
                 if observation:
                     observation(boot, values)
-                if now >= next_core_ns:
-                    # Preserve the 1 Hz sample time by closing the Core-bearing
-                    # window at this tick instead of relabeling it at rotation.
-                    active = {
-                        f"System.Can.{channel}.Rx": (count, now)
-                        for channel, count in counters.items()
-                    }
-                    active["System.Logging.Committed"] = (writer.bytes_committed, now)
-                    active["System.Logging.State"] = (5 if writer.failure else 2, now)
-                    core = core_samples(active, now)
-                    next_core_ns = (now // 1_000_000_000 + 1) * 1_000_000_000
-                    rotate(now)
-                elif len(raw) >= frames_per_segment:
+                if not sample_core(now, can_available=True) and len(raw) >= frames_per_segment:
                     rotate(now)
             if active_boot:
                 close_boot(frames * PERIOD_NS)

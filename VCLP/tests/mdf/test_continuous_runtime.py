@@ -202,3 +202,21 @@ class ContinuousRuntime(unittest.TestCase):
                 df = mdfreader.Mdf(str(writer.root / name))
                 recorded_times.extend(df.get_channel_data("Derived.SourceNs").tolist())
             self.assertEqual(recorded_times, [i * 10_000_000 for i in (0, 1, 2, 5, 6, 7, 10, 11)])
+
+    def test_core_continues_during_disconnect_with_invalid_can(self):
+        with tempfile.TemporaryDirectory() as directory:
+            writer = SegmentWriter(Path(directory) / "session", {1: "Derived"}, depth=32)
+            try:
+                run(FIXTURE, writer, frames=105, frames_per_segment=30,
+                    disconnect_at=(95,), reboot_at=(103,))
+            finally:
+                report = writer.close()
+            self.assertEqual(report["status"], "COMPLETE")
+            core_samples = []
+            for name in sorted(scan_probe_session(writer.root)["complete"]):
+                df = mdfreader.Mdf(str(writer.root / name))
+                if "System.Can.0.Rx" in df:
+                    core_samples.append((df.get_channel_data("System.Can.0.Rx.Quality").tolist(),
+                                         df.get_channel_data("System.Logging.Dropped").tolist(),
+                                         df.get_channel_data("System.Logging.Dropped.Quality").tolist()))
+            self.assertEqual(core_samples, [([1], [0], [1]), ([0], [0], [1])])
