@@ -155,3 +155,43 @@ class ContinuousRuntime(unittest.TestCase):
             self.assertEqual(report["status"], "INCOMPLETE")
             self.assertEqual(report["input_error"], "native process disconnected")
             self.assertEqual(json.loads(path.read_text()), report)
+
+    def test_disconnect_invalidates_measurement_until_new_boot(self):
+        catalog = Catalog.load(CATALOG.read_bytes(), 3)
+        mapping = XcpAddressMap(catalog, 3)
+        session = None
+        boots, invalidations, recorded_times = [], [], []
+        access = Access(0x80, 2, 8)
+
+        def observe(boot, rows):
+            nonlocal session
+            if session is None:
+                boots.append(boot)
+                session = CommittedMeasurement(mapping, 3, catalog.sha256,
+                                               extension=0x80, boot=bytes.fromhex(boot))
+                self.assertEqual(rows[0].commit, 1)
+            session.publish(rows)
+            session.read(access, 3, catalog.sha256)
+
+        def invalidate(boot, now):
+            nonlocal session
+            invalidations.append((boot, now))
+            session.invalidate()
+            with self.assertRaises(LookupError):
+                session.read(access, 3, catalog.sha256)
+            session = None
+
+        with tempfile.TemporaryDirectory() as directory:
+            writer = SegmentWriter(Path(directory) / "session", {1: "Derived"}, depth=16)
+            try:
+                run(FIXTURE, writer, frames=12, frames_per_segment=3, disconnect_at=(3, 8),
+                    reboot_at=(5, 10), observation=observe, invalidate=invalidate)
+            finally:
+                report = writer.close()
+            self.assertEqual(report["status"], "COMPLETE")
+            self.assertEqual(len(set(boots)), 3)
+            self.assertEqual([ns for _, ns in invalidations], [30_000_000, 80_000_000, 120_000_000])
+            for name in sorted(scan_probe_session(writer.root)["complete"]):
+                df = mdfreader.Mdf(str(writer.root / name))
+                recorded_times.extend(df.get_channel_data("Derived.SourceNs").tolist())
+            self.assertEqual(recorded_times, [i * 10_000_000 for i in (0, 1, 2, 5, 6, 7, 10, 11)])

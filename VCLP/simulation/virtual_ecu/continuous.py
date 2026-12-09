@@ -13,7 +13,7 @@ PERIOD_NS = 10_000_000
 
 
 def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
-        observation=None, reboot_at=()):
+        observation=None, reboot_at=(), disconnect_at=(), invalidate=None):
     if frames < 1 or not 1 <= frames_per_segment <= writer.limit:
         raise ValueError("invalid replay or segment bounds")
     ecu = VirtualECU(seed)
@@ -22,6 +22,10 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
         if not 0 < index < frames:
             raise ValueError("reboot outside running interval")
         ecu.schedule_fault(index * PERIOD_NS, 1, "reboot")
+    for index in disconnect_at:
+        if not 0 < index < frames or index in reboot_at:
+            raise ValueError("disconnect outside running interval or overlaps reboot")
+        ecu.schedule_fault(index * PERIOD_NS, 1, "stop")
     boot = ecu.nodes[1].boot_id
     raw, rows, core = [], [], ()
     counters = defaultdict(int)
@@ -55,8 +59,17 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
                 writer.submit(Window(tuple(rows), tuple(raw), tuple(core), end_ns, terminal_loss))
                 raw, rows, core = [], [], ()
 
+        def close_boot(end_ns):
+            send("3")
+            remaining, terminal = read_until("terminal")
+            rows.extend(remaining)
+            rotate(end_ns, int(terminal))
+            if invalidate:
+                invalidate(boot, end_ns)
+
         try:
             send(boot)
+            active_boot = True
             for index in range(frames):
                 now = index * PERIOD_NS
                 if paced:
@@ -64,13 +77,18 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
                     if remaining > 0:
                         sleep(remaining / 1e9)
                 ecu.run_until(now)
-                if ecu.nodes[1].boot_id != boot:
-                    send("3")
-                    remaining, terminal = read_until("terminal")
-                    rows.extend(remaining)
-                    rotate(now, int(terminal))
-                    boot = ecu.nodes[1].boot_id
+                node = ecu.nodes[1]
+                if not node.running:
+                    if active_boot:
+                        close_boot(now)
+                        active_boot = False
+                    continue
+                if node.boot_id != boot:
+                    if active_boot:
+                        close_boot(now)
+                    boot = node.boot_id
                     send(boot)
+                    active_boot = True
                     counters.clear()
                 bus = index % 2
                 payload = bytes((2, index % 128, 1, 0, 0, 0, 0, 0))
@@ -100,14 +118,12 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
                     active["System.Logging.Committed"] = (writer.bytes_committed, now)
                     active["System.Logging.State"] = (5 if writer.failure else 2, now)
                     core = core_samples(active, now)
-                    next_core_ns += 1_000_000_000
+                    next_core_ns = (now // 1_000_000_000 + 1) * 1_000_000_000
                     rotate(now)
                 elif len(raw) >= frames_per_segment:
                     rotate(now)
-            send("3")
-            remaining, terminal = read_until("terminal")
-            rows.extend(remaining)
-            rotate(frames * PERIOD_NS, int(terminal))
+            if active_boot:
+                close_boot(frames * PERIOD_NS)
             process.stdin.close()
             if process.wait(timeout=5):
                 raise RuntimeError("virtual runtime returned an error")
