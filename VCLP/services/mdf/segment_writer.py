@@ -35,6 +35,10 @@ class SegmentWriter:
         self.segments = 0
         self.failure = None
         self.closed = False
+        self.input_error = None
+        self.failed_windows = self.failed_observations = self.failed_raw = 0
+        self.peak_depth = 0
+        self._write_status({"status": "OPEN"})
         self.worker = Thread(target=self._write, name="vclp-mdf-writer")
         self.worker.start()
 
@@ -47,6 +51,7 @@ class SegmentWriter:
         self.terminal_loss += window.terminal_loss
         try:
             self.queue.put_nowait(window)
+            self.peak_depth = max(self.peak_depth, self.queue.qsize())
             return True
         except Full:
             self.dropped += 1
@@ -57,6 +62,7 @@ class SegmentWriter:
     def _write(self):
         while (window := self.queue.get()) is not None:
             if self.failure:
+                self._count_failed(window)
                 continue
             try:
                 path = commit_segment(
@@ -70,6 +76,18 @@ class SegmentWriter:
                 self.segments += 1
             except Exception as error:
                 self.failure = error
+                self._count_failed(window)
+
+    def _count_failed(self, window):
+        self.failed_windows += 1
+        self.failed_observations += len(window.observations)
+        self.failed_raw += len(window.raw)
+
+    def fail_input(self, error):
+        """Mark producer failure before finalization of already admitted data."""
+        if self.closed:
+            raise RuntimeError("recording is closed")
+        self.input_error = str(error) or type(error).__name__
 
     def close(self):
         if self.closed:
@@ -77,12 +95,22 @@ class SegmentWriter:
         self.closed = True
         self.queue.put(None)
         self.worker.join()
+        incomplete = self.failure or self.input_error or self.dropped or self.terminal_loss
         report = {"segments": self.segments, "bytes_committed": self.bytes_committed,
                   "dropped_windows": self.dropped, "dropped_observations": self.dropped_observations,
-                  "dropped_raw": self.dropped_raw, "terminal_capture_loss": self.terminal_loss,
-                  "status": "INCOMPLETE" if self.failure or self.dropped or self.terminal_loss else "COMPLETE"}
+                  "dropped_raw": self.dropped_raw, "failed_windows": self.failed_windows,
+                  "failed_observations": self.failed_observations, "failed_raw": self.failed_raw,
+                  "observed_queue_peak": self.peak_depth,
+                  "terminal_capture_loss": self.terminal_loss,
+                  "status": "INCOMPLETE" if incomplete else "COMPLETE"}
         if self.failure:
             report["error"] = str(self.failure)
+        if self.input_error:
+            report["input_error"] = self.input_error
+        self._write_status(report)
+        return report
+
+    def _write_status(self, report):
         pending = self.root / "capture_status.json.tmp"
         with pending.open("w", encoding="utf-8") as file:
             json.dump(report, file, sort_keys=True)
@@ -91,4 +119,3 @@ class SegmentWriter:
             os.fsync(file.fileno())
         pending.replace(self.root / "capture_status.json")
         _sync_directory(self.root)
-        return report

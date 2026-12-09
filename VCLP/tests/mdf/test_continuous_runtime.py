@@ -138,6 +138,20 @@ class ContinuousRuntime(unittest.TestCase):
             self.assertEqual(report["status"], "INCOMPLETE")
             self.assertEqual(report["segments"], 0)
             self.assertIn("interrupted finalization", report["error"])
+            self.assertEqual(report["failed_windows"], 1)
             scan = scan_probe_session(writer.root)
             self.assertEqual(scan["complete"], [])
             self.assertEqual(scan["orphan"], ["segment_000000.mf4"])
+
+    def test_interrupted_input_does_not_finalize_as_complete(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as directory:
+            writer = SegmentWriter(Path(directory) / "session", {})
+            path = writer.root / "capture_status.json"
+            self.assertEqual(json.loads(path.read_text())["status"], "OPEN")
+            writer.fail_input(EOFError("native process disconnected"))
+            report = writer.close()
+            self.assertEqual(report["status"], "INCOMPLETE")
+            self.assertEqual(report["input_error"], "native process disconnected")
+            self.assertEqual(json.loads(path.read_text()), report)

@@ -111,7 +111,9 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
             process.stdin.close()
             if process.wait(timeout=5):
                 raise RuntimeError("virtual runtime returned an error")
-        except BaseException:
-            process.kill()
+        except BaseException as error:
+            writer.fail_input(error)
+            if process.poll() is None:
+                process.kill()
             raise
     return tuple(latencies)
