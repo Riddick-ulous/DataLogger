@@ -36,7 +36,7 @@ TYPES = {
 
 
 def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0,
-                    session_end_ns=0):
+                    session_end_ns=0, core=(), core_events=()):
     """Write one admitted capture window; the caller owns its size limit."""
     grouped = defaultdict(list)
     for row in observations:
@@ -85,6 +85,13 @@ def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0
                               np.asarray([session_end_ns / 1e9]),
                               name="Capture.TerminalRejectedBlocks"),
             ], common_timebase=True)
+        if core:
+            append_core(recording, core, session_end_ns)
+        if core_events:
+            stamps = np.asarray([time for time, _ in core_events], dtype=np.float64) / 1e9
+            blocks = np.asarray([np.frombuffer(event.encode(), dtype=np.uint8)
+                                 for _, event in core_events], dtype=np.uint8)
+            recording.append(asammdf.Signal(blocks, stamps, name="System.Event.RecordV1"))
         recording.save(path, overwrite=True)
 
 
@@ -112,3 +119,22 @@ def append_raw_observations(recording, raw_frames):
         frames["CAN_DataFrame.DataBytes"][index, :8] = np.frombuffer(row.payload, dtype=np.uint8)
     stamps = frames["CAN_DataFrame.ReceiveNs"].astype(np.float64) / 1e9
     append_standard_can(recording, frames, stamps)
+
+
+def append_core(recording, core, sample_ns):
+    timestamps = np.asarray([sample_ns / 1e9])
+    signals = []
+    for item in core:
+        if item.kind == "array":
+            values = np.frombuffer(item.value, dtype=np.uint8).reshape(1, 16)
+        else:
+            dtype = {"bool": "u1", "u8": "u1", "u32": "<u4", "u64": "<u8"}[item.kind]
+            values = np.asarray([item.value], dtype=dtype)
+        signals.extend((
+            asammdf.Signal(values, timestamps, name=item.name, unit=item.unit, comment=item.uuid),
+            asammdf.Signal(np.asarray([item.quality], dtype=np.uint8), timestamps,
+                          name=item.name + ".Quality"),
+            asammdf.Signal(np.asarray([item.source_ns], dtype="<u8"), timestamps,
+                          name=item.name + ".SourceNs"),
+        ))
+    recording.append(signals, common_timebase=True)
