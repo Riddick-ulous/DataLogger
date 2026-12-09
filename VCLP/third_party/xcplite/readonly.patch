@@ -12,7 +12,7 @@ index 80ca63f..d6c9bfb 100644
  
  // Access calibration memory segments
 diff --git a/src/xcplite.c b/src/xcplite.c
-index 798c368..232cf46 100644
+index 798c368..2768a81 100644
 --- a/src/xcplite.c
 +++ b/src/xcplite.c
 @@ -493,113 +493,49 @@ This is also a requirement to the tool, which must ensure that the data is consi
@@ -375,10 +375,21 @@ index 798c368..232cf46 100644
          CRM_CONNECT_COMM_BASIC = CMB_OPTIONAL;           // GET_COMM_MODE_INFO available, byte order Intel, address granularity byte, no server block mode
          assert(*(uint8_t *)&shared.session_status == 0); // Intel byte order
      }
-@@ -2105,6 +1946,33 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
+@@ -2105,6 +1946,44 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
          if (CRO_LEN < 1 || CRO_LEN > XCPTL_MAX_CTO_SIZE)
              error(CRC_CMD_SYNTAX);
          switch (CRO_CMD) {
++        case CC_TIME_CORRELATION_PROPERTIES:
++            if (CRO_LEN != CRO_TIME_SYNCH_PROPERTIES_LEN ||
++                CRO_TIME_SYNCH_PROPERTIES_SET_PROPERTIES != TIME_SYNCH_RESPONSE_FMT_TRIGGER_ALL ||
++                CRO_TIME_SYNCH_PROPERTIES_GET_PROPERTIES_REQUEST != 0 ||
++                CRO_TIME_SYNCH_PROPERTIES_CLUSTER_ID != 0)
++                error(CRC_ACCESS_DENIED);
++            break;
++        case CC_LEVEL_1_COMMAND:
++            if (CRO_LEN != CRO_GET_VERSION_LEN || CRO_BYTE(1) != CC_GET_VERSION)
++                error(CRC_ACCESS_DENIED);
++            break;
 +        case CC_GET_STATUS:
 +        case CC_SYNCH:
 +        case CC_DISCONNECT:
@@ -409,7 +420,7 @@ index 798c368..232cf46 100644
  
  #ifdef XCP_ENABLE_USER_COMMAND
          case CC_USER_CMD: {
-@@ -2149,55 +2017,21 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
+@@ -2149,55 +2028,21 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
  
          case CC_GET_ID: {
              check_len(CRO_GET_ID_LEN);
@@ -422,7 +433,7 @@ index 798c368..232cf46 100644
 -            case IDT_ASAM_PATH:
 -            case IDT_ASAM_URL:
 -                CRM_GET_ID_LENGTH = ApplXcpGetId(CRO_GET_ID_TYPE, CRM_GET_ID_DATA, CRM_GET_ID_DATA_MAX_LEN);
-+            if (CRO_GET_ID_TYPE == IDT_ASCII) {
++            if (CRO_GET_ID_TYPE == IDT_ASCII || CRO_GET_ID_TYPE == IDT_ASAM_NAME) {
 +                CRM_GET_ID_LENGTH = ApplXcpGetId(IDT_ASCII, CRM_GET_ID_DATA,
 +                                                CRM_GET_ID_DATA_MAX_LEN);
 +                CRM_GET_ID_MODE = 1;

@@ -1,9 +1,12 @@
 """Independent XCP-on-UDP client exercising the actual scoped XCPlite binary."""
+import csv
 import os
 from pathlib import Path
 import socket
+import subprocess
 from struct import pack, unpack_from
 import tempfile
+from time import monotonic, sleep
 import unittest
 
 import mdfreader
@@ -75,8 +78,9 @@ class ScopedXcpNetwork(unittest.TestCase):
                 for size, ext, addr in ((7, 0x80, 2), (8, 0, 2), (8, 0x80, 1),
                                         (8, 0x80, 0xffffffff), (8, 0xfd, 2)):
                     self.assertEqual(read(size, ext, addr), b"\xfe\x24")
-                for command_code in (0xf0, 0xf3, 0xe9):
-                    self.assertEqual(command(bytes([command_code])), b"\xfe\x24")
+                for forbidden in (b"\xf0\x01\x10", pack("<BBBBI", 0xf3, 1, 0, 0x80, 2) + b"x",
+                                  b"\xe9", b"\xfa\x05"):
+                    self.assertEqual(command(forbidden), b"\xfe\x24")
                 def expect_ok(data):
                     self.assertEqual(command(data)[0], 0xff)
 
@@ -95,12 +99,50 @@ class ScopedXcpNetwork(unittest.TestCase):
                 self.assertEqual(dto[4], 0)
                 self.assertEqual(dto[-8:], second[1:])
                 expect_ok(b"\xdd\x00")
-                measurement.retire()
-                self.assertEqual(read(8, 0x80, 2), b"\xfe\x24")
+                expect_ok(b"\xfe")
+            if reference := os.environ.get("VCLP_XCP_REFERENCE_CLIENT"):
                 with tempfile.TemporaryDirectory() as directory:
-                    path = Path(directory) / "checked.mf4"
-                    write_committed(path, observations, {1: "Derived"})
-                    samples = mdfreader.Mdf(str(path)).get_channel_data("Derived")
-                    self.assertEqual(first[1:] + second[1:], samples.astype("<f8").tobytes())
+                    destination = Path(directory)
+                    result = destination / "client.log"
+                    with result.open("w+", encoding="utf-8") as log:
+                        proc = subprocess.Popen(
+                            [reference, "--udp", "--dest-addr", f"127.0.0.1:{port}",
+                             "--upload-a2l", "--a2l", str(destination / "received.a2l"),
+                             "--list-mea", ".*", "--mea", "Signal.Value1", "--default-event", "0",
+                             "--time", "1", "--csv", str(destination / "daq.csv")],
+                            cwd=destination, stdout=log,
+                            stderr=subprocess.STDOUT)
+                        deadline = monotonic() + 10
+                        try:
+                            while proc.poll() is None and monotonic() < deadline:
+                                endpoint.emit_commit()
+                                sleep(0.01)
+                            self.assertEqual(proc.wait(timeout=1), 0, result.read_text())
+                        finally:
+                            if proc.poll() is None:
+                                proc.kill()
+                                proc.wait()
+                    self.assertEqual((destination / "received.a2l").read_bytes(),
+                                     generated_a2l(mapping))
+                    with (destination / "daq.csv").open(newline="", encoding="utf-8") as file:
+                        decoded = list(csv.DictReader(file))
+                    self.assertTrue(decoded)
+                    self.assertTrue(all(float(row["value"]) == unpack_from("<d", second, 1)[0]
+                                        for row in decoded))
+            measurement.retire()
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as retired:
+                retired.settimeout(4)
+                retired.connect(("127.0.0.1", port))
+                retired.send(pack("<HHBB", 2, 1, 0xff, 0))
+                self.assertEqual(retired.recv(4096)[4], 0xff)
+                denied = pack("<BBBBI", 0xf4, 8, 0, 0x80, 2)
+                retired.send(pack("<HH", len(denied), 2) + denied)
+                self.assertEqual(retired.recv(4096)[4:], b"\xfe\x24")
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "checked.mf4"
+                write_committed(path, observations, {1: "Derived"})
+                samples = mdfreader.Mdf(str(path)).get_channel_data("Derived")
+                self.assertEqual(first[1:] + second[1:], samples.astype("<f8").tobytes())
+
         finally:
             endpoint.close()
