@@ -64,3 +64,15 @@ class RemoteRecovery(unittest.TestCase):
         self.ecu.schedule_fault(8, 1, "reboot")
         self.ecu.run_until(11)
         self.assertEqual(self.receiver.current[1], self.group)
+
+    def test_in_flight_control_is_rejected_after_same_boot_link_cycle(self):
+        # The first response arrives after the new up transition, but before
+        # the new HELLO. It must not restore a baseline on its own.
+        self.ecu.run_until(1)
+        self.ecu.schedule_fault(1, 1, "link_down", 2)
+        self.ecu.schedule_fault(1, 1, "link_up", 2)
+        self.ecu.run_until(2)
+        self.assertIsNone(self.receiver.current)
+        self.assertTrue(any(event.get("outcome") == "peer_control_stale" for event in self.ecu.trace))
+        self.ecu.run_until(4)
+        self.assertIsNotNone(self.receiver.current)

@@ -5,7 +5,7 @@ from contracts.wire.format import Header, PacketType
 from core.wire.codec import Session, encode
 
 _MARKER = b"SIM_CTL:"
-_REQUEST = _MARKER + b"REQUEST"
+_REQUEST = _MARKER + b"REQUEST "
 _HELLO = _MARKER + b"HELLO "
 _SNAPSHOT = _MARKER + b"SNAPSHOT "
 
@@ -28,13 +28,13 @@ class VirtualWirePeer:
                         self.sequence, node.boot_count, model.now_ns, len(self.records))
         return encode(header, self.records, self.slot_types)
 
-    def respond(self, model, delay_ns):
+    def respond(self, model, delay_ns, ticket):
         node = model.nodes[self.source]
         fields = [self.source + 1, self.destination + 1, self.stream, self.generation,
                   int(node.boot_id[:16], 16), node.boot_count]
-        hello = json.dumps([fields, self.catalog_hash, self.deployment_hash]).encode("ascii")
+        hello = json.dumps([ticket, fields, self.catalog_hash, self.deployment_hash]).encode("ascii")
         model.send(self.source, self.destination, _HELLO + hello, delay_ns)
-        model.send(self.source, self.destination, _SNAPSHOT + self._packet(model), delay_ns)
+        model.send(self.source, self.destination, _SNAPSHOT + str(ticket).encode("ascii") + b" " + self._packet(model), delay_ns)
 
     def publish(self, model, records, delay_ns=0):
         self.records = tuple(records)
@@ -48,36 +48,51 @@ class RecoveryLink:
             raise ValueError("positive virtual control latency required")
         self.model, self.peer, self.receiver = model, peer, receiver
         self.delay_ns = delay_ns
-        self._request_pending = False
+        self._pending = None
+        self._ticket = 0
 
     def request(self):
-        if self._request_pending:
+        if self._pending is not None:
             return
         model, peer = self.model, self.peer
         if model.nodes[peer.source].running and model.nodes[peer.destination].running:
-            self._request_pending = True
-            model.send(peer.destination, peer.source, _REQUEST, self.delay_ns)
+            self._ticket += 1
+            self._pending = self._ticket
+            model.send(peer.destination, peer.source,
+                       _REQUEST + str(self._ticket).encode("ascii"), self.delay_ns)
 
     def invalidate(self):
         self.receiver.invalidate()
-        self._request_pending = False
+        self._pending = None
 
     def deliver(self, source, payload, boot):
         if source == self.peer.destination:
-            if payload != _REQUEST:
+            if not payload.startswith(_REQUEST):
                 raise ValueError("unexpected recovery request")
-            self._request_pending = False
-            self.peer.respond(self.model, self.delay_ns)
+            ticket = int(payload[len(_REQUEST):])
+            if ticket != self._pending:
+                return "peer_control_stale"
+            self.peer.respond(self.model, self.delay_ns, ticket)
             return "peer_snapshot_sent"
         if payload.startswith(_HELLO):
-            fields, catalog, deployment = json.loads(payload[len(_HELLO):])
+            ticket, fields, catalog, deployment = json.loads(payload[len(_HELLO):])
+            if ticket != self._pending:
+                return "peer_control_stale"
             session = Session(*fields)
             if session.boot != int(boot[:16], 16):
                 raise ValueError("HELLO boot mismatch")
-            self.receiver.hello(session, catalog, deployment)
+            try:
+                self.receiver.hello(session, catalog, deployment)
+            except ValueError:
+                self._pending = None
+                raise
             return "peer_hello"
         if payload.startswith(_SNAPSHOT):
-            self.receiver.snapshot(payload[len(_SNAPSHOT):])
+            ticket, _, packet = payload[len(_SNAPSHOT):].partition(b" ")
+            if int(ticket) != self._pending:
+                return "peer_control_stale"
+            self._pending = None
+            self.receiver.snapshot(packet)
             return "peer_synchronized"
         if self.receiver.current is None:
             # Fresh source data after an incomplete baseline requests one
