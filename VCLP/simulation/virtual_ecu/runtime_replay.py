@@ -44,6 +44,8 @@ def run_capture(executable, seed=42):
                                 text=True, capture_output=True, check=True, timeout=15).stdout
         rows, outcomes, terminal = [], [], None
         for line in output.splitlines():
+            if line == "drained":
+                continue
             kind, value = line.split(" ", 1)
             if kind == "data":
                 rows.append(value)

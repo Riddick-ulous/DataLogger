@@ -41,13 +41,12 @@ static void export_batch(std::span<const Output> values, const CommitIdentity& i
     }
 }
 
-// One coherent local process per boot. The Virtual ECU runner authorizes the
-// boot and forwards its deterministic input schedule over a host-only pipe.
-int main() {
+// A boot boundary resets the native context and rebinds the admitted source
+// before the process accepts the next frame.
+static void run_boot(std::string_view boot_hex) {
     using namespace vclp::can;
-    std::string boot_hex;
     SourceIdentity source{{}, 10, 1, 0, 9};
-    check(bool(std::cin >> boot_hex) && hex_bytes(boot_hex, source.boot));
+    check(hex_bytes(boot_hex, source.boot));
     vclp::signal_store::Store store(2);
     check(store.configure(0, 1, 10) && store.configure(1, 2, 10));
     auto intel = make_route_0(store);
@@ -62,8 +61,10 @@ int main() {
     vclp::capture::CommittedQueue capture(1, 1);
     unsigned action;
     while (std::cin >> action) {
+        if (action == 3) break;
         if (action == 2) {
             capture.receive(export_batch);
+            std::cout << "drained\n" << std::flush;
             continue;
         }
         check(action == 1 || action == 0);
@@ -76,14 +77,14 @@ int main() {
         std::array<std::uint8_t, 16> decoded_boot;
         check(hex_bytes(frame_boot, decoded_boot));
         if (decoded_boot != source.boot) {
-            std::cout << "rx 4\n";  // stale boot
+            std::cout << "rx 4\n" << std::flush;  // stale boot
             continue;
         }
         frame.bus = bus;
         frame.quality = quality;
         auto& route = bus == 0 ? intel : motorola;
         const auto outcome = route.decode(frame);
-        std::cout << "rx " << static_cast<unsigned>(outcome) << '\n';
+        std::cout << "rx " << static_cast<unsigned>(outcome) << '\n' << std::flush;
         if (outcome != Result::decoded) continue;
         check(app.step(9, frame.rx_ns, action == 1) == (action == 1 ? VCLP_OK : VCLP_TIMEOUT));
         if (action == 1)
@@ -91,8 +92,14 @@ int main() {
                 capture.submit(values, id);
             }) == VCLP_OK);
     }
-    check(std::cin.eof());
     while (capture.receive(export_batch)) {}
-    std::cout << "terminal " << capture.terminal_loss_after_drain() << '\n';
+    std::cout << "terminal " << capture.terminal_loss_after_drain() << '\n' << std::flush;
     check(app.stop() == VCLP_OK && app.shutdown() == VCLP_OK && loader.unload() == VCLP_OK);
+}
+
+
+int main() {
+    std::string boot_hex;
+    while (std::cin >> boot_hex) run_boot(boot_hex);
+    check(std::cin.eof());
 }

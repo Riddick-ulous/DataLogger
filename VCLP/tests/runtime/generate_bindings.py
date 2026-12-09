@@ -15,6 +15,7 @@ catalog = Catalog([{
     "type": {"kind": "f64", "allow_nan": False, "allow_inf": False} if virtual else {"kind": "u32"},
     "owner": "CanRx" if virtual and i == 0 else "Task9", "source_key": f"native:{i}",
     "unit": "1", "dimension": "scalar",
+    "capabilities": ["measurable"] if virtual and i == 1 else [],
 } for i, identity in enumerate(identities)], {"1": "scalar"}, 3)
 artifact = json.loads(compile_task_bindings(catalog, 3, 3, "Task9",
                                          inputs=identities[:1], outputs=identities[1:] if virtual else identities))
@@ -31,6 +32,7 @@ Path(sys.argv[1]).write_text(
     encoding="utf-8")
 
 if virtual:
+    Path(sys.argv[1]).with_suffix(".catalog.json").write_bytes(catalog.export())
     from core.can.dbc_rx import compile_route
 
     def cpp_field(field):

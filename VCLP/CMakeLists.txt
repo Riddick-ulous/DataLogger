@@ -120,6 +120,7 @@ target_compile_features(vclp_can_acquisition PRIVATE cxx_std_20)
 add_test(NAME can_acquisition COMMAND vclp_can_acquisition)
 
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated_virtual_bindings.hpp"
+  BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/generated_virtual_bindings.catalog.json"
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/runtime/generate_bindings.py"
     "${CMAKE_CURRENT_BINARY_DIR}/generated_virtual_bindings.hpp" virtual
   DEPENDS tests/runtime/generate_bindings.py core/catalog/catalog.py core/can/dbc_rx.py

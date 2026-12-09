@@ -1,0 +1,112 @@
+from pathlib import Path
+from queue import Empty
+from struct import unpack
+import tempfile
+from threading import Event
+import unittest
+
+import mdfreader
+
+from core.catalog.catalog import Catalog
+from services.capture.fanout import ObservationFanout
+from services.mdf.segment_writer import SegmentWriter, Window
+from services.mdf.session_probe import scan_probe_session
+from services.standards.committed_measurement import Access, CommittedMeasurement
+from services.standards.xcp_mapping import XcpAddressMap
+from simulation.virtual_ecu.continuous import run
+
+BUILD = Path(__file__).resolve().parents[2] / "build/host"
+FIXTURE = BUILD / "vclp_virtual_runtime"
+CATALOG = BUILD / "generated_virtual_bindings.catalog.json"
+
+
+@unittest.skipUnless(FIXTURE.is_file() and CATALOG.is_file(), "build the pinned host runtime")
+class ContinuousRuntime(unittest.TestCase):
+    def test_multi_segment_can_mdf_and_independent_measurement_consumer(self):
+        catalog = Catalog.load(CATALOG.read_bytes(), 3)
+        mapping = XcpAddressMap(catalog, 3)
+        fanout = ObservationFanout({"fast": 2, "stalled": 1})
+        values = []
+        session = None
+        active_boot = None
+
+        def observe(boot, rows):
+            nonlocal session, active_boot
+            fanout.publish(boot, rows)
+            _, batch = fanout.take("fast")
+            if boot != active_boot:
+                if session is not None:
+                    session.invalidate()
+                    with self.assertRaises(LookupError):
+                        session.read(Access(0x80, 2, 8), 3, catalog.sha256)
+                session = CommittedMeasurement(mapping, 3, catalog.sha256,
+                                               extension=0x80, boot=bytes.fromhex(boot))
+                active_boot = boot
+            session.publish(batch)
+            identity, data = session.sample((Access(0x80, 2, 8),), 3, catalog.sha256)
+            self.assertEqual(identity[0].hex(), boot)
+            self.assertEqual(identity[-1], rows[0].commit)
+            values.append(unpack("<d", data[0])[0])
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "session"
+            writer = SegmentWriter(root, {1: "Derived"}, depth=32)
+            try:
+                latency = run(FIXTURE, writer, frames=120, frames_per_segment=15,
+                              reboot_at=(57, 91), observation=observe)
+            finally:
+                report = writer.close()
+            self.assertEqual(report["status"], "COMPLETE")
+            self.assertEqual(len(latency), 120)
+            self.assertEqual(fanout.drops, {"fast": 0, "stalled": 119})
+            self.assertEqual(fanout.take("stalled")[1][0].commit, 1)
+            with self.assertRaises(Empty):
+                fanout.take("stalled")
+            scan = scan_probe_session(root)
+            self.assertGreater(len(scan["complete"]), 3)
+            persisted = []
+            raw_count = 0
+            core_ticks = 0
+            for name in sorted(scan["complete"]):
+                reader = mdfreader.Mdf(str(root / name))
+                persisted.extend(reader.get_channel_data("Derived").tolist())
+                raw_count += len(reader.get_channel_data("CAN_DataFrame.ID"))
+                if "System.Can.0.Rx" in reader:
+                    core_ticks += 1
+            self.assertEqual(raw_count, 120)
+            self.assertEqual(core_ticks, 2)
+            expected = [131 + index / 2 if not index % 2 else 65
+                        for index in range(120)]
+            self.assertEqual(values, expected)
+            self.assertEqual(persisted, values)
+            for access in (Access(0, 2, 8), Access(0x80, 1, 8),
+                           Access(0x80, 2, 7), Access(0x80, 0xffffffff, 8)):
+                with self.assertRaises((PermissionError, ValueError)):
+                    session.read(access, 3, catalog.sha256)
+            with self.assertRaises(ValueError):
+                session.read(Access(0x80, 2, 8), 4, catalog.sha256)
+
+    def test_writer_stall_accounts_for_terminal_overflow(self):
+        entered, release = Event(), Event()
+
+        def hook(stage):
+            if stage == "after_open_sync":
+                entered.set()
+                if not release.wait(5):
+                    raise TimeoutError("test did not release stalled writer")
+
+        with tempfile.TemporaryDirectory() as directory:
+            writer = SegmentWriter(Path(directory) / "session", {}, depth=1, stage_hook=hook)
+            try:
+                entry = Window(end_ns=100, terminal_loss=1)
+                self.assertTrue(writer.submit(entry))
+                self.assertTrue(entered.wait(5))
+                self.assertTrue(writer.submit(entry))
+                self.assertFalse(writer.submit(entry))
+            finally:
+                release.set()
+                report = writer.close()
+            self.assertEqual(report["dropped_windows"], 1)
+            self.assertEqual(report["terminal_capture_loss"], 3)
+            self.assertEqual(report["status"], "INCOMPLETE")
+            self.assertEqual(len(scan_probe_session(writer.root)["complete"]), 2)
