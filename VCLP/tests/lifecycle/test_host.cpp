@@ -1,6 +1,8 @@
 #include "core/lifecycle/host.hpp"
 
-#include <cassert>
+#include <cstdlib>
+
+static void check(bool result) { if (!result) std::abort(); }
 
 struct vclp_ctx { unsigned calls = 0; bool fail = false; };
 
@@ -18,23 +20,23 @@ int main() {
     using namespace vclp::lifecycle;
     vclp_ctx_t healthy, broken;
     HostApp first(&descriptor, &healthy), second(&descriptor, &broken);
-    assert(first.validate() == VCLP_OK);
-    assert(first.start() == VCLP_INVALID);
-    assert(first.init() == VCLP_OK && first.state() == State::ready);
-    assert(first.start() == VCLP_OK && first.state() == State::running);
-    assert(first.unload() == VCLP_BUSY);
-    assert(first.step(999) == VCLP_NOT_FOUND);
-    assert(first.step(7) == VCLP_OK);
-    assert(second.init() == VCLP_OK);
-    assert(second.start() == VCLP_OK);
+    check(first.validate() == VCLP_OK);
+    check(first.start() == VCLP_INVALID);
+    check(first.init() == VCLP_OK && first.state() == State::ready);
+    check(first.start() == VCLP_OK && first.state() == State::running);
+    check(first.unload() == VCLP_BUSY);
+    check(first.step(999) == VCLP_NOT_FOUND);
+    check(first.step(7) == VCLP_OK);
+    check(second.init() == VCLP_OK);
+    check(second.start() == VCLP_OK);
     broken.fail = true;
-    assert(second.step(7) == VCLP_FAULT && second.state() == State::fault);
-    assert(first.step(7) == VCLP_OK && first.state() == State::running);
-    assert(first.stop() == VCLP_OK && first.state() == State::ready);
-    assert(first.step(7) == VCLP_INVALID);
-    assert(first.shutdown() == VCLP_OK && first.state() == State::shutdown);
-    assert(first.unload() == VCLP_OK && first.state() == State::unloaded);
-    assert(first.init() == VCLP_INVALID);
+    check(second.step(7) == VCLP_FAULT && second.state() == State::fault);
+    check(first.step(7) == VCLP_OK && first.state() == State::running);
+    check(first.stop() == VCLP_OK && first.state() == State::ready);
+    check(first.step(7) == VCLP_INVALID);
+    check(first.shutdown() == VCLP_OK && first.state() == State::shutdown);
+    check(first.unload() == VCLP_OK && first.state() == State::unloaded);
+    check(first.init() == VCLP_INVALID);
     HostApp invalid(nullptr, &healthy);
-    assert(invalid.validate() == VCLP_INCOMPAT);
+    check(invalid.validate() == VCLP_INCOMPAT);
 }

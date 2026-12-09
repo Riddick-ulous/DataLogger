@@ -1,7 +1,9 @@
 #include "core/lifecycle/host.hpp"
 #include "core/scheduler/host.hpp"
 
-#include <cassert>
+#include <cstdlib>
+
+static void check(bool result) { if (!result) std::abort(); }
 
 struct vclp_ctx { unsigned state = 0; unsigned values = 0; };
 
@@ -39,21 +41,21 @@ static const vclp_app_desc_v1_t descriptor = {
 int main() {
     vclp_ctx_t ctx;
     vclp::lifecycle::HostApp app(&descriptor, &ctx);
-    assert(app.init() == VCLP_OK);
-    assert(app.start() == VCLP_OK);
+    check(app.init() == VCLP_OK);
+    check(app.start() == VCLP_OK);
     vclp::scheduler::HostScheduler scheduler(100);
     scheduler.add({9, 2, 10, 500, 100, 400, 50, tasks[0].step, &ctx});
     const auto& releases = scheduler.run_until(1200);
-    assert(releases.size() == 3);
-    assert(releases[0].scheduled_ns == 200 && releases[1].scheduled_ns == 700 &&
+    check(releases.size() == 3);
+    check(releases[0].scheduled_ns == 200 && releases[1].scheduled_ns == 700 &&
            releases[2].scheduled_ns == 1200);
     for (const auto& release : releases) {
-        assert(release.core == 2 && release.status == VCLP_OK &&
+        check(release.core == 2 && release.status == VCLP_OK &&
                !release.deadline_missed && !release.skipped);
     }
-    assert(ctx.values == 3);
-    assert(app.stop() == VCLP_OK);
-    assert(app.shutdown() == VCLP_OK);
-    assert(app.unload() == VCLP_OK);
-    assert(ctx.state == 3);
+    check(ctx.values == 3);
+    check(app.stop() == VCLP_OK);
+    check(app.shutdown() == VCLP_OK);
+    check(app.unload() == VCLP_OK);
+    check(ctx.state == 3);
 }
