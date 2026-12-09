@@ -1,5 +1,47 @@
 # Implementation status — Run 001
 
+## Continuous virtual ECU · 2026-12-09
+
+Starting HEAD `f5a8dde`. Clean regression source `bd7fc92`. Branch HEAD
+includes this status and its evidence.
+
+| Packages | Executed evidence | Remaining coverage |
+| --- | --- | --- |
+| WP5.03 / WP1.11 | One running native process accepts paced or deterministic virtual frames across boot boundaries. It reinitializes the native app, capture queue and local Store per authorized boot. Two CAN buses feed generated DBC acquisition and native app outputs. Two restarts verified per connected run. | Remote peer handshake, automatic remote resnapshot and invalidation on network disconnect, general CAN/TX |
+| WP3.02 / WP3.04 | The bounded writer rotates behind the frame producer and finalizes each segment via the existing scanner/commit path. Independent reader verifies values and boot/commit pairs across normal rotation. Stalled writer returns explicit overflow, and interrupted rename is detected as orphan with incomplete status. | General multi-node producer merges, event/checkpoint reservations and crash-resume automation, SSD power loss |
+| WP3.08 | Same-commit gated scalar and list reads use the generated Catalog and copied data. Reads reject foreign extensions, unauthorized IDs, partial lengths, overflow and stale deployments. One stalled measurement subscription loses only its copies. | [XCPlite network gate](WP3.08-read-only-integration-gap.md). No independent XCP client run. |
+| WP1.13 | Periodic samples derive CAN RX per virtual boot and session writer state/committed bytes. Remaining unsupported sources carry invalid quality. Prior mandatory-only and typed event readback retained. | Remaining CAN, queue, scheduling and peer producers, resource metrics, lifecycle events and combined acceptance |
+
+The [paced host run](WP5.03-continuous-paced-linux.json) launched at
+implementation `842b47f`; the report sampled HEAD after run end
+(`2ac1be4` added only tests and review notes). It ran 6,000 frames in
+59.998 s at about 100 frames/s, 63 segments and 5,245,824 MDF bytes.
+All 6,000 recorded values match the fast measurement consumer. Capture
+lost zero windows or observations. The intentionally undrained measurement
+queue rejected 5,999 copies. Python consumed 0.949 CPU seconds and the
+native child 0.099 s. Peak RSS was 113,948 KiB for Python and 111,048 KiB
+for children per OS accounting. For the first 4,096 frames, host pipe to
+committed-observation round trip was p50 34.3 µs, p95 106.8 µs, p99 340.5 µs
+and max 4.63 ms. These measurements omit physical CAN and the hardware RT
+path. The 100 frames/s replay does not verify the full-scale user budget.
+
+Commands from `VCLP/`:
+
+```sh
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo /workspace/.vclp-venv/bin/python ci/run_host.py
+/workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+/workspace/.vclp-poc-venv/bin/python ci/run_continuous.py --out /tmp/vclp-continuous-paced-001
+python validate_plan.py
+```
+
+[Host 18/18](WP5.01-continuous-runtime-linux.json),
+[MDF 20/20](WP3.04-continuous-runtime-linux.json) and plan validator
+passed. No full WP or hardware gate closed. Next: scope the XCPlite
+command and DTO paths to Catalog copies before opening transport. Connect
+remote peer invalidation and automatic complete snapshot recovery. Expand
+authoritative Core sources and then increase the connected load. ARM/AMP,
+WCET, physical 500 µs G2, combined target load and SSD durability are open.
+
 ## Integrated virtual ECU · 2026-12-09
 
 Source `599e2db` passed the clean regressions. Branch HEAD also contains
