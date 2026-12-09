@@ -43,6 +43,14 @@ class RemoteRecovery(unittest.TestCase):
         self.assertNotEqual(self.receiver.current[0].boot, previous)
         self.assertTrue(any(event.get("outcome") == "stale_boot" for event in self.ecu.trace))
 
+    def test_complete_live_source_retries_an_incomplete_baseline(self):
+        self.sender.records = self.group[:1]
+        self.ecu.run_until(3)
+        self.assertIsNone(self.receiver.current)
+        self.sender.publish(self.ecu, self.group)
+        self.ecu.run_until(6)
+        self.assertEqual(self.receiver.current[1], self.group)
+
     def test_incomplete_and_incompatible_recovery_stay_unavailable(self):
         self.sender.records = self.group[:1]
         self.ecu.run_until(3)

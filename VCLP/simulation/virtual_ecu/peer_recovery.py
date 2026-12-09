@@ -79,6 +79,11 @@ class RecoveryLink:
         if payload.startswith(_SNAPSHOT):
             self.receiver.snapshot(payload[len(_SNAPSHOT):])
             return "peer_synchronized"
+        if self.receiver.current is None:
+            # Fresh source data after an incomplete baseline requests one
+            # new snapshot. An incompatible HELLO itself never loops.
+            self.request()
+            return "peer_resnapshot_requested"
         if self.receiver.accept(payload):
             return "peer_update"
         self.request()
