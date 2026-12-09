@@ -10,6 +10,23 @@ extern "C" vclp_status_t native_step(vclp_ctx_t*);
 
 static void check(bool result) { if (!result) std::abort(); }
 
+static vclp_status_t publish_large(vclp_ctx_t* ctx) {
+    const auto* api = vclp_get_api_v1(ctx);
+    const vclp_value_t value{.bits = 16, .quality = 1, .type = 5, .generation = 3};
+    for (unsigned index = 0; index < 65; ++index)
+        if (auto status = api->publish(ctx, 0x30000 + index, &value); status != VCLP_OK)
+            return status;
+    return VCLP_OK;
+}
+
+static vclp_status_t rejected_publish(vclp_ctx_t* ctx) {
+    const auto* api = vclp_get_api_v1(ctx);
+    const vclp_value_t good{.bits = 16, .quality = 1, .type = 5, .generation = 3};
+    check(api->publish(ctx, 0x30001, &good) == VCLP_OK);
+    check(api->publish(ctx, 0x30000, &good) == VCLP_DENIED);
+    return VCLP_OK;  // A caught publish error still invalidates the batch.
+}
+
 int main() {
     using namespace vclp::runtime;
     vclp::signal_store::Store store(2);
@@ -68,4 +85,22 @@ int main() {
     vclp::signal_store::Value last;
     check(store.read(0, last) && last.bits == 43);
     check(app.stop() == VCLP_OK && app.shutdown() == VCLP_OK && app.unload() == VCLP_OK);
+    HostContext reader_only(3, {{0x30000, 5, true, false}, {0x30001, 5, false, true}},
+                            store, ring, {});
+    check(reader_only.invoke(rejected_publish, Phase::step, 10) == VCLP_DENIED);
+    check(!ring.consume(fail_read));
+
+    vclp::signal_store::Store large_store(65);
+    std::vector<Binding> bindings;
+    for (unsigned index = 0; index < 65; ++index)
+        bindings.push_back({0x30000 + index, 5, false, true});
+    try {
+        HostContext standard(3, bindings, large_store, ring, {});
+        check(false);
+    } catch (const std::invalid_argument&) {}
+    HostContext large(3, bindings, large_store, ring, {.outputs = 65});
+    check(large.invoke(publish_large, Phase::step, 0) == VCLP_OK);
+    check(ring.consume([](std::span<const Output> batch) {
+        check(batch.size() == 65 && batch.back().slot == 64);
+    }));
 }
