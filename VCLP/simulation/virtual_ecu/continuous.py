@@ -13,19 +13,22 @@ PERIOD_NS = 10_000_000
 
 
 def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
-        observation=None, reboot_at=(), disconnect_at=(), invalidate=None):
+        observation=None, reboot_at=(), disconnect_at=(), invalidate=None,
+        period_ns=PERIOD_NS, buses=2):
     if frames < 1 or not 1 <= frames_per_segment <= writer.limit:
         raise ValueError("invalid replay or segment bounds")
+    if type(period_ns) is not int or period_ns < 1 or buses not in (2, 4):
+        raise ValueError("invalid virtual rate or bus admission")
     ecu = VirtualECU(seed)
     ecu.boot()
     for index in reboot_at:
         if not 0 < index < frames:
             raise ValueError("reboot outside running interval")
-        ecu.schedule_fault(index * PERIOD_NS, 1, "reboot")
+        ecu.schedule_fault(index * period_ns, 1, "reboot")
     for index in disconnect_at:
         if not 0 < index < frames or index in reboot_at:
             raise ValueError("disconnect outside running interval or overlaps reboot")
-        ecu.schedule_fault(index * PERIOD_NS, 1, "stop")
+        ecu.schedule_fault(index * period_ns, 1, "stop")
     boot = ecu.nodes[1].boot_id
     raw, rows, core = [], [], ()
     counters = defaultdict(int)
@@ -92,7 +95,7 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
             send(boot)
             active_boot = True
             for index in range(frames):
-                now = index * PERIOD_NS
+                now = index * period_ns
                 if paced:
                     remaining = cycle_start + now - monotonic_ns()
                     if remaining > 0:
@@ -112,7 +115,7 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
                     send(boot)
                     active_boot = True
                     counters.clear()
-                bus = index % 2
+                bus = index % buses
                 payload = bytes((2, index % 128, 1, 0, 0, 0, 0, 0))
                 frame = RawFrame(boot, bus, index + 1, 0, ecu.source_time_ns(1),
                                  now, 1, payload)
@@ -133,7 +136,7 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
                 if not sample_core(now, can_available=True) and len(raw) >= frames_per_segment:
                     rotate(now)
             if active_boot:
-                close_boot(frames * PERIOD_NS)
+                close_boot(frames * period_ns)
             process.stdin.close()
             if process.wait(timeout=5):
                 raise RuntimeError("virtual runtime returned an error")

@@ -40,8 +40,8 @@ if virtual:
                                (field.start, field.width, field.motorola, field.signed)) + "}"
 
     lines = []
-    for bus, name in enumerate(("Intel", "Motorola")):
-        dbc = Path(__file__).with_name("dbc") / f"bus{bus}.dbc"
+    for bus, name in enumerate(("Intel", "Motorola", "Intel", "Motorola")):
+        dbc = Path(__file__).with_name("dbc") / f"bus{bus % 2}.dbc"
         identifier, selector, field = compile_route(dbc.read_text(encoding="utf-8"), name, "Value")
         mux_field = "vclp::can::Field" + cpp_field(selector) if selector else "{}"
         mux_value = field.role[1:] if selector else "{}"

@@ -49,8 +49,8 @@ static void run_boot(std::string_view boot_hex) {
     check(hex_bytes(boot_hex, source.boot));
     vclp::signal_store::Store store(2);
     check(store.configure(0, 1, 10) && store.configure(1, 2, 10));
-    auto intel = make_route_0(store);
-    auto motorola = make_route_1(store);
+    auto routes = std::array{make_route_0(store), make_route_1(store),
+                             make_route_2(store), make_route_3(store)};
     BatchRing ring(2, 1);
     StaticLoader loader;
     check(loader.load({generated_generation, 3}, vclp_get_app_v1(),
@@ -73,7 +73,7 @@ static void run_boot(std::string_view boot_hex) {
         std::string payload, frame_boot;
         check(bool(std::cin >> bus >> frame.sequence >> frame.epoch >> frame.source_ns
                             >> frame.rx_ns >> quality >> frame_boot >> payload));
-        check(bus <= 1 && quality <= 127 && hex_bytes(payload, std::span{frame.payload}.first(8)));
+        check(bus < routes.size() && quality <= 127 && hex_bytes(payload, std::span{frame.payload}.first(8)));
         std::array<std::uint8_t, 16> decoded_boot;
         check(hex_bytes(frame_boot, decoded_boot));
         if (decoded_boot != source.boot) {
@@ -82,8 +82,7 @@ static void run_boot(std::string_view boot_hex) {
         }
         frame.bus = bus;
         frame.quality = quality;
-        auto& route = bus == 0 ? intel : motorola;
-        const auto outcome = route.decode(frame);
+        const auto outcome = routes[bus].decode(frame);
         std::cout << "rx " << static_cast<unsigned>(outcome) << '\n' << std::flush;
         if (outcome != Result::decoded) continue;
         check(app.step(9, frame.rx_ns, action == 1) == (action == 1 ? VCLP_OK : VCLP_TIMEOUT));
