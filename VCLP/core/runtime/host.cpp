@@ -13,13 +13,14 @@ BatchRing::BatchRing(std::uint32_t depth, std::size_t capacity)
     for (auto& slot : slots_) slot.values.resize(capacity);
 }
 
-bool BatchRing::submit(std::span<const Output> values) noexcept {
+bool BatchRing::submit(std::span<const Output> values, CommitIdentity identity) noexcept {
     if (values.empty() || values.size() > capacity()) return false;
     const auto head = head_.load(std::memory_order_relaxed);
     if (head - tail_.load(std::memory_order_acquire) == slots_.size()) return false;
     auto& slot = slots_[head & mask_];
     std::copy(values.begin(), values.end(), slot.values.begin());
     slot.count = values.size();
+    slot.identity = identity;
     head_.store(head + 1, std::memory_order_release);
     return true;
 }
@@ -51,11 +52,11 @@ static std::vector<std::uint16_t> inputs(const std::vector<Binding>& bindings,
 thread_local HostContext* HostContext::current_ = nullptr;
 
 HostContext::HostContext(std::uint32_t generation, std::vector<Binding> bindings,
-                         const signal_store::Store& store, BatchRing& ring, TaskLimits admitted)
+                         const signal_store::Store& store, BatchRing& ring, TaskLimits admitted, SourceIdentity source)
     : generation_(generation), bindings_(std::move(bindings)),
       snapshot_(store, generation, inputs(bindings_, admitted, ring.capacity())),
       ring_(ring), staged_(admitted.outputs), ordinals_(bindings_.size(), SIZE_MAX),
-      attempt_limit_(admitted.attempts) {}
+      attempt_limit_(admitted.attempts), source_(source) {}
 
 HostContext* HostContext::active(vclp_ctx_t* ctx) noexcept {
     return current_ && current_->opaque() == ctx ? current_ : nullptr;
@@ -76,7 +77,10 @@ vclp_status_t HostContext::invoke(vclp_hook_t hook, Phase phase, std::uint64_t t
     time_ns_ = time_ns;
     attempts_ = used_ = 0;
     staging_status_ = VCLP_OK;
-    if (phase == Phase::step) snapshot_.begin();
+    if (phase == Phase::step) {
+        ++releases_;
+        snapshot_.begin();
+    }
     current_ = this;
     vclp_status_t status = VCLP_FAULT;
     try { status = hook(opaque()); } catch (...) {}
@@ -86,7 +90,11 @@ vclp_status_t HostContext::invoke(vclp_hook_t hook, Phase phase, std::uint64_t t
     if (phase == Phase::step && status == VCLP_OK) {
         if (staging_status_ != VCLP_OK) status = staging_status_;
         else if (!commit_allowed) status = VCLP_TIMEOUT;
-        else if (!batch.empty() && !ring_.submit(batch)) status = VCLP_NO_RESOURCE;
+        else if (!batch.empty()) {
+            if (ring_.submit(batch, {source_, releases_, commits_ + 1, time_ns_, generation_}))
+                ++commits_;
+            else status = VCLP_NO_RESOURCE;
+        }
     }
     for (const auto& item : batch) ordinals_[item.slot] = SIZE_MAX;
     return status;

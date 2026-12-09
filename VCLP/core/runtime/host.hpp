@@ -3,6 +3,7 @@
 #include "contracts/abi/vclp_abi.h"
 #include "core/scheduler/task_snapshot.hpp"
 
+#include <array>
 #include <atomic>
 #include <span>
 
@@ -13,27 +14,48 @@ struct Output {
     vclp_value_t value;
 };
 
+struct SourceIdentity {
+    std::array<std::uint8_t, 16> boot{};
+    std::uint16_t time_domain = 0;
+    std::uint8_t node = 0, core = 0;
+    std::uint32_t task = 0;
+    bool operator==(const SourceIdentity&) const = default;
+};
+
+struct CommitIdentity {
+    SourceIdentity source;
+    std::uint64_t release_sequence = 0, commit_sequence = 0;
+    std::uint64_t dispatch_ns = 0;
+    std::uint32_t generation = 0;
+    std::uint32_t capture_dropped_before = 0;
+};
+
 // Host coherent-memory SPSC. One producer and one consumer, both fixed for
 // the lifetime of the ring. A receiver must finish using the view in its call.
 class BatchRing {
 public:
     BatchRing(std::uint32_t depth, std::size_t capacity);
 
-    bool submit(std::span<const Output> values) noexcept;
+    bool submit(std::span<const Output> values, CommitIdentity identity = {}) noexcept;
     std::size_t capacity() const noexcept { return slots_.front().values.size(); }
 
     template<class Receive>
     bool consume(Receive&& receive) {
+        return consume_commit([&](auto values, const CommitIdentity&) { receive(values); });
+    }
+
+    template<class Receive>
+    bool consume_commit(Receive&& receive) {
         const auto tail = tail_.load(std::memory_order_relaxed);
         if (tail == head_.load(std::memory_order_acquire)) return false;
         const auto& slot = slots_[tail & mask_];
-        receive(std::span<const Output>{slot.values.data(), slot.count});
+        receive(std::span<const Output>{slot.values.data(), slot.count}, slot.identity);
         tail_.store(tail + 1, std::memory_order_release);
         return true;
     }
 
 private:
-    struct Slot { std::vector<Output> values; std::size_t count = 0; };
+    struct Slot { std::vector<Output> values; std::size_t count = 0; CommitIdentity identity; };
     std::vector<Slot> slots_;
     std::uint32_t mask_;
     alignas(64) std::atomic<std::uint32_t> head_{0};
@@ -60,7 +82,7 @@ enum class Phase { lifecycle, step };
 class HostContext {
 public:
     HostContext(std::uint32_t generation, std::vector<Binding> bindings,
-                const signal_store::Store& store, BatchRing& ring, TaskLimits admitted);
+                const signal_store::Store& store, BatchRing& ring, TaskLimits admitted, SourceIdentity source = {});
 
     vclp_ctx_t* opaque() noexcept { return reinterpret_cast<vclp_ctx_t*>(this); }
     // commit_allowed is the scheduler's deadline decision in the host model.
@@ -90,5 +112,7 @@ private:
     std::uint64_t time_ns_ = 0;
     vclp_status_t staging_status_ = VCLP_OK;
     Phase phase_ = Phase::lifecycle;
+    SourceIdentity source_;
+    std::uint64_t releases_ = 0, commits_ = 0;
 };
 } // namespace vclp::runtime

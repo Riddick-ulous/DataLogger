@@ -106,3 +106,10 @@ add_executable(vclp_runtime_api_host core/runtime/host.cpp
 target_include_directories(vclp_runtime_api_host PRIVATE . contracts/abi "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_features(vclp_runtime_api_host PRIVATE c_std_11 cxx_std_20)
 add_test(NAME runtime_api_host COMMAND vclp_runtime_api_host)
+
+add_executable(vclp_runtime_capture_fixture core/runtime/host.cpp
+  tests/runtime/native_api_app.c tests/runtime/runtime_capture_fixture.cpp
+  "${CMAKE_CURRENT_BINARY_DIR}/generated_runtime_bindings.hpp")
+target_include_directories(vclp_runtime_capture_fixture PRIVATE . contracts/abi "${CMAKE_CURRENT_BINARY_DIR}")
+target_compile_features(vclp_runtime_capture_fixture PRIVATE c_std_11 cxx_std_20)
+add_test(NAME runtime_capture_fixture COMMAND vclp_runtime_capture_fixture)

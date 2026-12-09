@@ -1,0 +1,62 @@
+#include "core/lifecycle/host.hpp"
+#include "core/runtime/store_receiver.hpp"
+#include "core/scheduler/host.hpp"
+#include "generated_runtime_bindings.hpp"
+#include "services/capture/committed.hpp"
+
+#include <cstdlib>
+#include <iomanip>
+#include <iostream>
+
+static void check(bool result) { if (!result) std::abort(); }
+
+int main() {
+    using namespace vclp::runtime;
+    vclp::signal_store::Store store(2);
+    check(store.configure(0, 1, 5) && store.configure(1, 1, 5));
+    check(store.publish(0, 1, {.bits = 42, .source_ns = 101001, .source_seq = 1,
+                              .epoch = 7, .generation = 3, .quality = 1, .type = 5}));
+    const SourceIdentity source{{0x12, 0x34, 0x56}, 10, 1, 0, 9};
+    BatchRing ring(2, 2);
+    HostContext context(generated_generation,
+                        {std::begin(generated_bindings), std::end(generated_bindings)},
+                        store, ring, {.outputs = 2}, source);
+    vclp::lifecycle::HostApp app(vclp_get_app_v1(), context.opaque(), HostContext::lifecycle_hook);
+    check(app.init() == VCLP_OK && app.start() == VCLP_OK);
+    StoreReceiver receiver(store, ring, 1, 3, source);
+    vclp::capture::CommittedQueue capture(1, 2);
+    vclp::scheduler::HostScheduler scheduler;
+    scheduler.add({9, 0, 1, 500, 0, 300, 100, nullptr,
+                   reinterpret_cast<vclp_ctx_t*>(&app), nullptr,
+                   [](vclp_ctx_t* state, std::uint32_t task, std::uint64_t start, bool commit) noexcept {
+                       return reinterpret_cast<vclp::lifecycle::HostApp*>(state)->step(task, start, commit);
+                   }});
+    const auto observe = [&](auto values, const CommitIdentity& identity) noexcept {
+        capture.submit(values, identity);
+    };
+    const auto export_batch = [&](auto values, const CommitIdentity& identity) {
+        for (const auto& output : values) {
+            for (auto byte : identity.source.boot)
+                std::cout << std::hex << std::setw(2) << std::setfill('0') << unsigned(byte);
+            const auto& v = output.value;
+            std::cout << std::dec << ',' << unsigned(identity.source.node) << ','
+                      << unsigned(identity.source.core) << ',' << identity.source.task << ','
+                      << identity.source.time_domain << ',' << identity.release_sequence << ','
+                      << identity.commit_sequence << ',' << identity.dispatch_ns << ','
+                      << identity.generation << ',' << identity.capture_dropped_before << ',' << output.slot << ',' << v.bits << ','
+                      << v.source_ns << ',' << v.source_seq << ',' << v.epoch << ','
+                      << unsigned(v.quality) << ',' << unsigned(v.type) << '\n';
+        }
+    };
+    check(scheduler.run_until(0).back().status == VCLP_OK);
+    check(receiver.receive_commit(observe) == VCLP_OK);
+    // This release stages a value, then misses its commit deadline.
+    check(app.step(9, 250, false) == VCLP_TIMEOUT);
+    check(receiver.receive_commit(observe) == VCLP_NOT_FOUND);
+    check(scheduler.run_until(500).back().status == VCLP_OK);
+    check(receiver.receive_commit(observe) == VCLP_OK && capture.rejected() == 1);
+    check(capture.receive(export_batch));
+    check(scheduler.run_until(1000).back().status == VCLP_OK);
+    check(receiver.receive_commit(observe) == VCLP_OK && capture.receive(export_batch));
+    check(app.stop() == VCLP_OK && app.shutdown() == VCLP_OK && app.unload() == VCLP_OK);
+}
