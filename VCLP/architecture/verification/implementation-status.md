@@ -1,5 +1,42 @@
 # Implementation status — Run 001
 
+## Integrated virtual ECU · 2026-12-09
+
+Source `599e2db` passed the clean regressions. Branch HEAD also contains
+this status and evidence. Starting point `5b01065`.
+
+| Packages | Executed host coverage | Remaining scope |
+| --- | --- | --- |
+| WP1.11 / WP5.03 | Two DBC fixtures generate route constructors. The Virtual ECU clock/boot model supplies bounded CAN replay to a native host process per boot. RX publishes Intel, Motorola, signed/scaled and mux data to Store. A separately built native app computes and commits derived values. Duplicate and delayed old-boot frames produce no output. Raw MDF records retain both buses, payload, FD/BRS, time, boot and sequence. | General DBC/FD acquisition, link/peer fault delivery, continuously running native node management and target CAN HAL |
+| WP1.04 / WP1.07 | Strict receiver pauses publication on gaps or invalid batches. Trusted dispatch can install a complete, same-epoch group snapshot atomically. Partial snapshots leave the receiver desynchronized and old-boot commits are rejected after baseline install. Existing commit wrap test passes. | Automated peer handshake, group-aware task/measurement snapshots and explicit invalidation at all consumer APIs |
+| WP3.02 / WP3.04 | Two boot windows traverse native Store commits, bounded Capture and MDF4. Independent reader verifies 285, -855 and 5, along with raw frames and quality. Deadline miss produces no commit. The final rejected block is persisted without waiting for another successful commit. Existing writer stall, process-kill and recovery probes pass. | Continuous multi-producer writer/durable loss accounting, combined loads and storage evidence |
+| WP1.13 | Empty user selection round-trips 76 Core channels and loss event kind 19 in a 144-byte record. The sole authoritative observed counter in this window is the logger drop. Unavailable capability samples carry invalid quality. | Periodic production, remaining authoritative owners, full event/checkpoint reservations and simultaneous user load |
+| WP3.08 | Existing Catalog mapping regression. Pinned XCPlite source reviewed for address routing. | [Catalog-only endpoint gate](WP3.08-read-only-integration-gap.md). No independent VCLP XCP client run. |
+
+Commands from `VCLP/`:
+
+```sh
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo /workspace/.vclp-venv/bin/python ci/run_host.py
+/workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+python validate_plan.py
+```
+
+[Host 18/18](WP5.01-integrated-virtual-runtime-linux.json),
+[MDF 17/17](WP3.04-integrated-virtual-runtime-linux.json) including two
+independent virtual runtime readback cases, and plan validator passed.
+A separate loop timed 50 calls to
+`run_capture(Path('build/host/vclp_virtual_runtime'))` using
+`time.perf_counter`: 350 input frames, 150 recorded derived samples,
+0.119 s including process launches and excluding MDF I/O. This is a
+small replay smoke measurement. No connected load or hardware gate is closed.
+
+Next: connect peer lifecycle and complete snapshots to the receiver in the
+node runner. Admit independent consumer queues and continuous segment
+finalization. Scope the XCPlite build and test scalar/DAQ parity to the same
+MDF commit using the independent client. Target ARM/AMP/IPC ordering,
+WCET, physical 500 µs G2, combined target load and SSD durability are open.
+No new architecture approval is requested.
+
 ## Connected runtime and acquisition · 2026-12-09
 
 Source `97b76df` passed the clean regressions. The branch HEAD also
