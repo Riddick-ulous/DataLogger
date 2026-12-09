@@ -1,5 +1,34 @@
 # Implementation status — Run 001
 
+## Connected runtime and acquisition · 2026-12-09
+
+Source `97b76df` passed the clean regressions. The branch HEAD also
+contains this status and its evidence. Reviewed starting point `347c799`.
+
+| Packages | Executed host coverage | Remaining scope |
+| --- | --- | --- |
+| WP1.03/05/06 | Build generates scalar Catalog bindings consumed by the static runtime loader. Loader rejects incompatible ABI minimum, reused tags, old generation and live unload. A new generation/tag can load after shutdown/unload. | General deployment artifact loading, dynamic ELF imports, complete generated app-side handles, ARM loader/layout |
+| WP1.04/07 | Source/core/task/boot/domain and release/commit counters travel with the SPSC batch. Receiver checks exact source and generation, blocks on a sequence gap and resumes after installation of a new source baseline. Tested u64 commit wrap and old-boot rejection. | Automated reset handshake and full resnapshot, admitted coherence groups and target cache/IPC evidence. Host time metadata is dispatch time, not measured commit latency. |
+| WP3.02/04 | Native C app → task snapshot/staging → SPSC → Store receiver → bounded Capture → MDF 4.20 → independent mdfreader. The test verifies both typed values, source/RX-independent metadata, Quality, boot and sequence. A failed release creates no commit. An overloaded Capture queue drops one complete commit without stalling Store, then records an explicit lost-block count on recovery. | Continuous production writer, loss at terminal shutdown, multi-producer fan-out, mandatory-only recording and combined physical/load verification |
+| WP1.11 | Simulated frames enter preconfigured CAN RX route and publish f64 values to Store. Golden tests cover Intel, signed Motorola, scaling, mux, short frame without partial publish, duplicate sequence and wrong bus. | DBC compiler integration, CAN_RAW transport and capture, Virtual ECU fault runner, TX and hardware |
+| WP5.03 / WP3.08 / WP1.13 | Native scheduler and existing profile/XCP mapping regressions run. | Virtual node-to-runtime integration, actual read-only XCP/DAQ endpoint and independent client, authoritative Core producers and serialized mandatory events |
+
+Commands executed from `VCLP/`:
+
+```sh
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo /workspace/.vclp-venv/bin/python ci/run_host.py
+/workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+python validate_plan.py
+```
+
+[Host 18/18](WP5.01-connected-runtime-linux.json),
+[MDF 15/15](WP3.04-connected-runtime-linux.json) including independent
+readback, and plan validator passed. No full WP or hardware gate is closed.
+Next: bind CAN RX to the virtual node clock and boot lifecycle, emit real
+Capture-loss diagnostics, then reuse committed observations for an admitted
+read-only measurement endpoint. ARM ABI/AMP ordering, WCET, physical
+four-bus 500 µs G2, combined target load and SSD durability remain open.
+
 ## Approved runtime implementation · 2026-12-09
 
 The [approval and traceability supplement](architecture-approval-2026-12-09.md)
