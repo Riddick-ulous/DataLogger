@@ -30,8 +30,7 @@ class ScopedXcpNetwork(unittest.TestCase):
         replay = run_capture(BUILD / "vclp_virtual_runtime")[0]
         observations = []
         for line in replay.rows:
-            boot, *fields = line.split(",")
-            observations.append(Observation(bytes.fromhex(boot), *map(int, fields)))
+            observations.append(Observation.from_native_line(line))
         measurement = CommittedMeasurement(mapping, 3, catalog.sha256, extension=0x80,
                                            boot=bytes.fromhex(replay.boot))
         measurement.publish(observations[:1])

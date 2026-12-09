@@ -8,6 +8,7 @@
 
 extern "C" vclp_status_t native_init(vclp_ctx_t*);
 extern "C" vclp_status_t native_step(vclp_ctx_t*);
+extern "C" vclp_status_t native_parameter_probe(vclp_ctx_t*);
 
 static void check(bool result) { if (!result) std::abort(); }
 
@@ -38,7 +39,7 @@ int main() {
     HostContext context(generated_generation, {std::begin(generated_bindings), std::end(generated_bindings)},
                         store, ring, {.inputs = 1, .outputs = 65, .attempts = 2});
     check(vclp_get_api_v1(context.opaque()) == nullptr);
-    check(context.invoke(native_init, Phase::lifecycle, 0) == VCLP_OK);
+    check(context.invoke(native_init, Phase::init, 0) == VCLP_OK);
     check(context.invoke(native_step, Phase::step, 1, false) == VCLP_TIMEOUT);
     const auto fail_read = [](std::span<const Output>) { std::abort(); };
     check(!ring.consume(fail_read));
@@ -149,4 +150,28 @@ int main() {
     check(store.read(1, last) && last.bits == 102);
     check(group_ring.submit(gap_group, {boot_a, 3, 5, 0, 3}));
     check(group_rx.receive_commit(discard) == VCLP_STALE && group_rx.synchronized());
+    BatchRing parameter_ring(2, 1);
+    HostContext params(3, {{0x30000, 5, false, false, false, false, true},
+                           {0x30001, 5, false, true}},
+                       store, parameter_ring, {.outputs = 1});
+    const ParameterRevision old_revision{1}, new_revision{2};
+    const ParameterValue old_value[]{ {0x30000, 5, 42} }, new_value[]{ {0x30000, 5, 99} };
+    check(params.prepare_parameters({}, old_revision, old_value) == VCLP_OK);
+    check(params.activate_parameters() == VCLP_OK);
+    check(params.prepare_parameters(old_revision, new_revision, new_value) == VCLP_OK);
+    check(params.invoke(native_parameter_probe, Phase::step, 1) == VCLP_OK);
+    check(parameter_ring.consume_commit([&](auto batch, const auto& id) {
+        check(batch.size() == 1 && batch[0].value.bits == 42 &&
+              id.parameter_revision == old_revision);
+    }));
+    check(params.abort_parameters() == VCLP_OK);
+    check(params.activate_parameters() == VCLP_NOT_FOUND);
+    check(params.prepare_parameters({}, new_revision, new_value) == VCLP_STALE);
+    check(params.prepare_parameters(old_revision, new_revision, new_value) == VCLP_OK);
+    check(params.activate_parameters() == VCLP_OK);
+    check(params.invoke(native_parameter_probe, Phase::step, 2) == VCLP_OK);
+    check(parameter_ring.consume_commit([&](auto batch, const auto& id) {
+        check(batch.size() == 1 && batch[0].value.bits == 99 &&
+              id.parameter_revision == new_revision);
+    }));
 }

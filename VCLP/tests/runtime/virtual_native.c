@@ -10,9 +10,11 @@ static vclp_status_t step(vclp_ctx_t* ctx) {
     vclp_value_t value;
     vclp_status_t status = api->read(ctx, 0x30000, &value);
     if (status != VCLP_OK) return status;
-    double derived;
+    double gain, derived;
+    status = api->param_read(ctx, 0x30002, &gain, sizeof(gain));
+    if (status != VCLP_OK) return status;
     memcpy(&derived, &value.bits, sizeof(derived));
-    derived = derived * 2.0 + 1.0;
+    derived = derived * gain + 1.0;
     memcpy(&value.bits, &derived, sizeof(derived));
     return api->publish(ctx, 0x30001, &value);
 }

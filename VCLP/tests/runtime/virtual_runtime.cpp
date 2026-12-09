@@ -37,7 +37,13 @@ static void export_batch(std::span<const Output> values, const CommitIdentity& i
                   << id.release_sequence << ',' << id.commit_sequence << ',' << id.dispatch_ns << ','
                   << id.generation << ',' << id.capture_dropped_before << ',' << output.slot << ','
                   << v.bits << ',' << v.source_ns << ',' << v.source_seq << ',' << v.epoch << ','
-                  << unsigned(v.quality) << ',' << unsigned(v.type) << '\n';
+                  << unsigned(v.quality) << ',' << unsigned(v.type);
+        if (id.parameter_revision) {
+            std::cout << ';';
+            for (auto byte : *id.parameter_revision)
+                std::cout << std::hex << std::setw(2) << std::setfill('0') << unsigned(byte);
+        }
+        std::cout << std::dec << '\n';
     }
 }
 
@@ -55,6 +61,8 @@ static void run_boot(std::string_view boot_hex) {
     StaticLoader loader;
     check(loader.load({generated_generation, 3}, vclp_get_app_v1(),
                       generated_bindings, store, ring, {.outputs = 1}, source));
+    check(loader.prepare_parameters({}, initial_revision, initial_parameters) == VCLP_OK);
+    check(loader.activate_parameters() == VCLP_OK);
     auto& app = loader.app();
     check(app.init() == VCLP_OK && app.start() == VCLP_OK);
     StoreReceiver receiver(store, ring, 2, 3, source);

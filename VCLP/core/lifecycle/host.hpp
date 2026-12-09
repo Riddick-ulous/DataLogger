@@ -6,13 +6,15 @@
 
 namespace vclp::lifecycle {
 
+enum class HookPhase { init, start, step, stop, shutdown };
+
 enum class State { loaded, ready, running, fault, shutdown, unloaded };
 
 // Host reference invoking the approved C ABI descriptor. The caller owns the
 // opaque context and controls placement/scheduling separately.
 class HostApp {
 public:
-    using InvokeHook = vclp_status_t (*)(vclp_ctx_t*, vclp_hook_t, bool,
+    using InvokeHook = vclp_status_t (*)(vclp_ctx_t*, vclp_hook_t, HookPhase,
                                          std::uint64_t, bool) noexcept;
 
     HostApp(const vclp_app_desc_v1_t* descriptor, vclp_ctx_t* context,
@@ -39,28 +41,28 @@ public:
         if (state_ != State::loaded) return VCLP_INVALID;
         const auto status = validate();
         if (status != VCLP_OK) return status;
-        return invoke(descriptor_->init, State::ready);
+        return invoke(descriptor_->init, State::ready, HookPhase::init);
     }
     vclp_status_t start() noexcept {
         if (state_ != State::ready) return VCLP_INVALID;
-        return invoke(descriptor_->start, State::running);
+        return invoke(descriptor_->start, State::running, HookPhase::start);
     }
     vclp_status_t step(std::uint32_t task_id, std::uint64_t start_ns = 0,
                        bool commit_allowed = true) noexcept {
         if (state_ != State::running) return VCLP_INVALID;
         for (std::uint32_t i = 0; i < descriptor_->task_count; ++i) {
             if (descriptor_->tasks[i].task_id == task_id)
-                return invoke(descriptor_->tasks[i].step, State::running, true, start_ns, commit_allowed);
+                return invoke(descriptor_->tasks[i].step, State::running, HookPhase::step, start_ns, commit_allowed);
         }
         return VCLP_NOT_FOUND;
     }
     vclp_status_t stop() noexcept {
         if (state_ != State::running) return VCLP_INVALID;
-        return invoke(descriptor_->stop, State::ready);
+        return invoke(descriptor_->stop, State::ready, HookPhase::stop);
     }
     vclp_status_t shutdown() noexcept {
         if (state_ != State::ready) return VCLP_INVALID;
-        return invoke(descriptor_->shutdown, State::shutdown);
+        return invoke(descriptor_->shutdown, State::shutdown, HookPhase::shutdown);
     }
     vclp_status_t unload() noexcept {
         if (state_ != State::shutdown) return VCLP_BUSY;
@@ -71,15 +73,15 @@ public:
     }
 
 private:
-    vclp_status_t invoke(vclp_hook_t hook, State next, bool task = false,
+    vclp_status_t invoke(vclp_hook_t hook, State next, HookPhase phase,
                          std::uint64_t start_ns = 0, bool commit_allowed = true) noexcept {
         vclp_status_t status = VCLP_FAULT;
         try {
-            status = adapter_ ? adapter_(context_, hook, task, start_ns, commit_allowed)
+            status = adapter_ ? adapter_(context_, hook, phase, start_ns, commit_allowed)
                               : hook(context_);
         } catch (...) { status = VCLP_FAULT; }
         if (status == VCLP_OK) state_ = next;
-        else if (!adapter_ || !task || (status != VCLP_TIMEOUT && status != VCLP_NO_RESOURCE))
+        else if (!adapter_ || phase != HookPhase::step || (status != VCLP_TIMEOUT && status != VCLP_NO_RESOURCE))
             state_ = State::fault;
         return status;
     }

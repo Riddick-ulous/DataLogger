@@ -31,3 +31,17 @@ static const vclp_app_desc_v1_t native_app = {
 };
 
 const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &native_app; }
+
+vclp_status_t native_parameter_probe(vclp_ctx_t* ctx) {
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    uint32_t first = 0, second = 0;
+    if (api->param_read(ctx, 0x30000, &first, sizeof(first)) != VCLP_OK ||
+        api->param_read(ctx, 0x30000, &second, sizeof(second)) != VCLP_OK ||
+        first != second) return VCLP_FAULT;
+    vclp_value_t result = {0};
+    result.bits = first;
+    result.type = 5;
+    result.quality = 1;
+    result.generation = 3;
+    return api->publish(ctx, 0x30001, &result);
+}

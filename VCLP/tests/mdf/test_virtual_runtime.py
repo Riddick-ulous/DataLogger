@@ -22,8 +22,7 @@ class VirtualRuntimeMdf(unittest.TestCase):
             for index, (replay, expected) in enumerate(((before, [285., -855.]), (after, [5.]))):
                 observations = []
                 for line in replay.rows:
-                    boot, *fields = line.split(",")
-                    observations.append(Observation(bytes.fromhex(boot), *map(int, fields)))
+                    observations.append(Observation.from_native_line(line))
                 path = Path(directory) / f"boot-{index}.mf4"
                 write_committed(path, observations, {1: "Derived"}, raw_frames=replay.raw,
                                 terminal_loss=replay.terminal_loss, session_end_ns=replay.raw[-1].rx_ns)

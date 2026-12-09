@@ -27,6 +27,16 @@ class Observation:
     epoch: int
     quality: int
     type: int
+    parameter_revision: bytes = b""
+
+    @classmethod
+    def from_native_line(cls, line):
+        values, _, revision = line.partition(";")
+        boot, *fields = values.split(",")
+        digest = bytes.fromhex(revision)
+        if digest and len(digest) != 32:
+            raise ValueError("invalid native parameter revision")
+        return cls(bytes.fromhex(boot), *map(int, fields), parameter_revision=digest)
 
 
 TYPES = {

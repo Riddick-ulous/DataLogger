@@ -50,6 +50,15 @@ public:
         return true;
     }
 
+    vclp_status_t prepare_parameters(const ParameterRevision& expected,
+                                      const ParameterRevision& revision,
+                                      std::span<const ParameterValue> values) noexcept {
+        return context_ ? context_->prepare_parameters(expected, revision, values) : VCLP_NOT_FOUND;
+    }
+    vclp_status_t activate_parameters() noexcept {
+        return context_ ? context_->activate_parameters() : VCLP_NOT_FOUND;
+    }
+
     lifecycle::HostApp& app() noexcept { return *app_; }
 
     vclp_status_t unload() noexcept {

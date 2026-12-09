@@ -50,8 +50,7 @@ def run(executable, writer, *, frames, frames_per_segment, seed=42, paced=False,
                     return found, data
                 if tag != "data":
                     raise RuntimeError(f"unexpected native response {tag}")
-                identity, *fields = data.split(",")
-                found.append(Observation(bytes.fromhex(identity), *map(int, fields)))
+                found.append(Observation.from_native_line(data))
                 if len(found) > 1:
                     raise RuntimeError("virtual deployment exceeded its single output contract")
             raise RuntimeError(f"native runtime ended before {marker}")

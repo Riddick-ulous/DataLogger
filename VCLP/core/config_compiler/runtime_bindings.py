@@ -7,20 +7,24 @@ SCALAR_CODES = dict(zip(
 ))
 
 
-def compile_task_bindings(catalog, generation, tag, owner, *, inputs, outputs):
+def compile_task_bindings(catalog, generation, tag, owner, *, inputs, outputs, parameters=()):
     if (type(generation) is not int or not 0 <= generation <= 0xFFFFFFFF
             or type(tag) is not int or not 0 <= tag <= 0xFFFF or not owner):
         raise ValueError("invalid deployment binding identity")
     bindings = {}
-    for identities, capability in ((inputs, "readable"), (outputs, "writable")):
+    for identities, capability in ((inputs, "readable"), (outputs, "writable"),
+                                   (parameters, "parameter")):
         for identity in identities:
             handle = catalog.handle(identity)
             if handle.generation != generation:
                 raise ValueError("binding generation differs from catalog")
             descriptor = catalog.resolve(handle)
             schema = descriptor["type"]
-            if descriptor["kind"] not in ("signal", "diagnostic") or schema["kind"] not in SCALAR_CODES:
-                raise ValueError("runtime binding requires a scalar signal")
+            kinds = ("parameter",) if capability == "parameter" else ("signal", "diagnostic")
+            if descriptor["kind"] not in kinds or schema["kind"] not in SCALAR_CODES:
+                raise ValueError("runtime binding requires a scalar of the admitted object kind")
+            if capability == "parameter" and "calibratable" not in descriptor["capabilities"]:
+                raise PermissionError("parameter is not admitted for calibration snapshots")
             if capability == "writable" and descriptor["owner"] != owner:
                 raise PermissionError("task does not own output")
             record = bindings.setdefault(handle.index, {
@@ -31,6 +35,7 @@ def compile_task_bindings(catalog, generation, tag, owner, *, inputs, outputs):
                 "writable": False,
                 "allow_nan": schema.get("allow_nan", False),
                 "allow_inf": schema.get("allow_inf", False),
+                "parameter": False,
             })
             if record[capability]:
                 raise ValueError("duplicate task binding")

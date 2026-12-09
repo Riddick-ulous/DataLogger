@@ -2,6 +2,7 @@
 
 #include <bit>
 #include <cmath>
+#include <cstring>
 
 namespace vclp::runtime {
 
@@ -35,12 +36,14 @@ static std::vector<std::uint16_t> inputs(const std::vector<Binding>& bindings,
     for (std::size_t i = 0; i < bindings.size(); ++i) {
         const auto& item = bindings[i];
         if (!item.type) {
-            if (item.readable || item.writable)
+            if (item.readable || item.writable || item.parameter)
                 throw std::invalid_argument("capability without type");
             continue;
         }
         if ((item.token & 0xffffU) != i || item.type > 12)
             throw std::invalid_argument("invalid scalar binding");
+        if (item.parameter && (item.readable || item.writable))
+            throw std::invalid_argument("parameter cannot use signal access");
         if (item.readable) result.push_back(static_cast<std::uint16_t>(i));
         if (item.writable) ++outputs;
     }
@@ -56,17 +59,20 @@ HostContext::HostContext(std::uint32_t generation, std::vector<Binding> bindings
     : generation_(generation), bindings_(std::move(bindings)),
       snapshot_(store, generation, inputs(bindings_, admitted, ring.capacity())),
       ring_(ring), staged_(admitted.outputs), ordinals_(bindings_.size(), SIZE_MAX),
-      attempt_limit_(admitted.attempts), source_(source) {}
+      attempt_limit_(admitted.attempts), source_(source) {
+    if (std::any_of(bindings_.begin(), bindings_.end(), [](const auto& b) { return b.parameter; }))
+        for (auto& bank : parameter_banks_) bank.resize(bindings_.size());
+}
 
 HostContext* HostContext::active(vclp_ctx_t* ctx) noexcept {
     return current_ && current_->opaque() == ctx ? current_ : nullptr;
 }
 
-vclp_status_t HostContext::lifecycle_hook(vclp_ctx_t* ctx, vclp_hook_t hook, bool task,
+vclp_status_t HostContext::lifecycle_hook(vclp_ctx_t* ctx, vclp_hook_t hook, Phase phase,
                                          std::uint64_t start_ns, bool commit_allowed) noexcept {
     if (!ctx) return VCLP_INVALID;
     return reinterpret_cast<HostContext*>(ctx)->invoke(
-        hook, task ? Phase::step : Phase::lifecycle, start_ns, commit_allowed);
+        hook, phase, start_ns, commit_allowed);
 }
 
 vclp_status_t HostContext::invoke(vclp_hook_t hook, Phase phase, std::uint64_t time_ns,
@@ -91,7 +97,8 @@ vclp_status_t HostContext::invoke(vclp_hook_t hook, Phase phase, std::uint64_t t
         if (staging_status_ != VCLP_OK) status = staging_status_;
         else if (!commit_allowed) status = VCLP_TIMEOUT;
         else if (!batch.empty()) {
-            if (ring_.submit(batch, {source_, releases_, commits_ + 1, time_ns_, generation_}))
+            if (ring_.submit(batch, {source_, releases_, commits_ + 1, time_ns_, generation_, 0,
+                                    parameters_active_ ? std::optional{active_revision_} : std::nullopt}))
                 ++commits_;
             else status = VCLP_NO_RESOURCE;
         }
@@ -144,6 +151,68 @@ static bool valid_bits(const Binding& binding, std::uint64_t bits) noexcept {
     }
 }
 
+vclp_status_t HostContext::prepare_parameters(const ParameterRevision& expected,
+                                               const ParameterRevision& revision,
+                                               std::span<const ParameterValue> values) noexcept {
+    if (current_ || parameters_prepared_) return VCLP_BUSY;
+    if (active_revision_ != expected) return VCLP_STALE;
+    if (revision == ParameterRevision{}) return VCLP_INVALID;
+    auto& bank = parameter_banks_[active_bank_ ^ 1U];
+    std::size_t next = 0;
+    for (std::size_t slot = 0; slot < bindings_.size(); ++slot) {
+        const auto& binding = bindings_[slot];
+        if (!binding.parameter) continue;
+        if (next == values.size()) return VCLP_INVALID;
+        const auto& value = values[next++];
+        if (value.handle != binding.token || value.type != binding.type ||
+            !valid_bits(binding, value.bits))
+            return VCLP_INVALID;
+        bank[slot] = value.bits;
+    }
+    if (next == 0 || next != values.size()) return VCLP_INVALID;
+    prepared_revision_ = revision;
+    parameters_prepared_ = true;
+    return VCLP_OK;
+}
+
+vclp_status_t HostContext::activate_parameters() noexcept {
+    if (current_) return VCLP_BUSY;
+    if (!parameters_prepared_) return VCLP_NOT_FOUND;
+    active_bank_ ^= 1U;
+    active_revision_ = prepared_revision_;
+    parameters_prepared_ = false;
+    parameters_active_ = true;
+    return VCLP_OK;
+}
+
+vclp_status_t HostContext::abort_parameters() noexcept {
+    if (current_) return VCLP_BUSY;
+    if (!parameters_prepared_) return VCLP_NOT_FOUND;
+    parameters_prepared_ = false;
+    return VCLP_OK;
+}
+
+vclp_status_t HostContext::param_read(vclp_ctx_t* ctx, vclp_handle_t token,
+                                     void* out, std::uint32_t length) noexcept {
+    auto* self = active(ctx);
+    if (!self || !out) return VCLP_INVALID;
+    if (self->phase_ == Phase::stop || self->phase_ == Phase::shutdown) return VCLP_DENIED;
+    const Binding* binding = nullptr;
+    if (auto status = self->resolve(token, binding); status != VCLP_OK) return status;
+    if (!binding->parameter) return VCLP_DENIED;
+    constexpr std::array widths{0U, 1U, 1U, 2U, 2U, 4U, 4U, 8U, 8U, 4U, 8U, 1U, 4U};
+    if (length != widths[binding->type]) return VCLP_INVALID;
+    if (!self->parameters_active_) return VCLP_STALE;
+    const auto bits = self->parameter_banks_[self->active_bank_][static_cast<std::uint16_t>(token)];
+    switch (length) {
+    case 1: { const auto v = static_cast<std::uint8_t>(bits); std::memcpy(out, &v, 1); break; }
+    case 2: { const auto v = static_cast<std::uint16_t>(bits); std::memcpy(out, &v, 2); break; }
+    case 4: { const auto v = static_cast<std::uint32_t>(bits); std::memcpy(out, &v, 4); break; }
+    case 8: std::memcpy(out, &bits, 8); break;
+    }
+    return VCLP_OK;
+}
+
 vclp_status_t HostContext::publish(vclp_ctx_t* ctx, vclp_handle_t token,
                                    const vclp_value_t* value) noexcept {
     auto* self = active(ctx);
@@ -178,9 +247,7 @@ std::uint64_t HostContext::now(vclp_ctx_t* ctx) noexcept {
 
 const vclp_api_v1_t HostContext::api_{
     sizeof(api_), 1, 1, read, publish,
-    [](vclp_ctx_t* ctx, vclp_handle_t, void*, std::uint32_t) -> vclp_status_t {
-        return active(ctx) ? VCLP_UNSUPPORTED : VCLP_INVALID;
-    }, now,
+    param_read, now,
     [](vclp_ctx_t* ctx, const void*, std::uint32_t) -> vclp_status_t {
         const auto* self = active(ctx);
         return !self ? VCLP_INVALID : self->phase_ == Phase::step ? VCLP_UNSUPPORTED : VCLP_DENIED;

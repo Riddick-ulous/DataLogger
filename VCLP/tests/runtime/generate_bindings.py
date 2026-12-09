@@ -10,19 +10,27 @@ from core.config_compiler.runtime_bindings import compile_task_bindings
 
 virtual = len(sys.argv) > 2 and sys.argv[2] == "virtual"
 identities = [str(UUID(int=i)) for i in (1, 2)]
-catalog = Catalog([{
+objects = [{
     "object_id": identity, "name": f"Signal.Value{i}", "kind": "signal",
     "type": {"kind": "f64", "allow_nan": False, "allow_inf": False} if virtual else {"kind": "u32"},
     "owner": "CanRx" if virtual and i == 0 else "Task9", "source_key": f"native:{i}",
     "unit": "1", "dimension": "scalar",
     "capabilities": ["measurable"] if virtual and i == 1 else [],
-} for i, identity in enumerate(identities)], {"1": "scalar"}, 3)
+} for i, identity in enumerate(identities)]
+gain = str(UUID(int=3))
+if virtual:
+    objects.append({"object_id": gain, "name": "Parameter.Gain", "kind": "parameter",
+                    "owner": "Calibration", "source_key": "param:gain", "unit": "1",
+                    "dimension": "scalar", "capabilities": ["calibratable"],
+                    "type": {"kind": "f64", "allow_nan": False, "allow_inf": False}})
+catalog = Catalog(objects, {"1": "scalar"}, 3)
 artifact = json.loads(compile_task_bindings(catalog, 3, 3, "Task9",
-                                         inputs=identities[:1], outputs=identities[1:] if virtual else identities))
+                                         inputs=identities[:1], outputs=identities[1:] if virtual else identities,
+                                         parameters=(gain,) if virtual else ()))
 rows = []
 for item in artifact["bindings"]:
     fields = [str(item[key]).lower() for key in
-              ("token", "type", "readable", "writable", "allow_nan", "allow_inf")]
+              ("token", "type", "readable", "writable", "allow_nan", "allow_inf", "parameter")]
     rows.append("    {" + ", ".join(fields) + "},")
 Path(sys.argv[1]).write_text(
     "#pragma once\n#include \"core/runtime/host.hpp\"\n"
@@ -34,6 +42,13 @@ Path(sys.argv[1]).write_text(
 if virtual:
     Path(sys.argv[1]).with_suffix(".catalog.json").write_bytes(catalog.export())
     from core.can.dbc_rx import compile_route
+    from core.datasets.revision import Dataset
+    from struct import pack
+
+    dataset = Dataset.create(catalog, {gain: 2.0})
+    revision = ", ".join(str(byte) for byte in bytes.fromhex(dataset.identity))
+    bits = int.from_bytes(pack("<d", dataset.read(gain)), "little")
+    Path(sys.argv[1]).with_suffix(".dataset.json").write_bytes(dataset.serialized)
 
     def cpp_field(field):
         return "{" + ", ".join(str(value).lower() for value in
@@ -53,3 +68,6 @@ if virtual:
         )
     with Path(sys.argv[1]).open("a", encoding="utf-8") as generated:
         generated.write('#include "core/can/acquisition.hpp"\n' + "".join(lines))
+        generated.write(f"inline constexpr vclp::runtime::ParameterRevision initial_revision{{{revision}}};\n")
+        generated.write(f"inline constexpr vclp::runtime::ParameterValue initial_parameters[]{{"
+                        f"{{0x30002, 10, {bits}ULL}}}};\n")
