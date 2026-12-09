@@ -1,0 +1,72 @@
+#pragma once
+
+#include "core/lifecycle/host.hpp"
+#include "core/runtime/host.hpp"
+
+#include <bitset>
+#include <memory>
+
+namespace vclp::runtime {
+
+struct StaticManifest {
+    std::uint32_t generation;
+    std::uint16_t tag;
+    std::uint16_t major = 1, min_minor = 1;
+    std::uint32_t min_size = sizeof(vclp_api_v1_t);
+};
+
+// Static host loader. Lifecycle operations are serialized by its owner.
+// A closed deployment's tag stays retired until the loader is destroyed.
+class StaticLoader {
+public:
+    bool load(StaticManifest manifest, const vclp_app_desc_v1_t* descriptor,
+              std::span<const Binding> bindings, const signal_store::Store& store,
+              BatchRing& ring, TaskLimits limits, SourceIdentity source) {
+        if (app_ || retired_.test(manifest.tag) ||
+            (last_generation_ && manifest.generation <= *last_generation_) ||
+            manifest.major != 1 || manifest.min_minor > 1 ||
+            manifest.min_size < offsetof(vclp_api_v1_t, read) ||
+            manifest.min_size > sizeof(vclp_api_v1_t) ||
+            (manifest.min_size - offsetof(vclp_api_v1_t, read)) % sizeof(vclp_hook_t) ||
+            vclp::check_descriptor(descriptor) != VCLP_OK)
+            return false;
+        for (const auto& entry : bindings)
+            if (entry.type && entry.token >> 16 != manifest.tag) return false;
+
+        std::unique_ptr<HostContext> context;
+        try {
+            context = std::make_unique<HostContext>(manifest.generation,
+                std::vector<Binding>(bindings.begin(), bindings.end()), store, ring, limits, source);
+        } catch (const std::invalid_argument&) {
+            return false;
+        }
+        auto app = std::make_unique<lifecycle::HostApp>(descriptor, context->opaque(),
+                                                        HostContext::lifecycle_hook);
+        if (app->validate() != VCLP_OK) return false;
+        context_ = std::move(context);
+        app_ = std::move(app);
+        last_generation_ = manifest.generation;
+        retired_.set(manifest.tag);
+        return true;
+    }
+
+    lifecycle::HostApp& app() noexcept { return *app_; }
+
+    vclp_status_t unload() noexcept {
+        if (!app_) return VCLP_NOT_FOUND;
+        const auto status = app_->unload();
+        if (status == VCLP_OK) {
+            app_.reset();
+            context_.reset();
+        }
+        return status;
+    }
+
+private:
+    std::bitset<65536> retired_;
+    std::optional<std::uint32_t> last_generation_;
+    std::unique_ptr<HostContext> context_;
+    std::unique_ptr<lifecycle::HostApp> app_;
+};
+
+} // namespace vclp::runtime

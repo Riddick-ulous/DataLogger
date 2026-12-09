@@ -1,5 +1,6 @@
 #include "core/lifecycle/host.hpp"
 #include "core/runtime/store_receiver.hpp"
+#include "core/runtime/static_loader.hpp"
 #include "core/scheduler/host.hpp"
 #include "generated_runtime_bindings.hpp"
 #include "services/capture/committed.hpp"
@@ -18,10 +19,13 @@ int main() {
                               .epoch = 7, .generation = 3, .quality = 1, .type = 5}));
     const SourceIdentity source{{0x12, 0x34, 0x56}, 10, 1, 0, 9};
     BatchRing ring(2, 2);
-    HostContext context(generated_generation,
-                        {std::begin(generated_bindings), std::end(generated_bindings)},
-                        store, ring, {.outputs = 2}, source);
-    vclp::lifecycle::HostApp app(vclp_get_app_v1(), context.opaque(), HostContext::lifecycle_hook);
+    StaticLoader loader;
+    const StaticManifest manifest{generated_generation, 3};
+    check(!loader.load({generated_generation, 3, 1, 2}, vclp_get_app_v1(),
+                       generated_bindings, store, ring, {.outputs = 2}, source));
+    check(loader.load(manifest, vclp_get_app_v1(), generated_bindings, store,
+                      ring, {.outputs = 2}, source));
+    auto& app = loader.app();
     check(app.init() == VCLP_OK && app.start() == VCLP_OK);
     StoreReceiver receiver(store, ring, 1, 3, source);
     vclp::capture::CommittedQueue capture(1, 2);
@@ -58,5 +62,13 @@ int main() {
     check(capture.receive(export_batch));
     check(scheduler.run_until(1000).back().status == VCLP_OK);
     check(receiver.receive_commit(observe) == VCLP_OK && capture.receive(export_batch));
-    check(app.stop() == VCLP_OK && app.shutdown() == VCLP_OK && app.unload() == VCLP_OK);
+    check(loader.unload() == VCLP_BUSY);
+    check(app.stop() == VCLP_OK && app.shutdown() == VCLP_OK && loader.unload() == VCLP_OK);
+    check(!loader.load(manifest, vclp_get_app_v1(), generated_bindings, store,
+                       ring, {.outputs = 2}, source));
+    check(!loader.load({4, 3}, vclp_get_app_v1(), generated_bindings, store,
+                       ring, {.outputs = 2}, source));
+    auto next = std::vector<Binding>(std::begin(generated_bindings), std::end(generated_bindings));
+    for (auto& binding : next) binding.token += 1U << 16;
+    check(loader.load({4, 4}, vclp_get_app_v1(), next, store, ring, {.outputs = 2}, source));
 }
