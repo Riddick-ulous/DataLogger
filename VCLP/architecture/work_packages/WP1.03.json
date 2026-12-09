@@ -7,7 +7,7 @@
     "G0",
     "G4"
   ],
-  "references": "AR07,24,28;ICD-01,02,14;AR49;ICD-01/02/12;AR50;ICD-01/05/09/12",
+  "references": "AR07,24,28;ICD-01,02,14;AR49;ICD-01/02/12;AR50;ICD-01/05/09/12; approved supplement 2026-12-09 A/B",
   "dependencies": [
     "WP1.02",
     "WP1.05",

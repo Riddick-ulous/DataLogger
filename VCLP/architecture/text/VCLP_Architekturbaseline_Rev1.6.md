@@ -1435,3 +1435,7 @@ GAP 37 · ICD-12 · WP4.04, WP4.05, WP4.10
 Varianten: A – Einzelne unabhängige Displays; B – Deklarative wiederverwendbare Templates (freigegeben); C – Universeller grafischer Low-Code-Editor.
 
 Unverändert: Greenfield, CANView separat, Multi-ECU nach M07, keine neuen Hardwaregarantien. MIP-001 Rev. 1.1 ordnet REG-01–24 bestehenden WPs zu.
+
+## Approved supplement · 2026-12-09
+
+AR05/06/07/21–24/26/39 and AR45/48/GAP09 are supplemented by the approved runtime, publication and logging decisions. See [approval and traceability](../verification/architecture-approval-2026-12-09.md).

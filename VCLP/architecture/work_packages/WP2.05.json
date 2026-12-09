@@ -6,7 +6,7 @@
   "gates": [
     "G1"
   ],
-  "references": "AR06,26;IR01;ICD-03",
+  "references": "AR06,26;IR01;ICD-03; approved supplement 2026-12-09 B",
   "dependencies": [
     "WP2.03",
     "WP1.04"

@@ -1060,3 +1060,7 @@ Traceability: ICD-08/10/12 · WP3.09, WP3.10, WP4.08, WP4.09
 D: template_id, revision/hash, slots (Typ/Unit/Capabilities), children, conditions, defaults; instance_id, bindings, overrides. Template-Referenzen azyklisch, gebundene Objekte existieren, Controls benötigen passende Capability. Explizites Update auf neue Template-Revision; Instanz-Overrides erhalten. Aktive Measurement-Bindings inklusive Conditions/Hidden-Policy deduplizieren und per AR42 zulassen; Offline-SysInspect keine Fahrzeug-Abos; Layout niemals Loggingtable/Telemetry ändern.
 
 Traceability: ICD-12 · WP4.04, WP4.05, WP4.10
+
+## Approved supplement · 2026-12-09
+
+ICD-01/02/03/07/08/09/11/14 are supplemented by the approved runtime, publication and logging decisions. ICD-04 transport remains unchanged. See [approval and traceability](../verification/architecture-approval-2026-12-09.md).

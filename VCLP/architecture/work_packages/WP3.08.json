@@ -6,7 +6,7 @@
   "gates": [
     "G6"
   ],
-  "references": "AR14,27;ICD-07",
+  "references": "AR14,27;ICD-07; approved supplement 2026-12-09 B",
   "dependencies": [
     "WP5.01",
     "WP1.01"

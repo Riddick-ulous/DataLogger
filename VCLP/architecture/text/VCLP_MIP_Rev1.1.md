@@ -850,3 +850,7 @@ Alle Tests: not_run. REG-01–14 aus Audit abgeleitet; REG-15–24 zusätzliche 
 | REG-22 / WP4.04 | Vier Template-Instanzen mit unterschiedlichen Bindings und einer unzulässigen Bindung laden. | Gültige Bindings korrekt aufgelöst, Fehler sichtbar; deduplizierte Measurement-Abos; Logging/Telemetry unverändert. |
 | REG-23 / WP1.11 | Routing-Generation mit ungültiger Regel und danach gültigem Update aktivieren. | Ungültiges Update lässt alte Generation aktiv; gültiges lokal atomar; aktiver Hash aus Target-Readback; Raw-Logging getrennt. |
 | REG-24 / WP1.01 | Capability-Kombinationen und optionales Naming-Profil validieren. | RX-Override erzeugt keine TX-Berechtigung; eigener Naming-Stil bei deaktiviertem Linter zulässig. |
+
+## Approved supplement · 2026-12-09
+
+Work-package contracts incorporate the approved runtime, publication and logging supplement. Dependency order and hardware gates are retained. See [approval and traceability](../verification/architecture-approval-2026-12-09.md).

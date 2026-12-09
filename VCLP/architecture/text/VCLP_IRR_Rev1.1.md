@@ -388,3 +388,7 @@ IR01–13 unverändert; AR49–56 bestätigt. Keine neuen Hardware- oder Bibliot
 | AR56 | Template-Schema und UI gegen Virtual ECU; Admission und Bindings integrieren. |
 
 Auditumfang: zwei sichtbare Branches, Dokumentation und ausgewählte Quellcode-/Testdateien. Keine Testausführung. Die bestehende Freigabe zur parallelen Entwicklung bleibt bestehen.
+
+## Approved supplement · 2026-12-09
+
+IR01–05 acceptance includes resource admission of the approved runtime/publication and independent system logging reservations. Physical G2 and IR05 gates remain in force. See [approval and traceability](../verification/architecture-approval-2026-12-09.md).

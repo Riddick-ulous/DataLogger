@@ -1,6 +1,6 @@
 # Decision A — Native runtime API access
 
-**Approval requested.** Reviewed source: `b6ec9ef1faa0dbf2231c505f9c754d9b192eeb08`. ICD-02 defines the opaque context, versioned table and hook/descriptor signatures. ICD-01 defines values and ownership. ICD-03 assigns each core its own address space and queue roles. The header has no API table discovery function. The compiled host fixture defines its own context and cannot establish the production SDK link contract.
+**Approved on 2026-12-09.** Reviewed source: `b6ec9ef1faa0dbf2231c505f9c754d9b192eeb08`. ICD-02 defines the opaque context, versioned table and hook/descriptor signatures. ICD-01 defines values and ownership. ICD-03 assigns each core its own address space and queue roles. The header has no API table discovery function. The compiled host fixture defines its own context and cannot establish the production SDK link contract.
 
 ## Proposed ABI
 
