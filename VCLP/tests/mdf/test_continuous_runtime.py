@@ -110,3 +110,19 @@ class ContinuousRuntime(unittest.TestCase):
             self.assertEqual(report["terminal_capture_loss"], 3)
             self.assertEqual(report["status"], "INCOMPLETE")
             self.assertEqual(len(scan_probe_session(writer.root)["complete"]), 2)
+
+    def test_interrupted_rotation_leaves_orphan_and_marks_session_incomplete(self):
+        def hook(stage):
+            if stage == "after_segment_rename":
+                raise OSError("interrupted finalization")
+
+        with tempfile.TemporaryDirectory() as directory:
+            writer = SegmentWriter(Path(directory) / "session", {}, stage_hook=hook)
+            self.assertTrue(writer.submit(Window(end_ns=100, terminal_loss=1)))
+            report = writer.close()
+            self.assertEqual(report["status"], "INCOMPLETE")
+            self.assertEqual(report["segments"], 0)
+            self.assertIn("interrupted finalization", report["error"])
+            scan = scan_probe_session(writer.root)
+            self.assertEqual(scan["complete"], [])
+            self.assertEqual(scan["orphan"], ["segment_000000.mf4"])
