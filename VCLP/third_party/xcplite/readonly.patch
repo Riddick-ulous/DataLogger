@@ -1,0 +1,477 @@
+diff --git a/src/xcpappl.c b/src/xcpappl.c
+index 80ca63f..d6c9bfb 100644
+--- a/src/xcpappl.c
++++ b/src/xcpappl.c
+@@ -426,7 +426,7 @@ uint8_t ApplXcpUserCommand(uint8_t cmd) {
+ uint8_t ApplXcpCheckMemory(uint8_t ext, uint32_t addr, uint8_t size) {
+     if (__callback_check != NULL)
+         return __callback_check(ext, addr, size);
+-    return CRC_CMD_OK; // Allow all accesses by default, if callback is not set
++    return CRC_ACCESS_DENIED; // VCLP requires a Catalog admission callback
+ }
+ 
+ // Access calibration memory segments
+diff --git a/src/xcplite.c b/src/xcplite.c
+index 798c368..232cf46 100644
+--- a/src/xcplite.c
++++ b/src/xcplite.c
+@@ -493,113 +493,49 @@ This is also a requirement to the tool, which must ensure that the data is consi
+ */
+ 
+ // Copy of size bytes from data to local.mta_ptr or local.mta_addr depending on the addressing mode
+-uint8_t XcpWriteMta(uint8_t size, const uint8_t *data) {
+-
+-#ifdef XCP_ENABLE_SEG_ADDRESSING
+-    // EXT == XCP_ADDR_EXT_SEG calibration segment memory access
+-    if (XcpAddrIsSeg(local.mta_ext)) {
+-        uint8_t res = XcpCalSegWriteMemory(local.mta_addr, size, data);
+-        local_mut.mta_addr += size;
+-        return res;
+-    }
+-#endif
+-
+-#ifdef XCP_ENABLE_APP_ADDRESSING
+-    // EXT == XCP_ADDR_EXT_APP Application specific memory access
+-    if (XcpAddrIsApp(local.mta_ext)) {
+-        uint8_t res = ApplXcpWriteMemory(local.mta_addr, size, data);
+-        local_mut.mta_addr += size;
+-        return res;
+-    }
+-#endif
+-
+-    // Standard memory access by pointer local.mta_ptr
+-    if ((local.mta_ext != XCP_ADDR_EXT_PTR) || (local.mta_ptr == NULL)) {
+-        return CRC_ACCESS_DENIED; // Access violation, illegal address or extension
+-    }
+-
+-    // TEST
+-    // Test data consistency: slow bytewise write to increase probability for multithreading data consistency problems
+-    // while (size-->0) {
+-    //     *local_mut.mta_ptr++ = *data++;
+-    //     sleepUs(1);
+-    // }
++// VCLP scoped scalar transport. Artifact storage is supplied once by the
++// host adapter and remains immutable until server shutdown.
++static const uint8_t *vclp_artifact;
++static uint32_t vclp_artifact_size;
++
++bool VclpXcpInstallArtifact(const uint8_t *data, uint32_t size) {
++    if (!data || !size || vclp_artifact) return false;
++    vclp_artifact = data;
++    vclp_artifact_size = size;
++    return true;
++}
+ 
+-    uint8_t *const dst = local_mut.mta_ptr;
++static void VclpClearMta(void) {
++    local_mut.mta_ext = 0xff;
++    local_mut.mta_addr = 0;
++    local_mut.mta_ptr = NULL;
++}
+ 
+-    // Preserve typed stores to aligned targets.
+-    // Load potentially unaligned command payloads via memcpy.
+-    switch (size) {
+-    case 1:
+-        *dst = *data;
+-        break;
+-    case 2: {
+-        uint16_t value;
+-        memcpy(&value, data, sizeof(value));
+-        *(uint16_t *)dst = value;
+-        break;
+-    }
+-    case 4: {
+-        uint32_t value;
+-        memcpy(&value, data, sizeof(value));
+-        *(uint32_t *)dst = value;
+-        break;
+-    }
+-    case 8: {
+-        uint64_t value;
+-        memcpy(&value, data, sizeof(value));
+-        *(uint64_t *)dst = value;
+-        break;
+-    }
+-    default:
+-        memcpy(dst, data, size);
+-        break;
+-    }
+-    local_mut.mta_ptr = dst + size;
+-    return CRC_CMD_OK;
++uint8_t XcpWriteMta(uint8_t size, const uint8_t *data) {
++    (void)size;
++    (void)data;
++    return CRC_ACCESS_DENIED;
+ }
+ 
+ // Copying of size bytes from data to local.mta_ptr or local.mta_addr, depending on the addressing mode
+ uint8_t XcpReadMta(uint8_t size, uint8_t *data) {
+-
+-#ifdef XCP_ENABLE_SEG_ADDRESSING
+-    // EXT == XCP_ADDR_EXT_SEG calibration segment memory access
+-    if (XcpAddrIsSeg(local.mta_ext)) {
+-        uint8_t res = XcpCalSegReadMemory(local.mta_addr, size, data);
+-        local_mut.mta_addr += size;
+-        return res;
+-    }
+-#endif
+-
+-#ifdef XCP_ENABLE_APP_ADDRESSING
+-    // EXT == XCP_ADDR_EXT_APP Application specific memory access
+-    if (XcpAddrIsApp(local.mta_ext)) {
+-        uint8_t res = ApplXcpReadMemory(local.mta_addr, size, data);
+-        local_mut.mta_addr += size;
+-        return res;
+-    }
+-#endif
+-
+-    // Ext == XCP_ADDR_EXT_PTR - Standard memory access by pointer
+-    if (local.mta_ext == XCP_ADDR_EXT_PTR) {
+-        if (local.mta_ptr == NULL)
+-            return CRC_ACCESS_DENIED;
+-        memcpy(data, local.mta_ptr, size);
+-        local_mut.mta_ptr += size;
+-        return 0; // Ok
+-    }
+-
+-#if defined(XCP_ENABLE_IDT_A2L_UPLOAD) || defined(XCP_ENABLE_IDT_ELF_UPLOAD)
+-    // Ext == XCP_ADDR_EXT_FILE - A2L or ELF file upload address space
++    const uint32_t addr = local.mta_addr;
+     if (local.mta_ext == XCP_ADDR_EXT_FILE) {
+-        if (!ApplXcpReadFile(size, local.mta_addr, data))
+-            return CRC_ACCESS_DENIED; // Access violation
++        if (!size || !vclp_artifact || addr > vclp_artifact_size ||
++            size > vclp_artifact_size - addr) {
++            VclpClearMta();
++            return CRC_ACCESS_DENIED;
++        }
++        memcpy(data, vclp_artifact + addr, size);
+         local_mut.mta_addr += size;
+-        return 0; // Ok
++        return CRC_CMD_OK;
+     }
+-#endif
+-
+-    return CRC_ACCESS_DENIED; // Access violation, illegal address or addressing mode
++    const uint8_t ext = local.mta_ext;
++    VclpClearMta();
++    if (ext != XCP_ADDR_EXT_APP || !size || size > 8 || addr == 0 ||
++        addr > UINT32_MAX - (uint32_t)(size - 1))
++        return CRC_ACCESS_DENIED;
++    return ApplXcpReadMemory(addr, size, data);
+ }
+ 
+ // Set MTA
+@@ -611,104 +547,11 @@ uint8_t XcpReadMta(uint8_t size, uint8_t *data) {
+ // Other addressing mode are left unchanged
+ // Called by XCP commands SET_MTA, SHORT_DOWNLOAD and SHORT_UPLOAD
+ uint8_t XcpSetMta(uint8_t ext_, uint32_t addr_) {
+-
++    VclpClearMta();
++    if (ext_ != XCP_ADDR_EXT_APP || !addr_) return CRC_ACCESS_DENIED;
+     local_mut.mta_ext = ext_;
+     local_mut.mta_addr = addr_;
+-    local_mut.mta_ptr = NULL; // MtaPtr not defined
+-
+-#if defined(XCP_ENABLE_IDT_A2L_UPLOAD) || defined(XCP_ENABLE_IDT_ELF_UPLOAD)
+-    if (local.mta_ext == XCP_ADDR_EXT_FILE) {
+-        return CRC_CMD_OK; // Upload offsets are validated by ApplXcpReadFile.
+-    }
+-#endif
+-
+-    // If not EPK calibration segment or addressing mode 0 is absolute
+-#if !defined(XCP_ENABLE_EPK_CALSEG) || (defined(XCP_ENABLE_ABS_ADDRESSING) && (XCP_ADDR_EXT_ABS == 0))
+-    // Direct EPK access
+-    if (local.mta_ext == XCP_ADDR_EXT_EPK && local.mta_addr == XCP_ADDR_EPK) {
+-        local_mut.mta_ptr = (uint8_t *)XcpGetEcuEpk();
+-        local_mut.mta_ext = XCP_ADDR_EXT_PTR;
+-        DBG_PRINTF6("XcpSetMta: XCP_ADDR_EXT_PTR p=%p\n", (void *)local_mut.mta_ptr);
+-        return CRC_CMD_OK;
+-    }
+-#endif
+-
+-#ifdef XCP_ENABLE_DYN_ADDRESSING
+-    // Event relative addressing mode
+-    if (XcpAddrIsDyn(local.mta_ext)) {
+-        DBG_PRINTF6("XcpSetMta: XCP_ADDR_EXT_DYN:%08X\n", local_mut.mta_addr);
+-        return CRC_CMD_OK;
+-    }
+-#endif
+-
+-#ifdef XCP_ENABLE_REL_ADDRESSING
+-    // Relative addressing mode
+-    if (XcpAddrIsRel(local.mta_ext)) {
+-        DBG_PRINTF6("XcpSetMta: XCP_ADDR_EXT_REL:%08X\n", local_mut.mta_addr);
+-        return CRC_CMD_OK;
+-    }
+-#endif
+-
+-#ifdef XCP_ENABLE_SEG_ADDRESSING
+-    // Segment relative addressing mode
+-    if (XcpAddrIsSeg(local.mta_ext)) {
+-        if ((local.mta_addr & 0x80000000) == 0) {
+-#ifdef XCP_ENABLE_ABS_ADDRESSING
+-            // @@@@ TODO: Workaround CANape bug, address extension != 0 for calibration variables sometimes ignored
+-            DBG_PRINTF_WARNING("XcpSetMta: Address extension SEG < 0x80000000, converting to ABS addressing mode, addr=0x%08" PRIx32 "\n", local.mta_addr);
+-            local_mut.mta_ext = XCP_ADDR_EXT_ABS;
+-#else
+-            return CRC_ACCESS_DENIED; // Access violation,
+-#endif
+-        }
+-        DBG_PRINTF6("XcpSetMta: XCP_ADDR_EXT_SEG:%08X\n", local_mut.mta_addr);
+-        return CRC_CMD_OK;
+-    }
+-#endif
+-
+-#ifdef XCP_ENABLE_APP_ADDRESSING
+-    // Application specific addressing mode
+-    if (XcpAddrIsApp(local.mta_ext)) {
+-        DBG_PRINTF6("XcpSetMta: XCP_ADDR_EXT_APP:%08X\n", local_mut.mta_addr);
+-        return CRC_CMD_OK;
+-    }
+-#endif
+-
+-#ifdef XCP_ENABLE_ABS_ADDRESSING
+-    // Absolute addressing mode
+-    if (XcpAddrIsAbs(local.mta_ext)) {
+-
+-#ifdef OPTION_SHM_MODE // decode app_id from address extension and check it matches the current process application id
+-        // In SHM mode, check application id matches the address extension
+-        uint8_t app_id = XcpAddrExtDecodeAppId(local.mta_ext);
+-        if (app_id != XcpShmGetAppId()) {
+-            DBG_PRINTF_ERROR("XcpSetMta: Absolute address extension must have the application id of the current process, ext=%u, app_id=%u, current_app_id=%u\n", local.mta_ext,
+-                             app_id, XcpShmGetAppId());
+-            return CRC_ACCESS_DENIED; // Error invalid application id
+-        }
+-#endif // SHM_MODE
+-
+-        local_mut.mta_ptr = (uint8_t *)ApplXcpGetBaseAddr() + XcpAddrDecodeAbsOffset(local.mta_addr);
+-        local_mut.mta_ext = XCP_ADDR_EXT_PTR;
+-
+-#if defined(XCP_ENABLE_CALSEG_LIST) && defined(XCP_ENABLE_ABS_ADDRESSING) && (XCP_ADDR_EXT_ABS == 0x00)
+-        // Check for calibration segment absolute address (XcpSetMta is not performance critical)
+-        tXcpCalSegIndex calseg_index = XcpFindCalSegByAddr(local.mta_ptr);
+-        if (calseg_index != XCP_UNDEFINED_CALSEG) {
+-            const tXcpCalSeg *c = CalSegPtr(calseg_index);
+-            local_mut.mta_ext = XCP_ADDR_EXT_SEG;
+-            local_mut.mta_addr = XcpAddrEncodeSegIndex(calseg_index, local.mta_ptr - c->h.default_page_ptr); // Convert to segment relative address
+-            DBG_PRINTF6("XcpSetMta: XCP_ADDR_EXT_ABS -> XCP_ADDR_EXT_SEG, addr=%08X\n", local_mut.mta_addr);
+-        } else {
+-            DBG_PRINTF6("XcpSetMta: XCP_ADDR_EXT_ABS, a=%08X, p=%p\n", local_mut.mta_addr, (void *)local_mut.mta_ptr);
+-        }
+-#endif
+-
+-        return ApplXcpCheckMemory(local.mta_ext, local.mta_addr, 0 /* size not known here */);
+-    }
+-#endif
+-
+-    return CRC_OUT_OF_RANGE; // Unsupported addressing mode
++    return CRC_CMD_OK;
+ }
+ 
+ /**************************************************************************/
+@@ -1174,6 +1017,9 @@ static uint8_t XcpAllocDaq(uint16_t daqCount) {
+ 
+ // Allocate odtCount ODTs in a DAQ list
+ static uint8_t XcpAllocOdt(uint16_t daq, uint8_t odtCount) {
++    // One ODT per list: complete DTO is validated and packed before enqueue.
++    if (odtCount != 1) return CRC_DAQ_CONFIG;
++
+ 
+     uint32_t n;
+ 
+@@ -1264,6 +1110,11 @@ static uint8_t XcpSetDaqPtr(uint16_t daq, uint8_t odt, uint8_t idx) {
+ // All ODT entries of a DAQ list must have the same address extension,returns CRC_DAQ_CONFIG if not
+ // In XCP_ADDR_EXT_/DYN/REL addressing mode, the event must be unique
+ static uint8_t XcpAddOdtEntry(uint32_t addr, uint8_t ext, uint8_t size) {
++    if (ext != XCP_ADDR_EXT_APP || !size || size > 8 || !addr ||
++        addr > UINT32_MAX - (uint32_t)(size - 1) ||
++        ApplXcpCheckMemory(ext, addr, size) != CRC_CMD_OK)
++        return CRC_ACCESS_DENIED;
++
+ 
+     if (size == 0 || size > XCP_MAX_ODT_ENTRY_SIZE)
+         return CRC_OUT_OF_RANGE;
+@@ -1600,6 +1451,25 @@ static void XcpTriggerDaqList_(tQueueHandle queue_handle, uint16_t daq, const ui
+     // Loop over all ODTs of the current DAQ list
+     for (hs = ODT_HEADER_SIZE + ODT_TIMESTAMP_SIZE, odt = DaqListFirstOdt(daq); odt <= DaqListLastOdt(daq); hs = ODT_HEADER_SIZE, odt++) {
+ 
++        // Never derive a pointer from a configured ODT address. Read into a
++        // bounded staging buffer before acquiring an outgoing queue slot.
++        uint8_t payload[XCPTL_MAX_DTO_SIZE];
++        size_t used = 0;
++        for (uint32_t entry = DaqListOdtTable[odt].first_odt_entry;
++             entry <= DaqListOdtTable[odt].last_odt_entry; ++entry) {
++            uint8_t n = DaqListOdtEntrySizeTable[entry];
++#ifdef XCP_ENABLE_DAQ_ADDREXT
++            uint8_t ext = DaqListOdtEntryAddrExtTable[entry];
++#else
++            uint8_t ext = DaqListAddrExt(daq);
++#endif
++            if (ext != XCP_ADDR_EXT_APP || !n || n > sizeof(payload) - used ||
++                ApplXcpReadMemory(DaqListOdtEntryAddrTable[entry], n, payload + used) != CRC_CMD_OK)
++                return;
++            used += n;
++        }
++        if (used != DaqListOdtTable[odt].size || used + hs > XCPTL_MAX_DTO_SIZE)
++            return;
+         // Get DTO buffer
+         tQueueBuffer queue_buffer = queueAcquire(queue_handle, DaqListOdtTable[odt].size + hs);
+         d0 = queue_buffer.buffer;
+@@ -1642,37 +1512,7 @@ static void XcpTriggerDaqList_(tQueueHandle queue_handle, uint16_t daq, const ui
+             *((uint32_t *)&d0[ODT_HEADER_SIZE]) = (uint32_t)clock;
+         }
+ 
+-        // Inner loop
+-        // Loop over all ODT entries in a ODT
+-        {
+-            uint8_t *dst = &d0[hs];
+-            uint32_t e = DaqListOdtTable[odt].first_odt_entry;       // first ODT entry index
+-            uint32_t el = DaqListOdtTable[odt].last_odt_entry;       // last ODT entry index
+-            const uint32_t *addr_ptr = &DaqListOdtEntryAddrTable[e]; // pointer to ODT entry addr offset
+-            const uint8_t *size_ptr = &DaqListOdtEntrySizeTable[e];  // pointer to ODT entry size
+-#ifdef XCP_ENABLE_DAQ_ADDREXT
+-            const uint8_t *addr_ext_ptr = &DaqListOdtEntryAddrExtTable[e]; // pointer to ODT entry address extension
+-#endif
+-            while (e <= el) {
+-                uint8_t n = *size_ptr++;
+-#if defined(XCP_ENABLE_TEST_CHECKS) && !defined(NDEBUG)
+-                assert(n != 0);
+-#endif
+-#ifdef XCP_ENABLE_DAQ_ADDREXT
+-#if defined(XCP_ENABLE_TEST_CHECKS) && !defined(NDEBUG)
+-                assert(*addr_ext_ptr < count && (bases[*addr_ext_ptr] != NULL || XcpAddrIsAbs(*addr_ext_ptr)));
+-#else
+-                (void)count;
+-#endif
+-                const uint8_t *src = (const uint8_t *)((uintptr_t)bases[*addr_ext_ptr++] + *addr_ptr++);
+-#else
+-                const uint8_t *src = (const uint8_t *)&base[*addr_ptr++];
+-#endif
+-                memcpy(dst, src, n);
+-                dst += n;
+-                e++;
+-            }
+-        }
++        memcpy(d0 + hs, payload, used);
+ 
+         queuePush(queue_handle, &queue_buffer, DaqListPriority(daq) != 0 && odt == DaqListLastOdt(daq));
+ 
+@@ -2077,6 +1917,7 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
+ 
+         /* Reset DAQ */
+         XcpClearDaq();
++        VclpClearMta();
+ 
+         // Response
+         CRM_LEN = CRM_CONNECT_LEN;
+@@ -2084,7 +1925,7 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
+         CRM_CONNECT_PROTOCOL_VERSION = (uint8_t)((uint16_t)XCP_PROTOCOL_LAYER_VERSION >> 8);
+         CRM_CONNECT_MAX_CTO_SIZE = XCPTL_MAX_CTO_SIZE;
+         CRM_CONNECT_MAX_DTO_SIZE = XCPTL_MAX_DTO_SIZE;
+-        CRM_CONNECT_RESOURCE = RM_DAQ | RM_CAL_PAG;      /* DAQ and CAL supported */
++        CRM_CONNECT_RESOURCE = RM_DAQ;      /* DAQ and CAL supported */
+         CRM_CONNECT_COMM_BASIC = CMB_OPTIONAL;           // GET_COMM_MODE_INFO available, byte order Intel, address granularity byte, no server block mode
+         assert(*(uint8_t *)&shared.session_status == 0); // Intel byte order
+     }
+@@ -2105,6 +1946,33 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
+         if (CRO_LEN < 1 || CRO_LEN > XCPTL_MAX_CTO_SIZE)
+             error(CRC_CMD_SYNTAX);
+         switch (CRO_CMD) {
++        case CC_GET_STATUS:
++        case CC_SYNCH:
++        case CC_DISCONNECT:
++        case CC_GET_COMM_MODE_INFO:
++        case CC_GET_ID:
++        case CC_SET_MTA:
++        case CC_UPLOAD:
++        case CC_SHORT_UPLOAD:
++        case CC_GET_DAQ_PROCESSOR_INFO:
++        case CC_GET_DAQ_RESOLUTION_INFO:
++        case CC_GET_DAQ_EVENT_INFO:
++        case CC_FREE_DAQ:
++        case CC_ALLOC_DAQ:
++        case CC_ALLOC_ODT:
++        case CC_ALLOC_ODT_ENTRY:
++        case CC_SET_DAQ_PTR:
++        case CC_WRITE_DAQ:
++        case CC_SET_DAQ_LIST_MODE:
++        case CC_START_STOP_DAQ_LIST:
++        case CC_START_STOP_SYNCH:
++        case CC_GET_DAQ_CLOCK:
++            break;
++        default:
++            VclpClearMta();
++            error(CRC_ACCESS_DENIED);
++        }
++        switch (CRO_CMD) {
+ 
+ #ifdef XCP_ENABLE_USER_COMMAND
+         case CC_USER_CMD: {
+@@ -2149,55 +2017,21 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
+ 
+         case CC_GET_ID: {
+             check_len(CRO_GET_ID_LEN);
++            VclpClearMta();
+             CRM_LEN = CRM_GET_ID_LEN;
+-            CRM_GET_ID_LENGTH = 0;
+-            switch (CRO_GET_ID_TYPE) {
+-            case IDT_ASCII:
+-            case IDT_ASAM_NAME:
+-            case IDT_ASAM_PATH:
+-            case IDT_ASAM_URL:
+-                CRM_GET_ID_LENGTH = ApplXcpGetId(CRO_GET_ID_TYPE, CRM_GET_ID_DATA, CRM_GET_ID_DATA_MAX_LEN);
++            if (CRO_GET_ID_TYPE == IDT_ASCII) {
++                CRM_GET_ID_LENGTH = ApplXcpGetId(IDT_ASCII, CRM_GET_ID_DATA,
++                                                CRM_GET_ID_DATA_MAX_LEN);
++                CRM_GET_ID_MODE = 1;
+                 CRM_LEN = (uint8_t)(CRM_GET_ID_LEN + CRM_GET_ID_LENGTH);
+-                CRM_GET_ID_MODE = 0x01; // Transfer mode is "Uncompressed data in response"
+-                break;
+-            case IDT_ASAM_EPK: {
+-                /* @@@@ TODO: Remove workaround: EPK is always provided via upload, CANape ignores mode = 0x01 */
+-                /*
+-                uint32_t len;
+-                len = ApplXcpGetId(CRO_GET_ID_TYPE, CRM_GET_ID_DATA, CRM_GET_ID_DATA_MAX_LEN);
+-                if (len > 0) { // EPK provided in the response
+-                    CRM_GET_ID_LENGTH = len;
+-                    CRM_LEN = (uint8_t)(CRM_GET_ID_LEN + CRM_GET_ID_LENGTH);
+-                    CRM_GET_ID_MODE = 0x01; // Transfer mode is "Uncompressed data in response"
+-                } else
+-                */
+-                {
+-                    // EPK provided via upload
+-                    local_mut.mta_addr = XCP_ADDR_EPK;
+-                    local_mut.mta_ptr = (uint8_t *)XcpGetEcuEpk();
+-                    local_mut.mta_ext = XCP_ADDR_EXT_PTR;
+-                    CRM_GET_ID_LENGTH = ApplXcpGetId(CRO_GET_ID_TYPE, NULL, 0);
+-                    CRM_GET_ID_MODE = 0x00; // Transfer mode is "Uncompressed data upload"
+-                }
+-            } break;
+-#if defined(XCP_ENABLE_IDT_A2L_UPLOAD) || defined(XCP_ENABLE_IDT_ELF_UPLOAD) // A2L and EPK are always provided via upload
+-#if defined(XCP_ENABLE_IDT_A2L_UPLOAD)
+-            case IDT_ASAM_UPLOAD:
+-#endif
+-#if defined(XCP_ENABLE_IDT_ELF_UPLOAD)
+-            case IDT_VECTOR_ELF_UPLOAD:
+-#endif
+-                local_mut.mta_addr = 0;
++            } else if (CRO_GET_ID_TYPE == IDT_ASAM_UPLOAD && vclp_artifact) {
+                 local_mut.mta_ext = XCP_ADDR_EXT_FILE;
+-                CRM_GET_ID_LENGTH = ApplXcpGetId(CRO_GET_ID_TYPE, NULL, 0);
+-                CRM_GET_ID_MODE = 0x00; // Transfer mode is "Uncompressed data upload"
+-                break;
+-#endif
+-            default:
+-                error(CRC_OUT_OF_RANGE);
++                CRM_GET_ID_LENGTH = vclp_artifact_size;
++                CRM_GET_ID_MODE = 0;
++            } else {
++                error(CRC_ACCESS_DENIED);
+             }
+         } break;
+-
+ /* Not implemented, no shared.ProtectionStatus checks */
+ #if 0
+ #ifdef XCP_ENABLE_SEED_KEY

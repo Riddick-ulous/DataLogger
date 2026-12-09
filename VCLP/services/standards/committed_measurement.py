@@ -85,11 +85,25 @@ class CommittedMeasurement:
             raise PermissionError("only a complete scalar at its exact Catalog address is readable")
         return access.address - 1, _TYPE_IDS[kind]
 
+    def admit(self, access, generation, catalog_hash):
+        self._resolve(access, generation, catalog_hash)
+
+    def pin_reader(self):
+        """Pin the exact immutable commit for one DTO emission."""
+        snapshot = self._snapshot
+        def read(access, generation, catalog_hash):
+            if self._retired or self._snapshot is None:
+                raise LookupError("measurement baseline unavailable")
+            return self._sample(snapshot, (access,), generation, catalog_hash)[1][0]
+        return read
+
     def read(self, access, generation, catalog_hash):
         return self.sample((access,), generation, catalog_hash)[1][0]
 
     def sample(self, accesses, generation, catalog_hash):
-        snapshot = self._snapshot
+        return self._sample(self._snapshot, accesses, generation, catalog_hash)
+
+    def _sample(self, snapshot, accesses, generation, catalog_hash):
         accesses = tuple(islice(accesses, self._capacity + 1))
         if len(accesses) > self._capacity:
             raise ValueError("measurement list exceeds admission")
