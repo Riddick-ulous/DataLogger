@@ -16,6 +16,28 @@ public:
         if (!owner) throw std::invalid_argument("receiver owner required");
     }
 
+    bool synchronized() const noexcept { return synchronized_; }
+
+    // Called by the owning dispatch thread after a peer lifecycle decision.
+    // The control path supplies the exact admitted group and trusted boot.
+    bool install_snapshot(const SourceIdentity& source, std::uint64_t last_commit,
+                          std::span<const std::uint16_t> group,
+                          std::span<const Output> snapshot) noexcept {
+        if (group.empty() || group.size() != snapshot.size() || group.size() > updates_.size())
+            return false;
+        const auto epoch = snapshot.front().value.epoch;
+        for (std::size_t i = 0; i < group.size(); ++i) {
+            if ((i && group[i - 1] >= group[i]) || group[i] != snapshot[i].slot ||
+                snapshot[i].value.epoch != epoch)
+                return false;
+        }
+        if (!apply(snapshot, true)) return false;
+        source_ = source;
+        next_commit_ = last_commit + 1;
+        synchronized_ = true;
+        return true;
+    }
+
     template<class Committed>
     vclp_status_t receive(Committed&& committed) {
         return receive_commit([&](auto batch, const CommitIdentity&) noexcept {
@@ -40,22 +62,8 @@ public:
                 }
                 ++next_commit_;
             }
-            auto updates = std::span{updates_}.first(batch.size());
-            for (std::size_t i = 0; i < batch.size(); ++i) {
-                const auto& record = batch[i];
-                const auto& v = record.value;
-                if (v.generation != generation_) {
-                    status = VCLP_STALE;
-                    return;
-                }
-                updates[i] = {record.slot, owner_,
-                              {v.bits, v.source_ns, 0, v.source_seq, v.epoch,
-                               v.generation, v.quality, v.type}};
-            }
-            std::sort(updates.begin(), updates.end(), [](const auto& a, const auto& b) {
-                return a.index < b.index;
-            });
-            if (!store_.publish_batch(updates)) {
+            if (!apply(batch, false)) {
+                if (source_) synchronized_ = false;
                 status = VCLP_INVALID;
                 return;
             }
@@ -67,6 +75,25 @@ public:
     }
 
 private:
+    bool apply(std::span<const Output> batch, bool reset) noexcept {
+        auto updates = std::span{updates_}.first(batch.size());
+        for (std::size_t i = 0; i < batch.size(); ++i) {
+            const auto& record = batch[i];
+            const auto& v = record.value;
+            if (v.generation != generation_ || v.reserved || (v.quality & 0x80))
+                return false;
+            const auto quality = static_cast<std::uint8_t>(
+                v.quality | (reset ? signal_store::kQualitySourceReset : 0));
+            updates[i] = {record.slot, owner_,
+                          {v.bits, v.source_ns, 0, v.source_seq, v.epoch,
+                           v.generation, quality, v.type}};
+        }
+        std::sort(updates.begin(), updates.end(), [](const auto& a, const auto& b) {
+            return a.index < b.index;
+        });
+        return store_.publish_batch(updates);
+    }
+
     signal_store::Store& store_;
     BatchRing& ring_;
     std::uint32_t owner_;

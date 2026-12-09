@@ -131,4 +131,22 @@ int main() {
     check(rejoined.receive_commit(discard) == VCLP_STALE);
     check(epoch_ring.submit(std::span{&record, 1}, {boot_b, 1, 1, 0, 3}));
     check(rejoined.receive_commit(discard) == VCLP_OK);
+    // A group baseline is all or nothing and revokes older boot messages.
+    BatchRing group_ring(2, 2);
+    StoreReceiver group_rx(store, group_ring, 1, 3, boot_a);
+    const Output gap_group[] = {
+        {0, {.bits = 101, .source_seq = 1, .epoch = 2, .quality = 1, .type = 5, .generation = 3}},
+        {1, {.bits = 102, .source_seq = 1, .epoch = 2, .quality = 1, .type = 5, .generation = 3}}
+    };
+    const std::uint16_t group[] = {0, 1};
+    check(group_ring.submit(gap_group, {boot_a, 2, 2, 0, 3}));
+    check(group_rx.receive_commit(discard) == VCLP_STALE && !group_rx.synchronized());
+    check(!group_rx.install_snapshot(boot_b, 4, group, std::span{gap_group}.first(1)));
+    check(!group_rx.synchronized());
+    check(group_rx.install_snapshot(boot_b, 4, group, gap_group) && group_rx.synchronized());
+    check(store.read(0, last) && last.bits == 101 &&
+          (last.quality & vclp::signal_store::kQualitySourceReset));
+    check(store.read(1, last) && last.bits == 102);
+    check(group_ring.submit(gap_group, {boot_a, 3, 5, 0, 3}));
+    check(group_rx.receive_commit(discard) == VCLP_STALE && group_rx.synchronized());
 }
