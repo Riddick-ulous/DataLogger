@@ -45,18 +45,23 @@ def main():
         if boot != active_boot:
             active_boot = boot
             if session:
-                session.invalidate()
+                session.retire()
             session = CommittedMeasurement(mapping, 3, catalog.sha256,
                                            extension=0x80, boot=bytes.fromhex(boot))
         session.publish(batch)
         expected.update(session.read(Access(0x80, 2, 8), 3, catalog.sha256))
         measured += 1
 
+    def invalidate(boot, _time):
+        if session is not None and boot == active_boot:
+            session.retire()
+
     start, cpu = perf_counter(), process_time()
     child_cpu = resource.getrusage(resource.RUSAGE_CHILDREN)
     try:
         latencies = run(build / "vclp_virtual_runtime", writer, frames=args.frames,
                         frames_per_segment=100, paced=not args.unpaced, observation=observe,
+                        invalidate=invalidate,
                         reboot_at=tuple(sorted({i for i in (args.frames // 3, args.frames * 2 // 3)
                                                 if 0 < i < args.frames})))
     finally:

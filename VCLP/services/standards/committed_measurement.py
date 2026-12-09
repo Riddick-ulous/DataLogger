@@ -35,16 +35,19 @@ class CommittedMeasurement:
         self._extension = extension
         self._boot = bytes(boot)
         self._snapshot = None
+        self._last_identity = None
+        self._retired = False
 
     def publish(self, observations):
+        if self._retired:
+            raise PermissionError("measurement boot is retired")
         batch = tuple(islice(observations, self._capacity + 1))
         if not batch or len(batch) > self._capacity:
             raise ValueError("measurement commit outside admitted bounds")
         first = batch[0]
         identity = (first.boot, first.node, first.core, first.task, first.commit)
-        previous = self._snapshot
-        if previous is not None:
-            old_identity, _ = previous
+        old_identity = self._last_identity
+        if old_identity is not None:
             delta = (first.commit - old_identity[-1]) % (1 << 64)
             if identity[:-1] != old_identity[:-1] or not 0 < delta < (1 << 63):
                 raise ValueError("stale or foreign commit")
@@ -54,11 +57,17 @@ class CommittedMeasurement:
                     row.boot != self._boot or row.generation != self._generation or
                     row.slot in staged):
                 raise ValueError("mixed or stale measurement commit")
-            staged[row.slot] = row
+            staged[row.slot] = (int(row.type), int(row.quality), int(row.bits))
         self._snapshot = identity, staged
+        self._last_identity = identity
 
     def invalidate(self):
         self._snapshot = None
+
+    def retire(self):
+        """Revoke this boot permanently when the source shuts down."""
+        self.invalidate()
+        self._retired = True
 
     def _resolve(self, access, generation, catalog_hash):
         if access.extension != self._extension or type(access.extension) is not int:
@@ -91,7 +100,11 @@ class CommittedMeasurement:
         result = []
         for access, (slot, expected_type) in zip(accesses, bindings, strict=True):
             row = rows.get(slot)
-            if row is None or row.type != expected_type or not row.quality & 1 or row.quality & 2:
+            if row is None:
                 raise LookupError("scalar unavailable in this commit")
-            result.append(row.bits.to_bytes(access.length, "little"))
+            type_id, quality, bits = row
+            if (type_id != expected_type or not quality & 1 or quality & 2 or
+                    bits < 0 or bits >= 1 << (8 * access.length)):
+                raise LookupError("scalar unavailable in this commit")
+            result.append(bits.to_bytes(access.length, "little"))
         return identity, tuple(result)

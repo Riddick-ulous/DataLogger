@@ -161,22 +161,26 @@ class ContinuousRuntime(unittest.TestCase):
         mapping = XcpAddressMap(catalog, 3)
         session = None
         boots, invalidations, recorded_times = [], [], []
+        last_rows = ()
         access = Access(0x80, 2, 8)
 
         def observe(boot, rows):
-            nonlocal session
+            nonlocal session, last_rows
             if session is None:
                 boots.append(boot)
                 session = CommittedMeasurement(mapping, 3, catalog.sha256,
                                                extension=0x80, boot=bytes.fromhex(boot))
                 self.assertEqual(rows[0].commit, 1)
             session.publish(rows)
+            last_rows = rows
             session.read(access, 3, catalog.sha256)
 
         def invalidate(boot, now):
             nonlocal session
             invalidations.append((boot, now))
-            session.invalidate()
+            session.retire()
+            with self.assertRaises(PermissionError):
+                session.publish(last_rows)
             with self.assertRaises(LookupError):
                 session.read(access, 3, catalog.sha256)
             session = None
