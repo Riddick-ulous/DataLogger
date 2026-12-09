@@ -113,3 +113,8 @@ add_executable(vclp_runtime_capture_fixture core/runtime/host.cpp
 target_include_directories(vclp_runtime_capture_fixture PRIVATE . contracts/abi "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_features(vclp_runtime_capture_fixture PRIVATE c_std_11 cxx_std_20)
 add_test(NAME runtime_capture_fixture COMMAND vclp_runtime_capture_fixture)
+
+add_executable(vclp_can_acquisition tests/can/test_acquisition.cpp)
+target_include_directories(vclp_can_acquisition PRIVATE .)
+target_compile_features(vclp_can_acquisition PRIVATE cxx_std_20)
+add_test(NAME can_acquisition COMMAND vclp_can_acquisition)
