@@ -114,18 +114,31 @@ vclp_status_t fanout_step(vclp_ctx_t* ctx) {
     return VCLP_OK;
 }
 
-vclp_status_t lookup_cost_step(vclp_ctx_t* ctx) {
+static volatile double lookup_checksum;
+
+double lookup_cost_checksum(void) { return lookup_checksum; }
+
+static vclp_status_t lookup_cost_run(vclp_ctx_t* ctx, int measured) {
     const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
-    const double input[] = {-1., 0., 8.5, 33.25, 100.};
-    const double expected[] = {7.5, 7.5, 16., 40.75, 70.5};
+    uint32_t state = (uint32_t)api->now_ns(ctx);
+    const int pseudorandom = state & 1;
+    double sum = 0.;
     for (unsigned i = 0; i < 16; ++i) {
-        _Alignas(8) double out;
-        const unsigned k = i % 5;
-        if (api->param_lookup(ctx, 0x30000, input[k], 7.5, 0, &out) || out != expected[k])
+        state = pseudorandom ? state * 1664525u + 1013904223u : state + 1u;
+        const double x = (double)((state >> (pseudorandom ? 16 : 0)) & 127u) / 2.0;
+        const double y = (double)((state >> (pseudorandom ? 22 : 4)) & 63u);
+        const double expected = (x > 63. ? 63. : x) + y;
+        _Alignas(8) double out = expected;
+        if (measured && (api->param_lookup(ctx, 0x30000, x, y, 0, &out) || out != expected))
             return VCLP_FAULT;
+        sum += out;
     }
+    lookup_checksum = lookup_checksum + sum;
     return VCLP_OK;
 }
+
+vclp_status_t lookup_cost_step(vclp_ctx_t* ctx) { return lookup_cost_run(ctx, 1); }
+vclp_status_t lookup_cost_baseline(vclp_ctx_t* ctx) { return lookup_cost_run(ctx, 0); }
 
 vclp_status_t paced_fanout_step(vclp_ctx_t* ctx) {
     const vclp_api_v1_t* api = vclp_get_api_v1(ctx);

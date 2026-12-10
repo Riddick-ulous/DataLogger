@@ -17,6 +17,8 @@ extern "C" const vclp_app_desc_v1_t* replacement_app(void);
 extern "C" vclp_status_t fanout_step(vclp_ctx_t*);
 
 extern "C" vclp_status_t lookup_cost_step(vclp_ctx_t*);
+extern "C" vclp_status_t lookup_cost_baseline(vclp_ctx_t*);
+extern "C" double lookup_cost_checksum(void);
 
 extern "C" vclp_status_t paced_fanout_step(vclp_ctx_t*);
 
@@ -224,17 +226,26 @@ static int lookup_cost() {
     check(context.activate_parameters() == VCLP_OK);
     std::vector<double> samples;
     samples.reserve(iterations);
+    std::vector<double> baseline;
+    baseline.reserve(iterations);
     for (unsigned i = 0; i < iterations; ++i) {
         const auto start = steady_clock::now();
         check(context.invoke(lookup_cost_step, Phase::step, i) == VCLP_OK);
-        samples.push_back(std::chrono::duration<double, std::nano>(steady_clock::now() - start).count());
+        const auto middle = steady_clock::now();
+        check(context.invoke(lookup_cost_baseline, Phase::step, i) == VCLP_OK);
+        const auto end = steady_clock::now();
+        samples.push_back(std::chrono::duration<double, std::nano>(middle - start).count());
+        baseline.push_back(std::chrono::duration<double, std::nano>(end - middle).count());
     }
+    std::sort(baseline.begin(), baseline.end());
     std::sort(samples.begin(), samples.end());
     std::cout << "{\"axis_length\":" << n << ",\"releases\":" << iterations
               << ",\"lookups_per_release\":16,\"release_p50_ns\":" << samples[iterations / 2]
               << ",\"release_p95_ns\":" << samples[iterations * 95 / 100]
               << ",\"release_p99_ns\":" << samples[iterations * 99 / 100]
-              << ",\"release_max_ns\":" << samples.back() << "}\n";
+              << ",\"release_max_ns\":" << samples.back()
+              << ",\"baseline_p50_ns\":" << baseline[iterations / 2]
+              << ",\"externally_consumed_checksum\":" << lookup_cost_checksum() << "}\n";
     return 0;
 }
 
