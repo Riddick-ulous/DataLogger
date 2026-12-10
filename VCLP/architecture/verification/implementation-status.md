@@ -1,5 +1,101 @@
 # Implementation status — Run 001
 
+## Sustained performance and engineering integration · 2026-12-10
+
+Reviewed HEAD `14e5345`; final implementation source `0b79bc5`.
+No work package or target gate reached full acceptance.
+
+- **WP3.04 / SC-D01/D02/D03 (partial host evidence).** The host writer now
+  batches up to 32 adjacent scalar channels only when their complete
+  dispatch timebase is identical. Their names, samples and per-channel
+  metadata remain individual. The short 512-channel paired comparison
+  increased from 37.4k to 78.2k values/s through finalization at 16 channels
+  per group. Block append fell from 92.5 to 32.2 ms and file save from
+  82.7 to 16.6 ms. These are one short pair, with identical source fixture
+  and independent readback. The report separately captures grouping,
+  conversion/channel construction, append, save and the residual manifest
+  and synchronization cost.
+- **WP5.03 / SC-E01/E03 (partial host evidence).** Two independently
+  bound native task contexts run at a paced per-task frequency and each
+  publish 512 fresh values per release. Each passes through SPSC,
+  StoreReceiver and Capture. A bounded fixture-local binary pipe exports
+  actual commits to the asynchronous MDF writer. Timings separate native
+  input/application/staging, SPSC/Store/Capture, binary serialization and
+  pipe, read/decode and MDF phases. Decode and writer thread times overlap.
+  The independent reader compared expected values, per-task identity,
+  commit sequence and quality in the load runs. A later short provenance
+  check additionally verified exact source and dispatch timestamps, boot
+  and generation. No change to a deployed wire or SDK contract.
+- **WP3.11 / REG-01/11/12 and SC-D06/D08 (partial host evidence).** The CLI
+  recorder subscribes independently, batches native commits to the actual
+  asynchronous SegmentWriter and persists admitted dataset artifacts and
+  activation checkpoints. A regression let the display queue overflow
+  while the MDF reader recovered all 19 samples and both revisions.
+  Lease renewal checks authorization and cannot revive expired sessions.
+- **WP4.02 / SC-C03/C04 (partial host evidence).** The editable local client
+  now starts, queries and stops recording around native measurement and
+  authorized calibration. Launch instructions are in engineering/README.md.
+  Remote multi-user transport, GUI, deployment upload and region workflow
+  remain open.
+- **WP1.05 / SC-A04/A06 (host benchmark).** Runtime-derived sequential and
+  pseudorandom inputs vary across 20,000 releases on a 64×64 map. Sixteen
+  results per release are individually checked and externally accumulated.
+  Release p50/p95/p99 were 1,012/1,262/1,342 ns (129,053 ns max) with
+  diagnostics disabled. The paired arithmetic/dispatch baseline p50 was
+  30 ns. These are complete host-hook measurements, not isolated target
+  instruction timings. Larger activation banks and periodic boundary waits
+  were not benchmarked in this increment.
+- **WP3.12 / AC-3.12-01 and SC-B01/B02.** Existing prelinked replacement
+  and manifest/staging regressions passed. The manifest-driven native
+  deployment adapter and previous-good reconciliation are still open.
+  Peer coherence and XCP reconnect were also unchanged.
+
+| Target and duration | Published/s on native wall clock | Logged/s through finalization | Independent values | Dropped values | MDF size |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 100k, 10 s | 102,492 | 97,735 | 1,024,000 | 0 | 117,878,640 B |
+| 500k, 10 s | 438,675 | 58,786 | 768,000 | 4,352,000 | 71,536,392 B |
+| 100k, 60 s | 112,657 | 111,094 | 6,758,400 | 0 | 640,983,120 B |
+
+The 60-second run wrote 30 segments, reached one queued window, consumed
+34.25 Python CPU seconds with 357,660 KiB process peak RSS and wrote 10.54
+MB/s including finalization. Native p99 (including export/pipe) was 21.01 ms;
+this reflects host backpressure and scheduling. The 500k attempt made loss
+and INCOMPLETE durable and independently read back all retained samples.
+Larger 1M and 2.048M runs were not attempted after writer saturation.
+The paced runs exercised 1,024 recorded channels and fresh native values.
+32,768 simultaneous recording channels, mixed physical CAN/System Core/
+DAQ/calibration, and periodic sampling of previous values remain open.
+No physical WCET, ARM/AMP, 500 µs G2 or SSD power-loss claim.
+
+[Detailed report](WP5.03-sustained-native-mdf-linux.json). Commands from `VCLP/`:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/check_structured_calibration_spec.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/run_host.py
+VCLP_SCOPED_XCPLITE=/tmp/vclp-distributed-xcp-build/libxcplite.so VCLP_XCP_REFERENCE_CLIENT=/workspace/.vclp-xcplite/tools/xcpclient/target/release/xcpclient /workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+VCLP_CDF_DTD=/tmp/vclp-asamint-cdf-reference/asamint/data/dtds/cdf_v2.0.0.sl.dtd /workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/catalog -p test_cdf.py -q
+/workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/engineering -q
+python -m unittest discover -s tests/deployment -q
+python -m unittest discover -s tests/calibration -q
+python -m unittest discover -s tests/measurement -q
+/workspace/.vclp-poc-venv/bin/python ci/run_native_fanout_mdf.py --group-channels 1 --out /tmp/vclp-sustain-compare-1
+/workspace/.vclp-poc-venv/bin/python ci/run_native_fanout_mdf.py --group-channels 16 --out /tmp/vclp-sustain-compare-16
+/workspace/.vclp-poc-venv/bin/python ci/run_paced_native_mdf.py --out /tmp/vclp-sustain-100k --hz 100 --seconds 10 --window-ticks 100
+/workspace/.vclp-poc-venv/bin/python ci/run_paced_native_mdf.py --out /tmp/vclp-sustain-500k --hz 500 --seconds 10 --window-ticks 250 --depth 2
+/workspace/.vclp-poc-venv/bin/python ci/run_paced_native_mdf.py --out /tmp/vclp-sustain-60s --hz 110 --seconds 60 --window-ticks 220 --group-channels 32 --depth 3
+/workspace/.vclp-poc-venv/bin/python ci/run_paced_native_mdf.py --out /tmp/vclp-sustain-time-verify --hz 10 --seconds 1 --window-ticks 10
+build/host/vclp_runtime_capture_fixture --lookup-cost
+```
+
+Plan/spec checks passed. Host 20/20, MDF/XCP 31/31, CDF 2/2,
+engineering CLI 2/2, deployment 4/4, clock/calibration 3/3 and acquisition
+2/2 passed. Next reduce MDF matrix-copy/channel-construction time and Python
+object conversion using bounded column-oriented blocks. Repeat the 500k
+profile against the same independent reader, then extend the simultaneous
+channel and mixed-source profile. Integrate the durable manifest controller
+with the native replacement boundary as a separate increment.
+
 ## Production integration and engineering platform · 2026-12-10
 
 Reviewed HEAD `3cf229a`; final implementation source `3743c73`. This

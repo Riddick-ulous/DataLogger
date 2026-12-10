@@ -1,0 +1,371 @@
+{
+  "compare-1": {
+    "store_slots": 32768,
+    "native_releases": 20,
+    "values_drained": 10240,
+    "capture_rejected": 0,
+    "seconds": 0.0126874,
+    "values_per_second": 807097,
+    "release_p50_us": 636.459,
+    "release_p99_us": 665.422,
+    "release_max_us": 665.422,
+    "source_report_includes_export": true,
+    "reference_reader": "mdfreader",
+    "mdf_channels": 512,
+    "elapsed_through_mdf_s": 0.27390134599954763,
+    "native_export_wall_s": 0.020053980999364285,
+    "decode_wall_s": 0.03278583500014065,
+    "writer_finalize_wall_s": 0.2210615300000427,
+    "independent_reader_wall_s": 0.05158304100041278,
+    "values_per_second_through_mdf": 37385.72354447981,
+    "capture": {
+      "segments": 1,
+      "bytes_committed": 2926704,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "mdf_profile": [
+      {
+        "grouping_s": 0.0007263429997692583,
+        "construction_s": 0.03402578200893913,
+        "block_append_s": 0.09245441199163906,
+        "save_s": 0.08267126899954746,
+        "artifact_prepare_s": 2.34400067711249e-06,
+        "manifest_and_sync_s": 0.008999517999654927
+      }
+    ],
+    "group_channels": 1,
+    "python_cpu_s": 0.30157769300000004,
+    "python_peak_rss_kib": 132512
+  },
+  "compare-16": {
+    "store_slots": 32768,
+    "native_releases": 20,
+    "values_drained": 10240,
+    "capture_rejected": 0,
+    "seconds": 0.00754268,
+    "values_per_second": 1357610.0,
+    "release_p50_us": 369.421,
+    "release_p99_us": 483.09,
+    "release_max_us": 483.09,
+    "source_report_includes_export": true,
+    "reference_reader": "mdfreader",
+    "mdf_channels": 512,
+    "elapsed_through_mdf_s": 0.13096386899997015,
+    "native_export_wall_s": 0.014461793000009493,
+    "decode_wall_s": 0.026376327999969362,
+    "writer_finalize_wall_s": 0.09012574799999129,
+    "independent_reader_wall_s": 0.06329475400070805,
+    "values_per_second_through_mdf": 78189.50431284474,
+    "capture": {
+      "segments": 1,
+      "bytes_committed": 2677104,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "mdf_profile": [
+      {
+        "grouping_s": 0.0006347259995891363,
+        "construction_s": 0.03223883899863722,
+        "block_append_s": 0.03218080200167606,
+        "save_s": 0.016601962999629905,
+        "artifact_prepare_s": 1.1319998520775698e-06,
+        "manifest_and_sync_s": 0.005875060001017118
+      }
+    ],
+    "group_channels": 16,
+    "python_cpu_s": 0.18178740100000002,
+    "python_peak_rss_kib": 133076
+  },
+  "100k": {
+    "tasks": 2,
+    "rate_hz_per_task": 100,
+    "values_published": 1024000,
+    "native_wall_s": 9.99107,
+    "capture_rejected": 0,
+    "native_application_and_staging_s": 0.0119305,
+    "spsc_store_capture_s": 0.0763084,
+    "binary_export_and_pipe_s": 1.33228,
+    "release_p50_us": 45.057,
+    "release_p99_us": 11588.2,
+    "release_max_us": 78392.9,
+    "duration_requested_s": 10,
+    "wall_through_finalize_s": 10.477287726000213,
+    "native_values_per_s": 102491.52493176406,
+    "logged_values_per_s": 97735.21800483378,
+    "values_independently_read": 1024000,
+    "mdf_channels": 1024,
+    "group_channels": 16,
+    "readback_ok": true,
+    "rejected_windows": [],
+    "pipe_bytes": 28854000,
+    "python_read_s": 7.931036027986011,
+    "python_decode_s": 2.0514071629913815,
+    "mdf_profile_s": {
+      "grouping_s": 0.11881463000008807,
+      "construction_s": 1.9205370459949336,
+      "block_append_s": 2.1801117040049576,
+      "save_s": 1.3336343890014177,
+      "artifact_prepare_s": 3.681299949676031e-05,
+      "manifest_and_sync_s": 0.27845937499932916
+    },
+    "independent_reader_wall_s": 1.5448563959998864,
+    "capture": {
+      "segments": 10,
+      "bytes_committed": 117878640,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "python_cpu_s": 6.639398946,
+    "child_cpu_s": 0.131651,
+    "python_peak_rss_kib": 196252,
+    "child_peak_rss_kib": 110484,
+    "mdf_bytes_per_s": 11250873.611829413
+  },
+  "500k": {
+    "tasks": 2,
+    "rate_hz_per_task": 500,
+    "values_published": 5120000,
+    "native_wall_s": 11.6715,
+    "capture_rejected": 0,
+    "native_application_and_staging_s": 0.0392397,
+    "spsc_store_capture_s": 0.291795,
+    "binary_export_and_pipe_s": 11.1339,
+    "release_p50_us": 610.009,
+    "release_p99_us": 3600.64,
+    "release_max_us": 199338,
+    "duration_requested_s": 10,
+    "wall_through_finalize_s": 13.06428052299998,
+    "native_values_per_s": 438675.40590326866,
+    "logged_values_per_s": 58786.24533880129,
+    "values_independently_read": 768000,
+    "mdf_channels": 1024,
+    "group_channels": 16,
+    "readback_ok": true,
+    "rejected_windows": [
+      [
+        751,
+        1000
+      ],
+      [
+        1001,
+        1250
+      ],
+      [
+        1251,
+        1500
+      ],
+      [
+        1501,
+        1750
+      ],
+      [
+        1751,
+        2000
+      ],
+      [
+        2001,
+        2250
+      ],
+      [
+        2251,
+        2500
+      ],
+      [
+        2501,
+        2750
+      ],
+      [
+        2751,
+        3000
+      ],
+      [
+        3001,
+        3250
+      ],
+      [
+        3251,
+        3500
+      ],
+      [
+        3501,
+        3750
+      ],
+      [
+        3751,
+        4000
+      ],
+      [
+        4001,
+        4250
+      ],
+      [
+        4251,
+        4500
+      ],
+      [
+        4501,
+        4750
+      ],
+      [
+        4751,
+        5000
+      ]
+    ],
+    "pipe_bytes": 144270000,
+    "python_read_s": 0.5172785750301045,
+    "python_decode_s": 10.84589927599336,
+    "mdf_profile_s": {
+      "grouping_s": 0.29105576400070277,
+      "construction_s": 2.6444153830079813,
+      "block_append_s": 8.991601882992654,
+      "save_s": 0.2458490740000343,
+      "artifact_prepare_s": 1.4851000742055476e-05,
+      "manifest_and_sync_s": 0.2831532979980693
+    },
+    "independent_reader_wall_s": 0.2515054069999678,
+    "capture": {
+      "segments": 3,
+      "bytes_committed": 71536392,
+      "dropped_windows": 17,
+      "dropped_observations": 4352000,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 2,
+      "terminal_capture_loss": 0,
+      "status": "INCOMPLETE"
+    },
+    "python_cpu_s": 13.014914432,
+    "child_cpu_s": 0.41854899999999995,
+    "python_peak_rss_kib": 480712,
+    "child_peak_rss_kib": 110624,
+    "mdf_bytes_per_s": 5475723.81609982
+  },
+  "60s": {
+    "tasks": 2,
+    "rate_hz_per_task": 110,
+    "values_published": 6758400,
+    "native_wall_s": 59.9911,
+    "capture_rejected": 0,
+    "native_application_and_staging_s": 0.0846117,
+    "spsc_store_capture_s": 0.420521,
+    "binary_export_and_pipe_s": 16.0231,
+    "release_p50_us": 50.536,
+    "release_p99_us": 21012.6,
+    "release_max_us": 433198,
+    "duration_requested_s": 60,
+    "wall_through_finalize_s": 60.834956296999735,
+    "native_values_per_s": 112656.71074542723,
+    "logged_values_per_s": 111094.02244007713,
+    "values_independently_read": 6758400,
+    "mdf_channels": 1024,
+    "group_channels": 32,
+    "readback_ok": true,
+    "rejected_windows": [],
+    "pipe_bytes": 190436400,
+    "python_read_s": 42.89834489795885,
+    "python_decode_s": 16.80402504603262,
+    "mdf_profile_s": {
+      "grouping_s": 0.9767294310022407,
+      "construction_s": 14.52148395700442,
+      "block_append_s": 7.708603630992002,
+      "save_s": 4.202498956000454,
+      "artifact_prepare_s": 0.00011870900198118761,
+      "manifest_and_sync_s": 1.2748585989975254
+    },
+    "independent_reader_wall_s": 4.861410053000327,
+    "capture": {
+      "segments": 30,
+      "bytes_committed": 640983120,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "python_cpu_s": 34.247683058999996,
+    "child_cpu_s": 0.7826839999999999,
+    "python_peak_rss_kib": 357660,
+    "child_peak_rss_kib": 110416,
+    "mdf_bytes_per_s": 10536427.722092604
+  },
+  "time-verify": {
+    "tasks": 2,
+    "rate_hz_per_task": 10,
+    "values_published": 10240,
+    "native_wall_s": 0.90033,
+    "capture_rejected": 0,
+    "native_application_and_staging_s": 0.000269051,
+    "spsc_store_capture_s": 0.00084425,
+    "binary_export_and_pipe_s": 0.00124041,
+    "release_p50_us": 106.038,
+    "release_p99_us": 230.914,
+    "release_max_us": 230.914,
+    "duration_requested_s": 1,
+    "wall_through_finalize_s": 1.1382265190004546,
+    "native_values_per_s": 11373.607455044263,
+    "logged_values_per_s": 8996.45178623352,
+    "values_independently_read": 10240,
+    "mdf_channels": 1024,
+    "group_channels": 16,
+    "readback_ok": true,
+    "rejected_windows": [],
+    "pipe_bytes": 288540,
+    "python_read_s": 0.8876820329978727,
+    "python_decode_s": 0.016752509997786547,
+    "mdf_profile_s": {
+      "grouping_s": 0.0009785289994397317,
+      "construction_s": 0.05941429500308004,
+      "block_append_s": 0.12030630199751613,
+      "save_s": 0.035898297999665374,
+      "artifact_prepare_s": 4.116000127396546e-06,
+      "manifest_and_sync_s": 0.014595487000406138
+    },
+    "independent_reader_wall_s": 0.13083124399963708,
+    "capture": {
+      "segments": 1,
+      "bytes_committed": 4553304,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "python_cpu_s": 0.24537933700000003,
+    "child_cpu_s": 0.00488,
+    "python_peak_rss_kib": 140008,
+    "child_peak_rss_kib": 110512,
+    "mdf_bytes_per_s": 4000349.600006272
+  }
+}
