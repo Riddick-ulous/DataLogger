@@ -196,4 +196,26 @@ int main() {
     check(structured.prepare_parameters(old_revision, new_revision, map) == VCLP_INVALID);
     check(structured.invoke(native_map_probe, Phase::step, 3) == VCLP_OK);
 
+    HostContext traced(3, {{.token = 0x30000, .type = 10, .parameter = true,
+                            .structured_kind = 2, .max_x = 2, .max_y = 2, .trace_instance = 3}},
+                        store, structured_ring, {.outputs = 1, .trace_records = 1});
+    image[5] = std::bit_cast<std::uint64_t>(2.);
+    check(traced.prepare_parameters({}, old_revision, map) == VCLP_OK);
+    check(traced.activate_parameters() == VCLP_OK);
+    const auto trace_probe = [](vclp_ctx_t* ctx) -> vclp_status_t {
+        const auto* api = vclp_get_api_v1(ctx);
+        LookupTrace sample{{1}, 1., 11., .5, .25, 5., 0, 1, 0, 1, 16, 3};
+        sample.xhi = 99;
+        check(api->param_trace(ctx, 0x30000, &sample, sizeof(sample)) == VCLP_INVALID);
+        sample.xhi = 1;
+        check(api->param_trace(ctx, 0x30000, &sample, sizeof(sample)) == VCLP_OK);
+        double value;
+        check(api->param_lookup(ctx, 0x30000, 1., 11., 3, &value) == VCLP_OK && value == 5.);
+        return VCLP_OK;
+    };
+    check(traced.invoke(trace_probe, Phase::step, 4, false) == VCLP_TIMEOUT);
+    check(traced.trace_drops() == 1 && traced.lookup_observations().size() == 1);
+    check(traced.lookup_observations()[0].trace.flags == 16 &&
+          traced.lookup_observations()[0].ordinal == 0);
+
 }

@@ -47,6 +47,8 @@ for item in artifact["bindings"]:
               ("token", "type", "readable", "writable", "allow_nan", "allow_inf", "parameter")]
     if layout := item.get("structured"):
         fields.extend(str(layout[key]).lower() for key in ("kind", "max_x", "max_y", "full_copy", "fixed"))
+    if item["object_id"] == table:
+        fields.append("1")  # map lookup instance for this host fixture
     rows.append("    {" + ", ".join(fields) + "},")
 Path(sys.argv[1]).write_text(
     "#pragma once\n#include \"core/runtime/host.hpp\"\n"

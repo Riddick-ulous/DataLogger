@@ -69,6 +69,11 @@ public:
         return context_->parameter_revision();
     }
 
+    std::span<const LookupObservation> lookup_observations() const noexcept {
+        return context_ ? context_->lookup_observations() : std::span<const LookupObservation>{};
+    }
+    std::size_t trace_drops() const noexcept { return context_ ? context_->trace_drops() : 0; }
+
     lifecycle::HostApp& app() noexcept { return *app_; }
 
     vclp_status_t unload() noexcept {

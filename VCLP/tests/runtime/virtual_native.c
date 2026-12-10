@@ -18,7 +18,7 @@ static vclp_status_t step(vclp_ctx_t* ctx) {
     _Alignas(8) double curve, map;
     status = api->param_lookup(ctx, 0x30003, derived, 0., 0, &curve);
     if (status != VCLP_OK) return status;
-    status = api->param_lookup(ctx, 0x30004, derived, 1., 0, &map);
+    status = api->param_lookup(ctx, 0x30004, derived, 1., 1, &map);
     if (status != VCLP_OK) return status;
     derived = derived * gain + curve + map;
     memcpy(&value.bits, &derived, sizeof(derived));

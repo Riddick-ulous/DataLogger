@@ -6,6 +6,7 @@ from pathlib import Path
 from struct import iter_unpack, pack, unpack
 import subprocess
 import tempfile
+from time import perf_counter_ns
 import unittest
 from uuid import UUID
 
@@ -96,7 +97,7 @@ class ActiveCalibration(unittest.TestCase):
             root = Path(directory) / "session"
             writer = SegmentWriter(root, {1: "Derived"}, catalog=catalog,
                                    datasets=(initial, target, intermediate), activation_events=True,
-                                   depth=32)
+                                   depth=64)
             journal = FileJournal(root / "transactions.jsonl")
             encoder = CalibrationEvents(UUID(hex=boot), UUID(int=4), UUID(int=5),
                                         generation=3, domain=9, node=1, core=0)
@@ -106,7 +107,7 @@ class ActiveCalibration(unittest.TestCase):
                 self.assertTrue(writer.submit(Window(events=encoder.transition(entry),
                                                      end_ns=entry.time_ns)))
 
-            process = subprocess.Popen([BUILD / "vclp_virtual_runtime"], stdin=subprocess.PIPE,
+            process = subprocess.Popen([BUILD / "vclp_virtual_runtime", "--calibration-trace"], stdin=subprocess.PIPE,
                                        stdout=subprocess.PIPE, text=True, bufsize=1)
             bank = NativeBank(process)
             live = []
@@ -119,7 +120,13 @@ class ActiveCalibration(unittest.TestCase):
                 bank.send("2")
                 row = Observation.from_native_line(bank.reply().removeprefix("data "))
                 self.assertEqual(bank.reply(), "drained")
-                self.assertTrue(writer.submit(Window((row,), end_ns=now)))
+                bank.send("11")
+                tag, binding, ordinal, status, payload = bank.reply().split()
+                self.assertEqual(tag, "trace")
+                self.assertEqual(bank.reply(), "traces 0")
+                lookup = (now, int(binding), int(ordinal), int(status), row.release,
+                          bytes.fromhex(payload))
+                self.assertTrue(writer.submit(Window((row,), end_ns=now, lookups=(lookup,))))
                 measurement.publish((row,))
                 raw = measurement.read(Access(0x80, 2, 8), 3, catalog.sha256)
                 live.append(unpack("<d", raw)[0])
@@ -170,11 +177,16 @@ class ActiveCalibration(unittest.TestCase):
                 engineer.activate_at_boundary(first, 7)
                 self.assertEqual(engineer.outcome(first), "APPLIED")
                 self.assertEqual(engineer.history(), (initial.identity, intermediate.identity))
-                cell = engineer.stage_cell(UUID(int=7), intermediate.identity, MAP, (1, 1), 8., 8)
+                started = perf_counter_ns()
+                cell = engineer.stage_cell(UUID(int=7), intermediate.identity, MAP, (1, 1), 8., 8,
+                                           operation="add")
                 engineer.prepare(cell, 8)
                 engineer.activate_at_boundary(cell, 9)
+                activation_ms = (perf_counter_ns() - started) / 1e6
+                if os.environ.get("VCLP_CALIBRATION_TIMING"):
+                    print(f"cell command to confirmed host activation: {activation_ms:.3f} ms")
                 self.assertEqual(bank.revision(), target.identity)
-                self.assertEqual(engineer.stage_cell(cell, intermediate.identity, MAP, (1, 1), 8., 9), cell)
+                self.assertEqual(engineer.stage_cell(cell, intermediate.identity, MAP, (1, 1), 8., 9, operation="add"), cell)
                 self.assertEqual(engineer.outcome(cell), "APPLIED")
                 with self.assertRaisesRegex(ValueError, "stale"):
                     engineer.stage_cell(UUID(int=8), initial.identity, MAP, (1, 1), 9., 9)
@@ -185,7 +197,12 @@ class ActiveCalibration(unittest.TestCase):
                 aborted = service.stage(UUID(int=5), "engineer", target.identity, intermediate, 13)
                 service.prepare(aborted, 14)
                 service.abort(aborted, 15)
-                rollback = service.stage_rollback(UUID(int=6), "engineer", initial.identity, 16)
+                decrement = engineer.stage_cell(UUID(int=9), target.identity, MAP, (1, 1), -8., 16,
+                                                operation="add")
+                engineer.prepare(decrement, 16)
+                engineer.activate_at_boundary(decrement, 17)
+                self.assertEqual(bank.revision(), intermediate.identity)
+                rollback = service.stage_rollback(UUID(int=6), "engineer", initial.identity, 17)
                 service.prepare(rollback, 17)
                 service.activate_at_boundary(rollback, 18)
                 bank.send("3")
@@ -207,16 +224,25 @@ class ActiveCalibration(unittest.TestCase):
                         endpoint.close()
             self.assertEqual(result["status"], "COMPLETE")
             self.assertEqual(engineer.recording()["status"], "COMPLETE")
-            events, recorded = [], []
+            events, recorded, lookups = [], [], []
             for segment in sorted(root.glob("segment_*.mf4")):
                 reader = mdfreader.Mdf(str(segment))
                 if "System.Event.RecordV1" in reader:
                     events.extend(bytes(row) for row in reader.get_channel_data("System.Event.RecordV1"))
                 if "Derived" in reader:
                     recorded.extend(reader.get_channel_data("Derived"))
+                    anchors = checkpoints_from_events(bytes(data) for data in reader.get_channel_data(
+                        "Calibration.SegmentAnchor.RecordV1"))
+                    isolated = {digest: (root / f"dataset-{digest}.json").read_bytes()
+                                for _, digest in anchors}
+                    segment_history = CheckpointHistory(catalog, anchors, isolated)
+                    self.assertEqual(segment_history.at(10).identity,
+                                     initial.identity if len(recorded) == 1 else target.identity)
+                    lookups.extend(bytes(data) for data in reader.get_channel_data(
+                        "Calibration.Lookup.RecordV1"))
             entries = checkpoints_from_events(events)
             self.assertEqual(entries, ((0, initial.identity), (7, intermediate.identity),
-                                       (9, target.identity), (18, initial.identity)))
+                                       (9, target.identity), (17, intermediate.identity), (18, initial.identity)))
             objects = {rev.identity: (root / f"dataset-{rev.identity}.json").read_bytes()
                        for rev in (initial, intermediate, target)}
             history = CheckpointHistory(catalog, entries, objects)
@@ -224,6 +250,11 @@ class ActiveCalibration(unittest.TestCase):
                              [2., 3., 3., 2.])
             # DBC input is 2. Curve contributes 1; the upper-right map cell has weight 1/4.
             self.assertEqual(recorded, [5., 9.])
+            for payload, revision, result in zip(lookups, (initial, target), (0., 2.), strict=True):
+                digest, x, y, tx, ty, output, *indices = unpack("<32s5d6I", payload)
+                self.assertEqual(digest.hex(), revision.identity)
+                self.assertEqual((x, y, tx, ty, output), (2., 1., .5, .5, result))
+                self.assertEqual(indices, [0, 1, 0, 1, 0, 1])
             self.assertEqual(live, recorded)
             if daq:
                 self.assertEqual([unpack("<d", value)[0] for value in daq.values], recorded)

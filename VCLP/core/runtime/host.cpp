@@ -60,7 +60,7 @@ HostContext::HostContext(std::uint32_t generation, std::vector<Binding> bindings
     : generation_(generation), bindings_(std::move(bindings)),
       snapshot_(store, generation, inputs(bindings_, admitted, ring.capacity())),
       ring_(ring), staged_(admitted.outputs), ordinals_(bindings_.size(), SIZE_MAX),
-      attempt_limit_(admitted.attempts), limits_(admitted), source_(source) {
+      attempt_limit_(admitted.attempts), limits_(admitted), traces_(admitted.trace_records), source_(source) {
     for (auto& images : images_) images.resize(bindings_.size());
     if (std::any_of(bindings_.begin(), bindings_.end(), [](const auto& b) { return b.parameter; }))
         for (auto& bank : parameter_banks_) bank.resize(bindings_.size());
@@ -84,6 +84,7 @@ vclp_status_t HostContext::invoke(vclp_hook_t hook, Phase phase, std::uint64_t t
     phase_ = phase;
     time_ns_ = time_ns;
     attempts_ = used_ = lookups_ = parameter_reads_ = copied_bytes_ = 0;
+    trace_count_ = trace_drops_ = trace_ordinal_ = 0;
     staging_status_ = VCLP_OK;
     if (phase == Phase::step) {
         ++releases_;
@@ -276,7 +277,7 @@ vclp_status_t HostContext::param_lookup(vclp_ctx_t* ctx, vclp_handle_t token, do
     if (auto status = self->structured(token, binding); status != VCLP_OK) return status;
     if (self->lookups_ == self->limits_.lookups) return VCLP_NO_RESOURCE;
     ++self->lookups_;
-    if (instance) return VCLP_DENIED;  // no diagnostic instance is admitted by this host path
+    if (instance && instance != binding->trace_instance) return VCLP_DENIED;
     if (!ParameterImage::numeric(x) || !ParameterImage::numeric(y) ||
         (binding->structured_kind == 1 && (y != 0 || std::signbit(y)))) return VCLP_INVALID;
     const ParameterImage image(self->images_[self->active_bank_][static_cast<std::uint16_t>(token)]);
@@ -288,14 +289,24 @@ vclp_status_t HostContext::param_lookup(vclp_ctx_t* ctx, vclp_handle_t token, do
                                     image.element(h.values, std::size_t(ix.high) * stride + iy), ix.weight);
     };
     double value;
+    const auto iy = h.ny ? image.interval(h.y, h.ny, y, h.flags & 2) : ParameterImage::Interval{};
     if (h.ny) {
-        const auto iy = image.interval(h.y, h.ny, y, h.flags & 2);
         value = ParameterImage::lerp(lerp_x(iy.low), lerp_x(iy.high), iy.weight);
     } else {
         value = lerp_x(0);
     }
     if (!std::isfinite(value)) return VCLP_FAULT;
     *out = value;
+    if (instance && !self->traces_.empty()) {
+        const auto outside = [&](unsigned offset, unsigned n, double query) {
+            return query < image.element(offset, 0) || query > image.element(offset, n - 1);
+        };
+        std::uint32_t flags = 0;
+        if (outside(h.x, h.nx, x)) flags |= (h.flags & 1) ? 4 : 1;
+        if (h.ny && outside(h.y, h.ny, y)) flags |= (h.flags & 2) ? 8 : 2;
+        self->append_trace(token, {self->active_revision_, x, y, ix.weight, iy.weight, value,
+                                   ix.low, ix.high, iy.low, iy.high, flags, instance});
+    }
     return VCLP_OK;
 }
 
@@ -341,7 +352,43 @@ vclp_status_t HostContext::param_trace(vclp_ctx_t* ctx, vclp_handle_t token, con
         return VCLP_INVALID;
     const Binding* binding = nullptr;
     if (auto status = self->structured(token, binding); status != VCLP_OK) return status;
-    return VCLP_DENIED;  // custom trace is not admitted on this host path
+    if (self->traces_.empty() || !binding->trace_instance) return VCLP_DENIED;
+    LookupTrace trace;
+    std::memcpy(&trace, record, sizeof(trace));
+    if (trace.revision != self->active_revision_) return VCLP_STALE;
+    if (trace.instance != binding->trace_instance) return VCLP_DENIED;
+    if (trace.flags & ~31U || !(trace.flags & 16U) ||
+        !ParameterImage::numeric(trace.x) || !ParameterImage::numeric(trace.y) ||
+        !std::isfinite(trace.result) || !std::isfinite(trace.tx) || !std::isfinite(trace.ty))
+        return VCLP_INVALID;
+    const ParameterImage image(self->images_[self->active_bank_][static_cast<std::uint16_t>(token)]);
+    const auto& h = image.header;
+    auto valid_axis = [&](unsigned offset, unsigned n, double query, unsigned lo, unsigned hi,
+                          double weight, unsigned axis) {
+        const auto flag = (trace.flags >> axis) & 5;
+        if (!n) return query == 0 && !std::signbit(query) && !lo && !hi && weight == 0 && !flag;
+        const bool extrapolate = h.flags & (1U << axis);
+        const auto interval = image.interval(offset, n, query, extrapolate);
+        const bool outside = query < image.element(offset, 0) || query > image.element(offset, n - 1);
+        if (lo != interval.low || hi != interval.high || flag != (outside ? (extrapolate ? 4U : 1U) : 0U))
+            return false;
+        if (lo == hi || flag) return weight == interval.weight;
+        return weight >= 0 && weight <= 1;
+    };
+    if (!valid_axis(h.x, h.nx, trace.x, trace.xlo, trace.xhi, trace.tx, 0) ||
+        !valid_axis(h.y, h.ny, trace.y, trace.ylo, trace.yhi, trace.ty, 1))
+        return VCLP_INVALID;
+    return self->append_trace(token, trace) ? VCLP_OK : VCLP_NO_RESOURCE;
+}
+
+bool HostContext::append_trace(vclp_handle_t token, const LookupTrace& trace) noexcept {
+    const auto ordinal = trace_ordinal_++;
+    if (trace_count_ == traces_.size()) {
+        ++trace_drops_;
+        return false;
+    }
+    traces_[trace_count_++] = {trace, token, ordinal};
+    return true;
 }
 
 const vclp_api_v1_t HostContext::api_{

@@ -21,12 +21,13 @@ class Window:
     end_ns: int = 0
     terminal_loss: int = 0
     events: tuple = ()
+    lookups: tuple = ()
 
 
 class SegmentWriter:
     """Single submitter and one writer worker. Only finalization can wait."""
-    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None, activation_events=False):
-        if depth < 1 or window_limit < 1:
+    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None, activation_events=False, anchor_groups=8):
+        if depth < 1 or window_limit < 1 or anchor_groups < 1:
             raise ValueError("invalid Capture bounds")
         self.datasets = {item.identity: Dataset.load(catalog, item.serialized, item.identity)
                          for item in datasets}
@@ -36,6 +37,9 @@ class SegmentWriter:
         self.activation_events = activation_events
         self.checkpoint_sequence = 0
         self.active_checkpoint = None
+        self.anchor_groups = anchor_groups
+        self.group_anchors = {}
+        self.last_boundary_ns = 0
         root.mkdir(parents=True, exist_ok=False)
         self.root = root
         self.names = dict(names)
@@ -59,7 +63,7 @@ class SegmentWriter:
         if self.closed:
             raise RuntimeError("recording is closed")
         if (len(window.observations) > self.limit or len(window.raw) > self.limit
-                or len(window.core) > 76 or len(window.events) > self.limit):
+                or len(window.core) > 76 or len(window.events) > self.limit or len(window.lookups) > self.limit):
             raise ValueError("Capture window exceeds admission")
         self.terminal_loss += window.terminal_loss
         try:
@@ -79,6 +83,14 @@ class SegmentWriter:
                 continue
             try:
                 events = window.events
+                anchors = ()
+                if self.activation_events:
+                    checkpoints = {event.subject: event for _, event in events if event.kind == 16}
+                    if len(self.group_anchors.keys() | checkpoints.keys()) > self.anchor_groups:
+                        raise ValueError("calibration anchor groups exceed admission")
+                    anchors = tuple((self.last_boundary_ns, event) for event in self.group_anchors.values())
+                    for _, event in anchors:
+                        self._persist_dataset(event.artifact.hex())
                 if self.activation_events:
                     for _, event in events:
                         if event.kind in (13, 16):
@@ -92,10 +104,13 @@ class SegmentWriter:
                     lambda path: write_committed(
                         path, window.observations, self.names, raw_frames=window.raw,
                         core=window.core, terminal_loss=window.terminal_loss,
-                        session_end_ns=window.end_ns, core_events=events),
+                        session_end_ns=window.end_ns, core_events=events, lookups=window.lookups, anchors=anchors),
                     stage_hook=self.stage_hook)
                 self.bytes_committed += path.stat().st_size
                 self.segments += 1
+                if self.activation_events:
+                    self.group_anchors.update(checkpoints)
+                    self.last_boundary_ns = window.end_ns
             except Exception as error:
                 self.failure = error
                 self._count_failed(window)

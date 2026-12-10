@@ -55,7 +55,7 @@ static void export_batch(std::span<const Output> values, const CommitIdentity& i
 
 // A boot boundary resets the native context and rebinds the admitted source
 // before the process accepts the next frame.
-static void run_boot(std::string_view boot_hex) {
+static void run_boot(std::string_view boot_hex, bool trace) {
     using namespace vclp::can;
     SourceIdentity source{{}, 10, 1, 0, 9};
     check(hex_bytes(boot_hex, source.boot));
@@ -66,7 +66,7 @@ static void run_boot(std::string_view boot_hex) {
     BatchRing ring(2, 1);
     StaticLoader loader;
     check(loader.load({generated_generation, 3}, vclp_get_app_v1(),
-                      generated_bindings, store, ring, {.outputs = 1}, source));
+                      generated_bindings, store, ring, {.outputs = 1, .trace_records = trace ? 8U : 0U}, source));
     check(loader.prepare_parameters({}, initial_revision, initial_parameters) == VCLP_OK);
     check(loader.activate_parameters() == VCLP_OK);
     auto& app = loader.app();
@@ -78,8 +78,9 @@ static void run_boot(std::string_view boot_hex) {
     SourceIdentity mirror_source{};
     bool mirror_valid = false;
     bool use_can = false, use_peer = false;
+    vclp_status_t last_release = VCLP_NOT_FOUND;
     const auto release = [&](std::uint64_t time, bool deadline_met, bool allow_empty = false) {
-        const auto status = app.step(9, time, deadline_met);
+        const auto status = last_release = app.step(9, time, deadline_met);
         if (status == VCLP_OK) {
             const auto received = receiver.receive_commit([&](auto values, const auto& id) noexcept {
                 capture.submit(values, id);
@@ -94,6 +95,16 @@ static void run_boot(std::string_view boot_hex) {
         if (action == 2) {
             capture.receive(export_batch);
             std::cout << "drained\n" << std::flush;
+            continue;
+        }
+        if (action == 11) {
+            for (const auto& entry : loader.lookup_observations()) {
+                std::cout << "trace " << entry.token << ' ' << entry.ordinal << ' ' << last_release << ' ';
+                for (auto byte : std::as_bytes(std::span{&entry.trace, 1}))
+                    std::cout << std::hex << std::setw(2) << std::setfill('0') << unsigned(byte);
+                std::cout << std::dec << '\n';
+            }
+            std::cout << "traces " << loader.trace_drops() << '\n' << std::flush;
             continue;
         }
         if (action == 7) {
@@ -198,8 +209,9 @@ static void run_boot(std::string_view boot_hex) {
 }
 
 
-int main() {
+int main(int argc, char** argv) {
+    const bool trace = argc == 2 && std::string_view(argv[1]) == "--calibration-trace";
     std::string boot_hex;
-    while (std::cin >> boot_hex) run_boot(boot_hex);
+    while (std::cin >> boot_hex) run_boot(boot_hex, trace);
     check(std::cin.eof());
 }

@@ -46,7 +46,7 @@ TYPES = {
 
 
 def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0,
-                    session_end_ns=0, core=(), core_events=()):
+                    session_end_ns=0, core=(), core_events=(), lookups=(), anchors=()):
     """Write one admitted capture window; the caller owns its size limit."""
     grouped = defaultdict(list)
     for row in observations:
@@ -114,6 +114,28 @@ def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0
             blocks = np.asarray([np.frombuffer(event.encode(), dtype=np.uint8)
                                  for _, event in core_events], dtype=np.uint8)
             recording.append(asammdf.Signal(blocks, stamps, name="System.Event.RecordV1"))
+        if anchors:
+            stamps = np.asarray([time for time, _ in anchors], dtype=np.float64) / 1e9
+            blocks = np.asarray([np.frombuffer(event.encode(), dtype=np.uint8)
+                                 for _, event in anchors], dtype=np.uint8)
+            recording.append(asammdf.Signal(blocks, stamps, name="Calibration.SegmentAnchor.RecordV1"))
+        if lookups:
+            stamps = np.asarray([time for time, *_ in lookups], dtype=np.float64) / 1e9
+            blocks = np.asarray([np.frombuffer(payload, dtype=np.uint8)
+                                 for *_, payload in lookups], dtype=np.uint8)
+            if blocks.shape != (len(lookups), 96):
+                raise ValueError("invalid native lookup record")
+            recording.append([
+                asammdf.Signal(blocks, stamps, name="Calibration.Lookup.RecordV1"),
+                asammdf.Signal(np.asarray([row[1] for row in lookups], dtype="<u4"), stamps,
+                               name="Calibration.Lookup.Binding"),
+                asammdf.Signal(np.asarray([row[2] for row in lookups], dtype="<u8"), stamps,
+                               name="Calibration.Lookup.Ordinal"),
+                asammdf.Signal(np.asarray([row[3] for row in lookups], dtype="<i4"), stamps,
+                               name="Calibration.Lookup.ReleaseStatus"),
+                asammdf.Signal(np.asarray([row[4] for row in lookups], dtype="<u8"), stamps,
+                               name="Calibration.Lookup.ReleaseSequence"),
+            ], common_timebase=True)
         recording.save(path, overwrite=True)
 
 
