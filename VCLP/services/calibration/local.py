@@ -1,5 +1,6 @@
 """One local parameter bank, controlled on its owning dispatch thread."""
 from dataclasses import dataclass
+import json
 from threading import get_ident
 from typing import Callable
 from uuid import UUID
@@ -79,6 +80,35 @@ class LocalCalibration:
         self._record(tx, now, "STAGE", "SUCCEEDED")
         self.transactions[identity] = (tx, "STAGED")
         return tx
+
+    def stage_cell(self, identity, actor, base, object_id, coordinates, value, now):
+        """Stage a single replacement under an exact base and object capability."""
+        self._check_owner()
+        if not self.authorize(actor, "CELL", object_id):
+            raise PermissionError("calibration cell access denied")
+        existing = self.transactions.get(identity)
+        revision = self.history.get(base) if existing else self.active
+        if revision is None or revision.identity != base:
+            raise ValueError("stale calibration base")
+        descriptor = self.catalog.resolve(self.catalog.handle(object_id))
+        kind = descriptor["kind"]
+        dimensions = {"curve": 1, "map": 2}.get(kind)
+        if dimensions is None or len(coordinates) != dimensions or any(
+                type(index) is not int or index < 0 for index in coordinates):
+            raise ValueError("invalid calibration cell coordinates")
+        parameters = json.loads(revision.serialized)["parameters"]
+        values = parameters[descriptor["object_id"]]["values"]
+        try:
+            if dimensions == 2:
+                values[coordinates[0]][coordinates[1]] = value
+            else:
+                values[coordinates[0]] = value
+        except IndexError as error:
+            raise ValueError("calibration cell is out of bounds") from error
+        target = Dataset.create(self.catalog, parameters)
+        if existing and existing[0] == Transaction(identity, actor, base, target):
+            return existing[0]
+        return self.stage(identity, actor, base, target, now)
 
     def stage_rollback(self, identity, actor, previous, now):
         self._check_owner()
