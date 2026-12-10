@@ -1,0 +1,14 @@
+{
+  "store_slots": 32768,
+  "native_releases": 2000,
+  "values_drained": 1024000,
+  "capture_rejected": 0,
+  "seconds": 0.0577269,
+  "values_per_second": 17738700.0,
+  "release_p50_us": 27.762,
+  "release_p99_us": 47.111,
+  "release_max_us": 239.257,
+  "process_user_s": 0.060306,
+  "process_system_s": 0.0,
+  "peak_rss_kib": 8704
+}

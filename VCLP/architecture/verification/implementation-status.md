@@ -1,5 +1,68 @@
 # Implementation status — Run 001
 
+## Production integration and engineering platform · 2026-12-10
+
+Reviewed HEAD `3cf229a`; final implementation source `3743c73`. This
+status commit adds reproducible evidence. No work package reached full
+acceptance.
+
+| WPs and criteria | Newly implemented and verified on host | Remaining |
+| --- | --- | --- |
+| WP1.06, WP3.12 · AC-3.12-01, REG-09/10, SC-A03/A05, SC-B01/B02 | Static loader initializes generated scalar, curve and map banks before native hooks and does not consume admission on failed initialization. An incompatible separately compiled C application candidate leaves the old app running. A compatible ABI 1.2 descriptor replaces the running ABI 1.1 application at a quiescent boundary; the replacement publishes value 128 at generation 4 and retirement rejects the old generation. Previous manifest/staging regressions also pass. | Native transition test uses prelinked descriptors and admitted inputs. Verified manifest-to-native replacement, persisted previous-good rollback, native readback after partial lifecycle failure, and measurement/calibration invalidation wiring pending. |
+| WP3.11 · AC-3.11-01, REG-01/11/12, SC-D06/D08 | A host owner fans out the same immutable source observation to bounded subscriber queues. Tests cover rates, slow-client loss, expiry, generation retirement and sixteen admitted consumers including a separate recorder-like subscriber. The local CLI gets signal, D3 and D4 views from one native release/export. | Production recording and Data Plane subscribe orchestration, real concurrent sessions with native mixed traffic, lease renewal, measurement reconnect and physical RT isolation pending. |
+| WP4.01/WP4.02 · SC-C03/C04, SC-D07, SC-E01 | Launchable JSON-lines CLI on the existing Virtual ECU. Reads Catalog, parameter values, live signal and lookup diagnostics. Performs the existing authorized cell/activation workflow against the actual native bank. Independent subprocess regression verifies read-only denial, a cell edit changing 5 to 7, D3/D4 output and restart replay rejection. Existing connected MDF/UDP calibration exercised as regression. | Remote transport, deployment upload/status and recording control in the CLI, freeze/rollback workflow and frontend remain pending. |
+| WP3.07 · SC-C01/C02 | Existing durable audit provides restart guard for transaction IDs. Completed replay is rejected; interrupted ACTIVATE remains IN_DOUBT; verified terminal outcome can be read by the authorized owner. Parent directory synced when first creating the audit. | Persistent comparison of exact request body, terminal response retry, reconciled restart, full object dependency reads, disjoint rebase and multi-cell/axis editing pending. |
+| WP3.13 · SC-B04/B05 | Exact signed-ppb mapping maintains earlier conversions and rejects stale or backward replacements. Clock host tests and existing scheduled pre-arm regressions pass. | Distributed authoritative clock source/election, participant transport, timing admission and hardware qualification pending. |
+| WP3.04/WP5.03 · SC-A04/A06, SC-E01/E03 | A native C app publishes 512 values per release through HostContext, StoreReceiver and Capture. The 32,768-slot Store is initialized and upper slot exercised. A short native-to-MDF path verifies 512 channels with an independent reader. A separate 64×64 lookup profile exercises clamping and interpolation with diagnostics disabled. | Connected periodic logging/subscription at 32,768 simultaneous channels, 100k–2.048M sustained values/s, multi-task rates, mixed CAN/Core/DAQ, physical CPU/WCET/power all pending. |
+
+Other SC status carries forward from the previous entry. ILP32/ARM and full
+A-series target verification remain open. No structured calibration
+requirements, G2, user signal capacity or physical gates changed.
+
+[Measured native fan-out](WP5.03-production-native-fanout-linux.json) drained
+1,024,000 values over 2,000 unpaced releases without Capture rejection.
+The measured short in-memory rate was 17.74M values/s (8,704 KiB peak RSS,
+47.1 µs release p99 including checked drain). [Native MDF profile](WP3.04-production-native-fanout-mdf-linux.json)
+wrote 10,240 values at 34.9k values/s through finalization, with no loss and
+a 2,926,704-byte file. It spent 0.229 s writing/finalizing out of 0.293 s
+through MDF; 0.048 s independent readback is additional. These host profiles
+have one admitted task. The first synchronous run injected Store input and
+drained Capture in-process. The second additionally exported/decoded native
+rows and wrote one MDF segment. Neither is sustained vehicle-load evidence.
+
+[Lookup profile](WP1.05-production-lookup-linux.json) measures a complete
+host release with sixteen checked lookups in a 64×64 map. For 20,000
+unpaced releases p50/p95/p99 were 290/301/301 ns (max 20,881 ns), including
+dispatch and fixture validation, excluding capture/DAQ. The separate
+calibration UDP regression reported one 3.113 ms command-to-confirmed
+activation with an immediately available host boundary. Neither value
+qualifies WCET or task-phase wait behavior.
+
+Commands from `VCLP/`:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/check_structured_calibration_spec.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/run_host.py
+VCLP_SCOPED_XCPLITE=/tmp/vclp-distributed-xcp-build/libxcplite.so VCLP_XCP_REFERENCE_CLIENT=/workspace/.vclp-xcplite/tools/xcpclient/target/release/xcpclient /workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+VCLP_CALIBRATION_TIMING=1 VCLP_CALIBRATION_DAQ=/tmp/vclp-distributed-xcp-build/libxcplite.so /workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/mdf -p test_active_calibration.py -v
+VCLP_CDF_DTD=/tmp/vclp-asamint-cdf-reference/asamint/data/dtds/cdf_v2.0.0.sl.dtd /workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/catalog -p test_cdf.py -q
+python -m unittest discover -s tests/deployment -q
+python -m unittest discover -s tests/calibration -q
+python -m unittest discover -s tests/measurement -q
+/workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/engineering -q
+build/host/vclp_runtime_capture_fixture --fanout
+build/host/vclp_runtime_capture_fixture --lookup-cost
+/workspace/.vclp-poc-venv/bin/python ci/run_native_fanout_mdf.py --out /tmp/vclp-prod-fan-mdf-final
+```
+
+Plan/spec checks passed. Host 20/20, MDF/XCP 31/31, focused calibration
+UDP 2/2, CDF 2/2, deployment 4/4, clock/calibration 3/3, Acquisition 2/2
+and CLI 1/1 passed. Next integrate the durable manifest controller with the
+native replacement boundary, admit asynchronous recording and engineering
+consumers together, and profile writer grouping at higher simultaneous
+channel counts before a paced mixed-system throughput run.
+
 ## Connected structured calibration · 2026-12-10
 
 Reviewed HEAD `6833a1f`. Implementation source `d982666`; status commit adds
