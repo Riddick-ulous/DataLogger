@@ -79,6 +79,17 @@ class AcquisitionManager:
         delivery.dropped = 0
         return result
 
+    def renew(self, token, *, expires_ns, now_ns):
+        self._owner()
+        self.expire(now_ns)
+        principal, _, routes = self.sessions[token]
+        if expires_ns <= now_ns:
+            raise ValueError("measurement lease already expired")
+        if not self.authorize(principal, "open", "measurement"):
+            self.close(token)
+            raise PermissionError("measurement lease renewal denied")
+        self.sessions[token] = (principal, expires_ns, routes)
+
     def close(self, token):
         self._owner()
         _, _, routes = self.sessions.pop(token)

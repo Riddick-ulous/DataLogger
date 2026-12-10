@@ -33,3 +33,10 @@ automatically reapplied to it.
 ```sh
 python -m unittest discover -s tests/engineering -v
 ```
+
+For local recording, start the editable client and send
+`{"command":"record-start","path":"/tmp/vclp-local-recording"}` with a
+fresh directory. Follow with frame and calibration commands as above.
+`record-status` reports the active writer, and `record-stop` finalizes the
+session and reports losses. The writer reserves its own acquisition queue.
+Closing the client finalizes an open recording.

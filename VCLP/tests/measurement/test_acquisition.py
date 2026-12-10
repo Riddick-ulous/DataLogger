@@ -20,8 +20,12 @@ class Acquisition(unittest.TestCase):
         self.assertEqual(manager.drain(fast, src, now_ns=3), (((0, 100), (1, 101), (2, 102)), 0))
         self.assertEqual(manager.drain(slow, src, now_ns=3), (((0, 100),), 2))
         self.assertEqual(manager.drain(sparse, src, now_ns=3), (((0, 100), (2, 102)), 0))
+        manager.renew(fast, expires_ns=25, now_ns=19)
+        self.assertEqual(manager.drain(fast, src, now_ns=20), ((), 0))
         with self.assertRaises(KeyError):
-            manager.drain(fast, src, now_ns=20)
+            manager.drain(slow, src, now_ns=20)
+        with self.assertRaises(KeyError):
+            manager.renew(fast, expires_ns=26, now_ns=25)
         manager.retire(("new", 4))
         self.assertFalse(manager.publish(("boot", 3), src, 21, 100, now_ns=21))
 

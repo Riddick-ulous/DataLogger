@@ -11,9 +11,10 @@ from uuid import UUID
 
 from core.datasets.revision import Dataset
 from engineering.common.session import EngineeringSession
-from services.calibration.journal import FileJournal
+from services.calibration.journal import CalibrationEvents, FileJournal
 from services.calibration.local import LocalCalibration
 from services.mdf.committed import Observation
+from services.mdf.segment_writer import SegmentWriter, Window
 from services.measurement.acquisition import AcquisitionManager
 from simulation.virtual_ecu.model import VirtualECU
 from simulation.virtual_ecu.native_bank import NativeBank
@@ -23,25 +24,85 @@ class HostClient:
     def __init__(self, bank, dataset, boot, journal, principal, *, editable):
         self.bank, self.boot = bank, boot
         self.seq = 0
+        self.tick = 0
+        self.journal = journal
+        self.writer = self.recorder = self.encoder = None
+        self.closed_recording = None
+        self.record_rows = []
         self.authorize = lambda actor, action, _: actor == principal and (
             editable or action.lower() in {"read", "open", "subscribe", "status"})
         self.service = LocalCalibration(bank.catalog, dataset, bank, authorize=self.authorize,
-                                        journal=journal)
+                                        journal=self)
         self.engineering = EngineeringSession(principal, calibration=self.service,
                                               authorize=self.authorize)
         self.source = ("signal", 1)
+        self.record_source = ("committed", 1)
         self.diagnostic = ("D4", 1)
         self.operating_point = ("D3", 1)
         self.trace_losses = 0
-        self.acquisition = AcquisitionManager((boot, 3), [self.source, self.diagnostic,
+        self.acquisition = AcquisitionManager((boot, 3), [self.source, self.record_source, self.diagnostic,
                                                           self.operating_point], self.authorize)
         self.subscription = self.acquisition.open(principal, expires_ns=(1 << 64) - 1, now_ns=0)
         self.acquisition.subscribe(self.subscription, self.source, interval_ns=0, depth=16)
         self.acquisition.subscribe(self.subscription, self.diagnostic, interval_ns=0, depth=16)
         self.acquisition.subscribe(self.subscription, self.operating_point, interval_ns=0, depth=16)
 
+    def recovered_requests(self):
+        return self.journal.recovered_requests()
+
+    def __call__(self, entry):
+        self.journal(entry)
+        if self.writer is not None and entry.phase in {"ACTIVATE", "COMMIT"}:
+            self.flush_recording()
+            if not self.writer.submit(Window(events=self.encoder.transition(entry), end_ns=entry.time_ns)):
+                raise RuntimeError("recording could not reserve calibration event")
+
+    def start_recording(self, path):
+        self.engineering._check("record", "capture")
+        if self.writer is not None:
+            raise RuntimeError("recording already open")
+        active = self.service.active
+        self.writer = SegmentWriter(path, {1: "Derived"}, catalog=self.bank.catalog,
+                                    datasets=(active,), activation_events=True)
+        self.recorder = self.acquisition.open(self.engineering.principal, expires_ns=(1 << 64) - 1,
+                                             now_ns=self.tick)
+        self.acquisition.subscribe(self.recorder, self.record_source, interval_ns=0, depth=2)
+        self.encoder = CalibrationEvents(UUID(hex=self.boot), UUID(int=4), UUID(int=5),
+                                         generation=3, domain=10, node=1, core=0)
+        if not self.writer.submit(Window(events=(self.encoder.checkpoint(self.tick, active.identity),),
+                                        end_ns=self.tick)):
+            raise RuntimeError("initial recording checkpoint rejected")
+        return {"status": "OPEN"}
+
+    def flush_recording(self):
+        if self.record_rows:
+            rows = tuple(self.record_rows)
+            self.record_rows.clear()
+            self.writer.submit(Window(rows, end_ns=rows[-1].dispatch_ns))
+
+    def stop_recording(self):
+        if self.writer is None:
+            return self.closed_recording or {"status": "IDLE"}
+        self.flush_recording()
+        status = self.writer.close()
+        self.writer = None
+        self.acquisition.close(self.recorder)
+        self.recorder = None
+        self.closed_recording = status
+        return status
+
     def call(self, cmd, args):
+        self.tick += 1
         eng = self.engineering
+        if cmd == "record-start":
+            return self.start_recording(Path(args["path"]))
+        if cmd == "record-stop":
+            eng._check("record", "capture")
+            return self.stop_recording()
+        if cmd == "record-status":
+            eng._check("read", "recording")
+            return ({"status": "OPEN", "committed_segments": self.writer.segments} if self.writer
+                    else self.closed_recording or {"status": "IDLE"})
         if cmd == "status":
             return eng.status()
         if cmd == "catalog":
@@ -52,7 +113,7 @@ class HostClient:
             return eng.history()
         if cmd == "frame":
             self.seq += 1
-            self.bank.send(f"1 0 {self.seq} 0 {self.seq} {self.seq} 1 {self.boot} 0204000000000000")
+            self.bank.send(f"1 0 {self.seq} 0 {self.tick} {self.tick} 1 {self.boot} 0204000000000000")
             if self.bank.reply() != "rx 0":
                 raise RuntimeError("native frame rejected")
             self.bank.send("2")
@@ -63,7 +124,16 @@ class HostClient:
             if self.bank.reply() != "drained":
                 raise RuntimeError("native drain failed")
             self.acquisition.publish((row.boot.hex(), row.generation), self.source, row.source_ns,
-                                     row.bits, now_ns=self.seq)
+                                     row.bits, now_ns=self.tick)
+            if self.recorder is not None:
+                self.acquisition.publish((row.boot.hex(), row.generation), self.record_source,
+                                         row.source_ns, row, now_ns=self.tick)
+                pending, lost = self.acquisition.drain(self.recorder, self.record_source, now_ns=self.tick)
+                if lost:
+                    self.writer.fail_input(RuntimeError("recording subscription overflow"))
+                self.record_rows.extend(sample for _, sample in pending)
+                if len(self.record_rows) >= 8:
+                    self.flush_recording()
             self.bank.send("11")
             while True:
                 fields = self.bank.reply().split()
@@ -80,19 +150,19 @@ class HostClient:
                          "instance": instance, "binding": int(binding), "ordinal": int(ordinal),
                          "release": row.release, "status": int(status)}
                 self.acquisition.publish((row.boot.hex(), row.generation), self.diagnostic,
-                                         row.dispatch_ns, trace, now_ns=self.seq)
+                                         row.dispatch_ns, trace, now_ns=self.tick)
                 point = {key: trace[key] for key in ("revision", "x", "y", "result", "instance",
                                                      "binding", "ordinal", "release", "status")}
                 self.acquisition.publish((row.boot.hex(), row.generation), self.operating_point,
-                                         row.dispatch_ns, point, now_ns=self.seq)
+                                         row.dispatch_ns, point, now_ns=self.tick)
             return self.seq
         if cmd == "measure":
-            values, drops = self.acquisition.drain(self.subscription, self.source, now_ns=self.seq)
+            values, drops = self.acquisition.drain(self.subscription, self.source, now_ns=self.tick)
             return {"samples": [(t, unpack("<d", bits.to_bytes(8, "little"))[0])
                                 for t, bits in values], "dropped": drops}
         if cmd in {"active-cell", "operating-point"}:
             source = self.diagnostic if cmd == "active-cell" else self.operating_point
-            values, drops = self.acquisition.drain(self.subscription, source, now_ns=self.seq)
+            values, drops = self.acquisition.drain(self.subscription, source, now_ns=self.tick)
             return {"samples": values, "dropped": drops, "native_trace_drops": self.trace_losses}
         if cmd == "parameter":
             catalog = eng.catalog(parameters_only=True)
@@ -100,7 +170,7 @@ class HostClient:
                 raise ValueError("unknown calibration object")
             return self.service.active.read(args["object"])
         tx = UUID(args["tx"])
-        now = args.get("time_ns", self.seq)
+        now = args.get("time_ns", self.tick)
         if cmd == "cell":
             return str(eng.stage_cell(tx, args["base"], args["object"], args["coordinates"],
                                       args["value"], now, operation=args.get("operation", "set")))
@@ -109,6 +179,8 @@ class HostClient:
         if cmd == "outcome":
             return eng.outcome(tx)
         if cmd in {"validate", "prepare", "activate", "abort"}:
+            if cmd == "activate" and self.writer:
+                self.writer.register_dataset(eng._own(tx, "activate").target)
             method = "activate_at_boundary" if cmd == "activate" else cmd
             getattr(eng, method)(tx, now)
             return eng.outcome(tx)
@@ -141,6 +213,7 @@ def main():
                     result = {"error": str(error)}
                 print(json.dumps(result), flush=True)
         finally:
+            host.stop_recording()
             bank.send("3")
             bank.reply()
             process.stdin.close()

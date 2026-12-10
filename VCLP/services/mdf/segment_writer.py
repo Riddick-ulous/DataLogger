@@ -27,11 +27,14 @@ class Window:
 
 class SegmentWriter:
     """Single submitter and one writer worker. Only finalization can wait."""
-    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None, activation_events=False, anchor_groups=8, group_channels=1, profile=False):
-        if depth < 1 or window_limit < 1 or anchor_groups < 1:
+    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None, activation_events=False, anchor_groups=8, group_channels=1, profile=False, dataset_limit=256):
+        if depth < 1 or window_limit < 1 or anchor_groups < 1 or dataset_limit < 1:
             raise ValueError("invalid Capture bounds")
+        self.catalog, self.dataset_limit = catalog, dataset_limit
         self.datasets = {item.identity: Dataset.load(catalog, item.serialized, item.identity)
                          for item in datasets}
+        if len(self.datasets) > self.dataset_limit:
+            raise ValueError("dataset registry exceeds admission")
         if self.datasets and not activation_events and not isinstance(dataset_group, UUID):
             raise ValueError("dataset group identity is required")
         self.dataset_group = dataset_group
@@ -62,6 +65,15 @@ class SegmentWriter:
         self._write_status({"status": "OPEN"})
         self.worker = Thread(target=self._write, name="vclp-mdf-writer")
         self.worker.start()
+
+    def register_dataset(self, dataset):
+        """One control owner adds an immutable artifact before submitting events."""
+        if self.closed or not self.activation_events or self.catalog is None:
+            raise RuntimeError("dynamic dataset admission unavailable")
+        verified = Dataset.load(self.catalog, dataset.serialized, dataset.identity)
+        if verified.identity not in self.datasets and len(self.datasets) >= self.dataset_limit:
+            raise ValueError("dataset registry exceeds admission")
+        self.datasets[verified.identity] = verified
 
     def submit(self, window):
         if self.closed:
