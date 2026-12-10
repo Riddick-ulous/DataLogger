@@ -23,14 +23,30 @@ if virtual:
                     "owner": "Calibration", "source_key": "param:gain", "unit": "1",
                     "dimension": "scalar", "capabilities": ["calibratable"],
                     "type": {"kind": "f64", "allow_nan": False, "allow_inf": False}})
+curve, table = (str(UUID(int=n)) for n in (4, 5))
+structured = {}
+if virtual:
+    for identity, kind, axes in ((curve, "curve", ("x",)), (table, "map", ("x", "y"))):
+        fields = [{"name": axis, "unit": "1", "type": {
+            "kind": "array", "dimensions": [2], "element": {"kind": "f64", "allow_nan": False, "allow_inf": False}}} for axis in axes]
+        fields.append({"name": "values", "type": {"kind": "array",
+                       "dimensions": [2] * len(axes), "element": {"kind": "f64", "allow_nan": False, "allow_inf": False}}})
+        objects.append({"object_id": identity, "name": kind, "kind": kind, "unit": "1",
+                        "owner": "Calibration", "source_key": kind, "dimension": "scalar",
+                        "capabilities": ["calibratable"],
+                        "type": {"kind": "struct", "revision": 1, "fields": fields}})
+        structured[identity] = {"max_x": 2, "max_y": 2 if kind == "map" else 0,
+                                "fixed": True, "full_copy": False}
 catalog = Catalog(objects, {"1": "scalar"}, 3)
 artifact = json.loads(compile_task_bindings(catalog, 3, 3, "Task9",
                                          inputs=identities[:1], outputs=identities[1:] if virtual else identities,
-                                         parameters=(gain,) if virtual else ()))
+                                         parameters=(gain, curve, table) if virtual else (), structured=structured))
 rows = []
 for item in artifact["bindings"]:
     fields = [str(item[key]).lower() for key in
               ("token", "type", "readable", "writable", "allow_nan", "allow_inf", "parameter")]
+    if layout := item.get("structured"):
+        fields.extend(str(layout[key]).lower() for key in ("kind", "max_x", "max_y", "full_copy", "fixed"))
     rows.append("    {" + ", ".join(fields) + "},")
 Path(sys.argv[1]).write_text(
     "#pragma once\n#include \"core/runtime/host.hpp\"\n"
@@ -45,7 +61,13 @@ if virtual:
     from core.datasets.revision import Dataset
     from struct import pack
 
-    dataset = Dataset.create(catalog, {gain: 2.0})
+    from core.datasets.native_image import encode_native_image
+    from struct import iter_unpack
+
+    dataset = Dataset.create(catalog, {gain: 2.0,
+        curve: {"x": [0., 4.], "values": [1., 1.]},
+        table: {"x": [0., 4.], "y": [0., 2.], "values": [[0., 0.], [0., 0.]]}})
+    Path(sys.argv[1]).with_suffix(".bindings.json").write_text(json.dumps(artifact), encoding="utf-8")
     revision = ", ".join(str(byte) for byte in bytes.fromhex(dataset.identity))
     bits = int.from_bytes(pack("<d", dataset.read(gain)), "little")
     Path(sys.argv[1]).with_suffix(".dataset.json").write_bytes(dataset.serialized)
@@ -69,5 +91,13 @@ if virtual:
     with Path(sys.argv[1]).open("a", encoding="utf-8") as generated:
         generated.write('#include "core/can/acquisition.hpp"\n' + "".join(lines))
         generated.write(f"inline constexpr vclp::runtime::ParameterRevision initial_revision{{{revision}}};\n")
-        generated.write(f"inline constexpr vclp::runtime::ParameterValue initial_parameters[]{{"
-                        f"{{0x30002, 10, {bits}ULL}}}};\n")
+        parameters = [f"{{0x30002, 10, {bits}ULL}}"]
+        for index, identity in enumerate((curve, table), 3):
+            layout = structured[identity]
+            image = encode_native_image(catalog, dataset, identity, max_x=layout["max_x"],
+                                        max_y=layout["max_y"], fixed=True)
+            data = ", ".join(f"{word}ULL" for word, in iter_unpack("<Q", image))
+            generated.write(f"inline constexpr std::uint64_t image_{index}[]{{{data}}};\n")
+            parameters.append(f"{{0x3000{index}, 10, 0, image_{index}}}")
+        generated.write("inline constexpr vclp::runtime::ParameterValue initial_parameters[]{"
+                        + ", ".join(parameters) + "};\n")

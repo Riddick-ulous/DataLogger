@@ -3,7 +3,7 @@ import json
 import os
 import socket
 from pathlib import Path
-from struct import pack, unpack
+from struct import iter_unpack, pack, unpack
 import subprocess
 import tempfile
 import unittest
@@ -14,6 +14,7 @@ import mdfreader
 from ci.continuous_daq import ContinuousDaq
 from core.catalog.catalog import Catalog
 from engineering.common.session import EngineeringSession
+from core.datasets.native_image import encode_native_image
 from core.datasets.revision import CheckpointHistory, Dataset, checkpoints_from_events
 from services.calibration.journal import CalibrationEvents, FileJournal
 from services.calibration.local import LocalCalibration
@@ -26,12 +27,15 @@ from services.standards.xcplite_readonly import LoopbackReadOnly
 from simulation.virtual_ecu.model import VirtualECU
 
 BUILD = Path(__file__).resolve().parents[2] / "build/host"
-GAIN = str(UUID(int=3))
+GAIN, CURVE, MAP = (str(UUID(int=n)) for n in (3, 4, 5))
 
 
 class NativeBank:
     def __init__(self, process):
         self.process = process
+        self.catalog = Catalog.load((BUILD / "generated_virtual_bindings.catalog.json").read_bytes(), 3)
+        artifact = json.loads((BUILD / "generated_virtual_bindings.bindings.json").read_bytes())
+        self.bindings = [entry for entry in artifact["bindings"] if "structured" in entry]
 
     def send(self, command):
         self.process.stdin.write(command + "\n")
@@ -55,7 +59,14 @@ class NativeBank:
 
     def prepare(self, base, target):
         bits = int.from_bytes(pack("<d", target.read(GAIN)), "little")
-        self.command(f"7 {base} {target.identity} {bits}")
+        chunks = []
+        for binding in self.bindings:
+            layout = binding["structured"]
+            image = encode_native_image(self.catalog, target, binding["object_id"],
+                                        max_x=layout["max_x"], max_y=layout["max_y"],
+                                        fixed=layout["fixed"])
+            chunks.extend([str(len(image) // 8), *(str(word) for word, in iter_unpack("<Q", image))])
+        self.command(f"7 {base} {target.identity} {bits} " + " ".join(chunks))
 
     def activate(self):
         self.command("8")
@@ -70,7 +81,11 @@ class ActiveCalibration(unittest.TestCase):
         catalog = Catalog.load((BUILD / "generated_virtual_bindings.catalog.json").read_bytes(), 3)
         artifact = (BUILD / "generated_virtual_bindings.dataset.json").read_bytes()
         initial = Dataset.load(catalog, artifact, hashlib.sha256(artifact).hexdigest())
-        target, intermediate = (Dataset.create(catalog, {GAIN: gain}) for gain in (4., 3.))
+        intermediate = Dataset.create(catalog, {GAIN: 3., CURVE: initial.read(CURVE),
+                                                MAP: initial.read(MAP)})
+        changed = initial.read(MAP)
+        changed["values"][1][1] = 8.
+        target = Dataset.create(catalog, {GAIN: 3., CURVE: initial.read(CURVE), MAP: changed})
         ecu = VirtualECU(42)
         ecu.boot()
         boot = ecu.nodes[1].boot_id
@@ -134,7 +149,7 @@ class ActiveCalibration(unittest.TestCase):
                 self.assertEqual(engineer.status()["active_revision"], initial.identity)
                 self.assertEqual(engineer.deployment()["received"], len(part))
                 self.assertEqual([obj["object_id"] for obj in engineer.catalog(parameters_only=True)["objects"]],
-                                 [GAIN])
+                                 [GAIN, CURVE, MAP])
                 self.assertTrue(engineer.compare(intermediate))
                 frame(1, 1)
                 _, observed = engineer.sample((Access(0x80, 2, 8),), 3, catalog.sha256)
@@ -155,8 +170,14 @@ class ActiveCalibration(unittest.TestCase):
                 engineer.activate_at_boundary(first, 7)
                 self.assertEqual(engineer.outcome(first), "APPLIED")
                 self.assertEqual(engineer.history(), (initial.identity, intermediate.identity))
-                service.prepare(second, 8)
-                service.activate_at_boundary(second, 9)
+                cell = engineer.stage_cell(UUID(int=7), intermediate.identity, MAP, (1, 1), 8., 8)
+                engineer.prepare(cell, 8)
+                engineer.activate_at_boundary(cell, 9)
+                self.assertEqual(bank.revision(), target.identity)
+                self.assertEqual(engineer.stage_cell(cell, intermediate.identity, MAP, (1, 1), 8., 9), cell)
+                self.assertEqual(engineer.outcome(cell), "APPLIED")
+                with self.assertRaisesRegex(ValueError, "stale"):
+                    engineer.stage_cell(UUID(int=8), initial.identity, MAP, (1, 1), 9., 9)
                 frame(10, 2)
                 with self.assertRaisesRegex(ValueError, "stale"):
                     tx = service.stage(UUID(int=4), "engineer", initial.identity, intermediate, 11)
@@ -200,8 +221,8 @@ class ActiveCalibration(unittest.TestCase):
                        for rev in (initial, intermediate, target)}
             history = CheckpointHistory(catalog, entries, objects)
             self.assertEqual([history.at(time).read(GAIN) for time in (1, 8, 10, 19)],
-                             [2., 3., 4., 2.])
-            # Intel DBC vector 0x0004 scales to 2.0; y = input * gain + 1.
+                             [2., 3., 3., 2.])
+            # DBC input is 2. Curve contributes 1; the upper-right map cell has weight 1/4.
             self.assertEqual(recorded, [5., 9.])
             self.assertEqual(live, recorded)
             if daq:

@@ -102,7 +102,16 @@ static void run_boot(std::string_view boot_hex) {
             auto gain = initial_parameters[0];
             check(bool(std::cin >> base_hex >> target_hex >> gain.bits));
             check(hex_bytes(base_hex, base) && hex_bytes(target_hex, target));
-            std::cout << "cal " << loader.prepare_parameters(base, target, {&gain, 1})
+            std::array parameters{gain, initial_parameters[1], initial_parameters[2]};
+            std::array<std::vector<std::uint64_t>, 2> images;
+            for (std::size_t i = 0; i < images.size(); ++i) {
+                unsigned words;
+                check(bool(std::cin >> words) && words == parameters[i + 1].image.size());
+                images[i].resize(words);
+                for (auto& word : images[i]) check(bool(std::cin >> word));
+                parameters[i + 1].image = images[i];
+            }
+            std::cout << "cal " << loader.prepare_parameters(base, target, parameters)
                       << '\n' << std::flush;
             continue;
         }
