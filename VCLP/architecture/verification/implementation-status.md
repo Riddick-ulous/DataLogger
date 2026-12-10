@@ -1,5 +1,46 @@
 # Implementation status — Run 001
 
+## Structured calibration architecture decision · 2026-12-10
+
+Reviewed branch HEAD `535356e`; specification source `078edbc`.
+The [consolidated decision](DR-native-structured-calibration.md) supersedes
+the original full-copy recommendation. The user approved CAL-A local
+application, CAL-B complete on-demand transfer and activation, CAL-C
+authorized online patches and CAL-D recording and reconstruction. The
+existing ABI header and production code remain at their prior versions.
+
+ARCH, ICD-01/02/03/06/07/08/09/12/14, IRR, SDK, and MIP now reference
+the same contract. The exact ABI 1.2 append, structured image and binary64
+profile are proposed for approval. Standard host resource quantities and
+the local under-50-ms editing objective are proposals, with deployment
+limits admitted and target WCET still to be measured. No new distributed
+synchronization, reconciliation, or wire format was adopted.
+
+The [implementation sequence](../text/VCLP_MIP_Rev1.1.md#structured-calibration-plan)
+prioritizes the authorized cell-edit to native map lookup, XCP/Active Cell,
+MDF and independent replay slice. Complete transfer and custom lookup use
+the same activation and recording contracts. Twenty-six WPs now reference
+31 supplemental criteria. All are `not_run` in the manifests. The existing
+63-WP graph, original acceptance definitions and completed verification
+records were preserved. No new work-package acceptance is claimed.
+
+Commands run from `VCLP/`:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/check_structured_calibration_spec.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo /workspace/.vclp-venv/bin/python ci/run_host.py
+git diff --check
+```
+
+The plan validator emitted three PASS diagnostics. The specification probe
+validated all 11 numeric vectors, traceability of all 31 supplemental tests,
+and C, C++ and Rust 1.85.1 LP64 candidate layouts against the scalar prefix.
+The [existing host suite](WP5.01-structured-calibration-spec-linux.json)
+passed 20/20. These are specification and existing regression checks.
+The negotiated structured ABI, end-to-end feature acceptance, ARM/AMP,
+WCET, physical 500 µs G2, distributed timing and SSD durability are pending.
+
 ## Calibration, deployment and engineering platform · 2026-12-10
 
 Starting HEAD `4195e31`. Final implementation source `f53653c`.
