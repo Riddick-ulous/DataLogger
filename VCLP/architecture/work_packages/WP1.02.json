@@ -6,7 +6,7 @@
   "gates": [
     "G0"
   ],
-  "references": "AR24,48;ICD-01;AR49;ICD-01/02/12;AR50;ICD-01/05/09/12",
+  "references": "AR24,48;ICD-01;AR49;ICD-01/02/12;AR50;ICD-01/05/09/12; structured calibration supplement 2026-12-10",
   "dependencies": [
     "WP1.01"
   ],
@@ -39,6 +39,12 @@
       "id": "REG-03",
       "stimulus": "Zwei gleichnamige Signale in unterschiedlichen CAN-Messages importieren.",
       "expected": "Eindeutige Source-Keys und UUIDs; kein Namenskonflikt-Abbruch.",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-A01",
+      "stimulus": "Catalog-Schema mit Skalar, Kennlinie und Kennfeld laden; falsche Einheit, Achse, Dimension und Wertebereich separat injizieren.",
+      "expected": "Kanonische UUIDs und Einheiten bleiben erhalten; jede Inkompatibilität wird vor Bankvorbereitung abgelehnt.",
       "status": "not_run"
     }
   ],

@@ -7,7 +7,7 @@
     "G0",
     "G4"
   ],
-  "references": "AR32;IR09,12;ICD-12;AR52;ICD-01/03/04/08/12; approved supplement 2026-12-09 A/B",
+  "references": "AR32;IR09,12;ICD-12;AR52;ICD-01/03/04/08/12; approved supplement 2026-12-09 A/B; structured calibration supplement 2026-12-10",
   "dependencies": [
     "WP1.04",
     "WP1.05",
@@ -44,6 +44,12 @@
       "id": "SIL-004",
       "stimulus": "Engineering-Handshake gegen Virtual ECU; fehlende Capability anfordern.",
       "expected": "Identischer API-Vertrag; Unsupported/Blocked sichtbar. Vollintegration nach WP1.07/5.04.",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-E01",
+      "stimulus": "Virtuelle ECU: autorisierten Zell-Edit über Transaktion aktivieren, native Skalar/Kurve/Map auswerten, XCP plus Active Cell/MDF beobachten und unabhängig rekonstruieren.",
+      "expected": "Fixture-Oracle, DAQ, Recorded Output und zeitgebundener Dataset-Stand stimmen. Wiederholen mit Volltransfer und benutzerdefiniertem Lookup.",
       "status": "not_run"
     }
   ],

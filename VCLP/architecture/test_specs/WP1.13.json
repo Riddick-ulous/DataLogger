@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-1.13-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Pflichtsatz auch bei leerer User-Tabelle; Overrun/Drops sichtbar; Profiling-Overhead ausgewiesen",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-D04",
+    "stimulus": "Calibration- und Dataset-Events parallel mit Standard-System-Core, leeren User-Selektoren und Trace-Überlast erfassen.",
+    "expected": "Bestehendes event wire layout, 76 Periodic Channels und 19 Eventtypen erhalten; optionale Taktung und Dropzähler getrennt.",
+    "status": "not_run"
+  }
+]

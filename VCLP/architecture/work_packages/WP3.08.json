@@ -6,7 +6,7 @@
   "gates": [
     "G6"
   ],
-  "references": "AR14,27;ICD-07; approved supplement 2026-12-09 B",
+  "references": "AR14,27;ICD-07; approved supplement 2026-12-09 B; structured calibration supplement 2026-12-10",
   "dependencies": [
     "WP5.01",
     "WP1.01"
@@ -40,6 +40,12 @@
       "id": "STD-004",
       "stimulus": "Zwei native Sessions mit disjunkten/konkurrierenden Writes und XCP-Write testen.",
       "expected": "Objektrevisionen respektiert oder Integrationsblocker offen; kein unkontrollierter Memory-Write.",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-D05",
+      "stimulus": "Unabhängigen XCP-Client während nativer MAP-Aktivierung betreiben; Messwerte gegen MDF und Lookup-Referenz vergleichen; Schreibzugriff versuchen.",
+      "expected": "Parität nach Commit-/Releaseidentität; Zugriff bleibt Catalog-beschränkt und read-only.",
       "status": "not_run"
     }
   ],

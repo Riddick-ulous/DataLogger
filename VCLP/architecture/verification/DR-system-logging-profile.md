@@ -148,3 +148,11 @@ Proposed acceptance tests:
 4. Run MDF-001/002/003/004 with the Core profile, trigger protection, standalone checkpoint reconstruction, concurrent download, interrupted segment commit and bounded power-off. Measure sustained/peak record and byte throughput, burst depth, overhead, memory/SSD and source/WCET impact on target hardware under G2 and IR05 load.
 
 Approve the 76-channel selection and rates, UUID/schema and capability rules, event envelope, loss policy and reservation model as one proposal. Target measurements still govern admission and final capacity evidence.
+
+## Calibration recording supplement
+
+[CAL-D](DR-native-structured-calibration.md#cal-d--recording-and-reconstruction)
+uses the existing System Core V1 Calibration and Dataset events. It adds
+separately admitted activation evidence, immutable artifacts and segment
+anchors. D3/D4 observations are opt-in and independently budgeted.
+The 76 periodic channels, 19 event types and guaranteed user budget apply.

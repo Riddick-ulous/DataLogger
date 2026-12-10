@@ -7,7 +7,7 @@
     "G5",
     "G6"
   ],
-  "references": "AR31,43,44;ICD-12;AR56;ICD-12",
+  "references": "AR31,43,44;ICD-12;AR56;ICD-12; structured calibration supplement 2026-12-10",
   "dependencies": [
     "WP4.04",
     "WP4.08",
@@ -24,6 +24,12 @@
       "id": "AC-4.10-01",
       "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
       "expected": "Live/Local global und je Display, Drag/drop, Condition Lights, Compare/Export und Calibration Replay",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-D09",
+      "stimulus": "MDF-Segment eines späteren Intervalls unabhängig öffnen, Zustand vor/nach zeitgleichen Aktivierungen und fehlender Revision anzeigen.",
+      "expected": "Richtige Gruppenhistorie aus Ankern und Sequenzen, ungesicherte Zeiträume explizit unvollständig.",
       "status": "not_run"
     }
   ],

@@ -424,6 +424,19 @@ Parameter Catalog: stabile ID, Typ (Scalar, Boolean, Enum, Array, Curve, Map, St
 
 ## Calibration-Transaktionen und Standards
 
+### Freigegebener Nachtrag · Native strukturierte Calibration · 2026-12-10
+
+CAL-A verwendet lokal residente immutable Daten auf den User-Kernen.
+CAL-B transferiert vollständige Datasets bei Bedarf. CAL-C überträgt
+autorisierte Zell-, Achsen- und Regionsänderungen als begrenzte Transaktionen.
+CAL-D hält Aktivierungen unabhängig von zyklischen Messungen fest und bietet
+optional Operating Point und Active Cell. Alle Pfade teilen Catalog-Identität,
+Revisionshistorie und die freigegebenen Aktivierungsgrenzen. Ein zyklischer
+Vollkopiepfad gehört nicht zur normalen Anwendung. Der
+[Entscheidungsnachtrag](../verification/DR-native-structured-calibration.md) definiert Schnittstellen,
+vorgeschlagenes SDK-Profil, Admission und offene Qualifikation. AR14/27/42
+und die bestehende verteilte Reconciliation gelten weiter.
+
 AR14 / AR27 • XCP/A2L als bevorzugte Basis plus Erweiterungen; lokale Engines, zentraler Endpunkt
 
 ### Datenstände und atomare Aktivierung

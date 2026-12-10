@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-2.08-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Monotonie, PPS Capture und Offset/Unsicherheit messen; 10 µs relatives Ziel prüfen",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-B05",
+    "stimulus": "Zielhardware mit PPS/PTP messen; Masterwechsel, GNSS-Ausfall und Epochwechsel vor geplanter Aktivierung abbilden.",
+    "expected": "Gemessene Unsicherheit und Vorlauf qualifizieren zugelassene Task-Grenze; Re-Prepare nach ICD-06.",
+    "status": "not_run"
+  }
+]

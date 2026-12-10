@@ -76,3 +76,10 @@ Accessor, validation and table dispatch use fixed local work, with buffers and b
 Required before acceptance: extend ABI-001 to compile and compare offsets/signatures in C/C++/Rust on each target, including independent app/linker fixtures. ABI-002 covers old descriptors, missing imports, newer/short tables, null contexts, wrong-thread/phase, stale generation and unauthorized operations. ABI-003 runs a separately compiled native app with normal/stale reads, accepted publication, fault, stop and unload under guarded hooks. Target verifier inspects imported symbols and IPC bytes, and measures the maximum local dispatch path with allocator/lock instrumentation, interference and wrap/restart cases.
 
 After approval update ICD-02 ABI/Loader, ICD-01 handle scope, ICD-03 local ownership and ICD-09 deployment metadata. Then update SDK C/C++/Rust, WP1.03 bindings, WP1.05 ABI-001/002/003, WP1.06, WP1.07, WP2.09/10/11 and WP5.03. [Decision B](DR-task-publication.md) governs staged output even if A is approved separately. No production ABI code is included in this request.
+
+## Structured calibration supplement
+
+The [2026-12-10 calibration decision](DR-native-structured-calibration.md#proposed-additive-sdk-profile)
+specifies a proposed additive structured lookup profile. Existing
+`param_read` scalar semantics and the API 1.1 prefix remain the approved
+baseline. The exact ABI 1.2 append requires separate approval before release.

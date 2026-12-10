@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-3.13-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "GNSS-Ausfall, Master-Crash, Partition/Rejoin und Monotonie im Host; physischer Nachweis WP2.08/5.08",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-B04",
+    "stimulus": "Lokal gesteuerte Zeit/Teilnehmer-Simulation mit LOCKED, Unsicherheit, Epochwechsel und Partition vor Arm; tatsächliche Zielzeit separat erfassen.",
+    "expected": "Gültige Bereitschaft für dieselbe Domain/Epoch, sonsten Abbruch/Re-Prepare nach ICD-06/07; keine neue Reconcile-Semantik.",
+    "status": "not_run"
+  }
+]

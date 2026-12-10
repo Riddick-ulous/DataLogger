@@ -7,7 +7,7 @@
     "G1",
     "G4"
   ],
-  "references": "AR21,22,23;IR06;ICD-02; approved supplement 2026-12-09 A/B",
+  "references": "AR21,22,23;IR06;ICD-02; approved supplement 2026-12-09 A/B; structured calibration supplement 2026-12-10",
   "dependencies": [
     "WP2.03",
     "WP2.05",
@@ -25,6 +25,12 @@
       "id": "AC-2.09-01",
       "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
       "expected": "Host/ARM gleiche Referenzvektoren; Task-Jitter, Stack und FPU-Kontext",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-A08",
+      "stimulus": "Unabhängig gebaute A7-Apps mit vier User-Kernen, Cold/Hot Cache, FPU-Modus und AMP-Ownership laufen lassen.",
+      "expected": "Exakte ABI/FP-Parität; lokale Images, richtige Cache-Sichtbarkeit und gemessene Worst-Case Kosten; keine Host-Ersatzabnahme.",
       "status": "not_run"
     }
   ],

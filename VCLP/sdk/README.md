@@ -10,3 +10,14 @@ compares Rust layout and tests guarded panics. The reference is statically
 linked and does not provide production API callbacks, catalog handle
 resolution, dynamic loading or code-first extraction. ARM layout requires
 separate target evidence.
+
+## Structured calibration SDK supplement
+
+The approved [Calibration paths](../architecture/verification/DR-native-structured-calibration.md)
+use the existing scalar accessor for scalars and specify a proposed ABI 1.2
+append-only profile for locally resident curve/map lookup, bounded
+axis/cell reads and optional custom instrumentation. The same document
+defines exact C signatures, ILP32/LP64 offsets, generated C++ and Rust
+wrappers, numeric behavior, task snapshot and resource contracts.
+Production headers currently expose the existing ABI. Independent
+language fixtures and ARM hard-float/cache/WCET acceptance are release gates.

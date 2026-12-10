@@ -10,5 +10,11 @@
     "stimulus": "500-Hz-Producer mit 2-kHz-Latest-Capture betreiben.",
     "expected": "Raten getrennt ausgewiesen; vier Capture-Zeitpunkte je idealer Producer-Periode, kein erfundener Source-Timestamp.",
     "status": "not_run"
+  },
+  {
+    "id": "SC-D08",
+    "stimulus": "Mehrere Lookup-Aufrufe pro Release, optionale Telemetrie-Samplingrate und Mandatory Checkpoint-Burst gemeinsam aufnehmen. Trace-Ring sättigen.",
+    "expected": "Lookups mit Ordinal und Release-Disposition eindeutig; Live und MDF optional unabhängig; explizite Lücke statt blockierter Dispatch.",
+    "status": "not_run"
   }
 ]

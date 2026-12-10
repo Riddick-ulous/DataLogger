@@ -854,3 +854,34 @@ Alle Tests: not_run. REG-01–14 aus Audit abgeleitet; REG-15–24 zusätzliche 
 ## Approved supplement · 2026-12-09
 
 Work-package contracts incorporate the approved runtime, publication and logging supplement. Dependency order and hardware gates are retained. See [approval and traceability](../verification/architecture-approval-2026-12-09.md).
+
+<a id="structured-calibration-plan"></a>
+
+## Structured calibration implementation sequence · 2026-12-10
+
+Use the [approved direction and technical specification](../verification/DR-native-structured-calibration.md)
+and [SC acceptance requirements](VCLP_IRR_Rev1.1.md#structured-calibration-requirements).
+These are integration increments, with prerequisite contracts called out per
+increment. The authoritative WP dependency graph and original gates still
+apply. Host PoCs can use admitted prerequisite subsets. Evidence in one
+increment cannot mark another package complete.
+
+| Order | WPs and contract | Implementation and prerequisites | Executable checks and expected host evidence | Target evidence |
+| --- | --- | --- | --- | --- |
+| 0 · Prepare Gate | WP1.02/1.03/1.05, ICD-01/02/14, SC-A1 | Verify Catalog axis schemas and generate metadata; lock down the approved SDK prefix independently of the pending extension. After ABI approval implement generated C/C++/Rust fields and layout checks. WP1.01/1.02/1.10 are existing prerequisites. | SC-A01/02/03. Save Catalog/binding hashes, independent build logs, layouts and loader rejection results. | A7 hard-float layout, import and descriptor tests with the target toolchain. |
+| 1 · Local lookup bank | WP1.05/1.06/1.07, WP2.05/2.09, CAL-A, ICD-02/03/14, SC-A2/A3 | After 0, build immutable bank and generation-bound public lookup/part access. Add standard arithmetic, custom bounded reads and retirement. Reuse lifecycle and snapshot hooks. | SC-A04–09. Save oracle comparison, concurrent release trace, allocation/copy/IPC instrumentation and host bounds. | Local residency, coherent or noncoherent AMP handoff, cache/failover behavior and WCET on four cores under combined load. |
+| 2 · Prepare the CAL-B path | WP3.06/3.07/3.12/3.13, ICD-06/07/09, SC-B1 | With canonical Catalog datasets and the WP3.08 interchange baseline, connect a verified initial artifact to compatibility, bank preparation, activation and rollback. Full upload/resume is a parallel CAL-B follow-up with the same checks. Reuse existing scheduled pre-arm checks. Transfer features beyond the verified artifact path do not gate the initial cell-edit slice. | SC-B01–05. Save verified manifests, distinct active hashes and phase/outcome/clock traces including aborted/failed attempts. | Target loader and placement, measured activation boundary lead and uncertainty, physical participants and crash/rejoin. |
+| 3 · CAL-C edit on native path | WP3.07/4.01/4.02, ICD-07/12, SC-C1 | After 1/2, admit patch bounds, diff and source read sets. Connect authorized Engineering cell edit to local bank and native scalar+map+curve fixture. After the cell-edit slice has reached 4, add region/axis, backend recipes, freeze and inverse edits. Respect WP3.01 and per-session ownership. | SC-C01–04. Save before/after hashes, conflict/rebase and idempotent retry evidence. Measure command-to-confirmed-activation distributions against the provisional objective. | Mixed-load command measurement and target bank prep interference. |
+| 4 · Record and observe the connected slice | WP1.13/3.02/3.04/3.05/3.08/3.11/5.03, ICD-07/08/12/14, SC-D1/D2/E1 | After local activation, trace phases and anchors through existing Capture/MDF while the native fixture runs. Add independent XCP/DAQ reads, D3/D4 and overflow evidence. Initiate the same fixture via the authorized single-cell edit. | SC-D01–08, SC-E01. Save independent MDF and DAQ readback, actual Active Cell evidence, history through rollover, gaps and recovery artifacts. | SSD durability, full System Core and user budgets, physical CAN G2 and nonblocking operation at admitted rates. |
+| 5 · Engineering and reconstruction | WP4.04/4.06/4.10, ICD-08/12, SC-C1/D2 | With WP4.01, Acquisition Manager and 3/4, wire actual lookup visualization to online editor, stored history and independent analysis. | SC-C04, SC-D07/09, SC-E02. Save compare/merge/freeze, session independence and matching live/offline view. | Admitted network and retention use on final deployment. |
+| 6 · Physical qualification | WP2.08/2.09/5.08/5.09, ICD-03/06/08/14, SC-E1 | After host connected evidence and normal target gates, qualify profiles and repeat hardware fault/load suites. | SC-E03/04 contract and trace tooling reuse. Host evidence is an input. | ARM/AMP, WCET, storage durability, measured scheduled-apply bounds and 500 µs G2 on real systems. |
+
+First integration objective is Engineering single-cell edit → authorized
+transaction → local revision activation → native map lookup → read-only
+XCP and Active Cell → MDF → independent historical reconstruction.
+A complete dataset activation and a custom lookup using bounded axis/cell
+reads exercise the same activation and recording path. Implement these as
+separate test increments. CAL-C and CAL-D control-plane pieces can be
+prepared in parallel against approved scalar behavior while the structured
+ABI remains pending. Keep target release and distributed work behind their
+existing dependency gates.

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-5.09-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Kein globaler Halt gesunder RT; IN_DOUBT/Gap sichtbar, Recovery und tatsächliche Datenverluste dokumentiert",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-E04",
+    "stimulus": "Stromausfall, Partition und Neustart vor/nach Aktivierung und Manifestcommit injizieren; bestehende Recovery-Pfade verwenden.",
+    "expected": "Haltbare Versionen, erfasste Lücken und IN_DOUBT nachvollziehbar; weder stiller Replay noch unqualifizierte atomare Zusage.",
+    "status": "not_run"
+  }
+]

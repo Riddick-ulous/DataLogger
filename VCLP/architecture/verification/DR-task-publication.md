@@ -39,3 +39,11 @@ The approved G2 limit is max 500 µs **from physical RX end to local and remote 
 Host tests: take a stable start snapshot while sources change; read after staging; owner/type/generation rejection; last successful stage wins; 0/1/64/65 distinct output fixtures and attempt exhaustion; hook faults and deadline cutoff before/after validation; FIFO full, recovery and no partial visibility under competing readers and producers; boot/reset, delayed old batch, wrap, gap and resync. Capture/MDF and independent XCP client verify identical committed values/sequence/timestamps, aborted releases absent, and explicit gaps visible. Hardware tests cover acquires/releases, cache maintenance, ring wrap, IRQ interference, no allocations/locks, measured maximum component/receiver costs and G2. Simulate power/reset interruption before and after head publication.
 
 After approval revise ICD-01 group identity, ICD-02 snapshot/staging, ICD-03 batch layout and coherence protocol, ICD-07/08 visibility, ICD-09 deployment budget and ICD-14 admission. ICD-04 needs a separate reviewed change if multipart groups are supported. Link WP1.03, WP1.04 SIG-002/003/005, WP1.05 ABI-003, WP1.07 AC-1.07-01, WP2.05/09, WP3.02, WP3.04, WP3.08/11, WP5.03 and WP5.07/10. The approved boundaries from AR05/06/07/23/26/39 and IR01–04 remain the controlling requirements. Approve the caps, overflow/hold policy and coherence scope together.
+
+## Structured calibration snapshot
+
+CAL-A uses the [immutable local parameter bank](DR-native-structured-calibration.md#ownership-scheduling-and-admission)
+fixed at task entry. Signal publication and calibration activation have
+separate ownership boundaries. Any D3/D4 observations attributed to a task
+preserve its release identity and outcome, and failed releases never appear
+as successful staged signal publications.

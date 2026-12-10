@@ -392,3 +392,29 @@ Auditumfang: zwei sichtbare Branches, Dokumentation und ausgewählte Quellcode-/
 ## Approved supplement · 2026-12-09
 
 IR01–05 acceptance includes resource admission of the approved runtime/publication and independent system logging reservations. Physical G2 and IR05 gates remain in force. See [approval and traceability](../verification/architecture-approval-2026-12-09.md).
+
+<a id="structured-calibration-requirements"></a>
+
+## Ergänzende Abnahmeanforderungen · Strukturierte Calibration
+
+IR07 und CAL01–27 gelten unverändert. Der
+[freigegebene Vier-Pfad-Nachtrag](../verification/DR-native-structured-calibration.md)
+ergänzt folgende prüfbare Anforderungen. Host, physisches ARM/AMP, WCET
+und Storage-Durability sind getrennte Evidenzen. Technische Defaults,
+der SDK-Minor-Anhang und daraus abgeleitete Testwerte bleiben im
+angegebenen Freigabestatus. Die gleichnamigen maschinenlesbaren Tests
+stehen in den referenzierten Work-Package-Manifesten.
+
+| Anforderung | Bezug | Ergebnis und Acceptance-IDs |
+| --- | --- | --- |
+| SC-A1 | CAL02/07–09/13/15/18, ICD-01/02 | Typisierte Bindings und generationstreue Berechtigungen. Unabhängig gebaute C/C++/Rust-Apps und geprüfter ABI-Präfix. SC-A01, SC-A02, SC-A03 |
+| SC-A2 | CAL07–09/13/15, ICD-02/03/14 | Begrenzter lokaler Lookup und numerische Orakel einschließlich Randfällen. Kein Vollcopy/IPC/Heap im zyklischen Pfad. SC-A04, SC-A05, SC-A06 |
+| SC-A3 | CAL09/13, ICD-02/03/14 | Eine immutable Gruppenrevision pro Release; alte Bank bleibt gültig. Host-Stress, ARM/AMP und Worst-Case-Kosten separat. SC-A07, SC-A08, SC-A09 |
+| SC-B1 | CAL05/06/11/13–15/19, ICD-06/07/09 | Volltransfer und Wiederaufnahme, Hash/Schema/Ressourcen, atomare Aktivierung, tatsächlicher Zeitpunkt, Rollback und Epoch-/Boot-Prüfung. SC-B01, SC-B02, SC-B03, SC-B04, SC-B05 |
+| SC-C1 | CAL02–08/13/15, ICD-07/12 | Begrenzte Zell-/Regions-/Achsenänderung, Konflikte, autorisierte Wiederholung, Undo/Redo und Freeze. SC-C01, SC-C02, SC-C03, SC-C04 |
+| SC-D1 | CAL10/12/14, ICD-08/14 | Start, Rotation, dauerhafte Referenzen und lückenbewusste historische Rekonstruktion auch ohne Signalpublikation. SC-D01, SC-D02, SC-D03 |
+| SC-D2 | CAL01/09/10/16, ICD-02/07/08/12 | Reales Lookup, Instanzidentität, Active Cell und unabhängig admittierte Abos; unabhängige DAQ/MDF-Parität. SC-D04, SC-D05, SC-D06, SC-D07, SC-D08, SC-D09 |
+| SC-E1 | CAL01–27, ICD-06/07/08/12/14 | Verbundener Virtual-ECU-Nachweis und separate physische Abnahme. SC-E01, SC-E02, SC-E03, SC-E04 |
+
+Die vollständigen Stimuli, Ergebnisse und vorausgesetzten Schnittstellen
+folgen der [Umsetzungsreihenfolge](VCLP_MIP_Rev1.1.md#structured-calibration-plan).

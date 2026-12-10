@@ -6,7 +6,7 @@
   "gates": [
     "G4"
   ],
-  "references": "AR21,29,35;ICD-02,09,11; approved supplement 2026-12-09 A",
+  "references": "AR21,29,35;ICD-02,09,11; approved supplement 2026-12-09 A; structured calibration supplement 2026-12-10",
   "dependencies": [
     "WP1.05",
     "WP1.07"
@@ -22,6 +22,12 @@
       "id": "AC-1.06-01",
       "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
       "expected": "Illegal transition abgelehnt; kein Unload laufender Task; Fehler nur betroffene App nach Policy",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-A05",
+      "stimulus": "Parameterzugriff vor init ohne Bank, im step, in unzulässigen Hooks und nach Retirement ausführen.",
+      "expected": "Nur zugelassene aktive Hooks und Generationen lesen; Lifecycle und Fehlerstatus entsprechen SDK.",
       "status": "not_run"
     }
   ],

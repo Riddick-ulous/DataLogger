@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-4.10-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Live/Local global und je Display, Drag/drop, Condition Lights, Compare/Export und Calibration Replay",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-D09",
+    "stimulus": "MDF-Segment eines späteren Intervalls unabhängig öffnen, Zustand vor/nach zeitgleichen Aktivierungen und fehlender Revision anzeigen.",
+    "expected": "Richtige Gruppenhistorie aus Ankern und Sequenzen, ungesicherte Zeiträume explizit unvollständig.",
+    "status": "not_run"
+  }
+]

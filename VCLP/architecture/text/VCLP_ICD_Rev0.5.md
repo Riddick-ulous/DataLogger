@@ -41,6 +41,11 @@ Implementierungsentwurf zu ARCH-001 Rev. 1.6; AR01–56 und IR01–13 freigegebe
 
 ## ICD-01 · Identität und Catalog
 
+Der [CAL-A-Nachtrag](../verification/DR-native-structured-calibration.md#cal-a--native-calibration-application)
+verwendet bestehende Objekt-UUIDs, Catalog-Schemas und Deployment-Generationen
+für Skalar-, Kennlinien- und Kennfeldbindungen. Der kanonische Dataset-Hash
+bleibt unabhängig von der nativen Image-Repräsentation.
+
 AR05, AR24, AR28 • F: eine logische Identität je Signal / Parameter; D: Schema und Importregeln
 
 Der kanonische Catalog ist die einzige semantische Datenquelle. A2L-/CDF-/DBC-Modelle und native Erweiterungen werden über eine gemeinsame Objektidentität zusammengeführt. Die konkrete persistente Repräsentation bleibt ein PoC; das folgende logische Schema ist formatunabhängig. Keine zweite autoritative Definition in SysAdmin, SysInspect oder Firmware.
@@ -127,6 +132,12 @@ Kapazität: 65.536 × 64 B = 4 MiB je Vollkopie; ABI-Value 32 B, zusätzliche Ti
 
 ## ICD-02 · SDK und ABI
 
+Der [strukturierte SDK-Nachtrag](../verification/DR-native-structured-calibration.md#proposed-additive-sdk-profile)
+spezifiziert einen vorgeschlagenen additiven Tabellenanhang für lokalen
+Lookup, Einzelzugriff und Custom Active Cell. Der freigegebene skalare
+ABI-1.1-Präfix und der Application Descriptor sind unverändert. Ein
+öffentlicher Minor-Wechsel erfordert Freigabe und Layoutnachweise.
+
 AR21/22/25 • F: statisch + ladbar; Advanced HAL; VS Code; D: C-ABI als gemeinsamer Vertrag
 
 Anwendungscode C/C++ und Rust (no_std auf RT als Integrationsziel). A7, AArch64 und Host sind eigene Build-Targets, keine binärkompatiblen Plattformen. C-ABI verwendet feste Integerbreiten, explizite Alignment-Checks, extern C, keine C++-Objekte, Rust-Panics oder Exceptions über ABI-Grenzen. SDK-Bindings werden aus Catalog/Manifest generiert. Rust #[repr(C)] und C-Layout-Tests auf jedem Target.
@@ -180,6 +191,11 @@ D: weitere API-Funktionen trace, time_quality, signal_age, can_status, memory_po
 
 ## ICD-02 · App-Lifecycle und Scheduler
 
+Für CAL-A fixiert die
+Task-Grenze die vollständige Parameterrevision für den Release. Der
+[Snapshot-Vertrag](../verification/DR-native-structured-calibration.md#ownership-scheduling-and-admission) gilt
+auch für Achsen, Werte, Bankfreigabe und Retire bei Deployment-Wechsel.
+
 AR06, AR07, AR21–23 • Fixed Priority, statische Core-Zuordnung, vier exklusive User-Kerne
 
 ```yaml
@@ -219,6 +235,11 @@ TBD: ELF-Loader, A7-Boot, FPU-ABI, Cache-/MMU-Schutz, Rust-Target und IRQ-Routin
 <!-- INTERFACE CONTROL DOCUMENT  /  06 -->
 
 ## ICD-03 · Shared Memory und Core-IPC
+
+CAL-A verwendet lokale
+Images und überträgt keine nativen Zeiger. Die geprüfte Ownership- und
+Cache-Übergabe für vorbereitete Daten richtet sich nach ICD-03 und dem
+[CAL-A-Nachtrag](../verification/DR-native-structured-calibration.md#ownership-scheduling-and-admission).
 
 AR05/06/26 • D: statische Regionen und SPSC-Ringe; physische Adressen TBD
 
@@ -391,6 +412,12 @@ Messpunkte G2: externes Referenz-RX-Ende vs lokales/Remote-Store-Publish inkl. t
 
 ## ICD-06 · Zeitbasis, Masterwechsel und RTC
 
+Der CAL-B/C-Nachtrag
+verwendet für Scheduled Apply unverändert LOCKED, Domain/Epoch,
+Teilnehmerbereitschaft und die zugelassene Task-Grenze. CAL-D hält
+tatsächliche lokale Aktivierung und Mappingqualität nachvollziehbar.
+Siehe [Calibration-Nachtrag](../verification/DR-native-structured-calibration.md).
+
 AR04 • F: GNSS-unabhängiger Betrieb, A/B masterfähig, PPS/PTP, batteriegepufferte RTC
 
 Alle Knoten besitzen lokale monoton laufende Counter. Sessionzeit = affine Abbildung local_counter → domain_ns. UTC ist separates Mapping, mit Validität, Unsicherheit und Leap-Information. RTC liefert Kaltstart-Referenz, GNSS validiert und kalibriert sie. GNSS-Ausfall darf weder Compute noch relative Synchronisation stoppen. PTP über RT-Link und interne Switch-Domäne; pro MAC PHC/Capture und Korrelation zum Scheduler-Timer testen.
@@ -447,6 +474,13 @@ Quellenkandidaten: https://github.com/vectorgrp/XCPlite ; https://github.com/Dan
 
 ## ICD-07 · Datasets und Calibration-Transaktionen
 
+Der
+[CAL-B/C-Nachtrag](../verification/DR-native-structured-calibration.md#cal-b--complete-dataset-transfer-and-activation)
+konkretisiert vollständigen Transfer, Offline-Validierung, Bankvorbereitung,
+lokale Aktivierung, Rollback und autorisierte begrenzte Patches. Der
+verteilte Prepare/Arm/Verify/Reconcile-Vertrag im folgenden Abschnitt
+bleibt maßgeblich.
+
 F: alle 27 CAL-Funktionen; D: transaction state machine und APIs
 
 Dataset immutable, ID = SHA-256 des kanonisch normalisierten Inhalts inkl. Schema-ID. Branch = versionierter Verweis. Reference/Working/Active getrennt; Working-Edits erst bei Apply wirksam. Compare nach IDs/Werten, Three-Way-Merge mit Konfliktliste, typ-/einheitenbewusste Migration. Parallele Live-Edits: Objekt- und Dependency-Revisionen gemäß S. 29; Coordinator serialisiert nur kurze Snapshot-Commit-Abschnitte, nicht die Engineer-Sessions.
@@ -472,6 +506,12 @@ G6: konkurrierende Edits, Dependency-Verletzung, CDF Round-trip, Branch/Merge, S
 <!-- INTERFACE CONTROL DOCUMENT  /  14 -->
 
 ## ICD-08 · MDF4 und Session-Modell
+
+Der [CAL-D-Nachtrag](../verification/DR-native-structured-calibration.md#cal-d--recording-and-reconstruction)
+definiert D1 Start-Checkpoint, D2 Aktivierungsverlauf ohne Publikation,
+D3 Operating Point und D4 Active Cell. Segment-Anker und Artefakthashes
+erlauben unabhängige Rekonstruktion. Das System Core V1 Event-Envelope
+bleibt bestehen.
 
 AR08/09/30 • F: MDF4 nativ; 4.2 Startkandidat / 4.3 Ziel nach Bibliotheksnachweis
 
@@ -536,6 +576,11 @@ G5/G8: 32.768×1 Hz und 1.024×2 kHz, gemischte Rates, 60/60 s Trigger inkl. Cal
 <!-- INTERFACE CONTROL DOCUMENT  /  16 -->
 
 ## ICD-09 · Projekt, Deployment und Release
+
+Staging und Transfer
+teilen sich bei CAL-B die Inhaltsprüfung. Native Images, Bindings und
+gruppierte Kalibrierung benötigen Catalog-/Deployment-Kompatibilität
+und Resource Admission vor Aktivierung. Siehe [CAL-B](../verification/DR-native-structured-calibration.md#cal-b--complete-dataset-transfer-and-activation).
 
 AR28/29/37 • F: dateibasiert + Manifest, getrennte Bundles, Vollimage-Recovery
 
@@ -625,6 +670,12 @@ TBD: Batterieauslegung, Charger, 8–60 V Transientenschutz, Reset-/Watchdog-Sch
 
 ## ICD-12 · Engineering, SysInspect und Virtual ECU
 
+Der
+[Calibration-Service-Nachtrag](../verification/DR-native-structured-calibration.md#engineering-service-integration)
+bindet Online Map Editor, Active Cell, Compare/Merge, Freeze, Undo/Redo,
+Rollback und Offline-Historie an autorisierte Backend-Transaktionen.
+Admitted Messabos, Capture und Working Views bleiben getrennt.
+
 AR31–33 • F: getrennte Tools, gemeinsamer Core, CLI/API-Parität und native SIL + FMI
 
 | Tool / API | Contract |
@@ -678,6 +729,16 @@ P2-Freeze-Gate: reale Hersteller-Pinouts + Schaltpläne, Pinmux/Clock/IRQ/DMA-Ma
 <!-- INTERFACE CONTROL DOCUMENT  /  21 -->
 
 ## ICD-14 · Ressourcenmodell und Admission
+
+Der Compiler addiert
+Parameterbanken, Index/Metadaten, Prepare-Scratch, begrenzte Lookup-,
+Einzelread-, Kopier- und Tracebudgets pro Release sowie Cache-Interferenz
+zum Response-Time-Modell. Mandatory Calibration Audit, Checkpoints,
+Rotationsanker und optionale D3/D4-Diagnose werden separat von
+System Core V1 und der garantierten Nutzsignalreserve dimensioniert.
+Die [Startprofile](../verification/DR-native-structured-calibration.md#ownership-scheduling-and-admission)
+sind konfigurierbare Host-Vorschläge. Ziel-WCET und der physische
+500-µs-Nachweis bleiben erforderlich.
 
 AR07/38 • F: 4 User-Kerne, Lastprofile statt gleichzeitiger unbeschränkter Maxima
 

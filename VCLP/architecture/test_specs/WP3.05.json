@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-3.05-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "60s Pre/Post im zugelassenen Profil; Storage-full/slow/powercut; kein stilles Kürzen",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-D03",
+    "stimulus": "Aufzeichnung unter Writer-Stall, Drift der optionalen Diagnoserate und maximal zugelassenem Checkpoint-Burst laufen lassen.",
+    "expected": "Reservierungen separat, Mandatory Trace/Pretrigger erhalten oder explizite Lücke/Reconcile, kein blockierter User-Core.",
+    "status": "not_run"
+  }
+]

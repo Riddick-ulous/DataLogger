@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-4.02-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Build/SIL/Cal/Record/Export Workflow ohne GUI; spätere Backends ergänzen",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-C04",
+    "stimulus": "Offline/CLI-Preview für Paste, Interpolate und Smooth, danach Apply, Undo, Redo und Rollback mit bedingter Änderung ausführen.",
+    "expected": "Autoritativer Preview und Apply über Service; komplette Tx-/Outcome-Historie. Lokale End-to-end-Latenz inkl. Wartezeiten wird als Messprofil berichtet.",
+    "status": "not_run"
+  }
+]

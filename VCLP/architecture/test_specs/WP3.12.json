@@ -16,5 +16,11 @@
     "stimulus": "Absolute Pfade, ../ und Archivpfade mit Traversal als Paketinhalt anbieten.",
     "expected": "Ablehnung; keine Datei außerhalb Staging/zulässigem Ziel verändert, auch bei Security NONE.",
     "status": "not_run"
+  },
+  {
+    "id": "SC-B01",
+    "stimulus": "Teilupload unterbrechen und wiederaufnehmen; falsche Hashes, Berechtigung und unverträglichen ABI/Catalog einsetzen.",
+    "expected": "Nur vollständiges autorisiertes Bundle wird vorbereitet; keine Änderung der bisherigen aktiven Revision bei Fehlern.",
+    "status": "not_run"
   }
 ]

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-3.06-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Three-way Konflikt, schema/unit mismatch, CDF Roundtrip, Historie",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-B02",
+    "stimulus": "Vollständiges Dataset mit Skalar/Kurve/Map aktivieren; Artefakt erneut übertragen, einfrieren und frühere Revision auswählen.",
+    "expected": "Hash-Reuse und Versionsreferenzen nachvollziehbar; vollständige Achsen und Werte; Rollback als neue Transaktion.",
+    "status": "not_run"
+  }
+]

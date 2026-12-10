@@ -6,7 +6,7 @@
   "gates": [
     "G0"
   ],
-  "references": "AR43;ICD-12;AR56;ICD-12",
+  "references": "AR43;ICD-12;AR56;ICD-12; structured calibration supplement 2026-12-10",
   "dependencies": [
     "WP4.01"
   ],
@@ -27,6 +27,12 @@
       "id": "REG-22",
       "stimulus": "Vier Template-Instanzen mit unterschiedlichen Bindings und einer unzulässigen Bindung laden.",
       "expected": "Gültige Bindings korrekt aufgelöst, Fehler sichtbar; deduplizierte Measurement-Abos; Logging/Telemetry unverändert.",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-E02",
+      "stimulus": "Map Editor und Active Cell mit parallelen Layouts und History auf demselben zugelassenen Backend öffnen/schließen.",
+      "expected": "Sessionrechte und Backendautorität bleiben wirksam; UI-Abos ändern DAQ/Logging nicht implizit.",
       "status": "not_run"
     }
   ],

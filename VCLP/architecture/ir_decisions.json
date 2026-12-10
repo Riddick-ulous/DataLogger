@@ -67,7 +67,8 @@
     "references": "ICD-07; AR14/27/42",
     "wp": "WP3.07",
     "verification": "Disjunkte Edits parallel, Konflikte sichtbar, Task-Grenze, Partition/Crash und History; keine bedingungslose verteilte Atomizität.",
-    "status": "confirmed"
+    "status": "confirmed",
+    "structured_calibration_supplement": "verification/DR-native-structured-calibration.md"
   },
   {
     "id": "IR08",

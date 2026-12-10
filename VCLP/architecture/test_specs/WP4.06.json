@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-4.06-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Zwei Engineers disjunkt, Konflikt sichtbar; Compare/Merge/Commit/Rollback, Scripts und Replay",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-D07",
+    "stimulus": "Standard- und Custom-Interpolation mit mehreren Instanzen und mehreren Aufrufen je Release, Clamp/Extrapolation, Offline-Wiedergabe und vollständigem Lesen ausführen.",
+    "expected": "Anzeige fährt tatsächliche Zellen/Gewichte, markiert Custom-Herkunft; reiner Objektread erzeugt kein Active Cell.",
+    "status": "not_run"
+  }
+]

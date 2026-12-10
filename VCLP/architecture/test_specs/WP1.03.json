@@ -16,5 +16,11 @@
     "stimulus": "DBC deaktivieren, aktivieren, zweimal identisch rebuilden.",
     "expected": "Nur aktive Quellen wirksam; identischer Input erzeugt identische Artefakte; Auswirkungen sichtbar.",
     "status": "not_run"
+  },
+  {
+    "id": "SC-A02",
+    "stimulus": "Bindings für C/C++/Rust aus demselben Catalog erzeugen, alte Deployment-Generation laden und Copy-Budget überschreiten.",
+    "expected": "Nur zugelassene Typen, Dimensionen und Capabilities binden; veraltete oder nicht admittierte Artefakte vor init ablehnen.",
+    "status": "not_run"
   }
 ]

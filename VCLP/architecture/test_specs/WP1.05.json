@@ -22,5 +22,17 @@
     "stimulus": "Dieselbe Definition per Catalog und C/C++/Rust-Instrumentierung zusammenführen; Typkonflikt injizieren.",
     "expected": "Kanonische Identität und Capabilities konsistent; Konflikt blockiert Build; keine zweite autoritative Definition.",
     "status": "not_run"
+  },
+  {
+    "id": "SC-A03",
+    "stimulus": "C-, C++- und Rust-Apps separat kompilieren. Präfix, Nullfelder, Trunkierung, Minor-Anforderung, Alignment und Padding gegen SDK-Vertrag prüfen.",
+    "expected": "Alte App akzeptiert, neuer Anhang nur nach size/minor/Importcheck; Host und A7-ABI-Reports separat.",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-A04",
+    "stimulus": "Unabhängige Oracle-Vektoren für Kurven/Maps inklusive exakter Hits, Clamp/Extrapolation, Singleton, ties-even, NaN/Inf, Null- und Fehlgrößen ausführen; Einzelreads für Custom Lookup verwenden.",
+    "expected": "Numerik und Intervalle stimmen; abgelehnte Leseoperation ändert Output nicht; Custom Lookup kann ohne Objektkopie Ergebnis ableiten.",
+    "status": "not_run"
   }
 ]

@@ -22,5 +22,11 @@
     "stimulus": "Zwei native Sessions mit disjunkten/konkurrierenden Writes und XCP-Write testen.",
     "expected": "Objektrevisionen respektiert oder Integrationsblocker offen; kein unkontrollierter Memory-Write.",
     "status": "not_run"
+  },
+  {
+    "id": "SC-D05",
+    "stimulus": "Unabhängigen XCP-Client während nativer MAP-Aktivierung betreiben; Messwerte gegen MDF und Lookup-Referenz vergleichen; Schreibzugriff versuchen.",
+    "expected": "Parität nach Commit-/Releaseidentität; Zugriff bleibt Catalog-beschränkt und read-only.",
+    "status": "not_run"
   }
 ]

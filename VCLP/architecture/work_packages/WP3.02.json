@@ -6,7 +6,7 @@
   "gates": [
     "G5"
   ],
-  "references": "AR08,26;ICD-04,08;AR51;ICD-01/02/07/08;AR52;ICD-01/03/04/08/12; approved supplement 2026-12-09 B/C",
+  "references": "AR08,26;ICD-04,08;AR51;ICD-01/02/07/08;AR52;ICD-01/03/04/08/12; approved supplement 2026-12-09 B/C; structured calibration supplement 2026-12-10",
   "dependencies": [
     "WP1.04",
     "WP1.07",
@@ -29,6 +29,12 @@
       "id": "REG-13",
       "stimulus": "500-Hz-Producer mit 2-kHz-Latest-Capture betreiben.",
       "expected": "Raten getrennt ausgewiesen; vier Capture-Zeitpunkte je idealer Producer-Periode, kein erfundener Source-Timestamp.",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-D08",
+      "stimulus": "Mehrere Lookup-Aufrufe pro Release, optionale Telemetrie-Samplingrate und Mandatory Checkpoint-Burst gemeinsam aufnehmen. Trace-Ring sättigen.",
+      "expected": "Lookups mit Ordinal und Release-Disposition eindeutig; Live und MDF optional unabhängig; explizite Lücke statt blockierter Dispatch.",
       "status": "not_run"
     }
   ],

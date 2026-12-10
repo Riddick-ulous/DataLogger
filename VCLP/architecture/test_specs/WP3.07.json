@@ -1,0 +1,26 @@
+[
+  {
+    "id": "AC-3.07-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Disjunkte Writes parallel, gleiche/abhängige Konflikte; lokale atomare Aktivierung; Partition/Reconcile",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-B03",
+    "stimulus": "Prepare/Abort/Aktivierung/Verify/Rollback mit konkurrierenden Releases und geändertem Boot durchführen.",
+    "expected": "Kein partieller lokaler Wechsel, tatsächlicher effektiver Zeitpunkt im Journal; veraltete Vorbereitung verworfen.",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-C01",
+    "stimulus": "Autorisierte Einzelzelle, Region, Achse und Mehrfachänderung über einen begrenzten Patch anwenden; ungültigen Bereich und Ressourcenerschöpfung injizieren.",
+    "expected": "Keine Vollupload-Pflicht; atomare lokale Änderung oder explizite Ablehnung ohne Zwischenrevision.",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-C02",
+    "stimulus": "Konkurrierende Sessions mit kollidierenden Objekten, geänderten Abhängigkeiten und disjunkten Änderungen ausführen; identische und manipulierte Tx-ID wiederholen.",
+    "expected": "Konflikte sichtbar, disjunkte sichere Rebase nach Prüfung, kein doppeltes Apply oder sitzungsfremder Zugriff.",
+    "status": "not_run"
+  }
+]

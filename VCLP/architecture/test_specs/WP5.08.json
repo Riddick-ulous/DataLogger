@@ -1,0 +1,14 @@
+[
+  {
+    "id": "AC-5.08-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Zugesagte Profile inkl. Systemreserve; Worst-case, Drops, WCET, Wire, RAM und Storage evidenziert",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-E03",
+    "stimulus": "Physische kombinierte CAN/User/Core/Capture/Diagnostic-Last und Cache/AMP-WCET gegen Profil testen; Power-off-Fault-Suite ausführen.",
+    "expected": "Getrennte Targetevidenz für 500 µs G2, vier Kerne, Ressourcen, WCET und SSD-Durability. Hostmessungen gelten separat.",
+    "status": "not_run"
+  }
+]

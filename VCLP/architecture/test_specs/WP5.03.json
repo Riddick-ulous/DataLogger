@@ -22,5 +22,11 @@
     "stimulus": "Engineering-Handshake gegen Virtual ECU; fehlende Capability anfordern.",
     "expected": "Identischer API-Vertrag; Unsupported/Blocked sichtbar. Vollintegration nach WP1.07/5.04.",
     "status": "not_run"
+  },
+  {
+    "id": "SC-E01",
+    "stimulus": "Virtuelle ECU: autorisierten Zell-Edit über Transaktion aktivieren, native Skalar/Kurve/Map auswerten, XCP plus Active Cell/MDF beobachten und unabhängig rekonstruieren.",
+    "expected": "Fixture-Oracle, DAQ, Recorded Output und zeitgebundener Dataset-Stand stimmen. Wiederholen mit Volltransfer und benutzerdefiniertem Lookup.",
+    "status": "not_run"
   }
 ]

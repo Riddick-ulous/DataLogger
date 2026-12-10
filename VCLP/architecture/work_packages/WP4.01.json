@@ -7,7 +7,7 @@
     "G0",
     "G6"
   ],
-  "references": "AR33,42;ICD-12",
+  "references": "AR33,42;ICD-12; structured calibration supplement 2026-12-10",
   "dependencies": [
     "WP3.01",
     "WP1.02"
@@ -23,6 +23,12 @@
       "id": "AC-4.01-01",
       "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
       "expected": "Kein PC-Daemon; unabhängige Client-Sessions; Reconnect und Schemawechsel",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-C03",
+      "stimulus": "Autorisierten und fremden Sessionzugriff, Compare, Freeze und Revision History über dasselbe Backend ausführen.",
+      "expected": "Keine direkte Memory-Manipulation; Berechtigungen und Scope geprüft; unveränderliche Freeze-Referenz und effektive Revision sichtbar.",
       "status": "not_run"
     }
   ],

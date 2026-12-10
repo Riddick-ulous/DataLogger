@@ -11,6 +11,8 @@ Git-freundlicher Planungsstand vom 06.12.2026. **Host-Referenzimplementierung im
 
 ## Host-Build und Nachweise
 
+- [Native strukturierte Calibration](architecture/verification/DR-native-structured-calibration.md) mit freigegebenen Pfaden, SDK-Vorschlag und Abnahmen.
+
 - [Build und CI](ci/README.md) mit gepinnten Host-Tools und reproduzierbarem Testaufruf.
 - [Implementierungsstand](architecture/verification/README.md) mit Akzeptanztests, Grenzen und Ergebnissen.
 - [Offene Hardware-Nachweise](hardware/p1/BLOCKERS.md).

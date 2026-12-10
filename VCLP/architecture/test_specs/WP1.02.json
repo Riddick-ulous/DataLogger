@@ -22,5 +22,11 @@
     "stimulus": "Zwei gleichnamige Signale in unterschiedlichen CAN-Messages importieren.",
     "expected": "Eindeutige Source-Keys und UUIDs; kein Namenskonflikt-Abbruch.",
     "status": "not_run"
+  },
+  {
+    "id": "SC-A01",
+    "stimulus": "Catalog-Schema mit Skalar, Kennlinie und Kennfeld laden; falsche Einheit, Achse, Dimension und Wertebereich separat injizieren.",
+    "expected": "Kanonische UUIDs und Einheiten bleiben erhalten; jede Inkompatibilität wird vor Bankvorbereitung abgelehnt.",
+    "status": "not_run"
   }
 ]

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "AC-1.07-01",
+    "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
+    "expected": "Reproduzierbare Release-Reihenfolge; Overrun und Queue-Full markiert; keine versteckte Migration",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-A06",
+    "stimulus": "Zyklische Lookups mit Instrumentierung für Heap, Locks, IPC/Netz, vollständige Kopien, Achsenvergleiche und Call-/Trace-/Copy-Budget unter Stress ausführen.",
+    "expected": "Kein Heap/IPC/Netz/Lock oder Vollcopy bei normalem Lookup; deterministische Schranken und explizite Budgetablehnung.",
+    "status": "not_run"
+  },
+  {
+    "id": "SC-A07",
+    "stimulus": "Skalar, Kurve und Map unter konkurrierenden Tasks ändern; einen Leser an alter Bank halten und erneute Vorbereitung anfordern.",
+    "expected": "Je Release eine konsistente Revision; alte Bank bleibt bis Freigabe intakt; Prepare meldet BUSY ohne RT-Warten.",
+    "status": "not_run"
+  }
+]

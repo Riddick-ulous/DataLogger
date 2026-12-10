@@ -6,7 +6,7 @@
   "gates": [
     "G5"
   ],
-  "references": "AR30;IR08;ICD-08; approved supplement 2026-12-09 B/C",
+  "references": "AR30;IR08;ICD-08; approved supplement 2026-12-09 B/C; structured calibration supplement 2026-12-10",
   "dependencies": [
     "WP5.01"
   ],
@@ -39,6 +39,18 @@
       "id": "MDF-004",
       "stimulus": "Writer während Segmentcommit abbrechen; Neustart/Scan.",
       "expected": "Abgeschlossene Segmente gültig; offenes Segment recovered oder explizit als Lücke; keine erfundene Verlustgrenze.",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-D01",
+      "stimulus": "Zwei Gruppen mit Start/Pretrigger-Anker, mehreren Aktivierungen zwischen Samples und Aktivierung ohne Outputs schreiben. Segmente einzeln mit unabhängigen MDF-Reader lesen.",
+      "expected": "Jeder gültige Zeitpunkt und Segmentstart anhand verifizierter Referenzen rekonstruierbar; keine falsche Aktivierung bei Reject/Abort.",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-D02",
+      "stimulus": "Manifest-/Artefakt-Korruption, Crash bei Commit, Rotation und Rollback/Reboot injizieren.",
+      "expected": "Nur verifizierte Segmente rekonstruiert, Lücken und offene Tx explizit; SSD-Stromausfall separat.",
       "status": "not_run"
     }
   ],

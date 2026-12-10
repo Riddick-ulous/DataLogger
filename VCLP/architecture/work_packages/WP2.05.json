@@ -6,7 +6,7 @@
   "gates": [
     "G1"
   ],
-  "references": "AR06,26;IR01;ICD-03; approved supplement 2026-12-09 B",
+  "references": "AR06,26;IR01;ICD-03; approved supplement 2026-12-09 B; structured calibration supplement 2026-12-10",
   "dependencies": [
     "WP2.03",
     "WP1.04"
@@ -22,6 +22,12 @@
       "id": "AC-2.05-01",
       "stimulus": "Implementierung mit repräsentativem Normal-, Grenz- und Fehlerfall ausführen.",
       "expected": "Wrap/full, beidseitiger Reset, Stress mit CRC; keine stillen Korruptionen",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-A09",
+      "stimulus": "Vorbereitete lokale Bank auf physischem AMP publizieren und alte Leser künstlich verzögern. Nicht-kohärente Cache-Sichtbarkeit und Retire prüfen.",
+      "expected": "Freigabe und Sichtbarkeit sind geordnet; keine nativen Zeiger im Carrier und keine Wiederverwendung einer noch gelesenen Bank.",
       "status": "not_run"
     }
   ],

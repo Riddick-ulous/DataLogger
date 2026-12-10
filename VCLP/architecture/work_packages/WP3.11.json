@@ -7,7 +7,7 @@
     "G4",
     "G6"
   ],
-  "references": "AR42;ICD-07,12;AR52;ICD-01/03/04/08/12",
+  "references": "AR42;ICD-07,12;AR52;ICD-01/03/04/08/12; structured calibration supplement 2026-12-10",
   "dependencies": [
     "WP3.02",
     "WP3.07",
@@ -42,6 +42,12 @@
       "id": "REG-12",
       "stimulus": "Client ohne Disconnect ausfallen lassen.",
       "expected": "Lease/Abos laufen ab, temporäre Ressourcen frei; persistente Konfiguration unverändert.",
+      "status": "not_run"
+    },
+    {
+      "id": "SC-D06",
+      "stimulus": "Unterschiedliche D3/D4-Instanzen und Raten in zwei Sessions abonnieren; einen Konsumer verzögern und Logging-Selector vergleichen.",
+      "expected": "Zugelassene Instanzen, Quelle/Alter und Rate separat; optionaler Loss sichtbar; Logging und RT bleiben unbeeinflusst.",
       "status": "not_run"
     }
   ],
