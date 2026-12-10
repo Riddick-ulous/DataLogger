@@ -1,3 +1,4 @@
+#include <bit>
 #include <chrono>
 #include "core/lifecycle/host.hpp"
 #include "core/runtime/store_receiver.hpp"
@@ -13,6 +14,8 @@
 extern "C" const vclp_app_desc_v1_t* replacement_app(void);
 
 extern "C" vclp_status_t fanout_step(vclp_ctx_t*);
+
+extern "C" vclp_status_t lookup_cost_step(vclp_ctx_t*);
 
 static void check(bool result) { if (!result) std::abort(); }
 
@@ -86,9 +89,49 @@ static int run_fanout(bool export_rows) {
     return 0;
 }
 
+static int lookup_cost() {
+    using namespace vclp::runtime;
+    using std::chrono::steady_clock;
+    constexpr unsigned n = 64, iterations = 20000;
+    constexpr unsigned value_offset = 32 + 16 * n, bytes = value_offset + 8 * n * n;
+    std::vector<std::uint64_t> image(bytes / 8);
+    image[0] = (std::uint64_t(n) << 32) | 0x20001;
+    image[1] = (std::uint64_t(32) << 32) | n;
+    image[2] = (std::uint64_t(value_offset) << 32) | (32 + 8 * n);
+    image[3] = bytes;
+    for (unsigned i = 0; i < n; ++i) {
+        image[4 + i] = image[4 + n + i] = std::bit_cast<std::uint64_t>(double(i));
+        for (unsigned j = 0; j < n; ++j)
+            image[value_offset / 8 + n * i + j] = std::bit_cast<std::uint64_t>(double(i + j));
+    }
+    vclp::signal_store::Store store(1);
+    BatchRing ring(2, 1);
+    HostContext context(3, {{.token = 0x30000, .type = 10, .parameter = true,
+                             .structured_kind = 2, .max_x = n, .max_y = n}},
+                        store, ring, {.outputs = 1});
+    const ParameterValue value{0x30000, 10, 0, image};
+    check(context.prepare_parameters({}, ParameterRevision{1}, {&value, 1}) == VCLP_OK);
+    check(context.activate_parameters() == VCLP_OK);
+    std::vector<double> samples;
+    samples.reserve(iterations);
+    for (unsigned i = 0; i < iterations; ++i) {
+        const auto start = steady_clock::now();
+        check(context.invoke(lookup_cost_step, Phase::step, i) == VCLP_OK);
+        samples.push_back(std::chrono::duration<double, std::nano>(steady_clock::now() - start).count());
+    }
+    std::sort(samples.begin(), samples.end());
+    std::cout << "{\"axis_length\":" << n << ",\"releases\":" << iterations
+              << ",\"lookups_per_release\":16,\"release_p50_ns\":" << samples[iterations / 2]
+              << ",\"release_p95_ns\":" << samples[iterations * 95 / 100]
+              << ",\"release_p99_ns\":" << samples[iterations * 99 / 100]
+              << ",\"release_max_ns\":" << samples.back() << "}\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc == 2) {
         const std::string_view mode(argv[1]);
+        if (mode == "--lookup-cost") return lookup_cost();
         if (mode == "--fanout" || mode == "--fanout-export") return run_fanout(mode == "--fanout-export");
     }
     using namespace vclp::runtime;

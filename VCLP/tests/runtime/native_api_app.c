@@ -113,3 +113,16 @@ vclp_status_t fanout_step(vclp_ctx_t* ctx) {
     }
     return VCLP_OK;
 }
+
+vclp_status_t lookup_cost_step(vclp_ctx_t* ctx) {
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    const double input[] = {-1., 0., 8.5, 33.25, 100.};
+    const double expected[] = {7.5, 7.5, 16., 40.75, 70.5};
+    for (unsigned i = 0; i < 16; ++i) {
+        _Alignas(8) double out;
+        const unsigned k = i % 5;
+        if (api->param_lookup(ctx, 0x30000, input[k], 7.5, 0, &out) || out != expected[k])
+            return VCLP_FAULT;
+    }
+    return VCLP_OK;
+}
