@@ -59,6 +59,15 @@ public:
         return context_ ? context_->activate_parameters() : VCLP_NOT_FOUND;
     }
 
+    vclp_status_t abort_parameters() noexcept {
+        return context_ ? context_->abort_parameters() : VCLP_NOT_FOUND;
+    }
+
+    std::optional<ParameterRevision> parameter_revision() const noexcept {
+        if (!context_) return std::nullopt;
+        return context_->parameter_revision();
+    }
+
     lifecycle::HostApp& app() noexcept { return *app_; }
 
     vclp_status_t unload() noexcept {

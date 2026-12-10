@@ -96,6 +96,30 @@ static void run_boot(std::string_view boot_hex) {
             std::cout << "drained\n" << std::flush;
             continue;
         }
+        if (action == 7) {
+            std::string base_hex, target_hex;
+            ParameterRevision base{}, target{};
+            auto gain = initial_parameters[0];
+            check(bool(std::cin >> base_hex >> target_hex >> gain.bits));
+            check(hex_bytes(base_hex, base) && hex_bytes(target_hex, target));
+            std::cout << "cal " << loader.prepare_parameters(base, target, {&gain, 1})
+                      << '\n' << std::flush;
+            continue;
+        }
+        if (action == 8 || action == 9) {
+            const auto result = action == 8 ? loader.activate_parameters() : loader.abort_parameters();
+            std::cout << "cal " << result << '\n' << std::flush;
+            continue;
+        }
+        if (action == 10) {
+            const auto revision = loader.parameter_revision();
+            check(revision.has_value());
+            std::cout << "revision ";
+            for (auto byte : *revision)
+                std::cout << std::hex << std::setw(2) << std::setfill('0') << unsigned(byte);
+            std::cout << std::dec << '\n' << std::flush;
+            continue;
+        }
         // Fixture-local bridge. ICD-04 admission is handled by the virtual
         // receiver before these typed, already validated fields cross stdin.
         if (action >= 4 && action <= 6) {

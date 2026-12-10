@@ -1,0 +1,141 @@
+"""One local parameter bank, controlled on its owning dispatch thread."""
+from dataclasses import dataclass
+from threading import get_ident
+from typing import Callable
+from uuid import UUID
+
+from core.datasets.revision import Dataset
+
+
+@dataclass(frozen=True)
+class Transition:
+    transaction: UUID
+    actor: str
+    base: str
+    target: str
+    time_ns: int
+    phase: str
+    outcome: str
+
+
+@dataclass(frozen=True)
+class Transaction:
+    identity: UUID
+    actor: str
+    base: str
+    target: Dataset
+
+
+class LocalCalibration:
+    """Stage independently; reserve the inactive bank for one boundary apply.
+
+    Runtime operations run on the same thread that owns native dispatch.
+    A rollback is an ordinary transaction targeting a previously active dataset.
+    """
+    def __init__(self, catalog, active, runtime, *, authorize: Callable, journal: Callable):
+        self.catalog = catalog
+        self.active = Dataset.load(catalog, active.serialized, active.identity)
+        self.runtime = runtime
+        if runtime.revision() != self.active.identity:
+            raise ValueError("runtime does not have the initial dataset")
+        self.authorize = authorize
+        self.journal = journal
+        self.owner = get_ident()
+        self.pending = None
+        self.history = {self.active.identity: self.active}
+        self.transactions = {}
+        self.fault = False
+
+    def _record(self, tx, now, phase, outcome):
+        try:
+            self.journal(Transition(tx.identity, tx.actor, tx.base, tx.target.identity,
+                                    now, phase, outcome))
+        except Exception:
+            self.fault = True
+            raise
+
+    def _check_owner(self):
+        if get_ident() != self.owner:
+            raise RuntimeError("local calibration requires the dispatch owner")
+        if self.fault:
+            raise RuntimeError("local calibration requires reconciliation")
+
+    def _authorize(self, tx, now, phase):
+        if not self.authorize(tx.actor, tx.base, tx.target.identity):
+            self._record(tx, now, phase, "REJECTED")
+            raise PermissionError("calibration authorization failed")
+
+    def stage(self, identity, actor, base, target, now):
+        self._check_owner()
+        if not isinstance(identity, UUID) or identity.int == 0:
+            raise ValueError("a nonzero transaction UUID is required")
+        tx = Transaction(identity, actor, base, target)
+        self._authorize(tx, now, "STAGE")
+        if identity in self.transactions:
+            existing, state = self.transactions[identity]
+            if existing != tx or state != "STAGED":
+                raise ValueError("transaction identity already used")
+            return existing
+        self._record(tx, now, "STAGE", "SUCCEEDED")
+        self.transactions[identity] = (tx, "STAGED")
+        return tx
+
+    def prepare(self, tx, now):
+        self._check_owner()
+        self._authorize(tx, now, "PREPARE")
+        if self.transactions.get(tx.identity) != (tx, "STAGED"):
+            raise ValueError("transaction is not staged")
+        if self.pending is not None:
+            self._record(tx, now, "PREPARE", "REJECTED")
+            raise RuntimeError("local bank already reserved")
+        try:
+            if tx.base != self.active.identity or self.runtime.revision() != tx.base:
+                raise ValueError("stale calibration base")
+            Dataset.load(self.catalog, tx.target.serialized, tx.target.identity)
+        except ValueError:
+            self._record(tx, now, "VALIDATE", "REJECTED")
+            raise
+        self._record(tx, now, "VALIDATE", "SUCCEEDED")
+        try:
+            self.runtime.prepare(tx.base, tx.target)
+        except (ValueError, RuntimeError):
+            self._record(tx, now, "PREPARE", "REJECTED")
+            raise
+        self.pending = tx
+        self.transactions[tx.identity] = (tx, "PREPARED")
+        self._record(tx, now, "PREPARE", "SUCCEEDED")
+
+    def activate_at_boundary(self, tx, now):
+        self._check_owner()
+        self._authorize(tx, now, "ACTIVATE")
+        if self.pending is None or self.pending != tx:
+            raise ValueError("transaction is not prepared")
+        self._record(tx, now, "ACTIVATE", "STARTED")
+        try:
+            self.runtime.activate()
+            if self.runtime.revision() != tx.target.identity:
+                raise RuntimeError("active bank revision verification failed")
+            self._record(tx, now, "ACTIVATE", "SUCCEEDED")
+            self._record(tx, now, "VERIFY", "SUCCEEDED")
+            self._record(tx, now, "COMMIT", "SUCCEEDED")
+        except Exception:
+            self.fault = True
+            self.transactions[tx.identity] = (tx, "IN_DOUBT")
+            self._record(tx, now, "ACTIVATE", "IN_DOUBT")
+            raise
+        self.active = tx.target
+        self.history[self.active.identity] = self.active
+        self.transactions[tx.identity] = (tx, "APPLIED")
+        self.pending = None
+
+    def abort(self, tx, now):
+        self._check_owner()
+        self._authorize(tx, now, "ABORT")
+        entry = self.transactions.get(tx.identity)
+        if entry not in ((tx, "STAGED"), (tx, "PREPARED")):
+            raise ValueError("transaction cannot be aborted")
+        if self.pending == tx:
+            self.runtime.abort()
+            self.pending = None
+        self.transactions[tx.identity] = (tx, "ABORTED")
+        self._record(tx, now, "ABORT", "SUCCEEDED")
