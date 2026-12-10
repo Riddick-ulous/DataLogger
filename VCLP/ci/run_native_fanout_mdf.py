@@ -18,6 +18,7 @@ from services.mdf.segment_writer import SegmentWriter, Window
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--group-channels", type=int, default=1)
     args = parser.parse_args()
     start, cpu = perf_counter(), process_time()
     native = subprocess.run([ROOT / "build/host/vclp_runtime_capture_fixture", "--fanout-export"],
@@ -27,7 +28,8 @@ def main():
     names = {row.slot: f"Fanout.{row.slot}" for row in observations}
     report = json.loads(native.stderr)
     admitted = perf_counter()
-    writer = SegmentWriter(args.out, names, window_limit=len(observations))
+    writer = SegmentWriter(args.out, names, window_limit=len(observations),
+                           group_channels=args.group_channels, profile=True)
     try:
         if not writer.submit(Window(observations)):
             raise RuntimeError("fan-out window rejected")
@@ -48,7 +50,7 @@ def main():
                   writer_finalize_wall_s=finalized - admitted,
                   independent_reader_wall_s=perf_counter() - finalized,
                   values_per_second_through_mdf=len(observations) / wall,
-                  capture=capture, python_cpu_s=process_time() - cpu,
+                  capture=capture, mdf_profile=writer.timings, group_channels=args.group_channels, python_cpu_s=process_time() - cpu,
                   python_peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     (args.out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

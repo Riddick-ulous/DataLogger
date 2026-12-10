@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import json
 import os
+from time import perf_counter
 from queue import Full, Queue
 from threading import Thread
 from uuid import UUID
@@ -26,7 +27,7 @@ class Window:
 
 class SegmentWriter:
     """Single submitter and one writer worker. Only finalization can wait."""
-    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None, activation_events=False, anchor_groups=8):
+    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None, activation_events=False, anchor_groups=8, group_channels=1, profile=False):
         if depth < 1 or window_limit < 1 or anchor_groups < 1:
             raise ValueError("invalid Capture bounds")
         self.datasets = {item.identity: Dataset.load(catalog, item.serialized, item.identity)
@@ -37,6 +38,9 @@ class SegmentWriter:
         self.activation_events = activation_events
         self.checkpoint_sequence = 0
         self.active_checkpoint = None
+        self.group_channels = group_channels
+        self.profile = profile
+        self.timings = []
         self.anchor_groups = anchor_groups
         self.group_anchors = {}
         self.last_boundary_ns = 0
@@ -82,6 +86,7 @@ class SegmentWriter:
                 self._count_failed(window)
                 continue
             try:
+                work_start = perf_counter()
                 events = window.events
                 anchors = ()
                 if self.activation_events:
@@ -99,13 +104,21 @@ class SegmentWriter:
                     if events:
                         raise ValueError("explicit calibration events require admission")
                     events = self._checkpoints(window)
+                timings = {} if self.profile else None
+                prepared = perf_counter()
                 path = commit_segment(
                     self.root, self.segments,
                     lambda path: write_committed(
                         path, window.observations, self.names, raw_frames=window.raw,
                         core=window.core, terminal_loss=window.terminal_loss,
-                        session_end_ns=window.end_ns, core_events=events, lookups=window.lookups, anchors=anchors),
+                        session_end_ns=window.end_ns, core_events=events, lookups=window.lookups, anchors=anchors,
+                        group_channels=self.group_channels, timings=timings),
                     stage_hook=self.stage_hook)
+                if timings is not None:
+                    timings["artifact_prepare_s"] = prepared - work_start
+                    timings["manifest_and_sync_s"] = max(0., perf_counter() - prepared - sum(
+                        value for key, value in timings.items() if key != "artifact_prepare_s"))
+                    self.timings.append(timings)
                 self.bytes_committed += path.stat().st_size
                 self.segments += 1
                 if self.activation_events:

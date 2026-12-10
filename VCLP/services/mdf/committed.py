@@ -1,6 +1,7 @@
 """Host MDF4 sink for committed scalar observations from a bounded capture window."""
 from collections import defaultdict
 from dataclasses import dataclass
+from time import perf_counter
 
 import asammdf
 import numpy as np
@@ -46,8 +47,11 @@ TYPES = {
 
 
 def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0,
-                    session_end_ns=0, core=(), core_events=(), lookups=(), anchors=()):
+                    session_end_ns=0, core=(), core_events=(), lookups=(), anchors=(), group_channels=1, timings=None):
     """Write one admitted capture window; the caller owns its size limit."""
+    if type(group_channels) is not int or not 1 <= group_channels <= 32:
+        raise ValueError("invalid MDF channel grouping")
+    started = perf_counter()
     grouped = defaultdict(list)
     for row in observations:
         if len(row.boot) != 16 or row.slot not in names or row.type not in TYPES:
@@ -55,7 +59,18 @@ def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0
         if row.parameter_revision and len(row.parameter_revision) != 32:
             raise ValueError("invalid parameter revision digest")
         grouped[row.slot].append(row)
+    parsed = perf_counter()
+    append_s = 0.
     with asammdf.MDF(version="4.20") as recording:
+        pending, last_timebase, pending_count = [], None, 0
+        def append_pending():
+            nonlocal append_s
+            if pending:
+                begin = perf_counter()
+                recording.append(pending, common_timebase=True)
+                append_s += perf_counter() - begin
+                pending.clear()
+
         for slot, rows in sorted(grouped.items()):
             first = rows[0]
             key = lambda row: (row.boot, row.node, row.core, row.task, row.domain,
@@ -98,7 +113,14 @@ def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0
                     ], dtype="<u8")
                     signals.append(asammdf.Signal(words, stamps,
                                                   name=f"{name}.ParameterRevision{offset}"))
-            recording.append(signals, common_timebase=True)
+            timebase = tuple(row.dispatch_ns for row in rows) if group_channels > 1 else None
+            if pending_count == group_channels or (pending and timebase != last_timebase):
+                append_pending()
+                pending_count = 0
+            pending.extend(signals)
+            pending_count += 1
+            last_timebase = timebase
+        append_pending()
         if raw_frames:
             append_raw_observations(recording, raw_frames)
         if terminal_loss:
@@ -136,7 +158,11 @@ def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0
                 asammdf.Signal(np.asarray([row[4] for row in lookups], dtype="<u8"), stamps,
                                name="Calibration.Lookup.ReleaseSequence"),
             ], common_timebase=True)
+        saving = perf_counter()
         recording.save(path, overwrite=True)
+        if timings is not None:
+            timings.update(grouping_s=parsed - started, construction_s=saving - parsed - append_s,
+                           block_append_s=append_s, save_s=perf_counter() - saving)
 
 
 def append_raw_observations(recording, raw_frames):
