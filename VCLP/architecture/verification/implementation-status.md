@@ -1,5 +1,73 @@
 # Implementation status — Run 001
 
+## Connected structured calibration · 2026-12-10
+
+Reviewed HEAD `6833a1f`. Implementation source `d982666`; status commit adds
+the evidence. The existing approved ABI and work-package graph still apply.
+
+The Virtual ECU fixture now consumes generated scalar, curve and map binding
+metadata and canonical native images. Engineering stages a cell patch through
+the authorized transaction service. The adapter prepares all three bound
+objects on the native inactive bank and verifies the active hash after
+activation. One native release reads all objects. The independent expected
+outputs 5 and 9 match live UDP DAQ and MDF, with actual map contributions 0
+and 2 at X=2, Y=1 and weights 0.5/0.5. MDF reads back the lookup record, active
+revision and release outcome. A signed decrement and rollback occur without
+subsequent signal publication; their activation checkpoints are read back.
+Identical retry reuses the same in-process transaction; stale requests and
+competing prepares are rejected.
+
+| Criteria | Evidence and status |
+| --- | --- |
+| SC-A01/02 | Existing Catalog and layout checks, plus generated metadata flowing into the native fixture. Full generated C/C++/Rust wrappers and admission matrix pending. |
+| SC-A03 | Existing ABI host regression and C/C++/Rust LP64 check passed. ILP32 and A7 qualification pending. |
+| SC-A04 | Native C curve and map endpoints/interior, extrapolation, clamp, invalid envelope, exact copy size, stale handle and budget tests passed. Complete runtime numerical matrix and singleton coverage remain pending. |
+| SC-A05 | Existing lifecycle tests pass and native lookup is step-only. Structured lifecycle acceptance matrix remains pending. |
+| SC-A06/07 | Host lookup/read limits and coherent fixture bank activation passed. Cyclic allocation/IPC instrumentation, host lookup timings, overlapping readers and multicore retirement pending. |
+| SC-A08/09 | Physical ARM/AMP, cache and WCET tests pending. |
+| SC-B01/02 | Deployment and CDF regressions passed. Structured transaction adapter prepares complete revisions and restores the original revision; full upload-to-native admission and freeze tests remain pending. |
+| SC-B03 | Native active hash, competing prepare, abort, complete activation and rollback verified in the fixture; changed-boot test pending. |
+| SC-B04/05 | Existing host pre-arm regression passed. Clock coordination and physical PPS/PTP evidence pending. |
+| SC-C01/02/03 | Authorized single-cell add/decrement, stale-base rejection, identical retry, session ownership and audit verified. Persistent deduplication, dependency read/write sets, disjoint rebase and regional edits remain open. |
+| SC-C04 | Local fixture timings captured; CLI/preview/undo/redo acceptance remains open. |
+| SC-D01/02 | Independent MDF readback reconstructs rotation anchors, active revision after multiple activations, rollback without output and existing corrupt-sidecar rejection. Complete multi-group boot/epoch and crash test matrix pending. |
+| SC-D03/04 | Existing MDF/System Core regressions passed. Full reserved calibration burst and physical storage qualification pending. |
+| SC-D05 | Read-only loopback UDP DAQ and independent MDF/expected output parity verified. Scoped XCP regression passed; measurement writes remain disabled. |
+| SC-D06/07/08 | Independently admitted host trace buffer captures actual weights, indices, values, revision and ordinal plus fixture release status. Custom malformed indices, app-reported flags and buffer overflow tested. D3 subscription rates, lifecycle/boot provenance, multi-consumer integration and loss transport remain open. |
+| SC-D09 | One segment plus its referenced verified artifact reconstructs its admitted starting revision. Engineering offline presentation and equal-time/recovery matrix pending. |
+| SC-E01 | Initial online-cell-edit through native lookup, UDP DAQ, Active Cell and independent MDF host slice passed. Custom algorithm integration and production deployment/transport remain open. |
+| SC-E02/03/04 | Multi-layout UI, physical combined scaling and power/partition qualification pending. |
+
+No SC criterion was promoted to fully accepted. The trace data and local
+calibration adapter use the Virtual ECU fixture transport. Lookup cost,
+32,768-channel capacity at the connected path, full user logging throughput,
+physical 500 µs G2, ARM/AMP and SSD durability are pending.
+
+The [12 independent host runs](WP5.03-connected-calibration-latency-linux.json)
+time from engineering command through preparation, immediate admitted owner
+boundary and confirmed native activation. Each runs the UDP DAQ and MDF
+writer, using a 2×2 map. This profile exercises neither a paced task wait nor
+target RT timing. Percentiles use nearest rank and the sample is small.
+
+Commands from `VCLP/`:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/check_structured_calibration_spec.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/run_host.py
+VCLP_SCOPED_XCPLITE=/tmp/vclp-distributed-xcp-build/libxcplite.so VCLP_XCP_REFERENCE_CLIENT=/workspace/.vclp-xcplite/tools/xcpclient/target/release/xcpclient /workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+VCLP_CALIBRATION_TIMING=1 VCLP_CALIBRATION_DAQ=/tmp/vclp-distributed-xcp-build/libxcplite.so /workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/mdf -p test_active_calibration.py -v
+VCLP_CDF_DTD=/tmp/vclp-asamint-cdf-reference/asamint/data/dtds/cdf_v2.0.0.sl.dtd /workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/catalog -p test_cdf.py -q
+python -m unittest discover -s tests/deployment -q
+python -m unittest discover -s tests/calibration -q
+```
+
+Plan and spec checks passed. Host 20/20, MDF/XCP 31/31, focused calibration
+with UDP 2/2 per run, CDF 2/2, deployment 4/4 and pre-arm 1/1 passed.
+Next integrate generated metadata in the production loader adapter, persist
+request identity with the transaction journal, and admit independent D3/D4
+consumers and loss visibility before expanding region/axis operations.
+
 ## Structured calibration implementation · 2026-12-10
 
 Reviewed HEAD `7372ac4`. Approval recorded in `0afe1cf`; implementation
