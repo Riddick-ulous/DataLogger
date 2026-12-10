@@ -1,5 +1,45 @@
 # Implementation status — Run 001
 
+## Structured calibration implementation · 2026-12-10
+
+Reviewed HEAD `7372ac4`. Approval recorded in `0afe1cf`; implementation
+source `65e5cf5`. The user approved the ABI 1.2 append, local image version 1
+and Binary64 profile with clamping and admitted extrapolation. Limits remain
+configurable. The [approved decision](DR-native-structured-calibration.md)
+records the audit, diagnostic and numeric clarifications.
+
+| WP / criterion | Evidence and remaining scope |
+| --- | --- |
+| WP1.05 / SC-A03 | Public C and Rust declarations append three entries after the unchanged 1.1 prefix. Loader checks minor and field-end requirements. C/C++/Rust LP64 probes pass. ILP32/ARM cross-build and the complete generated language-specific wrapper set are pending. |
+| WP1.05 / SC-A04 | Separately built C code executes the native map kernel and checks bilinear interpolation, clamp, individual cell read, numeric envelope and retired tag rejection. The eleven independent vectors are specification probes. The full runtime vector matrix, custom trace and native curve fixture are pending. |
+| WP1.07 / SC-A06/A07 | The dispatch owner's host context validates and copies prepared images into inactive banks, switches between releases and retains the old active image after failed preparation. Lookup, partial reads and admitted copies have configurable per-release bounds. No full-object copy occurs in lookup. Multicore reader retirement, allocation instrumentation, measured host cost and target WCET still need evidence. |
+| WP1.03/WP3.06 / SC-A02/B02 | Explicit structured metadata is emitted by the binding compiler and a Binary64 image encoder emits exact offsets and array order. Generated metadata and encoder are independently tested. Production loader artifact integration and native scalar+curve+map transaction are pending. |
+| WP3.07/WP4.01 / SC-C01/C02/C03 | Engineering session exposes object-authorized, exact-base single-cell staging, producing an immutable Dataset. Tests cover denied access, canonical image, same request retry and changed request rejection. Full read-set/dependency proofs, persistent request deduplication and connected activation remain pending. |
+| WP3.04/WP3.08 / SC-D01–09 | Existing scalar MDF and XCP coverage remains regression evidence. Structured Active Cell, CAL-D recording and replay, checkpoints, live DAQ parity and diagnostics overload remain open. No structured end-to-end pass. |
+
+No SC criterion was marked fully accepted. During disabled diagnostics the
+host path constructs no trace record. The trace ABI validates basic argument,
+context and binding admission and denies trace submissions on this profile;
+custom observation processing is not implemented. Next connect generated
+structured metadata and image preparation to the native transaction adapter,
+then implement admitted Active Cell and independent MDF/DAQ reconstruction.
+
+Commands executed from `VCLP/`:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/check_structured_calibration_spec.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo python ci/run_host.py
+VCLP_SCOPED_XCPLITE=/tmp/vclp-distributed-xcp-build/libxcplite.so VCLP_XCP_REFERENCE_CLIENT=/workspace/.vclp-xcplite/tools/xcpclient/target/release/xcpclient /workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+VCLP_CDF_DTD=/tmp/vclp-asamint-cdf-reference/asamint/data/dtds/cdf_v2.0.0.sl.dtd /workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/catalog -p test_cdf.py -v
+python -m unittest discover -s tests/catalog -p test_native_calibration.py -v
+python -m unittest discover -s tests/deployment -q
+python -m unittest discover -s tests/calibration -q
+```
+
+Plan and specification checks passed; host 20/20, MDF/XCP 31/31, CDF 2/2,
+focused calibration image/staging 2/2, deployment 4/4 and pre-arm 1/1.
+
 ## Structured calibration architecture decision · 2026-12-10
 
 Reviewed branch HEAD `535356e`; specification source `078edbc`.
