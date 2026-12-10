@@ -4,6 +4,10 @@ import json
 import os
 from queue import Full, Queue
 from threading import Thread
+from uuid import UUID
+
+from core.datasets.revision import Dataset
+from core.diagnostics.events import CoreEvent
 
 from services.mdf.committed import write_committed
 from services.mdf.session_probe import _sync_directory, commit_segment, scan_probe_session
@@ -20,9 +24,16 @@ class Window:
 
 class SegmentWriter:
     """Single submitter and one writer worker. Only finalization can wait."""
-    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None):
+    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None):
         if depth < 1 or window_limit < 1:
             raise ValueError("invalid Capture bounds")
+        self.datasets = {item.identity: Dataset.load(catalog, item.serialized, item.identity)
+                         for item in datasets}
+        if self.datasets and not isinstance(dataset_group, UUID):
+            raise ValueError("dataset group identity is required")
+        self.dataset_group = dataset_group
+        self.checkpoint_sequence = 0
+        self.active_checkpoint = None
         root.mkdir(parents=True, exist_ok=False)
         self.root = root
         self.names = dict(names)
@@ -65,18 +76,52 @@ class SegmentWriter:
                 self._count_failed(window)
                 continue
             try:
+                events = self._checkpoints(window)
                 path = commit_segment(
                     self.root, self.segments,
                     lambda path: write_committed(
                         path, window.observations, self.names, raw_frames=window.raw,
                         core=window.core, terminal_loss=window.terminal_loss,
-                        session_end_ns=window.end_ns),
+                        session_end_ns=window.end_ns, core_events=events),
                     stage_hook=self.stage_hook)
                 self.bytes_committed += path.stat().st_size
                 self.segments += 1
             except Exception as error:
                 self.failure = error
                 self._count_failed(window)
+
+    def _checkpoints(self, window):
+        if not self.datasets:
+            return ()
+        events = []
+        for row in window.observations:
+            if not row.parameter_revision:
+                continue
+            identity = (row.boot, row.parameter_revision)
+            if identity == self.active_checkpoint:
+                continue
+            digest = row.parameter_revision.hex()
+            dataset = self.datasets.get(digest)
+            if dataset is None:
+                raise ValueError("unregistered active dataset revision")
+            path = self.root / f"dataset-{digest}.json"
+            if not path.exists():
+                pending = path.with_suffix(".tmp")
+                with pending.open("wb") as file:
+                    file.write(dataset.serialized)
+                    file.flush()
+                    os.fsync(file.fileno())
+                pending.replace(path)
+                _sync_directory(self.root)
+            self.checkpoint_sequence += 1
+            event = CoreEvent(1, 16, 5, row.generation, row.epoch, row.dispatch_ns,
+                              self.checkpoint_sequence, UUID(bytes=row.boot), row.domain,
+                              row.node, row.core, 1, row.dispatch_ns, self.dataset_group,
+                              row.parameter_revision, 1, self.checkpoint_sequence,
+                              UUID("31fc0c9d-0b08-5110-aff5-2336f3519a64"))
+            events.append((row.dispatch_ns, event))
+            self.active_checkpoint = identity
+        return events
 
     def _count_failed(self, window):
         self.failed_windows += 1

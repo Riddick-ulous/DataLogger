@@ -4,6 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 import resource
+import socket
+from uuid import UUID
 import subprocess
 import sys
 from time import perf_counter, process_time
@@ -13,13 +15,17 @@ sys.path.insert(0, str(ROOT))
 
 import mdfreader
 
+from ci.continuous_daq import ContinuousDaq
 from core.catalog.catalog import Catalog
+from core.datasets.revision import Dataset
 from services.capture.fanout import ObservationFanout
 from services.mdf.segment_writer import SegmentWriter
 from services.mdf.session_probe import scan_probe_session
 from services.standards.committed_measurement import Access, CommittedMeasurement
 from services.standards.xcp_mapping import XcpAddressMap
+from services.standards.xcplite_readonly import LoopbackReadOnly
 from simulation.virtual_ecu.continuous import run
+from simulation.virtual_ecu.model import VirtualECU
 
 
 
@@ -58,7 +64,10 @@ def main():
     parser.add_argument("--window", type=int, default=100)
     parser.add_argument("--no-file-io", action="store_true", help="measure native and observer path without MDF I/O")
     parser.add_argument("--unpaced", action="store_true")
+    parser.add_argument("--xcp-library", type=Path, help="scoped XCPlite shared library")
     args = parser.parse_args()
+    if args.xcp_library and (args.no_file_io or args.unpaced):
+        parser.error("network DAQ requires a paced MDF run")
     args.frames = args.frames if args.frames is not None else args.seconds * args.rate
     if args.frames < 1 or args.window < 1:
         parser.error("frames and window must be positive")
@@ -68,14 +77,26 @@ def main():
                                             text=True).strip()
     build = ROOT / "build/host"
     catalog = Catalog.load((build / "generated_virtual_bindings.catalog.json").read_bytes(), 3)
+    serialized = (build / "generated_virtual_bindings.dataset.json").read_bytes()
+    dataset = Dataset.load(catalog, serialized, hashlib.sha256(serialized).hexdigest())
     mapping = XcpAddressMap(catalog, 3)
     fanout = ObservationFanout({"fast": 2, "stalled": 1})
     writer = (CountingSink(args.out, args.window) if args.no_file_io else
-              SegmentWriter(args.out, {1: "Derived"}, depth=32, window_limit=args.window))
+              SegmentWriter(args.out, {1: "Derived"}, depth=32, window_limit=args.window,
+                            catalog=catalog, datasets=(dataset,), dataset_group=UUID(int=4)))
     expected = hashlib.sha256()
     session = None
     active_boot = None
     measured = 0
+    daq = endpoint = None
+    daq_indices = range(0, args.frames, max(1, args.rate // 100))
+    if args.xcp_library:
+        ecu = VirtualECU(42)
+        ecu.boot()
+        active_boot = ecu.nodes[1].boot_id
+        session = CommittedMeasurement(mapping, 3, catalog.sha256,
+                                       extension=0x80, boot=bytes.fromhex(active_boot))
+        endpoint = LoopbackReadOnly(args.xcp_library, mapping, session)
 
     def observe(boot, rows):
         nonlocal session, active_boot, measured
@@ -89,6 +110,8 @@ def main():
                                            extension=0x80, boot=bytes.fromhex(boot))
         session.publish(batch)
         expected.update(session.read(Access(0x80, 2, 8), 3, catalog.sha256))
+        if daq and measured in daq_indices:
+            endpoint.emit_commit()
         measured += 1
 
     def invalidate(boot, _time):
@@ -98,23 +121,42 @@ def main():
     start, cpu = perf_counter(), process_time()
     child_cpu = resource.getrusage(resource.RUSAGE_CHILDREN)
     try:
+        if endpoint:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as reserve:
+                reserve.bind(("127.0.0.1", 0))
+                port = reserve.getsockname()[1]
+            endpoint.start(port)
+            daq = ContinuousDaq(port, endpoint.event)
         latencies = run(build / "vclp_virtual_runtime", writer, frames=args.frames,
                         frames_per_segment=args.window, paced=not args.unpaced, observation=observe,
                         period_ns=1_000_000_000 // args.rate, buses=args.buses,
                         invalidate=invalidate,
-                        reboot_at=tuple(sorted({i for i in (args.frames // 3, args.frames * 2 // 3)
+                        reboot_at=() if endpoint else tuple(sorted({i for i in (args.frames // 3, args.frames * 2 // 3)
                                                 if 0 < i < args.frames})))
     finally:
         status = writer.close()
+        if endpoint:
+            try:
+                if daq:
+                    daq.close()
+            finally:
+                endpoint.close()
     wall = perf_counter() - start
     cpu = process_time() - cpu
     child = resource.getrusage(resource.RUSAGE_CHILDREN)
     scan = {"complete": []} if args.no_file_io else scan_probe_session(args.out)
     actual = hashlib.sha256()
     raw, decoded = 0, 0
+    daq_mdf = []
+    daq_ticks = iter(daq_indices)
+    next_daq = next(daq_ticks, None)
     for name in sorted(scan["complete"]):
         recording = mdfreader.Mdf(str(args.out / name))
         values = recording.get_channel_data("Derived")
+        if daq and len(values):
+            while next_daq is not None and next_daq < decoded + len(values):
+                daq_mdf.append(values[next_daq - decoded:next_daq - decoded + 1].astype("<f8").tobytes())
+                next_daq = next(daq_ticks, None)
         decoded += len(values)
         actual.update(values.astype("<f8").tobytes())
         raw += len(recording.get_channel_data("CAN_DataFrame.ID"))
@@ -138,9 +180,13 @@ def main():
         "measurement_queue_drops": fanout.drops,
         "measurement_matches_independent_mdf": None if args.no_file_io else expected.digest() == actual.digest(),
     }
+    if daq:
+        report["network_daq"] = {"attempted": len(daq_indices), "received": len(daq.values),
+                                 "matches_mdf": daq.values == daq_mdf}
     (args.out / "host_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
-    if (status["status"] != "COMPLETE" or decoded != measured or raw != args.frames or
+    if ((daq and (len(daq.values) != len(daq_indices) or daq.values != daq_mdf)) or
+            status["status"] != "COMPLETE" or decoded != measured or raw != args.frames or
             report["measurement_matches_independent_mdf"] is False or
             any(errors for kind, errors in scan.items() if kind != "complete")):
         raise SystemExit(1)
