@@ -78,12 +78,17 @@ def run(args):
         path = args.out / f"segment_{number:06d}.mf4"
         recording = Mdf(str(path))
         reference = np.arange(first, last + 1, dtype=np.uint64)
+        time_ns = (reference - 1) * 1_000_000_000 // args.hz
         for slot, name in names.items():
             raw = recording.get_channel_data(name)
             if (not np.array_equal(raw, reference + slot) or
                     not np.array_equal(recording.get_channel_data(f"{name}.Commit"), reference) or
                     not np.all(recording.get_channel_data(f"{name}.Quality") == 1) or
-                    not np.all(recording.get_channel_data(f"{name}.Core") == (slot - 1) // 512)):
+                    not np.all(recording.get_channel_data(f"{name}.Core") == (slot - 1) // 512)
+                    or not np.array_equal(recording.get_channel_data(f"{name}.SourceNs"), time_ns)
+                    or not np.array_equal(recording.get_channel_data(f"{name}.DispatchNs"), time_ns)
+                    or not np.all(recording.get_channel_data(f"{name}.Boot0") == (1 << 56))
+                    or not np.all(recording.get_channel_data(f"{name}.Generation") == 3)):
                 raise RuntimeError(f"MDF differs from native reference: {path.name} {name}")
             samples += len(raw)
     timings = Counter()
