@@ -13,11 +13,12 @@ import mdfreader
 
 from ci.continuous_daq import ContinuousDaq
 from core.catalog.catalog import Catalog
+from engineering.common.session import EngineeringSession
 from core.datasets.revision import CheckpointHistory, Dataset, checkpoints_from_events
 from services.calibration.journal import CalibrationEvents, FileJournal
 from services.calibration.local import LocalCalibration
 from services.mdf.committed import Observation
-from services.mdf.segment_writer import SegmentWriter, Window
+from services.mdf.segment_writer import SegmentWriter, Window, recover_capture
 from services.standards.committed_measurement import Access, CommittedMeasurement
 from services.standards.xcp_mapping import XcpAddressMap
 from services.standards.xcplite_readonly import LoopbackReadOnly
@@ -121,15 +122,30 @@ class ActiveCalibration(unittest.TestCase):
                 service = LocalCalibration(catalog, initial, bank, authorize=lambda actor, *_:
                                            actor == "engineer", journal=persist)
                 self.assertTrue(writer.submit(Window(events=(encoder.checkpoint(0, initial.identity),))))
+                engineer = EngineeringSession("engineer", calibration=service, measurement=measurement,
+                                              authorize=lambda *_: True,
+                                              recording_status=lambda: recover_capture(root))
+                other = EngineeringSession("viewer", calibration=service, authorize=lambda *_: True)
+                self.assertEqual(engineer.status()["active_revision"], initial.identity)
+                self.assertEqual([obj["object_id"] for obj in engineer.catalog(parameters_only=True)["objects"]],
+                                 [GAIN])
+                self.assertTrue(engineer.compare(intermediate))
                 frame(1, 1)
+                _, observed = engineer.sample((Access(0x80, 2, 8),), 3, catalog.sha256)
+                self.assertEqual(unpack("<d", observed[0])[0], 5.)
                 with self.assertRaises(PermissionError):
                     service.stage(UUID(int=1), "viewer", initial.identity, target, 2)
-                first = service.stage(UUID(int=2), "engineer", initial.identity, intermediate, 3)
+                first = engineer.stage(UUID(int=2), initial.identity, intermediate, 3)
+                with self.assertRaises(PermissionError):
+                    other.prepare(first, 4)
+                engineer.validate(first, 4)
                 second = service.stage(UUID(int=3), "engineer", intermediate.identity, target, 4)
-                service.prepare(first, 5)
+                engineer.prepare(first, 5)
                 with self.assertRaisesRegex(RuntimeError, "reserved"):
                     service.prepare(second, 6)
-                service.activate_at_boundary(first, 7)
+                engineer.activate_at_boundary(first, 7)
+                self.assertEqual(engineer.outcome(first), "APPLIED")
+                self.assertEqual(engineer.history(), (initial.identity, intermediate.identity))
                 service.prepare(second, 8)
                 service.activate_at_boundary(second, 9)
                 frame(10, 2)
@@ -160,6 +176,7 @@ class ActiveCalibration(unittest.TestCase):
                     finally:
                         endpoint.close()
             self.assertEqual(result["status"], "COMPLETE")
+            self.assertEqual(engineer.recording()["status"], "COMPLETE")
             events, recorded = [], []
             for segment in sorted(root.glob("segment_*.mf4")):
                 reader = mdfreader.Mdf(str(segment))

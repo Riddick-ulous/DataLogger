@@ -1,0 +1,96 @@
+"""In-process engineering client over admitted host services (ICD-12)."""
+import json
+
+from core.datasets.revision import Dataset
+
+
+class EngineeringSession:
+    """Host dispatch-owner session with an admitted principal and read policy."""
+
+    def __init__(self, principal, *, calibration, authorize, measurement=None,
+                 recording_status=None, deployment_status=None):
+        self.principal = principal
+        self.calibration = calibration
+        self.authorize = authorize
+        self.measurement = measurement
+        self.recording_status = recording_status
+        self.deployment_status = deployment_status
+        self.closed = False
+        self._transactions = {}
+
+    def close(self):
+        self.closed = True
+
+    def _check(self, action, resource):
+        if self.closed or not self.authorize(self.principal, action, resource):
+            raise PermissionError("engineering session access denied")
+
+    def status(self):
+        self._check("read", "runtime")
+        calibration = self.calibration
+        return {"active_revision": calibration.active.identity,
+                "catalog_hash": calibration.catalog.sha256,
+                "calibration_fault": calibration.fault}
+
+    def catalog(self, *, parameters_only=False):
+        self._check("read", "catalog")
+        catalog = json.loads(self.calibration.catalog.export())
+        if parameters_only:
+            catalog["objects"] = [row for row in catalog["objects"]
+                                  if row["kind"] in {"parameter", "curve", "map"}]
+        return catalog
+
+    def compare(self, target):
+        self._check("read", "dataset")
+        verified = Dataset.load(self.calibration.catalog, target.serialized, target.identity)
+        return self.calibration.active.compare(verified)
+
+    def history(self):
+        self._check("read", "dataset")
+        return tuple(self.calibration.history)
+
+    def stage(self, identity, base, target, time_ns):
+        self._check("stage", "calibration")
+        tx = self.calibration.stage(identity, self.principal, base, target, time_ns)
+        self._transactions[identity] = tx
+        return identity
+
+    def _own(self, identity, action):
+        self._check(action, "calibration")
+        if identity not in self._transactions:
+            raise PermissionError("transaction is outside this session")
+        return self._transactions[identity]
+
+    def validate(self, identity, time_ns):
+        self.calibration.validate(self._own(identity, "validate"), time_ns)
+
+    def prepare(self, identity, time_ns):
+        self.calibration.prepare(self._own(identity, "prepare"), time_ns)
+
+    def activate_at_boundary(self, identity, time_ns):
+        self.calibration.activate_at_boundary(self._own(identity, "activate"), time_ns)
+
+    def abort(self, identity, time_ns):
+        self.calibration.abort(self._own(identity, "abort"), time_ns)
+
+    def outcome(self, identity):
+        self._own(identity, "read")
+        return self.calibration.transactions[identity][1]
+
+    def sample(self, accesses, generation, catalog_hash):
+        self._check("read", "measurement")
+        if self.measurement is None:
+            raise LookupError("measurement session unavailable")
+        return self.measurement.sample(accesses, generation, catalog_hash)
+
+    def recording(self):
+        self._check("read", "recording")
+        if self.recording_status is None:
+            raise LookupError("recording status unavailable")
+        return self.recording_status()
+
+    def deployment(self):
+        self._check("read", "deployment")
+        if self.deployment_status is None:
+            raise LookupError("deployment status unavailable")
+        return self.deployment_status()
