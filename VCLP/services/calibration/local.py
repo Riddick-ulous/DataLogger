@@ -45,6 +45,7 @@ class LocalCalibration:
         self.pending = None
         self.history = {self.active.identity: self.active}
         self.transactions = {}
+        self.cell_requests = {}
         self.fault = False
 
     def _record(self, tx, now, phase, outcome):
@@ -81,11 +82,13 @@ class LocalCalibration:
         self.transactions[identity] = (tx, "STAGED")
         return tx
 
-    def stage_cell(self, identity, actor, base, object_id, coordinates, value, now):
+    def stage_cell(self, identity, actor, base, object_id, coordinates, value, now, *, operation="set"):
         """Stage a single replacement under an exact base and object capability."""
         self._check_owner()
         if not self.authorize(actor, "CELL", object_id):
             raise PermissionError("calibration cell access denied")
+        if operation not in {"set", "add"} or type(value) not in (int, float):
+            raise ValueError("invalid calibration cell operation")
         existing = self.transactions.get(identity)
         revision = self.history.get(base) if existing else self.active
         if revision is None or revision.identity != base:
@@ -99,16 +102,21 @@ class LocalCalibration:
         parameters = json.loads(revision.serialized)["parameters"]
         values = parameters[descriptor["object_id"]]["values"]
         try:
-            if dimensions == 2:
-                values[coordinates[0]][coordinates[1]] = value
-            else:
-                values[coordinates[0]] = value
+            row, index = (values[coordinates[0]], coordinates[1]) if dimensions == 2 else (
+                values, coordinates[0])
+            row[index] = value if operation == "set" else row[index] + value
         except IndexError as error:
             raise ValueError("calibration cell is out of bounds") from error
         target = Dataset.create(self.catalog, parameters)
-        if existing and existing[0] == Transaction(identity, actor, base, target):
+        request = (base, object_id, tuple(coordinates), operation, value)
+        if existing:
+            if self.cell_requests.get(identity) != request or existing[0] != Transaction(
+                    identity, actor, base, target):
+                raise ValueError("transaction identity already used")
             return existing[0]
-        return self.stage(identity, actor, base, target, now)
+        tx = self.stage(identity, actor, base, target, now)
+        self.cell_requests[identity] = request
+        return tx
 
     def stage_rollback(self, identity, actor, previous, now):
         self._check_owner()
