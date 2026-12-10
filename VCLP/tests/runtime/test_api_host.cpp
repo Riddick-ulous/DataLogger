@@ -12,6 +12,7 @@ extern "C" vclp_status_t native_step(vclp_ctx_t*);
 extern "C" vclp_status_t native_parameter_probe(vclp_ctx_t*);
 
 extern "C" vclp_status_t native_map_probe(vclp_ctx_t*);
+extern "C" vclp_status_t native_curve_probe(vclp_ctx_t*);
 
 static void check(bool result) { if (!result) std::abort(); }
 
@@ -217,5 +218,18 @@ int main() {
     check(traced.trace_drops() == 1 && traced.lookup_observations().size() == 1);
     check(traced.lookup_observations()[0].trace.flags == 16 &&
           traced.lookup_observations()[0].ordinal == 0);
+
+    HostContext curved(3, {{.token = 0x30000, .type = 10, .parameter = true,
+                            .structured_kind = 1, .max_x = 3, .full_copy = true}},
+                       store, structured_ring, {.outputs = 1, .lookups = 6, .parameter_copy_bytes = 80});
+    std::array<std::uint64_t, 10> curve{
+        0x0000000301010001ULL, 0x0000002000000000ULL, 0x0000003800000000ULL, 80,
+    };
+    const double knots[]{0., 2., 6., 0., 4., 8.};
+    for (unsigned i = 0; i < 6; ++i) curve[4 + i] = std::bit_cast<std::uint64_t>(knots[i]);
+    const ParameterValue curve_value[]{ {0x30000, 10, 0, curve} };
+    check(curved.prepare_parameters({}, old_revision, curve_value) == VCLP_OK);
+    check(curved.activate_parameters() == VCLP_OK);
+    check(curved.invoke(native_curve_probe, Phase::step, 5) == VCLP_OK);
 
 }

@@ -62,3 +62,23 @@ vclp_status_t native_map_probe(vclp_ctx_t* ctx) {
         return VCLP_FAULT;
     return VCLP_OK;
 }
+
+vclp_status_t native_curve_probe(vclp_ctx_t* ctx) {
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    const double input[] = {-1., 0., 2., 4., 6., 8.};
+    const double expected[] = {-2., 0., 4., 6., 8., 10.};
+    _Alignas(8) double out = 0.;
+    for (unsigned i = 0; i < sizeof(input) / sizeof(input[0]); ++i)
+        if (api->param_lookup(ctx, 0x30000, input[i], 0., 0, &out) || out != expected[i])
+            return VCLP_FAULT;
+    if (api->param_lookup(ctx, 0x30000, 2., 0., 0, &out) != VCLP_NO_RESOURCE || out != 10.)
+        return VCLP_FAULT;
+    if (api->param_part(ctx, 0x30000, 1, 0, 0, &out, 7) != VCLP_INVALID || out != 10.)
+        return VCLP_FAULT;
+    unsigned char bytes[80];
+    if (api->param_part(ctx, 0x30000, 4, 0, 0, bytes, sizeof(bytes)) != VCLP_OK)
+        return VCLP_FAULT;
+    if (api->param_part(ctx, 0x30000, 4, 0, 0, bytes, sizeof(bytes)) != VCLP_NO_RESOURCE)
+        return VCLP_FAULT;
+    return VCLP_OK;
+}
