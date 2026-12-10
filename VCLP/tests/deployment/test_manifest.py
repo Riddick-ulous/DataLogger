@@ -39,3 +39,60 @@ class ManifestAdmission(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "resources"):
                 admit_deployment(raw, **(policy | {"admit_resources": lambda *_: False}))
             self.assertEqual(admit_deployment(raw, **policy).identity, digest)
+
+    def test_previous_good_and_uncertain_activation_survive_reopen(self):
+        from services.deployment.local import LocalDeployment
+        from services.deployment.manifest import DeploymentManifest
+
+        def bundle(marker):
+            ref = "sha256:" + sha256(marker).hexdigest()
+            return json.dumps({"deployment_id": ref, "project_id": str(UUID(int=1)),
+                               "variant_id": str(UUID(int=2)), "catalog_hash": ref,
+                               "hardware_profile": "VCLP-P1",
+                               "components": {"Linux": {"image": ref, "apps": []}},
+                               "dataset": ref, "logging": ref, "resources": ref,
+                               "abi": {"major": 1, "minor": 0}}).encode()
+
+        class Runtime:
+            reject = False
+            partial = False
+            current = None
+
+            def prepare(self, manifest):
+                if self.reject:
+                    raise RuntimeError("prepare rejected")
+                return manifest
+
+            def activate_at_boundary(self, manifest):
+                self.current = manifest
+
+            def verify(self, manifest):
+                return self.current == manifest and not self.partial
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "deployment.json"
+            runtime = Runtime()
+            policy = dict(runtime=runtime, authorize=lambda actor, *_: actor == "owner",
+                          admit=lambda actor, raw: DeploymentManifest.parse(raw))
+            control = LocalDeployment(path, **policy)
+            a, b = bundle(b"a"), bundle(b"b")
+            first = control.activate("owner", a)
+            with self.assertRaises(PermissionError):
+                control.activate("visitor", b)
+            runtime.reject = True
+            with self.assertRaisesRegex(RuntimeError, "prepare rejected"):
+                control.activate("owner", b)
+            self.assertEqual(control.status()["active"], first)
+            runtime.reject = False
+            second = control.activate("owner", b)
+            self.assertEqual(control.status()["previous_good"], first)
+            self.assertEqual(control.rollback("owner", a), first)
+            self.assertEqual(control.status()["previous_good"], second)
+            runtime.partial = True
+            with self.assertRaisesRegex(RuntimeError, "verification failed"):
+                control.activate("owner", b)
+            control = LocalDeployment(path, **policy)
+            self.assertEqual(control.status()["state"], "IN_DOUBT")
+            self.assertEqual(control.status()["active"], first)
+            with self.assertRaisesRegex(RuntimeError, "reconciliation"):
+                control.rollback("owner", b)

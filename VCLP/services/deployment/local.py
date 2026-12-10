@@ -1,0 +1,61 @@
+"""ICD-09 local deployment state with an explicit runtime admission boundary."""
+import json
+import os
+
+from services.deployment.manifest import DeploymentManifest
+
+
+class LocalDeployment:
+    """Single control owner. Runtime adapter owns prepare, activation and verify.
+
+    After a possible partial activation, require reconciliation before another
+    change. The last verified deployment remains available for readback.
+    """
+
+    def __init__(self, path, *, authorize, admit, runtime):
+        self.path, self.authorize, self.admit, self.runtime = path, authorize, admit, runtime
+        if not path.exists():
+            self._save({"active": None, "previous_good": None, "target": None, "state": "IDLE"})
+
+    def status(self):
+        return json.loads(self.path.read_bytes())
+
+    def _save(self, state):
+        pending = self.path.with_suffix(".tmp")
+        with pending.open("w", encoding="utf-8") as file:
+            json.dump(state, file, sort_keys=True)
+            file.flush()
+            os.fsync(file.fileno())
+        pending.replace(self.path)
+        directory = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+
+    def activate(self, actor, raw):
+        return self._apply(actor, raw, "activate")
+
+    def rollback(self, actor, raw):
+        return self._apply(actor, raw, "rollback")
+
+    def _apply(self, actor, raw, action):
+        manifest = DeploymentManifest.parse(raw)
+        if not self.authorize(actor, action, manifest.identity):
+            raise PermissionError(f"deployment {action} denied")
+        state = self.status()
+        if state["state"] == "IN_DOUBT":
+            raise RuntimeError("deployment requires reconciliation")
+        if action == "rollback" and manifest.identity != state["previous_good"]:
+            raise ValueError("rollback target differs from previous-good")
+        if self.admit(actor, raw) != manifest:
+            raise ValueError("deployment admission changed manifest identity")
+        # Prepare may reject before any active runtime is disturbed.
+        prepared = self.runtime.prepare(manifest)
+        self._save(state | {"target": manifest.identity, "state": "IN_DOUBT"})
+        self.runtime.activate_at_boundary(prepared)
+        if not self.runtime.verify(manifest):
+            raise RuntimeError("deployment activation verification failed")
+        self._save({"active": manifest.identity, "previous_good": state["active"],
+                    "target": None, "state": "COMMITTED"})
+        return manifest.identity
