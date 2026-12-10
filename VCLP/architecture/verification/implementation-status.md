@@ -1,5 +1,53 @@
 # Implementation status — Run 001
 
+## Active calibration and deployment staging · 2026-12-10
+
+Starting HEAD `850148c`. Final implementation source `a9c172c`.
+This status commit adds the retained verification reports.
+
+| Requirement | Executed evidence | Remaining acceptance |
+| --- | --- | --- |
+| WP3.07 / CAL02, CAL05–06, CAL11, CAL13–15, ICD-07 | Host-local Stage, Validate, Prepare, Activate, Verify, Commit and pre-activation Abort. Revision rollback uses a new transaction targeting known history. Authorization receives actor, action and target. The integration case rejected a viewer, a stale base and a competing reservation, and read the actual active revision from the native parameter bank. Revision became visible between releases. | Scalar host bank only. Production capability provider, object/dependency write-set concurrency, leases, curve/map runtime binding, persistent transaction recovery, scheduled/distributed apply and partition reconciliation remain open. |
+| WP3.04 / WP3.06, CAL10/12 | Explicit Capture events persist immutable dataset artifacts before segment publication. Independent MDF replay restored four revisions including two activations between samples and rollback with no subsequent sample. A separate two-group case reconstructed each group independently and rejected a corrupt sidecar before publishing its dependent segment. Calibration phases and rejected/aborted attempts are present in append-only host audit. | Producer supplies admitted artifacts and initial group checkpoint. Automatic boot/session seeding, independently reconstructable segment checkpoints, and production activation/audit recovery remain open. |
+| WP3.08 / CAL01, CAL16–17 | Scoped read-only loopback DAQ tracked the separately compiled CAN task from output 5 to 9, matching independent DBC/gain calculation and MDF readback. A separate 1,000 Hz DAQ profile matched 10,000/10,000 observations against independent MDF. Existing reference-client A2L and restriction regressions passed. | Boot/generation reconnect and wider client sessions remain open. Calibration writes remain disabled. |
+| WP3.12 / REG-09/10 | A local staging owner resumed an interrupted transfer by content hash, accepted repeated identical chunks, rejected gaps, traversal-shaped requests and mismatched hashes, and exposed complete verified components separately from pending data. Test preserved the previous-good fixture file. | Manifest compatibility/admission, signed bundles where applicable, activation, real previous-good recovery and control transport remain open. |
+| WP1.04 / WP1.07 / WP5.03 | Existing native peer recovery and connected host regressions remain green. | Multi-signal peer group integration, consumer invalidation and production heartbeat/transport were outside the completed increments. |
+
+[Connected 1 kHz DAQ host profile](WP3.08-active-calibration-daq-linux.json):
+50,000 raw frames and 50,000 user outputs over 10.279 s including
+finalization, 4,864.3 recorded user values/s wall rate, no Capture loss,
+peak Capture queue of one window, 177.2 µs P99 host round trip and
+13,361,024 MDF bytes. Python CPU 2.409 s, native child CPU 0.701 s,
+Python peak RSS 117,312 KiB. This throughput case has one output per input.
+The separate calibration scenario verifies activation during DAQ, without
+claiming a calibration stress profile.
+
+Commands from `VCLP/`:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo /workspace/.vclp-venv/bin/python ci/run_host.py
+VCLP_SCOPED_XCPLITE=/tmp/vclp-distributed-xcp-build/libxcplite.so VCLP_XCP_REFERENCE_CLIENT=/workspace/.vclp-xcplite/tools/xcpclient/target/release/xcpclient /workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+VCLP_CALIBRATION_DAQ=/tmp/vclp-distributed-xcp-build/libxcplite.so /workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/mdf -p test_active_calibration.py -v
+VCLP_CDF_DTD=/tmp/vclp-asamint-cdf-reference/asamint/data/dtds/cdf_v2.0.0.sl.dtd /workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/catalog -p test_cdf.py -v
+python -m unittest discover -s tests/deployment -v
+/workspace/.vclp-poc-venv/bin/python ci/run_continuous.py --rate 5000 --seconds 10 --window 1000 --daq-rate 1000 --xcp-library /tmp/vclp-distributed-xcp-build/libxcplite.so --out /tmp/vclp-active-daq1000
+```
+
+Plan validator emitted three PASS diagnostics. [Host 19/19](WP5.01-active-calibration-linux.json),
+[MDF/XCP 31/31](WP3.04-active-calibration-linux.json), focused calibration
+with UDP 2/2, external CDF 2/2 and deployment 2/2 passed.
+
+The local calibration path now connects the WP3.06 revision and the WP1.07
+dispatch boundary to the WP3.04 Capture checkpoint and WP3.08 read-only
+measurement path. No full WP or hardware gate closed. WP3.13 time quality,
+measured arm lead time and deployed participants still gate distributed
+activation. No new architecture decision is requested by these increments.
+Next steps are multi-object native admission, multi-signal peer groups,
+network DAQ reconnect, and manifest compatibility on staged components.
+The 32,768-channel capacity and 2,048,000 user values/s requirements,
+ARM/AMP, physical 500 µs G2, WCET and SSD durability are outstanding.
+
 ## Recovered peer inputs, recording checkpoints and network DAQ · 2026-12-10
 
 Starting HEAD `65218ec`. Implementation and regression source `26e9bc7`.
