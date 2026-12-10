@@ -1,3 +1,4 @@
+#include <chrono>
 #include "core/lifecycle/host.hpp"
 #include "core/runtime/store_receiver.hpp"
 #include "core/runtime/static_loader.hpp"
@@ -11,9 +12,63 @@
 
 extern "C" const vclp_app_desc_v1_t* replacement_app(void);
 
+extern "C" vclp_status_t fanout_step(vclp_ctx_t*);
+
 static void check(bool result) { if (!result) std::abort(); }
 
-int main() {
+// Host-only capacity and publication profile. Each release passes through
+// the same native ABI, StoreReceiver and nonblocking Capture queue as the
+// normal runtime fixture.
+static int run_fanout() {
+    using namespace vclp::runtime;
+    using std::chrono::steady_clock;
+    constexpr unsigned channels = 32768, fanout = 512, releases = 2000;
+    vclp::signal_store::Store store(channels);
+    for (unsigned slot = 0; slot < channels; ++slot)
+        check(store.configure(slot, slot ? 2 : 1, 5));
+    check(store.publish(channels - 1, 2, {.bits = 32768, .source_seq = 1,
+                                        .generation = 3, .quality = 1, .type = 5}));
+    std::vector<Binding> bindings;
+    for (unsigned slot = 0; slot <= fanout; ++slot)
+        bindings.push_back({0x30000 + slot, 5, slot == 0, slot != 0});
+    BatchRing ring(2, fanout);
+    const SourceIdentity source{{1}, 10, 1, 0, 9};
+    HostContext context(3, bindings, store, ring, {.inputs = 1, .outputs = fanout,
+                                                  .attempts = fanout}, source);
+    StoreReceiver receiver(store, ring, 2, 3, source);
+    vclp::capture::CommittedQueue capture(2, fanout);
+    std::size_t recorded = 0;
+    std::vector<double> durations;
+    durations.reserve(releases);
+    const auto start = steady_clock::now();
+    for (unsigned seq = 1; seq <= releases; ++seq) {
+        const auto begin = steady_clock::now();
+        check(store.publish(0, 1, {.bits = seq, .source_ns = seq, .source_seq = seq,
+                                  .generation = 3, .quality = 1, .type = 5}));
+        check(context.invoke(fanout_step, Phase::step, seq) == VCLP_OK);
+        check(receiver.receive_commit([&](auto values, const auto& id) noexcept {
+            capture.submit(values, id);
+        }) == VCLP_OK);
+        check(capture.receive([&](auto rows, const auto& id) {
+            check(rows.size() == fanout && id.commit_sequence == seq);
+            check(rows.front().value.bits == seq + 1 && rows.back().value.bits == seq + fanout);
+            recorded += rows.size();
+        }));
+        durations.push_back(std::chrono::duration<double, std::micro>(steady_clock::now() - begin).count());
+    }
+    const auto elapsed = std::chrono::duration<double>(steady_clock::now() - start).count();
+    std::sort(durations.begin(), durations.end());
+    std::cout << "{\"store_slots\":" << channels << ",\"native_releases\":" << releases
+              << ",\"values_drained\":" << recorded << ",\"capture_rejected\":" << capture.rejected()
+              << ",\"seconds\":" << elapsed << ",\"values_per_second\":" << recorded / elapsed
+              << ",\"release_p50_us\":" << durations[releases / 2]
+              << ",\"release_p99_us\":" << durations[releases * 99 / 100]
+              << ",\"release_max_us\":" << durations.back() << "}\n";
+    return 0;
+}
+
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string_view(argv[1]) == "--fanout") return run_fanout();
     using namespace vclp::runtime;
     vclp::signal_store::Store store(2);
     check(store.configure(0, 1, 5) && store.configure(1, 1, 5));

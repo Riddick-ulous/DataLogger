@@ -100,3 +100,16 @@ static const vclp_app_desc_v1_t replacement = {
     native_init, native_init, native_init, native_init
 };
 const vclp_app_desc_v1_t* replacement_app(void) { return &replacement; }
+
+vclp_status_t fanout_step(vclp_ctx_t* ctx) {
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    vclp_value_t input;
+    if (api->read(ctx, 0x30000, &input) != VCLP_OK) return VCLP_FAULT;
+    for (uint32_t slot = 1; slot <= 512; ++slot) {
+        vclp_value_t value = input;
+        value.bits = input.bits + slot;
+        const vclp_status_t status = api->publish(ctx, 0x30000 + slot, &value);
+        if (status != VCLP_OK) return status;
+    }
+    return VCLP_OK;
+}
