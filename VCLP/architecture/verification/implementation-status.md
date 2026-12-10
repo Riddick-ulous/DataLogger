@@ -1,5 +1,52 @@
 # Implementation status — Run 001
 
+## Recovered peer inputs, recording checkpoints and network DAQ · 2026-12-10
+
+Starting HEAD `65218ec`. Implementation and regression source `26e9bc7`.
+The branch HEAD adds the verification evidence.
+
+| Packages | Host evidence | Remaining acceptance |
+| --- | --- | --- |
+| WP1.04 / WP1.07 / WP5.03 | The Virtual ECU's admitted peer snapshot reaches the native Store receiver, task-start snapshot, separately built C app and the existing derived-output Capture/MDF path. A one-scalar f64 group covers initial baseline, sequence wrap, disconnect, same-boot resnapshot, reboot and delayed obsolete traffic. During unavailability the native SDK returns stale and the app emits no committed output. MDF readback verifies the recovered values and ordering. | The fixture-local bridge uses stdin. Production heartbeat/transport, multi-signal peer admission and shared remote invalidation across all measurement consumers remain open. |
+| WP3.04 / WP3.06 | The opted-in segment writer observes the active revision on accepted rows, generates a typed Dataset checkpoint on the first observation and on revision or boot change, and persists the Catalog-verified immutable artifact before segment publication. Independent MDF tests reconstruct the history, cover two successive revisions and preserve committed history when an unknown revision is rejected. Artifacts are stored once per hash. | This host path expects pre-registered revisions and one dataset group. Checkpoint emission is tied to the first recorded observation of the revision. Activation without a publication, transaction-service integration, multi-group admission and independent segment reconstruction remain open. |
+| WP3.08 / WP5.03 | The paced host runner drives scoped, read-only XCPlite loopback DAQ concurrently with CAN, a native task, System Core and MDF writing. The independent UDP client compares all received DTO values in order against the selected observations in independent MDF readback. A separate reference-client regression verifies Catalog/A2L and read-only access. | Connected load uses a single boot/session and samples DAQ at 100 Hz. Multi-session and reboot during live network DAQ remain open. |
+
+[Connected host measurements](WP5.03-joint-network-load-linux.json):
+
+| Configured CAN rate and buses | Frames/s with finalization | Raw frames and derived samples each | Capture loss | DAQ / MDF matches | Host P99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 5,000/s, 2 | 4,980.2 | 300,000 | 0 | 6,000/6,000 | 195.7 µs |
+| 20,000/s, 4 | 19,794.8 | 1,200,000 | 0 | 6,000/6,000 | 109.8 µs |
+
+Both runs peaked at one queued Capture window. MDF totaled 80,114,624 and
+301,514,624 bytes. The independent reader reconstructed the initial active
+dataset from each recording directory and its content-addressed sidecar.
+Timing includes host dispatch and finalization. The JSON reports include
+CPU/RSS, latency, throughput and stalled test-consumer drops.
+
+The tests preserve all physical and full-budget acceptance gates. No work
+package was fully accepted. No change to the ABI, approved transport, or
+distributed calibration semantics. Physical ARM/AMP, WCET, CAN G2 (500 µs),
+SSD power-loss durability and the full 32,768-channel / 2,048,000 user
+values/s profile still need evidence.
+
+Commands from `VCLP/`:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo /workspace/.vclp-venv/bin/python ci/run_host.py
+VCLP_SCOPED_XCPLITE=/tmp/vclp-distributed-xcp-build/libxcplite.so VCLP_XCP_REFERENCE_CLIENT=/workspace/.vclp-xcplite/tools/xcpclient/target/release/xcpclient /workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+/workspace/.vclp-poc-venv/bin/python ci/run_continuous.py --rate 5000 --seconds 60 --window 1000 --xcp-library /tmp/vclp-distributed-xcp-build/libxcplite.so --out /tmp/vclp-joint-5000
+/workspace/.vclp-poc-venv/bin/python ci/run_continuous.py --rate 20000 --buses 4 --seconds 60 --window 4000 --xcp-library /tmp/vclp-distributed-xcp-build/libxcplite.so --out /tmp/vclp-joint-20000
+```
+
+Plan validator emitted three PASS diagnostics. [Host 18/18](WP5.01-joint-network-linux.json)
+and [MDF/XCP 29/29](WP3.04-joint-network-linux.json) passed.
+
+Next: admit multiple peer inputs as one group and propagate peer loss to
+measurement validity, integrate authorized activation events with checkpoint
+recording, and extend the loopback session test to teardown and rejoin.
+
 ## Distributed runtime and calibration · 2026-12-10
 
 Starting HEAD `7f3fbbc`. Final implementation reviewed by the suites below

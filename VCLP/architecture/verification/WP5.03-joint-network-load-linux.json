@@ -1,0 +1,102 @@
+[
+  {
+    "source_commit": "dee070b74a44ee6439cdaf4280eb030851f43ade",
+    "frames": 300000,
+    "recorded_outputs": 300000,
+    "measurements": 300000,
+    "target_frames_per_second": 5000,
+    "buses": 2,
+    "file_io": true,
+    "duration_wall_s": 60.23906353099994,
+    "frames_per_wall_second": 4980.157100975108,
+    "python_cpu_s": 14.597032389999999,
+    "native_child_cpu_s": 3.724419,
+    "python_peak_rss_kib": 117240,
+    "native_children_peak_rss_kib": 111308,
+    "mdf_bytes_per_wall_second": 1329944.7120185026,
+    "host_round_trip_latency_ns": {
+      "p50": 35864,
+      "p95": 74371,
+      "p99": 195692,
+      "max": 3765126
+    },
+    "latency_sample_count": 4096,
+    "capture": {
+      "segments": 301,
+      "bytes_committed": 80114624,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "measurement_queue_drops": {
+      "fast": 0,
+      "stalled": 299999
+    },
+    "measurement_matches_independent_mdf": true,
+    "network_daq": {
+      "attempted": 6000,
+      "received": 6000,
+      "matches_mdf": true
+    },
+    "independent_initial_dataset_checkpoint": {
+      "time_ns": 0,
+      "sha256": "a2da88f7395d70056804a6eb628f213e5346f85ec3bc5e4f75037ea0bc1fd92b"
+    }
+  },
+  {
+    "source_commit": "843a7b667c1b3e8df09c724ac5a9852bb2fb6800",
+    "frames": 1200000,
+    "recorded_outputs": 1200000,
+    "measurements": 1200000,
+    "target_frames_per_second": 20000,
+    "buses": 4,
+    "file_io": true,
+    "duration_wall_s": 60.62210110199999,
+    "frames_per_wall_second": 19794.760956584705,
+    "python_cpu_s": 39.778315917,
+    "native_child_cpu_s": 13.862236,
+    "python_peak_rss_kib": 123528,
+    "native_children_peak_rss_kib": 111720,
+    "mdf_bytes_per_wall_second": 4973674.922495431,
+    "host_round_trip_latency_ns": {
+      "p50": 31957,
+      "p95": 60340,
+      "p99": 109754,
+      "max": 10216645
+    },
+    "latency_sample_count": 4096,
+    "capture": {
+      "segments": 301,
+      "bytes_committed": 301514624,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "measurement_queue_drops": {
+      "fast": 0,
+      "stalled": 1199999
+    },
+    "measurement_matches_independent_mdf": true,
+    "network_daq": {
+      "attempted": 6000,
+      "received": 6000,
+      "matches_mdf": true
+    },
+    "independent_initial_dataset_checkpoint": {
+      "time_ns": 0,
+      "sha256": "a2da88f7395d70056804a6eb628f213e5346f85ec3bc5e4f75037ea0bc1fd92b"
+    }
+  }
+]
