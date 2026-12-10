@@ -133,10 +133,10 @@ Kapazität: 65.536 × 64 B = 4 MiB je Vollkopie; ABI-Value 32 B, zusätzliche Ti
 ## ICD-02 · SDK und ABI
 
 Der [strukturierte SDK-Nachtrag](../verification/DR-native-structured-calibration.md#proposed-additive-sdk-profile)
-spezifiziert einen vorgeschlagenen additiven Tabellenanhang für lokalen
+spezifiziert einen freigegebenen additiven Tabellenanhang für lokalen
 Lookup, Einzelzugriff und Custom Active Cell. Der freigegebene skalare
 ABI-1.1-Präfix und der Application Descriptor sind unverändert. Ein
-öffentlicher Minor-Wechsel erfordert Freigabe und Layoutnachweise.
+öffentlicher Minor-Wechsel erfordert Layoutnachweise.
 
 AR21/22/25 • F: statisch + ladbar; Advanced HAL; VS Code; D: C-ABI als gemeinsamer Vertrag
 

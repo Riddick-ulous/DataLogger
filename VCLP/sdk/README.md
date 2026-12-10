@@ -14,7 +14,7 @@ separate target evidence.
 ## Structured calibration SDK supplement
 
 The approved [Calibration paths](../architecture/verification/DR-native-structured-calibration.md)
-use the existing scalar accessor for scalars and specify a proposed ABI 1.2
+use the existing scalar accessor for scalars and specify a approved ABI 1.2
 append-only profile for locally resident curve/map lookup, bounded
 axis/cell reads and optional custom instrumentation. The same document
 defines exact C signatures, ILP32/LP64 offsets, generated C++ and Rust

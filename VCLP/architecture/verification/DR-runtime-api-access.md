@@ -80,6 +80,6 @@ After approval update ICD-02 ABI/Loader, ICD-01 handle scope, ICD-03 local owner
 ## Structured calibration supplement
 
 The [2026-12-10 calibration decision](DR-native-structured-calibration.md#proposed-additive-sdk-profile)
-specifies a proposed additive structured lookup profile. Existing
+specifies a approved additive structured lookup profile. Existing
 `param_read` scalar semantics and the API 1.1 prefix remain the approved
-baseline. The exact ABI 1.2 append requires separate approval before release.
+baseline. The exact ABI 1.2 append is approved; target release requires qualification.

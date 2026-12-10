@@ -1,5 +1,16 @@
 # Native structured calibration
 
+## ABI and numerical approval
+
+The user approved the ABI 1.2 append, local image version 1 and initial Binary64
+rules at reviewed HEAD `7372ac4`. Standard host limits are configurable
+admission profiles. Future element formats remain extensible. Apply the numeric
+envelope to query inputs. Disabled diagnostics avoid record construction,
+copying and transport. Validate application's diagnostic revision, instance,
+intervals, indices, weights and flags. Mandatory transaction audit applies
+even with MDF inactive. Recording additionally requires checkpoint/event
+reservations. The under-50-ms objective remains provisional.
+
 ## Authority and scope
 
 The user approved the four-path architecture on 2026-12-10, reviewing
@@ -80,13 +91,13 @@ A big-endian target requires a separately specified and qualified SDK profile.
 
 <a id="proposed-additive-sdk-profile"></a>
 
-### Proposed additive SDK profile
+### Additive SDK profile
 
 Retain `vclp_get_api_v1`, the current ABI 1.1 prefix and application
-descriptor. Proposed table minor 2 appends these function pointers, in order.
+descriptor. Table minor 2 appends these function pointers, in order.
 The app declares its required API field-end through the approved deployment
 metadata. Version, table size and non-null entry are checked before use.
-The current production header and implementation stay at their existing version.
+The scalar prefix stays at its existing layout.
 
 ```c
 vclp_status_t (*param_lookup)(vclp_ctx_t *, vclp_handle_t,
@@ -480,9 +491,7 @@ the engineering edits.
 - **Proposed defaults:** ABI minor 2 signatures and local image layout,
   binary64 finite profile, clamp/default and explicit extrapolation,
   engineering recipes and host starting resource levels, and the provisional
-  under-50-ms local performance objective. The exact ABI extension and
-  supported numeric layout need explicit approval before becoming public
-  SDK contracts. Keep target resource levels provisional until qualified.
+  under-50-ms local performance objective. The user approved the exact ABI extension and Binary64 layout at reviewed HEAD `7372ac4`. Keep target resource levels provisional until qualified.
 - **Separate existing review gates:** ARM hard-float ABI, noncoherent AMP
   placement/barriers/retirement and measured WCET before target admission;
   measured scheduled-apply lead and uncertainty bounds with actual
