@@ -84,19 +84,33 @@ class ScopedXcpNetwork(unittest.TestCase):
                     self.assertEqual(command(data)[0], 0xff)
 
                 expect_ok(b"\xd6")  # FREE_DAQ
-                expect_ok(pack("<BBH", 0xd5, 0, 1))
-                expect_ok(pack("<BBHB", 0xd4, 0, 0, 1))
-                expect_ok(pack("<BBHBB", 0xd3, 0, 0, 0, 1))
-                expect_ok(pack("<BBHBB", 0xe2, 0, 0, 0, 0))
-                self.assertEqual(command(pack("<BBBBI", 0xe1, 0xff, 8, 0, 2)), b"\xfe\x24")
-                expect_ok(pack("<BBBBI", 0xe1, 0xff, 8, 0x80, 2))
-                expect_ok(pack("<BBHHBB", 0xe0, 0x10, 0, endpoint.event, 1, 0))
-                expect_ok(pack("<BBH", 0xde, 2, 0))
+                expect_ok(pack("<BBH", 0xd5, 0, 2))
+                for daq, odts in ((0, 2), (1, 1)):
+                    expect_ok(pack("<BBHB", 0xd4, 0, daq, odts))
+                for daq, odt in ((0, 0), (0, 1), (1, 0)):
+                    expect_ok(pack("<BBHBB", 0xd3, 0, daq, odt, 1))
+                for daq, odt in ((0, 0), (0, 1), (1, 0)):
+                    expect_ok(pack("<BBHBB", 0xe2, 0, daq, odt, 0))
+                    self.assertEqual(command(pack("<BBBBI", 0xe1, 0xff, 8, 0, 2)), b"\xfe\x24")
+                    expect_ok(pack("<BBBBI", 0xe1, 0xff, 8, 0x80, 2))
+                for daq in (0, 1):
+                    expect_ok(pack("<BBHHBB", 0xe0, 0x10, daq, endpoint.event, 1, 0))
+                    expect_ok(pack("<BBH", 0xde, 2, daq))
                 expect_ok(b"\xdd\x01")
                 endpoint.emit_commit()
-                dto = client.recv(4096)
-                self.assertEqual(dto[4], 0)
-                self.assertEqual(dto[-8:], second[1:])
+                received = set()
+                while len(received) < 3:
+                    datagram = client.recv(4096)
+                    while datagram:
+                        length = int.from_bytes(datagram[:2], "little")
+                        dto = datagram[4:4 + length]
+                        self.assertEqual(len(dto), length)
+                        datagram = datagram[4 + length:]
+                        key = (int.from_bytes(dto[2:4], "little"), dto[0])
+                        self.assertNotIn(key, received)
+                        received.add(key)
+                        self.assertEqual(dto[-8:], second[1:])
+                self.assertEqual(received, {(0, 0), (0, 1), (1, 0)})
                 expect_ok(b"\xdd\x00")
                 expect_ok(b"\xfe")
             if reference := os.environ.get("VCLP_XCP_REFERENCE_CLIENT"):

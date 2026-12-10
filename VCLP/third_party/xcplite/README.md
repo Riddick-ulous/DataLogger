@@ -14,11 +14,14 @@ VCLP_SCOPED_XCPLITE=/tmp/vclp-xcp-build/libxcplite.so python -m unittest discove
 
 The test adapter is opt-in and binds UDP loopback only. Its supported command
 set covers session/connect, identity, A2L upload, exact scalar upload and
-bounded DAQ configuration, start/stop and emit. One ODT per DAQ list. The
+bounded DAQ configuration, start/stop and emit. The scoped profile admits up to
+8 lists and 8 ODTs per list. The
 artifact is deterministic A2L from the same Catalog as the gate. Its backing
 buffer is immutable for one isolated deployment and server lifecycle. Raw
 addresses, write commands and alternate artifact types are denied. DAQ
-copies admitted values into a bounded DTO staging buffer before queueing.
+copies all admitted ODTs for a list from one pinned observation before queueing.
+The bounded transport can drop individual DTOs under overload. The loopback test
+verifies two lists with three ODTs from the same commit.
 
 A session is tied to one Catalog generation and boot. Retiring the admitted
 measurement revokes scalar reads and prevents further DTO publication.

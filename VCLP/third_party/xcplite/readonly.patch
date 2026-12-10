@@ -12,7 +12,7 @@ index 80ca63f..d6c9bfb 100644
  
  // Access calibration memory segments
 diff --git a/src/xcplite.c b/src/xcplite.c
-index 798c368..2768a81 100644
+index 798c368..8bbf280 100644
 --- a/src/xcplite.c
 +++ b/src/xcplite.c
 @@ -493,113 +493,49 @@ This is also a requirement to the tool, which must ensure that the data is consi
@@ -271,17 +271,25 @@ index 798c368..2768a81 100644
  }
  
  /**************************************************************************/
-@@ -1174,6 +1017,9 @@ static uint8_t XcpAllocDaq(uint16_t daqCount) {
+@@ -1147,6 +990,8 @@ static uint8_t XcpCheckMemory(void) {
+ 
+ // Allocate daqCount DAQ lists
+ static uint8_t XcpAllocDaq(uint16_t daqCount) {
++    if (!daqCount || daqCount > 8) return CRC_DAQ_CONFIG;  // scoped host admission
++
+ 
+     uint16_t daq;
+     uint8_t r;
+@@ -1174,6 +1019,8 @@ static uint8_t XcpAllocDaq(uint16_t daqCount) {
  
  // Allocate odtCount ODTs in a DAQ list
  static uint8_t XcpAllocOdt(uint16_t daq, uint8_t odtCount) {
-+    // One ODT per list: complete DTO is validated and packed before enqueue.
-+    if (odtCount != 1) return CRC_DAQ_CONFIG;
++    if (!odtCount || odtCount > 8) return CRC_DAQ_CONFIG;  // scoped host admission
 +
  
      uint32_t n;
  
-@@ -1264,6 +1110,11 @@ static uint8_t XcpSetDaqPtr(uint16_t daq, uint8_t odt, uint8_t idx) {
+@@ -1264,6 +1111,11 @@ static uint8_t XcpSetDaqPtr(uint16_t daq, uint8_t odt, uint8_t idx) {
  // All ODT entries of a DAQ list must have the same address extension,returns CRC_DAQ_CONFIG if not
  // In XCP_ADDR_EXT_/DYN/REL addressing mode, the event must be unique
  static uint8_t XcpAddOdtEntry(uint32_t addr, uint8_t ext, uint8_t size) {
@@ -293,13 +301,22 @@ index 798c368..2768a81 100644
  
      if (size == 0 || size > XCP_MAX_ODT_ENTRY_SIZE)
          return CRC_OUT_OF_RANGE;
-@@ -1600,6 +1451,25 @@ static void XcpTriggerDaqList_(tQueueHandle queue_handle, uint16_t daq, const ui
-     // Loop over all ODTs of the current DAQ list
+@@ -1595,11 +1447,35 @@ static void XcpTriggerDaqList_(tQueueHandle queue_handle, uint16_t daq, const ui
+ #endif
+     uint8_t *d0;
+     uint16_t odt, hs;
++    const uint16_t first = DaqListFirstOdt(daq), last = DaqListLastOdt(daq);
++    if (last < first || last - first >= 8) return;
++    uint8_t payloads[8][XCPTL_MAX_DTO_SIZE];
+ 
+-    // Outer loop
+-    // Loop over all ODTs of the current DAQ list
++    // Stage every ODT from the same pinned commit before queueing anything.
      for (hs = ODT_HEADER_SIZE + ODT_TIMESTAMP_SIZE, odt = DaqListFirstOdt(daq); odt <= DaqListLastOdt(daq); hs = ODT_HEADER_SIZE, odt++) {
  
 +        // Never derive a pointer from a configured ODT address. Read into a
 +        // bounded staging buffer before acquiring an outgoing queue slot.
-+        uint8_t payload[XCPTL_MAX_DTO_SIZE];
++        uint8_t *payload = payloads[odt - first];
 +        size_t used = 0;
 +        for (uint32_t entry = DaqListOdtTable[odt].first_odt_entry;
 +             entry <= DaqListOdtTable[odt].last_odt_entry; ++entry) {
@@ -309,17 +326,20 @@ index 798c368..2768a81 100644
 +#else
 +            uint8_t ext = DaqListAddrExt(daq);
 +#endif
-+            if (ext != XCP_ADDR_EXT_APP || !n || n > sizeof(payload) - used ||
++            if (ext != XCP_ADDR_EXT_APP || !n || n > XCPTL_MAX_DTO_SIZE - used ||
 +                ApplXcpReadMemory(DaqListOdtEntryAddrTable[entry], n, payload + used) != CRC_CMD_OK)
 +                return;
 +            used += n;
 +        }
 +        if (used != DaqListOdtTable[odt].size || used + hs > XCPTL_MAX_DTO_SIZE)
 +            return;
++    }
++    for (hs = ODT_HEADER_SIZE + ODT_TIMESTAMP_SIZE, odt = first;
++         odt <= last; hs = ODT_HEADER_SIZE, odt++) {
          // Get DTO buffer
          tQueueBuffer queue_buffer = queueAcquire(queue_handle, DaqListOdtTable[odt].size + hs);
          d0 = queue_buffer.buffer;
-@@ -1642,37 +1512,7 @@ static void XcpTriggerDaqList_(tQueueHandle queue_handle, uint16_t daq, const ui
+@@ -1642,37 +1518,7 @@ static void XcpTriggerDaqList_(tQueueHandle queue_handle, uint16_t daq, const ui
              *((uint32_t *)&d0[ODT_HEADER_SIZE]) = (uint32_t)clock;
          }
  
@@ -354,11 +374,11 @@ index 798c368..2768a81 100644
 -                e++;
 -            }
 -        }
-+        memcpy(d0 + hs, payload, used);
++        memcpy(d0 + hs, payloads[odt - first], DaqListOdtTable[odt].size);
  
          queuePush(queue_handle, &queue_buffer, DaqListPriority(daq) != 0 && odt == DaqListLastOdt(daq));
  
-@@ -2077,6 +1917,7 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
+@@ -2077,6 +1923,7 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
  
          /* Reset DAQ */
          XcpClearDaq();
@@ -366,7 +386,7 @@ index 798c368..2768a81 100644
  
          // Response
          CRM_LEN = CRM_CONNECT_LEN;
-@@ -2084,7 +1925,7 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
+@@ -2084,7 +1931,7 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
          CRM_CONNECT_PROTOCOL_VERSION = (uint8_t)((uint16_t)XCP_PROTOCOL_LAYER_VERSION >> 8);
          CRM_CONNECT_MAX_CTO_SIZE = XCPTL_MAX_CTO_SIZE;
          CRM_CONNECT_MAX_DTO_SIZE = XCPTL_MAX_DTO_SIZE;
@@ -375,7 +395,7 @@ index 798c368..2768a81 100644
          CRM_CONNECT_COMM_BASIC = CMB_OPTIONAL;           // GET_COMM_MODE_INFO available, byte order Intel, address granularity byte, no server block mode
          assert(*(uint8_t *)&shared.session_status == 0); // Intel byte order
      }
-@@ -2105,6 +1946,44 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
+@@ -2105,6 +1952,44 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
          if (CRO_LEN < 1 || CRO_LEN > XCPTL_MAX_CTO_SIZE)
              error(CRC_CMD_SYNTAX);
          switch (CRO_CMD) {
@@ -420,7 +440,7 @@ index 798c368..2768a81 100644
  
  #ifdef XCP_ENABLE_USER_COMMAND
          case CC_USER_CMD: {
-@@ -2149,55 +2028,21 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
+@@ -2149,55 +2034,21 @@ static uint8_t XcpAsyncCommand(bool async, const uint32_t *cmdBuf, uint8_t cmdLe
  
          case CC_GET_ID: {
              check_len(CRO_GET_ID_LEN);
