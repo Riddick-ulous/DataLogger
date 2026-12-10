@@ -126,3 +126,19 @@ vclp_status_t lookup_cost_step(vclp_ctx_t* ctx) {
     }
     return VCLP_OK;
 }
+
+vclp_status_t paced_fanout_step(vclp_ctx_t* ctx) {
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    vclp_value_t input;
+    if (api->read(ctx, 0x30000, &input) != VCLP_OK) return VCLP_FAULT;
+    const uint32_t first = input.bits >> 32;
+    const uint32_t sequence = (uint32_t)input.bits;
+    for (uint32_t slot = first; slot < first + 512; ++slot) {
+        vclp_value_t output = input;
+        output.type = 5;
+        output.bits = sequence + slot;
+        const vclp_status_t status = api->publish(ctx, 0x30000 + slot, &output);
+        if (status != VCLP_OK) return status;
+    }
+    return VCLP_OK;
+}

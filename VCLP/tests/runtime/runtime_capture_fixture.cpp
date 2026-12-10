@@ -1,3 +1,4 @@
+#include <thread>
 #include <bit>
 #include <chrono>
 #include "core/lifecycle/host.hpp"
@@ -16,6 +17,8 @@ extern "C" const vclp_app_desc_v1_t* replacement_app(void);
 extern "C" vclp_status_t fanout_step(vclp_ctx_t*);
 
 extern "C" vclp_status_t lookup_cost_step(vclp_ctx_t*);
+
+extern "C" vclp_status_t paced_fanout_step(vclp_ctx_t*);
 
 static void check(bool result) { if (!result) std::abort(); }
 
@@ -89,6 +92,113 @@ static int run_fanout(bool export_rows) {
     return 0;
 }
 
+// Host fixture pipe protocol. Little endian, independent of the native ABI
+// layout. The batch header and values preserve the committed metadata.
+template<class Integer>
+static void encode_le(auto& buffer, std::size_t& offset, Integer value) {
+    for (unsigned i = 0; i < sizeof(value); ++i) {
+        buffer[offset++] = static_cast<char>(value & 0xff);
+        value >>= 8;
+    }
+}
+
+static int paced_fanout(unsigned hz, unsigned seconds) {
+    using namespace vclp::runtime;
+    using Clock = std::chrono::steady_clock;
+    using Ns = std::chrono::nanoseconds;
+    constexpr unsigned fanout = 512, tasks = 2;
+    check(hz >= 1 && hz <= 2000 && seconds >= 1 && seconds <= 60);
+    vclp::signal_store::Store store(fanout * tasks + 1);
+    check(store.configure(0, 1, 7));
+    BatchRing ring0(2, fanout), ring1(2, fanout);
+    std::array<BatchRing*, tasks> rings{&ring0, &ring1};
+    std::array<std::unique_ptr<HostContext>, tasks> contexts;
+    std::array<std::unique_ptr<StoreReceiver>, tasks> receivers;
+    vclp::capture::CommittedQueue capture(2, fanout);
+    for (unsigned task = 0; task < tasks; ++task) {
+        const unsigned first = task * fanout + 1;
+        std::vector<Binding> bindings(first + fanout);
+        bindings[0] = {0x30000, 7, true, false};
+        for (unsigned slot = first; slot < first + fanout; ++slot) {
+            check(store.configure(slot, 2, 5));
+            bindings[slot] = {0x30000 + slot, 5, false, true};
+        }
+        SourceIdentity source{{1}, 10, 1, static_cast<std::uint8_t>(task), 9 + task};
+        contexts[task] = std::make_unique<HostContext>(3, std::move(bindings), store, *rings[task],
+            TaskLimits{.inputs = 1, .outputs = fanout, .attempts = fanout}, source);
+        receivers[task] = std::make_unique<StoreReceiver>(store, *rings[task], 2, 3, source);
+    }
+    std::array<char, 91 + fanout * 28> packet{};
+    std::vector<double> latency;
+    latency.reserve(hz * seconds * tasks);
+    double native_s = 0, receiver_s = 0, export_s = 0;
+    const auto elapsed = [](auto a, auto b) { return std::chrono::duration<double>(b - a).count(); };
+    const auto start = Clock::now();
+    for (unsigned seq = 1; seq <= hz * seconds; ++seq) {
+        const std::uint64_t time = std::uint64_t(seq - 1) * 1000000000 / hz;
+        std::this_thread::sleep_until(start + Ns(time));
+        for (unsigned task = 0; task < tasks; ++task) {
+            const auto begin = Clock::now();
+            check(store.publish(0, 1, {.bits = (std::uint64_t(task * fanout + 1) << 32) | seq,
+                .source_ns = time, .source_seq = seq * tasks + task, .generation = 3,
+                .quality = 1, .type = 7}));
+            check(contexts[task]->invoke(paced_fanout_step, Phase::step, time) == VCLP_OK);
+            const auto published = Clock::now();
+            check(receivers[task]->receive_commit([&](auto values, const auto& id) noexcept {
+                capture.submit(values, id);
+            }) == VCLP_OK);
+            const auto received = Clock::now();
+            check(capture.receive([&](auto rows, const auto& id) {
+                std::size_t offset = 0;
+                for (auto byte : id.source.boot) encode_le(packet, offset, byte);
+                encode_le(packet, offset, id.source.node);
+                encode_le(packet, offset, id.source.core);
+                encode_le(packet, offset, id.source.task);
+                encode_le(packet, offset, id.source.time_domain);
+                encode_le(packet, offset, id.release_sequence);
+                encode_le(packet, offset, id.commit_sequence);
+                encode_le(packet, offset, id.dispatch_ns);
+                encode_le(packet, offset, id.generation);
+                encode_le(packet, offset, id.capture_dropped_before);
+                encode_le(packet, offset, static_cast<std::uint16_t>(rows.size()));
+                encode_le(packet, offset, std::uint8_t(id.parameter_revision.has_value()));
+                for (auto byte : id.parameter_revision.value_or(ParameterRevision{}))
+                    encode_le(packet, offset, byte);
+                for (const auto& row : rows) {
+                    const auto& v = row.value;
+                    encode_le(packet, offset, row.slot);
+                    encode_le(packet, offset, v.bits);
+                    encode_le(packet, offset, v.source_ns);
+                    encode_le(packet, offset, v.source_seq);
+                    encode_le(packet, offset, v.epoch);
+                    encode_le(packet, offset, v.quality);
+                    encode_le(packet, offset, v.type);
+                }
+                std::cout.write(packet.data(), offset);
+            }));
+            const auto done = Clock::now();
+            native_s += elapsed(begin, published);
+            receiver_s += elapsed(published, received);
+            export_s += elapsed(received, done);
+            latency.push_back(elapsed(begin, done) * 1e6);
+        }
+    }
+    std::cout.flush();
+    check(bool(std::cout));
+    const auto wall = elapsed(start, Clock::now());
+    std::sort(latency.begin(), latency.end());
+    std::cerr << "{\"tasks\":" << tasks << ",\"rate_hz_per_task\":" << hz
+              << ",\"values_published\":" << hz * seconds * tasks * fanout
+              << ",\"native_wall_s\":" << wall << ",\"capture_rejected\":" << capture.rejected()
+              << ",\"native_application_and_staging_s\":" << native_s
+              << ",\"spsc_store_capture_s\":" << receiver_s
+              << ",\"binary_export_and_pipe_s\":" << export_s
+              << ",\"release_p50_us\":" << latency[latency.size() / 2]
+              << ",\"release_p99_us\":" << latency[latency.size() * 99 / 100]
+              << ",\"release_max_us\":" << latency.back() << "}\n";
+    return 0;
+}
+
 static int lookup_cost() {
     using namespace vclp::runtime;
     using std::chrono::steady_clock;
@@ -129,6 +239,8 @@ static int lookup_cost() {
 }
 
 int main(int argc, char** argv) {
+    if (argc == 4 && std::string_view(argv[1]) == "--paced-fanout")
+        return paced_fanout(std::stoul(argv[2]), std::stoul(argv[3]));
     if (argc == 2) {
         const std::string_view mode(argv[1]);
         if (mode == "--lookup-cost") return lookup_cost();
