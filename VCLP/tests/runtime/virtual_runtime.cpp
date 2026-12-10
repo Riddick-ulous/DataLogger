@@ -9,10 +9,16 @@
 #include <iomanip>
 #include <iostream>
 #include <string>
+#include <source_location>
 
 using namespace vclp::runtime;
 
-static void check(bool result) { if (!result) std::abort(); }
+static void check(bool result, std::source_location location = std::source_location::current()) {
+    if (!result) {
+        std::cerr << location.file_name() << ":" << location.line() << "\n";
+        std::abort();
+    }
+}
 
 static bool hex_bytes(std::string_view text, std::span<std::uint8_t> bytes) {
     if (text.size() != bytes.size() * 2) return false;
@@ -67,6 +73,21 @@ static void run_boot(std::string_view boot_hex) {
     check(app.init() == VCLP_OK && app.start() == VCLP_OK);
     StoreReceiver receiver(store, ring, 2, 3, source);
     vclp::capture::CommittedQueue capture(1, 1);
+    BatchRing mirror_ring(1, 1);
+    StoreReceiver mirror(store, mirror_ring, 1, generated_generation);
+    SourceIdentity mirror_source{};
+    bool mirror_valid = false;
+    bool use_can = false, use_peer = false;
+    const auto release = [&](std::uint64_t time, bool deadline_met, bool allow_empty = false) {
+        const auto status = app.step(9, time, deadline_met);
+        if (status == VCLP_OK) {
+            const auto received = receiver.receive_commit([&](auto values, const auto& id) noexcept {
+                capture.submit(values, id);
+            });
+            check(received == VCLP_OK || (allow_empty && received == VCLP_NOT_FOUND));
+        }
+        return status;
+    };
     unsigned action;
     while (std::cin >> action) {
         if (action == 3) break;
@@ -75,6 +96,49 @@ static void run_boot(std::string_view boot_hex) {
             std::cout << "drained\n" << std::flush;
             continue;
         }
+        // Fixture-local bridge. ICD-04 admission is handled by the virtual
+        // receiver before these typed, already validated fields cross stdin.
+        if (action >= 4 && action <= 6) {
+            check(!use_can);
+            use_peer = true;
+            std::uint64_t dispatch_ns;
+            check(bool(std::cin >> dispatch_ns));
+            if (action == 4) {
+                unsigned baseline, quality, node;
+                std::string peer_boot;
+                std::uint64_t commit;
+                Output sample{0, {.type = 10, .generation = generated_generation}};
+                auto& v = sample.value;
+                check(bool(std::cin >> baseline >> peer_boot >> node >> commit >> v.source_seq
+                                    >> v.epoch >> v.source_ns >> quality >> v.bits));
+                check(node > 0 && node <= 255 && quality <= 127 && baseline <= 1);
+                SourceIdentity peer{.time_domain = 9, .node = static_cast<std::uint8_t>(node)};
+                check(hex_bytes(peer_boot, peer.boot));
+                v.quality = quality;
+                if (baseline) {
+                    const std::uint16_t group[] = {0};
+                    check(mirror.install_snapshot(peer, commit, group, {&sample, 1}));
+                    mirror_source = peer;
+                    mirror_valid = true;
+                } else {
+                    check(mirror_valid && peer == mirror_source);
+                    check(mirror_ring.submit({&sample, 1}, {.source = peer,
+                          .commit_sequence = commit, .generation = generated_generation}));
+                    check(mirror.receive([](auto) noexcept {}) == VCLP_OK);
+                }
+            } else if (action == 5 && mirror_valid) {
+                const vclp::signal_store::Store::Update invalid{0, 1, {
+                    0, 0, 0, 0, 0, generated_generation,
+                    vclp::signal_store::kQualitySourceReset, 10}};
+                check(store.publish_batch({&invalid, 1}));
+                mirror_valid = false;
+            }
+            const auto status = release(dispatch_ns, true, true);
+            std::cout << "peer " << status << '\n' << std::flush;
+            continue;
+        }
+        check(!use_peer);
+        use_can = true;
         check(action == 1 || action == 0);
         Frame frame{.id = 0x321, .length = 8, .extended = false};
         unsigned bus, quality;
@@ -93,11 +157,7 @@ static void run_boot(std::string_view boot_hex) {
         const auto outcome = routes[bus].decode(frame);
         std::cout << "rx " << static_cast<unsigned>(outcome) << '\n' << std::flush;
         if (outcome != Result::decoded) continue;
-        check(app.step(9, frame.rx_ns, action == 1) == (action == 1 ? VCLP_OK : VCLP_TIMEOUT));
-        if (action == 1)
-            check(receiver.receive_commit([&](auto values, const auto& id) noexcept {
-                capture.submit(values, id);
-            }) == VCLP_OK);
+        check(release(frame.rx_ns, action == 1) == (action == 1 ? VCLP_OK : VCLP_TIMEOUT));
     }
     while (capture.receive(export_batch)) {}
     std::cout << "terminal " << capture.terminal_loss_after_drain() << '\n' << std::flush;

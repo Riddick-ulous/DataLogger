@@ -9,6 +9,7 @@ static vclp_status_t step(vclp_ctx_t* ctx) {
     const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
     vclp_value_t value;
     vclp_status_t status = api->read(ctx, 0x30000, &value);
+    if (status == VCLP_STALE) return VCLP_OK;  /* No output until input is usable. */
     if (status != VCLP_OK) return status;
     double gain, derived;
     status = api->param_read(ctx, 0x30002, &gain, sizeof(gain));
