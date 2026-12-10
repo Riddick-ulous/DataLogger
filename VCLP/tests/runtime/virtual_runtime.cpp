@@ -65,10 +65,14 @@ static void run_boot(std::string_view boot_hex, bool trace) {
                              make_route_2(store), make_route_3(store)};
     BatchRing ring(2, 1);
     StaticLoader loader;
-    check(loader.load({generated_generation, 3}, vclp_get_app_v1(),
-                      generated_bindings, store, ring, {.outputs = 1, .trace_records = trace ? 8U : 0U}, source));
-    check(loader.prepare_parameters({}, initial_revision, initial_parameters) == VCLP_OK);
-    check(loader.activate_parameters() == VCLP_OK);
+    check(loader.load_initialized({generated_generation, 3, 1, 2, sizeof(vclp_api_v1_t)},
+                                  vclp_get_app_v1(), generated_bindings, store, ring,
+                                  {.outputs = 1, .trace_records = trace ? 8U : 0U},
+                                  source, initial_revision, {}) == VCLP_INVALID);
+    check(loader.load_initialized({generated_generation, 3, 1, 2, sizeof(vclp_api_v1_t)},
+                                  vclp_get_app_v1(), generated_bindings, store, ring,
+                                  {.outputs = 1, .trace_records = trace ? 8U : 0U},
+                                  source, initial_revision, initial_parameters) == VCLP_OK);
     auto& app = loader.app();
     check(app.init() == VCLP_OK && app.start() == VCLP_OK);
     StoreReceiver receiver(store, ring, 2, 3, source);

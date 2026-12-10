@@ -51,6 +51,27 @@ public:
         return true;
     }
 
+    // Prepare the local bank before init/start. A failed candidate never owns
+    // an active hook and does not consume the deployment generation.
+    vclp_status_t load_initialized(StaticManifest manifest, const vclp_app_desc_v1_t* descriptor,
+                                  std::span<const Binding> bindings, const signal_store::Store& store,
+                                  BatchRing& ring, TaskLimits limits, SourceIdentity source,
+                                  const ParameterRevision& revision,
+                                  std::span<const ParameterValue> parameters) {
+        const auto previous = last_generation_;
+        if (!load(manifest, descriptor, bindings, store, ring, limits, source))
+            return VCLP_INCOMPAT;
+        auto status = prepare_parameters({}, revision, parameters);
+        if (status == VCLP_OK) status = activate_parameters();
+        if (status != VCLP_OK) {
+            app_.reset();
+            context_.reset();
+            last_generation_ = previous;
+            retired_.reset(manifest.tag);
+        }
+        return status;
+    }
+
     vclp_status_t prepare_parameters(const ParameterRevision& expected,
                                       const ParameterRevision& revision,
                                       std::span<const ParameterValue> values) noexcept {
