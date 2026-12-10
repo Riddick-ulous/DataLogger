@@ -31,10 +31,14 @@ class HostClient:
                                               authorize=self.authorize)
         self.source = ("signal", 1)
         self.diagnostic = ("D4", 1)
-        self.acquisition = AcquisitionManager((boot, 3), [self.source, self.diagnostic], self.authorize)
+        self.operating_point = ("D3", 1)
+        self.trace_losses = 0
+        self.acquisition = AcquisitionManager((boot, 3), [self.source, self.diagnostic,
+                                                          self.operating_point], self.authorize)
         self.subscription = self.acquisition.open(principal, expires_ns=(1 << 64) - 1, now_ns=0)
         self.acquisition.subscribe(self.subscription, self.source, interval_ns=0, depth=16)
         self.acquisition.subscribe(self.subscription, self.diagnostic, interval_ns=0, depth=16)
+        self.acquisition.subscribe(self.subscription, self.operating_point, interval_ns=0, depth=16)
 
     def call(self, cmd, args):
         eng = self.engineering
@@ -64,7 +68,7 @@ class HostClient:
             while True:
                 fields = self.bank.reply().split()
                 if len(fields) == 2 and fields[0] == "traces":
-                    self.trace_losses = int(fields[1])
+                    self.trace_losses += int(fields[1])
                     break
                 if len(fields) != 5 or fields[0] != "trace":
                     raise RuntimeError("native trace drain failed")
@@ -77,14 +81,19 @@ class HostClient:
                          "release": row.release, "status": int(status)}
                 self.acquisition.publish((row.boot.hex(), row.generation), self.diagnostic,
                                          row.dispatch_ns, trace, now_ns=self.seq)
+                point = {key: trace[key] for key in ("revision", "x", "y", "result", "instance",
+                                                     "binding", "ordinal", "release", "status")}
+                self.acquisition.publish((row.boot.hex(), row.generation), self.operating_point,
+                                         row.dispatch_ns, point, now_ns=self.seq)
             return self.seq
         if cmd == "measure":
             values, drops = self.acquisition.drain(self.subscription, self.source, now_ns=self.seq)
             return {"samples": [(t, unpack("<d", bits.to_bytes(8, "little"))[0])
                                 for t, bits in values], "dropped": drops}
-        if cmd == "active-cell":
-            values, drops = self.acquisition.drain(self.subscription, self.diagnostic, now_ns=self.seq)
-            return {"samples": values, "dropped": drops}
+        if cmd in {"active-cell", "operating-point"}:
+            source = self.diagnostic if cmd == "active-cell" else self.operating_point
+            values, drops = self.acquisition.drain(self.subscription, source, now_ns=self.seq)
+            return {"samples": values, "dropped": drops, "native_trace_drops": self.trace_losses}
         if cmd == "parameter":
             catalog = eng.catalog(parameters_only=True)
             if not any(row["object_id"] == args["object"] for row in catalog["objects"]):
@@ -128,7 +137,7 @@ def main():
                 try:
                     request = json.loads(line)
                     result = {"result": host.call(request["command"], request)}
-                except (KeyError, ValueError, PermissionError, RuntimeError) as error:
+                except (KeyError, TypeError, ValueError, PermissionError, RuntimeError) as error:
                     result = {"error": str(error)}
                 print(json.dumps(result), flush=True)
         finally:

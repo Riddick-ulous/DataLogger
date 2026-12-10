@@ -31,9 +31,12 @@ class NativeEngineeringClient(unittest.TestCase):
             self.assertIn("error", run([cell], editable=False)[0])
             replies = run([{"command": "frame"}, {"command": "measure"}, cell,
                            *[dict(command=cmd, tx=tx) for cmd in ("validate", "prepare", "activate")],
-                           {"command": "frame"}, {"command": "measure"}, {"command": "active-cell"}])
+                           {"command": "frame"}, {"command": "measure"}, {"command": "active-cell"},
+                           {"command": "operating-point"}])
             self.assertEqual(replies[1]["result"]["samples"][0][1], 5.)
             self.assertEqual(replies[5]["result"], "APPLIED")
             self.assertEqual(replies[7]["result"]["samples"][0][1], 7.)
             self.assertEqual([item[1]["result"] for item in replies[8]["result"]["samples"]], [0., 2.])
+            self.assertEqual([item[1]["result"] for item in replies[9]["result"]["samples"]], [0., 2.])
+            self.assertNotIn("cells", replies[9]["result"]["samples"][0][1])
             self.assertIn("recorded", run([cell])[0]["error"])
