@@ -3,7 +3,7 @@ import json
 import os
 import socket
 from pathlib import Path
-from struct import iter_unpack, pack, unpack
+from struct import unpack
 import subprocess
 import tempfile
 from time import perf_counter_ns
@@ -15,7 +15,6 @@ import mdfreader
 from ci.continuous_daq import ContinuousDaq
 from core.catalog.catalog import Catalog
 from engineering.common.session import EngineeringSession
-from core.datasets.native_image import encode_native_image
 from core.datasets.revision import CheckpointHistory, Dataset, checkpoints_from_events
 from services.calibration.journal import CalibrationEvents, FileJournal
 from services.calibration.local import LocalCalibration
@@ -26,54 +25,10 @@ from services.standards.committed_measurement import Access, CommittedMeasuremen
 from services.standards.xcp_mapping import XcpAddressMap
 from services.standards.xcplite_readonly import LoopbackReadOnly
 from simulation.virtual_ecu.model import VirtualECU
+from simulation.virtual_ecu.native_bank import NativeBank
 
 BUILD = Path(__file__).resolve().parents[2] / "build/host"
 GAIN, CURVE, MAP = (str(UUID(int=n)) for n in (3, 4, 5))
-
-
-class NativeBank:
-    def __init__(self, process):
-        self.process = process
-        self.catalog = Catalog.load((BUILD / "generated_virtual_bindings.catalog.json").read_bytes(), 3)
-        artifact = json.loads((BUILD / "generated_virtual_bindings.bindings.json").read_bytes())
-        self.bindings = [entry for entry in artifact["bindings"] if "structured" in entry]
-
-    def send(self, command):
-        self.process.stdin.write(command + "\n")
-        self.process.stdin.flush()
-
-    def reply(self):
-        return self.process.stdout.readline().strip()
-
-    def revision(self):
-        self.send("10")
-        kind, digest = self.reply().split()
-        if kind != "revision":
-            raise RuntimeError("native revision unavailable")
-        return digest
-
-    def command(self, command):
-        self.send(command)
-        response = self.reply()
-        if response != "cal 0":
-            raise RuntimeError(f"native transaction rejected: {response}")
-
-    def prepare(self, base, target):
-        bits = int.from_bytes(pack("<d", target.read(GAIN)), "little")
-        chunks = []
-        for binding in self.bindings:
-            layout = binding["structured"]
-            image = encode_native_image(self.catalog, target, binding["object_id"],
-                                        max_x=layout["max_x"], max_y=layout["max_y"],
-                                        fixed=layout["fixed"])
-            chunks.extend([str(len(image) // 8), *(str(word) for word, in iter_unpack("<Q", image))])
-        self.command(f"7 {base} {target.identity} {bits} " + " ".join(chunks))
-
-    def activate(self):
-        self.command("8")
-
-    def abort(self):
-        self.command("9")
 
 
 @unittest.skipUnless((BUILD / "vclp_virtual_runtime").is_file(), "build the native host fixture first")
@@ -109,7 +64,7 @@ class ActiveCalibration(unittest.TestCase):
 
             process = subprocess.Popen([BUILD / "vclp_virtual_runtime", "--calibration-trace"], stdin=subprocess.PIPE,
                                        stdout=subprocess.PIPE, text=True, bufsize=1)
-            bank = NativeBank(process)
+            bank = NativeBank(process, BUILD)
             live = []
 
             endpoint = daq = None
