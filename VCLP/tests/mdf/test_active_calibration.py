@@ -17,6 +17,7 @@ from engineering.common.session import EngineeringSession
 from core.datasets.revision import CheckpointHistory, Dataset, checkpoints_from_events
 from services.calibration.journal import CalibrationEvents, FileJournal
 from services.calibration.local import LocalCalibration
+from services.deployment.staging import ComponentStaging
 from services.mdf.committed import Observation
 from services.mdf.segment_writer import SegmentWriter, Window, recover_capture
 from services.standards.committed_measurement import Access, CommittedMeasurement
@@ -122,11 +123,16 @@ class ActiveCalibration(unittest.TestCase):
                 service = LocalCalibration(catalog, initial, bank, authorize=lambda actor, *_:
                                            actor == "engineer", journal=persist)
                 self.assertTrue(writer.submit(Window(events=(encoder.checkpoint(0, initial.identity),))))
+                staging = ComponentStaging(Path(directory) / "staging", {target.identity: len(target.serialized)})
+                part = target.serialized[:16]
+                staging.upload_chunk(target.identity, 0, part)
                 engineer = EngineeringSession("engineer", calibration=service, measurement=measurement,
                                               authorize=lambda *_: True,
-                                              recording_status=lambda: recover_capture(root))
+                                              recording_status=lambda: recover_capture(root),
+                                              deployment_status=lambda: staging.status(target.identity))
                 other = EngineeringSession("viewer", calibration=service, authorize=lambda *_: True)
                 self.assertEqual(engineer.status()["active_revision"], initial.identity)
+                self.assertEqual(engineer.deployment()["received"], len(part))
                 self.assertEqual([obj["object_id"] for obj in engineer.catalog(parameters_only=True)["objects"]],
                                  [GAIN])
                 self.assertTrue(engineer.compare(intermediate))

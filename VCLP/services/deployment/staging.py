@@ -65,6 +65,17 @@ class ComponentStaging:
                 self._sync_directory()
             return offset + len(data)
 
+    def status(self, digest):
+        pending, verified = self._paths(digest)
+        with self.lock:
+            for path, state in ((verified, "VERIFIED"), (pending, "STAGED")):
+                try:
+                    size = path.stat().st_size
+                except FileNotFoundError:
+                    continue
+                return {"state": state, "received": size, "expected": self.components[digest]}
+            return {"state": "MISSING", "received": 0, "expected": self.components[digest]}
+
     def verify_component(self, digest):
         pending, verified = self._paths(digest)
         with self.lock:

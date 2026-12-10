@@ -15,6 +15,8 @@ class DeploymentStaging(unittest.TestCase):
             stage = ComponentStaging(root, {digest: len(data)})
             self.assertEqual(stage.upload_chunk(digest, 0, data[:4]), 4)
             self.assertFalse((root / digest).exists())
+            self.assertEqual(stage.status(digest), {"state": "STAGED", "received": 4,
+                                                   "expected": len(data)})
             stage = ComponentStaging(root, {digest: len(data)})
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 stage.verify_component(digest)
@@ -23,6 +25,7 @@ class DeploymentStaging(unittest.TestCase):
                 stage.upload_chunk(digest, 5, b"x")
             stage.upload_chunk(digest, 4, data[4:])
             self.assertEqual(stage.verify_component(digest).read_bytes(), data)
+            self.assertEqual(stage.status(digest)["state"], "VERIFIED")
             self.assertEqual(stage.upload_chunk(digest, 0, data[:4]), len(data))
 
     def test_unadmitted_paths_and_hash_mismatch_cannot_publish(self):
