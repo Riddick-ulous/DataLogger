@@ -97,6 +97,28 @@ public:
 
     lifecycle::HostApp& app() noexcept { return *app_; }
 
+    // The control owner supplies an independently admitted candidate and
+    // calls at a quiescent dispatch boundary with the old ring drained.
+    // Once hooks begin, a failure is reported for deployment reconciliation.
+    vclp_status_t replace_at_boundary(StaticLoader& candidate) noexcept {
+        if (!app_ || !candidate.app_ || !candidate.last_generation_ ||
+            app_->state() != lifecycle::State::running ||
+            candidate.app_->state() != lifecycle::State::loaded ||
+            *candidate.last_generation_ <= *last_generation_ ||
+            (retired_ & candidate.retired_).any())
+            return VCLP_INCOMPAT;
+
+        if (auto status = app_->stop(); status != VCLP_OK) return status;
+        if (auto status = app_->shutdown(); status != VCLP_OK) return status;
+        if (auto status = unload(); status != VCLP_OK) return status;
+        context_ = std::move(candidate.context_);
+        app_ = std::move(candidate.app_);
+        last_generation_ = candidate.last_generation_;
+        retired_ |= candidate.retired_;
+        if (auto status = app_->init(); status != VCLP_OK) return status;
+        return app_->start();
+    }
+
     vclp_status_t unload() noexcept {
         if (!app_) return VCLP_NOT_FOUND;
         const auto status = app_->unload();

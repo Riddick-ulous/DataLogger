@@ -82,3 +82,21 @@ vclp_status_t native_curve_probe(vclp_ctx_t* ctx) {
         return VCLP_FAULT;
     return VCLP_OK;
 }
+
+static vclp_status_t replacement_step(vclp_ctx_t* ctx) {
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    vclp_value_t value = {0};
+    if (!api || api->abi_minor < 2) return VCLP_INCOMPAT;
+    value.bits = 128;
+    value.type = 5;
+    value.generation = 4;
+    value.quality = 1;
+    return api->publish(ctx, 0x40001, &value);
+}
+
+static const vclp_task_entry_t replacement_tasks[] = {{9, replacement_step}};
+static const vclp_app_desc_v1_t replacement = {
+    sizeof(vclp_app_desc_v1_t), 1, 2, {2}, 1, replacement_tasks,
+    native_init, native_init, native_init, native_init
+};
+const vclp_app_desc_v1_t* replacement_app(void) { return &replacement; }

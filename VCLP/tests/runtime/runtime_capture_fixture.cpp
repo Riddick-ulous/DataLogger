@@ -9,6 +9,8 @@
 #include <iomanip>
 #include <iostream>
 
+extern "C" const vclp_app_desc_v1_t* replacement_app(void);
+
 static void check(bool result) { if (!result) std::abort(); }
 
 int main() {
@@ -63,12 +65,22 @@ int main() {
     check(scheduler.run_until(1000).back().status == VCLP_OK);
     check(receiver.receive_commit(observe) == VCLP_OK && capture.receive(export_batch));
     check(loader.unload() == VCLP_BUSY);
-    check(app.stop() == VCLP_OK && app.shutdown() == VCLP_OK && loader.unload() == VCLP_OK);
-    check(!loader.load(manifest, vclp_get_app_v1(), generated_bindings, store,
-                       ring, {.outputs = 2}, source));
-    check(!loader.load({4, 3}, vclp_get_app_v1(), generated_bindings, store,
-                       ring, {.outputs = 2}, source));
+    StaticLoader candidate;
     auto next = std::vector<Binding>(std::begin(generated_bindings), std::end(generated_bindings));
     for (auto& binding : next) binding.token += 1U << 16;
-    check(loader.load({4, 4}, vclp_get_app_v1(), next, store, ring, {.outputs = 2}, source));
+    BatchRing next_ring(2, 2);
+    check(!candidate.load({4, 4, 1, 3}, replacement_app(), next, store, next_ring,
+                          {.outputs = 2}, source));
+    check(loader.app().state() == vclp::lifecycle::State::running);
+    check(candidate.load({4, 4, 1, 2, sizeof(vclp_api_v1_t)}, replacement_app(),
+                         next, store, next_ring, {.outputs = 2}, source));
+    check(loader.replace_at_boundary(candidate) == VCLP_OK);
+    check(loader.app().step(9, 1500) == VCLP_OK);
+    check(next_ring.consume_commit([](auto values, const auto& id) {
+        check(id.generation == 4 && values.size() == 1 && values[0].value.bits == 128);
+    }));
+    check(loader.app().stop() == VCLP_OK && loader.app().shutdown() == VCLP_OK &&
+          loader.unload() == VCLP_OK);
+    check(!loader.load(manifest, vclp_get_app_v1(), generated_bindings, store,
+                       ring, {.outputs = 2}, source));
 }
