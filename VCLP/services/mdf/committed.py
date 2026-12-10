@@ -52,6 +52,8 @@ def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0
     for row in observations:
         if len(row.boot) != 16 or row.slot not in names or row.type not in TYPES:
             raise ValueError("invalid committed observation")
+        if row.parameter_revision and len(row.parameter_revision) != 32:
+            raise ValueError("invalid parameter revision digest")
         grouped[row.slot].append(row)
     with asammdf.MDF(version="4.20") as recording:
         for slot, rows in sorted(grouped.items()):
@@ -86,6 +88,16 @@ def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0
                 boot = np.asarray([int.from_bytes(row.boot[offset:offset + 8], "big")
                                    for row in rows], dtype="<u8")
                 signals.append(asammdf.Signal(boot, stamps, name=f"{name}.Boot{offset}"))
+            if any(row.parameter_revision for row in rows):
+                present = np.asarray([bool(row.parameter_revision) for row in rows], dtype="u1")
+                signals.append(asammdf.Signal(present, stamps, name=f"{name}.ParameterRevisionPresent"))
+                for offset in range(0, 32, 8):
+                    words = np.asarray([
+                        int.from_bytes(row.parameter_revision[offset:offset + 8], "big")
+                        for row in rows
+                    ], dtype="<u8")
+                    signals.append(asammdf.Signal(words, stamps,
+                                                  name=f"{name}.ParameterRevision{offset}"))
             recording.append(signals, common_timebase=True)
         if raw_frames:
             append_raw_observations(recording, raw_frames)
