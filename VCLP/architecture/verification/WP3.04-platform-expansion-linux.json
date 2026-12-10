@@ -1,0 +1,141 @@
+{
+  "commit": "f53653c7e273b41b57007aa07addd7b93067d31d",
+  "working_tree_changes": [],
+  "target": "Linux host",
+  "python": "3.12.14",
+  "asammdf": "8.8.35",
+  "mdfreader": "4.8.1",
+  "cases": [
+    {
+      "id": "test_active_calibration.ActiveCalibration.test_group_replay_and_corrupted_artifact_fail_closed",
+      "status": "pass"
+    },
+    {
+      "id": "test_active_calibration.ActiveCalibration.test_native_activation_history_without_signal_publication",
+      "status": "pass"
+    },
+    {
+      "id": "test_capture_queue.CaptureQueueTest.test_fifo_and_explicit_rejection",
+      "status": "pass"
+    },
+    {
+      "id": "test_capture_queue.CaptureQueueTest.test_invalid_input",
+      "status": "pass"
+    },
+    {
+      "id": "test_committed_runtime.RuntimeToMdf.test_native_commits_survive_independent_mdf_readback",
+      "status": "pass"
+    },
+    {
+      "id": "test_continuous_runtime.ContinuousRuntime.test_core_continues_during_disconnect_with_invalid_can",
+      "status": "pass"
+    },
+    {
+      "id": "test_continuous_runtime.ContinuousRuntime.test_disconnect_invalidates_measurement_until_new_boot",
+      "status": "pass"
+    },
+    {
+      "id": "test_continuous_runtime.ContinuousRuntime.test_interrupted_input_does_not_finalize_as_complete",
+      "status": "pass"
+    },
+    {
+      "id": "test_continuous_runtime.ContinuousRuntime.test_interrupted_rotation_leaves_orphan_and_marks_session_incomplete",
+      "status": "pass"
+    },
+    {
+      "id": "test_continuous_runtime.ContinuousRuntime.test_multi_segment_can_mdf_and_independent_measurement_consumer",
+      "status": "pass"
+    },
+    {
+      "id": "test_continuous_runtime.ContinuousRuntime.test_recovery_does_not_authorize_segments_from_corrupt_manifest",
+      "status": "pass"
+    },
+    {
+      "id": "test_continuous_runtime.ContinuousRuntime.test_writer_stall_accounts_for_terminal_overflow",
+      "status": "pass"
+    },
+    {
+      "id": "test_dataset_checkpoints.DatasetCheckpoints.test_native_publication_references_reconstructable_fixture_dataset",
+      "status": "pass"
+    },
+    {
+      "id": "test_dataset_checkpoints.DatasetCheckpoints.test_reconstruct_snapshot_from_independent_mdf_event_readback",
+      "status": "pass"
+    },
+    {
+      "id": "test_dataset_checkpoints.DatasetCheckpoints.test_writer_records_revision_transitions_and_rejects_missing_artifact",
+      "status": "pass"
+    },
+    {
+      "id": "test_native_peer.NativePeer.test_native_task_and_recording_follow_resnapshot",
+      "status": "pass"
+    },
+    {
+      "id": "test_poc.MdfInteropProbe.test_independent_reader_checks_values_quality_and_time",
+      "status": "pass"
+    },
+    {
+      "id": "test_session_probe.SessionCommitProbe.test_completed_and_interrupted_segments_are_distinguished",
+      "status": "pass"
+    },
+    {
+      "id": "test_session_probe.SessionCommitProbe.test_invalid_commit_metadata_and_symlink_are_never_complete",
+      "status": "pass"
+    },
+    {
+      "id": "test_session_probe.SessionCommitProbe.test_manifest_checksum_and_missing_segment_are_reported",
+      "status": "pass"
+    },
+    {
+      "id": "test_session_probe.SessionCommitProbe.test_writer_sigkill_at_commit_barriers",
+      "status": "pass"
+    },
+    {
+      "id": "test_standard_can_probe.StandardCanProbe.test_bus_event_metadata_and_independent_payload_reader",
+      "status": "pass"
+    },
+    {
+      "id": "test_stream_profile.StreamProfile.test_bounded_queue_rejects_writer_stall_without_silent_loss",
+      "status": "pass"
+    },
+    {
+      "id": "test_stream_profile.StreamProfile.test_cli_writes_failure_evidence_for_full_queue",
+      "status": "pass"
+    },
+    {
+      "id": "test_stream_profile.StreamProfile.test_four_bus_logging_profile_is_independently_readable",
+      "status": "pass"
+    },
+    {
+      "id": "test_stream_profile.StreamProfile.test_multi_batch_writer_is_independently_readable",
+      "status": "pass"
+    },
+    {
+      "id": "test_stream_profile.StreamProfile.test_queued_writer_segment_commit_and_orphan_recovery",
+      "status": "pass"
+    },
+    {
+      "id": "test_stream_profile.StreamProfile.test_sigkill_queued_writer_after_segment_rename",
+      "status": "pass"
+    },
+    {
+      "id": "test_virtual_runtime.VirtualRuntimeMdf.test_decoded_frames_drive_native_output_and_terminal_loss_is_readable",
+      "status": "pass"
+    },
+    {
+      "id": "test_virtual_runtime.VirtualRuntimeMdf.test_empty_user_selection_retains_core_and_real_capture_loss",
+      "status": "pass"
+    },
+    {
+      "id": "test_xcp_scoped_network.ScopedXcpNetwork.test_isolated_scalar_and_artifact_interop",
+      "status": "pass"
+    }
+  ],
+  "counts": {
+    "pass": 31,
+    "fail": 0,
+    "error": 0,
+    "skip": 0
+  },
+  "outcome": "pass"
+}

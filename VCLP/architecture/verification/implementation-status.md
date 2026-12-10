@@ -1,5 +1,50 @@
 # Implementation status — Run 001
 
+## Calibration, deployment and engineering platform · 2026-12-10
+
+Starting HEAD `4195e31`. Final implementation source `f53653c`.
+This status commit adds the retained verification evidence. No work package
+or physical gate reached full acceptance.
+
+| Package and criterion | Host evidence | Remaining acceptance |
+| --- | --- | --- |
+| WP3.07 / WP3.13 · readiness before scheduled apply | The pre-arm check matches the transaction and both revision hashes for every expected participant, validates its boot, rejects stale or uncertain clocks and partition state, rejects master changes and deadline expiry, and delegates boundary admission to the owning runtime. Two-participant deterministic tests exercise these branches. | Time evidence comes from the caller. Clock mapping, heartbeat, participant transport, durable distributed coordination, arming, restart reconciliation and fault recovery still need implementation. Lead and uncertainty bounds must be admitted and measured. |
+| WP3.12 · ICD-09 manifest, local activation and previous-good | Parses the ICD-09 host subset, verifies all referenced bytes, checks Catalog/hardware/ABI, and requires explicit authorization, authenticity and resource/dependency admission callbacks. A test runtime adapter verified local preparation, activation, rollback and durable previous-good state. Failure before activation retained the active deployment. Unverified activation remained IN_DOUBT when reopened. | Resource/dependency policy, security provider and native loader integration are provider responsibilities. No actual application replacement or interrupted-power recovery is qualified. A host test adapter performed activation. |
+| WP4.01 · ICD-12 common engineering session | A test client used the actual host calibration and measurement services. It browsed typed Catalog objects, compared a staged dataset, validated and activated it, read history/outcome, and queried real staging and recording status. Distinct sessions, including those with the same principal, could not adopt another session's transaction. | Local in-process session only. Acquisition Manager admission (WP3.11), remote session/transport (WP3.01), device discovery, and the WP4.02 CLI and WP4.04 UI remain open. |
+| WP1.03/1.05/1.07 and WP3.06/3.07 · native structured calibration | Existing native scalar activation, read-only UDP DAQ, independent MDF replay and external CDF numerical curve/map validation passed. | The [structured ABI decision request](DR-native-structured-calibration.md) needs approval before native curve/map layouts, interpolation and RT admission can be implemented. |
+| WP1.04 / WP3.08 / WP5.03 · peer and load | Relevant host and MDF/XCP regressions passed. The calibration integration checked two UDP DTOs against native values and independent MDF. | No new capacity or throughput profile was executed. Multi-signal peer inputs, network reconnection after boot/deployment change and connected 32,768-channel capacity and all requested value-rate profiles remain open. |
+
+The local admission path connects verified WP3.12 staging to an ICD-09
+activation adapter and exposes progress through WP4.01. The pre-arm check
+connects logical ICD-06 TimeStatus evidence to the WP3.07 readiness gate.
+Neither increment closes its work-package dependency gate. ARM/AMP, WCET,
+physical CAN G2 (500 µs), SSD power loss, and full user recording budget
+remain pending.
+
+Commands from `VCLP/`:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo /workspace/.vclp-venv/bin/python ci/run_host.py
+VCLP_SCOPED_XCPLITE=/tmp/vclp-distributed-xcp-build/libxcplite.so VCLP_XCP_REFERENCE_CLIENT=/workspace/.vclp-xcplite/tools/xcpclient/target/release/xcpclient /workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+VCLP_CALIBRATION_DAQ=/tmp/vclp-distributed-xcp-build/libxcplite.so /workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/mdf -p test_active_calibration.py -v
+VCLP_CDF_DTD=/tmp/vclp-asamint-cdf-reference/asamint/data/dtds/cdf_v2.0.0.sl.dtd /workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/catalog -p test_cdf.py -v
+python -m unittest discover -s tests/deployment -v
+python -m unittest discover -s tests/calibration -v
+```
+
+Plan validator emitted three PASS diagnostics. [Host 20/20](WP5.01-platform-expansion-linux.json),
+[MDF/XCP 31/31](WP3.04-platform-expansion-linux.json), focused native
+calibration over UDP 2/2, external CDF 2/2, deployment 4/4 and scheduled
+pre-arm 1/1 passed. The MDF and focused UDP evidence predates the final
+malformed deployment identity guard, which is covered by the final host
+and deployment tests.
+
+Next: connect admitted deployment bundles to loader readback, implement
+clock mapping and admitted boundary calculation, and expose the existing
+engineering session through a minimal WP4.02 CLI. Structured native access
+awaits the requested ABI decision. XCP remains read-only.
+
 ## Active calibration and deployment staging · 2026-12-10
 
 Starting HEAD `850148c`. Final implementation source `a9c172c`.
