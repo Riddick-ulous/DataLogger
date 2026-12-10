@@ -65,7 +65,11 @@ def main():
     parser.add_argument("--no-file-io", action="store_true", help="measure native and observer path without MDF I/O")
     parser.add_argument("--unpaced", action="store_true")
     parser.add_argument("--xcp-library", type=Path, help="scoped XCPlite shared library")
+    parser.add_argument("--daq-rate", type=int, default=100,
+                        help="requested network DAQ events per second")
     args = parser.parse_args()
+    if args.xcp_library and (not 1 <= args.daq_rate <= args.rate or args.rate % args.daq_rate):
+        parser.error("DAQ rate must divide the input rate and be positive")
     if args.xcp_library and (args.no_file_io or args.unpaced):
         parser.error("network DAQ requires a paced MDF run")
     args.frames = args.frames if args.frames is not None else args.seconds * args.rate
@@ -89,7 +93,7 @@ def main():
     active_boot = None
     measured = 0
     daq = endpoint = None
-    daq_indices = range(0, args.frames, max(1, args.rate // 100))
+    daq_indices = range(0, args.frames, max(1, args.rate // args.daq_rate))
     if args.xcp_library:
         ecu = VirtualECU(42)
         ecu.boot()
@@ -181,7 +185,7 @@ def main():
         "measurement_matches_independent_mdf": None if args.no_file_io else expected.digest() == actual.digest(),
     }
     if daq:
-        report["network_daq"] = {"attempted": len(daq_indices), "received": len(daq.values),
+        report["network_daq"] = {"configured_rate": args.daq_rate, "attempted": len(daq_indices), "received": len(daq.values),
                                  "matches_mdf": daq.values == daq_mdf}
     (args.out / "host_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
