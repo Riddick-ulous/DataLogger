@@ -61,7 +61,7 @@ class LocalCalibration:
             raise RuntimeError("local calibration requires reconciliation")
 
     def _authorize(self, tx, now, phase):
-        if not self.authorize(tx.actor, tx.base, tx.target.identity):
+        if not self.authorize(tx.actor, phase, tx.target.identity):
             self._record(tx, now, phase, "REJECTED")
             raise PermissionError("calibration authorization failed")
 
