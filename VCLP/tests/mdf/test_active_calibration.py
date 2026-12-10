@@ -138,6 +138,9 @@ class ActiveCalibration(unittest.TestCase):
                 first = engineer.stage(UUID(int=2), initial.identity, intermediate, 3)
                 with self.assertRaises(PermissionError):
                     other.prepare(first, 4)
+                same_principal = EngineeringSession("engineer", calibration=service, authorize=lambda *_: True)
+                with self.assertRaises(PermissionError):
+                    same_principal.stage(first, initial.identity, intermediate, 4)
                 engineer.validate(first, 4)
                 second = service.stage(UUID(int=3), "engineer", intermediate.identity, target, 4)
                 engineer.prepare(first, 5)
