@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 import tempfile
 import unittest
@@ -78,3 +79,42 @@ class DatasetCheckpoints(unittest.TestCase):
             entries = checkpoints_from_events(bytes(data) for data in records)
         history = CheckpointHistory(model, entries, {revision.identity: artifact})
         self.assertEqual(history.at(first.dispatch_ns).identity, revision.identity)
+
+    def test_writer_records_revision_transitions_and_rejects_missing_artifact(self):
+        from services.mdf.committed import Observation
+        from services.mdf.segment_writer import SegmentWriter, Window, recover_capture
+
+        parameter = str(UUID(int=4))
+        model = Catalog([{"object_id": parameter, "kind": "parameter", "name": "Gain",
+                          "type": {"kind": "u32"}, "unit": "1", "dimension": "scalar",
+                          "owner": "Task", "source_key": "test:gain",
+                          "capabilities": ["calibratable"]}], {"1": "scalar"}, 1)
+        revisions = [Dataset.create(model, {parameter: value}) for value in (7, 9)]
+        first = Observation(UUID(int=1).bytes, 1, 0, 1, 1, 1, 1, 10, 1, 0,
+                            1, 100, 10, 1, 0, 1, 5, bytes.fromhex(revisions[0].identity))
+        changed = replace(first, commit=2, release=2, dispatch_ns=20,
+                          parameter_revision=bytes.fromhex(revisions[1].identity))
+        missing = replace(changed, commit=3, release=3, dispatch_ns=30,
+                          parameter_revision=b"x" * 32)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "session"
+            writer = SegmentWriter(root, {1: "Derived"}, catalog=model, datasets=revisions,
+                                   dataset_group=UUID(int=4))
+            try:
+                self.assertTrue(writer.submit(Window((first, changed))))
+                self.assertTrue(writer.submit(Window((missing,))))
+            finally:
+                report = writer.close()
+            self.assertEqual(report["status"], "INCOMPLETE")
+            self.assertEqual(report["failed_observations"], 1)
+            self.assertIn("unregistered", report["error"])
+            scan = recover_capture(root)
+            self.assertEqual(scan["segments"], ("segment_000000.mf4",))
+            found = mdfreader.Mdf(str(root / scan["segments"][0]))
+            entries = checkpoints_from_events(
+                bytes(data) for data in found.get_channel_data("System.Event.RecordV1"))
+            artifacts = {p.stem.removeprefix("dataset-"): p.read_bytes()
+                         for p in root.glob("dataset-*.json")}
+            history = CheckpointHistory(model, entries, artifacts)
+            self.assertEqual(history.at(19).read(parameter), 7)
+            self.assertEqual(history.at(20).read(parameter), 9)
