@@ -1,0 +1,84 @@
+[
+  {
+    "source_commit": "6e2adf65e703784dc711f1de2486cdeea220ce3f",
+    "frames": 300000,
+    "recorded_outputs": 300000,
+    "measurements": 300000,
+    "target_frames_per_second": 5000,
+    "buses": 2,
+    "file_io": true,
+    "duration_wall_s": 60.012462694999996,
+    "frames_per_wall_second": 4998.961657759044,
+    "python_cpu_s": 15.030287467,
+    "native_child_cpu_s": 4.829402,
+    "python_peak_rss_kib": 116112,
+    "native_children_peak_rss_kib": 110960,
+    "mdf_bytes_per_wall_second": 1164612.4964943836,
+    "host_round_trip_latency_ns": {
+      "p50": 35673,
+      "p95": 63234,
+      "p99": 202402,
+      "max": 11348240
+    },
+    "latency_sample_count": 4096,
+    "capture": {
+      "segments": 303,
+      "bytes_committed": 69891264,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "measurement_queue_drops": {
+      "fast": 0,
+      "stalled": 299999
+    },
+    "measurement_matches_independent_mdf": true
+  },
+  {
+    "source_commit": "6e2adf65e703784dc711f1de2486cdeea220ce3f",
+    "frames": 1200000,
+    "recorded_outputs": 1200000,
+    "measurements": 1200000,
+    "target_frames_per_second": 20000,
+    "buses": 4,
+    "file_io": true,
+    "duration_wall_s": 60.27215411100002,
+    "frames_per_wall_second": 19909.691593070056,
+    "python_cpu_s": 39.072124855,
+    "native_child_cpu_s": 15.755892,
+    "python_peak_rss_kib": 122204,
+    "native_children_peak_rss_kib": 111004,
+    "mdf_bytes_per_wall_second": 4340167.8247344745,
+    "host_round_trip_latency_ns": {
+      "p50": 32299,
+      "p95": 71277,
+      "p99": 122715,
+      "max": 10177949
+    },
+    "latency_sample_count": 4096,
+    "capture": {
+      "segments": 303,
+      "bytes_committed": 261591264,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "measurement_queue_drops": {
+      "fast": 0,
+      "stalled": 1199999
+    },
+    "measurement_matches_independent_mdf": true
+  }
+]

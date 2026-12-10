@@ -1,0 +1,132 @@
+{
+  "commit": "0f14f77a5f8a5a9b4d20262bf43a3b0913515a38",
+  "working_tree_changes": [],
+  "target": "host",
+  "platform": "Linux",
+  "machine": "x86_64",
+  "steps": [
+    {
+      "command": [
+        "cmake",
+        "--preset",
+        "host"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cmake",
+        "--build",
+        "--preset",
+        "host"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "ctest",
+        "--preset",
+        "host",
+        "--output-junit",
+        "/workspace/DataLogger/VCLP/out/host/ctest.xml"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "artifacts": {
+    "out/host/ctest.xml": "aecfb7315f0bc1853022dab697784bdfc881b8dc9ed46390bd8bf8b22203156a",
+    "build/host/vclp_host_smoke": "554acf80990c7f7d318e2fa15c49b530c8eaf6dec1026ef15901bafaeca7494f",
+    "build/host/vclp_abi_reference": "0019a59dc4646a462ed21653dd7ec2229efd74cdf73509a1aa7cfca6b0486437",
+    "build/host/vclp_rust_reference": "361cbed854aca62f420011087621cebd69759eee6384a9e366647b60a2ec095c",
+    "build/host/vclp_signal_store_reference": "a7775a840f08954844052dce41b14b05ba1f1356965722030092696b8c8c06ef"
+  },
+  "outcome": "pass",
+  "toolchain": {
+    "compiler": "GNU-14.2.0",
+    "cmake": "4.5.1",
+    "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+    "python": "3.12.14",
+    "rust": "rustc 1.85.1 (4eb161250 2025-03-15)"
+  },
+  "ctest": {
+    "counts": {
+      "pass": 18,
+      "fail": 0,
+      "skip": 0
+    },
+    "cases": [
+      {
+        "name": "host_smoke",
+        "status": "pass"
+      },
+      {
+        "name": "plan_validation",
+        "status": "pass"
+      },
+      {
+        "name": "infrastructure_acceptance",
+        "status": "pass"
+      },
+      {
+        "name": "infrastructure_policy",
+        "status": "pass"
+      },
+      {
+        "name": "runner_acceptance",
+        "status": "pass"
+      },
+      {
+        "name": "catalog_contract_acceptance",
+        "status": "pass"
+      },
+      {
+        "name": "wire_acceptance",
+        "status": "pass"
+      },
+      {
+        "name": "standards_mapping_probe",
+        "status": "pass"
+      },
+      {
+        "name": "virtual_ecu_foundation",
+        "status": "pass"
+      },
+      {
+        "name": "signal_store_reference",
+        "status": "pass"
+      },
+      {
+        "name": "scheduler_host_reference",
+        "status": "pass"
+      },
+      {
+        "name": "lifecycle_host_reference",
+        "status": "pass"
+      },
+      {
+        "name": "native_host_app_run",
+        "status": "pass"
+      },
+      {
+        "name": "abi_c_cpp_reference",
+        "status": "pass"
+      },
+      {
+        "name": "abi_rust_reference",
+        "status": "pass"
+      },
+      {
+        "name": "runtime_api_host",
+        "status": "pass"
+      },
+      {
+        "name": "runtime_capture_fixture",
+        "status": "pass"
+      },
+      {
+        "name": "can_acquisition",
+        "status": "pass"
+      }
+    ]
+  }
+}

@@ -1,5 +1,60 @@
 # Implementation status — Run 001
 
+## Distributed runtime and calibration · 2026-12-10
+
+Starting HEAD `7f3fbbc`. Final implementation reviewed by the suites below
+`0f14f77`. The branch HEAD adds this evidence. No full WP acceptance or
+physical gate closed.
+
+| Packages | Host evidence | Remaining acceptance |
+| --- | --- | --- |
+| WP1.03 / WP1.05 / WP1.06, WP3.06 | Generated typed scalar parameter bindings are consumed by the native fixture. Preallocated immutable banks preserve a single revision across one release. Separate compilation exercises read permissions, old snapshot after prepare, abort, stale base and activation between releases. Accepted publications carry revision identity. | Production deployment admission, operational prepare/verify/commit journal, and cross-target ABI and timing. |
+| WP3.06 | CDF 2.0 numeric scalar, curve and map round-trip preserves Catalog identity, type, unit, dimensions, values, axis order and canonical revision hash. Tests exercise mismatches and unsupported content. External ASAM CDF 2.0 DTD validated the export. | Broader CDF tool interchange and profile coverage. Unsupported CDF content is explicitly rejected. |
+| WP3.04 / WP3.06 | Independent MDF readback reconstructs the native fixture's immutable dataset from digest metadata and a typed checkpoint event correlated to the observation. | The fixture supplies the checkpoint event and artifact. Automatic transaction-event persistence and artifact retention in production Capture remain open. |
+| WP3.08 | The scoped UDP endpoint stages up to eight ODTs per list and admits up to eight lists. A separate UDP client verified two lists with three ODTs at one committed revision; the independently built xcpclient verified generated A2L and DAQ. Catalog-only access, invalid address and write rejection, and deployment retirement regressions passed. | One admitted loopback session. Bounded queue can lose individual DTOs. Sustained network DAQ alongside continuous capture, wider transport authorization and concurrent sessions remain open. |
+| WP1.04 / WP1.07 / WP5.03 | Existing HELLO/resnapshot regression remains green. Continuous acquisition, native processing, System Core and recording completed both measured profiles. | Native tasks and downstream consumers still need remote mirror integration. Deployed heartbeat/transport remains gated by the approved interface. |
+
+[Connected 60-second evidence](WP5.03-distributed-60s-linux.json) uses source
+`6e2adf6`. The measurement branch is in-process; network DAQ runs in the
+separate interoperability test. Both profiles independently reconstructed
+every fast measurement from MDF. Intentional stalled-consumer copies were
+dropped and counted independently of Capture.
+
+| Configured CAN rate and buses | Wall rate | Raw frames and derived samples each | Capture loss | Host P99 | MDF bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 5,000/s, 2 | 4,999.0/s | 300,000 | 0 | 202.4 µs | 69,891,264 |
+| 20,000/s, 4 | 19,909.7/s | 1,200,000 | 0 | 122.7 µs | 261,591,264 |
+
+Peak writer queue occupancy was 1 window each. Python and native process
+CPU times were 15.03/4.83 s and 39.07/15.76 s respectively. Python peak RSS
+was 116,112 and 122,204 KiB. These host profiles exercise one derived
+output per frame. The 32,768-channel and 2,048,000 user values/s acceptance
+requirements remain open, as do ARM/AMP, WCET, physical CAN G2 (500 µs)
+and SSD power-loss durability.
+
+Commands from `VCLP/`:
+
+```sh
+python validate_plan.py
+PATH=/workspace/.vclp-venv/bin:/workspace/.vclp-cargo/bin:$PATH RUSTUP_HOME=/workspace/.vclp-rustup CARGO_HOME=/workspace/.vclp-cargo /workspace/.vclp-venv/bin/python ci/run_host.py
+VCLP_SCOPED_XCPLITE=/tmp/vclp-distributed-xcp-build/libxcplite.so VCLP_XCP_REFERENCE_CLIENT=/workspace/.vclp-xcplite/tools/xcpclient/target/release/xcpclient /workspace/.vclp-poc-venv/bin/python ci/run_mdf.py
+VCLP_CDF_DTD=/tmp/vclp-asamint-cdf-reference/asamint/data/dtds/cdf_v2.0.0.sl.dtd /workspace/.vclp-poc-venv/bin/python -m unittest discover -s tests/catalog -p test_cdf.py -v
+/workspace/.vclp-poc-venv/bin/python ci/run_continuous.py --rate 5000 --seconds 60 --window 1000 --out /tmp/vclp-distributed-rate5000
+/workspace/.vclp-poc-venv/bin/python ci/run_continuous.py --rate 20000 --buses 4 --seconds 60 --window 4000 --out /tmp/vclp-distributed-rate20000
+```
+
+Plan validator emitted three PASS diagnostics. [Host 18/18](WP5.01-distributed-linux.json),
+[MDF/XCP 27/27](WP3.04-distributed-linux.json) and independent CDF checks
+2/2 passed. External DTD came from the asamint checkout at
+`1160b136250f28bd38e98c7baca1506bc17a551a` with lxml 6.2.1. The accompanying
+external XSD did not compile in lxml; external validation used the DTD.
+
+Next: bind recovered remote snapshots to native task inputs and their
+consumer invalidation, then run continuous loopback DAQ alongside the
+recording path and connect the local parameter activation journal to
+Capture. Distributed activation, rollback and reconciliation remain
+gated by WP3.07; this increment introduces no new architecture decisions.
+
 ## Integration blockers follow-up · 2026-12-09
 
 Starting HEAD `e925954`. Verified host source `eb023c2` and final
