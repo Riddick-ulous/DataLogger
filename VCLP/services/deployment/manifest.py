@@ -11,6 +11,15 @@ def _digest(value):
     return value[7:]
 
 
+def _uuid(value):
+    if not isinstance(value, str):
+        raise ValueError("manifest identity must be a UUID string")
+    identity = UUID(value)
+    if not identity.int:
+        raise ValueError("manifest identity must be nonzero")
+    return identity
+
+
 def _unique(items):
     result = {}
     for key, value in items:
@@ -64,8 +73,8 @@ class DeploymentManifest:
             if len(set(apps)) != len(apps):
                 raise ValueError("duplicate application component")
             groups.append((target, _digest(group[binary]), apps))
-        return cls(_digest(data["deployment_id"]), UUID(data["project_id"]),
-                   UUID(data["variant_id"]), _digest(data["catalog_hash"]), hardware,
+        return cls(_digest(data["deployment_id"]), _uuid(data["project_id"]),
+                   _uuid(data["variant_id"]), _digest(data["catalog_hash"]), hardware,
                    (abi["major"], abi["minor"]), tuple(groups), _digest(data["dataset"]),
                    _digest(data["logging"]), _digest(data["resources"]))
 

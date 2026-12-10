@@ -20,6 +20,10 @@ class ManifestAdmission(unittest.TestCase):
                     "dataset": ref, "logging": ref, "resources": ref,
                     "abi": {"major": 1, "minor": 1}}
         raw = json.dumps(manifest).encode()
+        from services.deployment.manifest import DeploymentManifest
+        for invalid in (7, str(UUID(int=0))):
+            with self.assertRaises(ValueError):
+                DeploymentManifest.parse(json.dumps(manifest | {"project_id": invalid}).encode())
         with tempfile.TemporaryDirectory() as directory:
             stage = ComponentStaging(Path(directory), {digest: 9})
             stage.upload_chunk(digest, 0, b"comp")
