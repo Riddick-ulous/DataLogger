@@ -139,7 +139,7 @@ class ActiveCalibration(unittest.TestCase):
                 aborted = service.stage(UUID(int=5), "engineer", target.identity, intermediate, 13)
                 service.prepare(aborted, 14)
                 service.abort(aborted, 15)
-                rollback = service.stage(UUID(int=6), "engineer", target.identity, initial, 16)
+                rollback = service.stage_rollback(UUID(int=6), "engineer", initial.identity, 16)
                 service.prepare(rollback, 17)
                 service.activate_at_boundary(rollback, 18)
                 bank.send("3")

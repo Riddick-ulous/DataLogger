@@ -80,14 +80,17 @@ class LocalCalibration:
         self.transactions[identity] = (tx, "STAGED")
         return tx
 
-    def prepare(self, tx, now):
+    def stage_rollback(self, identity, actor, previous, now):
         self._check_owner()
-        self._authorize(tx, now, "PREPARE")
+        if previous not in self.history:
+            raise ValueError("rollback target was never active")
+        return self.stage(identity, actor, self.active.identity, self.history[previous], now)
+
+    def validate(self, tx, now):
+        self._check_owner()
+        self._authorize(tx, now, "VALIDATE")
         if self.transactions.get(tx.identity) != (tx, "STAGED"):
             raise ValueError("transaction is not staged")
-        if self.pending is not None:
-            self._record(tx, now, "PREPARE", "REJECTED")
-            raise RuntimeError("local bank already reserved")
         try:
             if tx.base != self.active.identity or self.runtime.revision() != tx.base:
                 raise ValueError("stale calibration base")
@@ -96,6 +99,16 @@ class LocalCalibration:
             self._record(tx, now, "VALIDATE", "REJECTED")
             raise
         self._record(tx, now, "VALIDATE", "SUCCEEDED")
+
+    def prepare(self, tx, now):
+        self._check_owner()
+        self._authorize(tx, now, "PREPARE")
+        if self.transactions.get(tx.identity) != (tx, "STAGED"):
+            raise ValueError("transaction is not staged")
+        if self.pending is not None:
+            self._record(tx, now, "PREPARE", "REJECTED")
+            raise RuntimeError("local bank already reserved")
+        self.validate(tx, now)
         try:
             self.runtime.prepare(tx.base, tx.target)
         except (ValueError, RuntimeError):
