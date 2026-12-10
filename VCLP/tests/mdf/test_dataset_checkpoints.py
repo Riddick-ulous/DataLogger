@@ -50,18 +50,28 @@ class DatasetCheckpoints(unittest.TestCase):
         self.assertEqual(len(first.parameter_revision), 32)
         artifact = (build / "generated_virtual_bindings.dataset.json").read_bytes()
         revision = Dataset.load(model, artifact, first.parameter_revision.hex())
-        checkpoint = CoreEvent(1, 16, 5, 1, 0, first.dispatch_ns, 0, UUID(bytes=first.boot),
-                               first.node, first.core, 255, 1, first.dispatch_ns, UUID(int=2),
-                               first.parameter_revision, first.domain, first.commit, UUID(int=3))
+        from services.mdf.segment_writer import SegmentWriter, Window
+
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "native.mf4"
-            write_committed(path, rows, {first.slot: "Derived"},
-                            core_events=[(first.dispatch_ns, checkpoint)])
-            recording = mdfreader.Mdf(str(path))
+            root = Path(directory) / "session"
+            writer = SegmentWriter(root, {first.slot: "Derived"}, catalog=model,
+                                   datasets=(revision,), dataset_group=UUID(int=4))
+            try:
+                self.assertTrue(writer.submit(Window(tuple(rows[:1]))))
+                self.assertTrue(writer.submit(Window(tuple(rows[1:]))))
+            finally:
+                report = writer.close()
+            self.assertEqual(report["status"], "COMPLETE")
+            self.assertEqual(list(root.glob("dataset-*.json")),
+                             [root / f"dataset-{revision.identity}.json"])
+            artifact = (root / f"dataset-{revision.identity}.json").read_bytes()
+            recording = mdfreader.Mdf(str(root / "segment_000000.mf4"))
+            later = mdfreader.Mdf(str(root / "segment_000001.mf4"))
+            self.assertNotIn("System.Event.RecordV1", later)
             self.assertTrue(all(recording.get_channel_data("Derived.ParameterRevisionPresent")))
             words = [recording.get_channel_data(f"Derived.ParameterRevision{offset}")
                      for offset in range(0, 32, 8)]
-            for row, parts in zip(rows, zip(*words), strict=True):
+            for row, parts in zip(rows[:1], zip(*words), strict=True):
                 digest = b"".join(int(part).to_bytes(8, "big") for part in parts)
                 self.assertEqual(digest, row.parameter_revision)
             records = recording.get_channel_data("System.Event.RecordV1")
