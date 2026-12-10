@@ -19,5 +19,5 @@ append-only profile for locally resident curve/map lookup, bounded
 axis/cell reads and optional custom instrumentation. The same document
 defines exact C signatures, ILP32/LP64 offsets, generated C++ and Rust
 wrappers, numeric behavior, task snapshot and resource contracts.
-Production headers currently expose the existing ABI. Independent
+The public headers expose the ABI 1.2 append at the original 1.1 prefix. Independent
 language fixtures and ARM hard-float/cache/WCET acceptance are release gates.

@@ -57,6 +57,15 @@ class EngineeringSession:
         self._transactions[identity] = tx
         return identity
 
+    def stage_cell(self, identity, base, object_id, coordinates, value, time_ns):
+        self._check("stage", "calibration")
+        if identity in self.calibration.transactions and identity not in self._transactions:
+            raise PermissionError("transaction is outside this session")
+        tx = self.calibration.stage_cell(identity, self.principal, base, object_id,
+                                         coordinates, value, time_ns)
+        self._transactions[identity] = tx
+        return identity
+
     def _own(self, identity, action):
         self._check(action, "calibration")
         if identity not in self._transactions:

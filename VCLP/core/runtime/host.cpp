@@ -287,10 +287,12 @@ vclp_status_t HostContext::param_lookup(vclp_ctx_t* ctx, vclp_handle_t token, do
         return ParameterImage::lerp(image.element(h.values, std::size_t(ix.low) * stride + iy),
                                     image.element(h.values, std::size_t(ix.high) * stride + iy), ix.weight);
     };
-    double value = lerp_x(0);
+    double value;
     if (h.ny) {
         const auto iy = image.interval(h.y, h.ny, y, h.flags & 2);
         value = ParameterImage::lerp(lerp_x(iy.low), lerp_x(iy.high), iy.weight);
+    } else {
+        value = lerp_x(0);
     }
     if (!std::isfinite(value)) return VCLP_FAULT;
     *out = value;
