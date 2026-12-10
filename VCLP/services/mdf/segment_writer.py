@@ -20,18 +20,20 @@ class Window:
     core: tuple = ()
     end_ns: int = 0
     terminal_loss: int = 0
+    events: tuple = ()
 
 
 class SegmentWriter:
     """Single submitter and one writer worker. Only finalization can wait."""
-    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None):
+    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None, activation_events=False):
         if depth < 1 or window_limit < 1:
             raise ValueError("invalid Capture bounds")
         self.datasets = {item.identity: Dataset.load(catalog, item.serialized, item.identity)
                          for item in datasets}
-        if self.datasets and not isinstance(dataset_group, UUID):
+        if self.datasets and not activation_events and not isinstance(dataset_group, UUID):
             raise ValueError("dataset group identity is required")
         self.dataset_group = dataset_group
+        self.activation_events = activation_events
         self.checkpoint_sequence = 0
         self.active_checkpoint = None
         root.mkdir(parents=True, exist_ok=False)
@@ -57,7 +59,7 @@ class SegmentWriter:
         if self.closed:
             raise RuntimeError("recording is closed")
         if (len(window.observations) > self.limit or len(window.raw) > self.limit
-                or len(window.core) > 76):
+                or len(window.core) > 76 or len(window.events) > self.limit):
             raise ValueError("Capture window exceeds admission")
         self.terminal_loss += window.terminal_loss
         try:
@@ -76,7 +78,15 @@ class SegmentWriter:
                 self._count_failed(window)
                 continue
             try:
-                events = self._checkpoints(window)
+                events = window.events
+                if self.activation_events:
+                    for _, event in events:
+                        if event.kind in (13, 16):
+                            self._persist_dataset(event.artifact.hex())
+                else:
+                    if events:
+                        raise ValueError("explicit calibration events require admission")
+                    events = self._checkpoints(window)
                 path = commit_segment(
                     self.root, self.segments,
                     lambda path: write_committed(
@@ -101,18 +111,7 @@ class SegmentWriter:
             if identity == self.active_checkpoint:
                 continue
             digest = row.parameter_revision.hex()
-            dataset = self.datasets.get(digest)
-            if dataset is None:
-                raise ValueError("unregistered active dataset revision")
-            path = self.root / f"dataset-{digest}.json"
-            if not path.exists():
-                pending = path.with_suffix(".tmp")
-                with pending.open("wb") as file:
-                    file.write(dataset.serialized)
-                    file.flush()
-                    os.fsync(file.fileno())
-                pending.replace(path)
-                _sync_directory(self.root)
+            self._persist_dataset(digest)
             self.checkpoint_sequence += 1
             event = CoreEvent(1, 16, 5, row.generation, row.epoch, row.dispatch_ns,
                               self.checkpoint_sequence, UUID(bytes=row.boot), row.domain,
@@ -122,6 +121,23 @@ class SegmentWriter:
             events.append((row.dispatch_ns, event))
             self.active_checkpoint = identity
         return events
+
+    def _persist_dataset(self, digest):
+        dataset = self.datasets.get(digest)
+        if dataset is None:
+            raise ValueError("unregistered active dataset revision")
+        path = self.root / f"dataset-{digest}.json"
+        if path.exists():
+            if path.read_bytes() != dataset.serialized:
+                raise ValueError("corrupted dataset artifact")
+        else:
+            pending = path.with_suffix(".tmp")
+            with pending.open("wb") as file:
+                file.write(dataset.serialized)
+                file.flush()
+                os.fsync(file.fileno())
+            pending.replace(path)
+            _sync_directory(self.root)
 
     def _count_failed(self, window):
         self.failed_windows += 1

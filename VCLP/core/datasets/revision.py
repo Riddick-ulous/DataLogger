@@ -164,16 +164,16 @@ def merge(catalog, base, left, right):
     return (None if conflicts else Dataset.create(catalog, result)), tuple(conflicts)
 
 
-def checkpoints_from_events(payloads):
+def checkpoints_from_events(payloads, *, group=None):
     """Extract checkpoints from already integrity-verified local Core V1 events."""
     from core.diagnostics.events import RECORD
 
     result = []
     for data in payloads:
-        version, quality, kind, flags, _, _, _, source_ns, _, _, _, _, _, count, _, _, artifact, *_ = RECORD.unpack(data)
+        version, quality, kind, flags, _, _, _, source_ns, _, _, _, _, _, count, _, subject, artifact, *_ = RECORD.unpack(data)
         if version != 1:
             raise ValueError("unsupported event serialization")
-        if kind != 16:
+        if kind != 16 or (group is not None and subject != group.bytes):
             continue
         if flags & 7 != 5 or quality & 9 != 1 or count != 1 or not any(artifact):
             raise ValueError("invalid or untimed dataset checkpoint")
