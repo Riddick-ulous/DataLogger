@@ -45,3 +45,20 @@ vclp_status_t native_parameter_probe(vclp_ctx_t* ctx) {
     result.generation = 3;
     return api->publish(ctx, 0x30001, &result);
 }
+
+vclp_status_t native_map_probe(vclp_ctx_t* ctx) {
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    if (!api || api->abi_minor < 2 || api->size < sizeof(*api)) return VCLP_INCOMPAT;
+    _Alignas(8) double out = -1.;
+    if (api->param_lookup(ctx, 0x30000, 1., 11., 0, &out) || out != 5.)
+        return VCLP_FAULT;
+    if (api->param_lookup(ctx, 0x30000, -1., 12., 0, &out) || out != 4.)
+        return VCLP_FAULT;
+    if (api->param_lookup(ctx, 0x30000, 0x1p201, 12., 0, &out) != VCLP_INVALID || out != 4.)
+        return VCLP_FAULT;
+    if (api->param_part(ctx, 0x30000, 3, 1, 1, &out, sizeof(out)) || out != 20.)
+        return VCLP_FAULT;
+    if (api->param_lookup(ctx, 0x20000, 1., 11., 0, &out) != VCLP_STALE || out != 20.)
+        return VCLP_FAULT;
+    return VCLP_OK;
+}

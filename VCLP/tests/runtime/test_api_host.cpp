@@ -1,3 +1,4 @@
+#include <bit>
 #include "core/runtime/host.hpp"
 #include "core/lifecycle/host.hpp"
 #include "core/runtime/store_receiver.hpp"
@@ -9,6 +10,8 @@
 extern "C" vclp_status_t native_init(vclp_ctx_t*);
 extern "C" vclp_status_t native_step(vclp_ctx_t*);
 extern "C" vclp_status_t native_parameter_probe(vclp_ctx_t*);
+
+extern "C" vclp_status_t native_map_probe(vclp_ctx_t*);
 
 static void check(bool result) { if (!result) std::abort(); }
 
@@ -174,4 +177,23 @@ int main() {
         check(batch.size() == 1 && batch[0].value.bits == 99 &&
               id.parameter_revision == new_revision);
     }));
+    BatchRing structured_ring(2, 1);
+    HostContext structured(3, {{.token = 0x30000, .type = 10, .parameter = true,
+                               .structured_kind = 2, .max_x = 2, .max_y = 2}},
+                           store, structured_ring, {.outputs = 1});
+    std::array<std::uint64_t, 12> image{
+        0x0000000200020001ULL, 0x0000002000000002ULL,
+        0x0000004000000030ULL, 96,
+    };
+    const double cells[]{0, 2, 10, 14, 0, 8, 4, 20};
+    for (unsigned i = 0; i < 8; ++i) image[4 + i] = std::bit_cast<std::uint64_t>(cells[i]);
+    const ParameterValue map[]{ {0x30000, 10, 0, image} };
+    check(structured.prepare_parameters({}, old_revision, map) == VCLP_OK);
+    check(structured.invoke(native_map_probe, Phase::step, 1) == VCLP_FAULT);
+    check(structured.activate_parameters() == VCLP_OK);
+    check(structured.invoke(native_map_probe, Phase::step, 2) == VCLP_OK);
+    image[5] = image[4];
+    check(structured.prepare_parameters(old_revision, new_revision, map) == VCLP_INVALID);
+    check(structured.invoke(native_map_probe, Phase::step, 3) == VCLP_OK);
+
 }

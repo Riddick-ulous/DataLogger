@@ -21,7 +21,7 @@ int main() {
     BatchRing ring(2, 2);
     StaticLoader loader;
     const StaticManifest manifest{generated_generation, 3};
-    check(!loader.load({generated_generation, 3, 1, 2}, vclp_get_app_v1(),
+    check(!loader.load({generated_generation, 3, 1, 3}, vclp_get_app_v1(),
                        generated_bindings, store, ring, {.outputs = 2}, source));
     check(loader.load(manifest, vclp_get_app_v1(), generated_bindings, store,
                       ring, {.outputs = 2}, source));

@@ -21,14 +21,6 @@ C_LAYOUT = r'''
 #define ALIGN _Alignof
 #endif
 typedef struct {
-    vclp_api_v1_t prefix;
-    vclp_status_t (*param_lookup)(vclp_ctx_t *, vclp_handle_t,
-                                 double, double, uint32_t, double *);
-    vclp_status_t (*param_part)(vclp_ctx_t *, vclp_handle_t,
-                               uint32_t, uint32_t, uint32_t, void *, uint32_t);
-    vclp_status_t (*param_trace)(vclp_ctx_t *, vclp_handle_t, const void *, uint32_t);
-} candidate;
-typedef struct {
     uint16_t version;
     uint8_t kind, flags;
     uint32_t nx, ny, x, y, values, size, reserved;
@@ -39,12 +31,12 @@ typedef struct {
     uint32_t lx, hx, ly, hy, flags, instance;
 } diagnostic;
 CHECK(sizeof(void *) == 8, "LP64 host probe");
-CHECK(sizeof(vclp_api_v1_t) == 56 && ALIGN(vclp_api_v1_t) == 8, "ABI 1.1 prefix");
+CHECK(offsetof(vclp_api_v1_t, param_lookup) == 56 && ALIGN(vclp_api_v1_t) == 8, "ABI 1.1 prefix");
 CHECK(offsetof(vclp_api_v1_t, param_read) == 24, "scalar access");
-CHECK(sizeof(candidate) == 80 && ALIGN(candidate) == 8, "LP64 candidate");
-CHECK(offsetof(candidate, param_lookup) == 56, "lookup");
-CHECK(offsetof(candidate, param_part) == 64, "part");
-CHECK(offsetof(candidate, param_trace) == 72, "trace");
+CHECK(sizeof(vclp_api_v1_t) == 80 && ALIGN(vclp_api_v1_t) == 8, "LP64 candidate");
+CHECK(offsetof(vclp_api_v1_t, param_lookup) == 56, "lookup");
+CHECK(offsetof(vclp_api_v1_t, param_part) == 64, "part");
+CHECK(offsetof(vclp_api_v1_t, param_trace) == 72, "trace");
 CHECK(sizeof(image_header) == 32 && offsetof(image_header, x) == 12, "image header");
 CHECK(offsetof(image_header, reserved) == 28, "image padding");
 CHECK(sizeof(diagnostic) == 96 && ALIGN(diagnostic) == 8, "diagnostic");
@@ -56,21 +48,12 @@ RUST_LAYOUT = r'''
 #![allow(dead_code)]
 #[path = "EXISTING_RUST_ABI"]
 mod abi;
-use abi::{Api, Context, Handle, Status};
-use std::ffi::c_void;
+use abi::Api;
 use std::mem::{align_of, offset_of, size_of};
-#[repr(C)]
-struct Candidate {
-    prefix: Api,
-    lookup: Option<unsafe extern "C" fn(*mut Context, Handle, f64, f64, u32, *mut f64) -> Status>,
-    part: Option<unsafe extern "C" fn(*mut Context, Handle, u32, u32, u32, *mut c_void, u32) -> Status>,
-    trace: Option<unsafe extern "C" fn(*mut Context, Handle, *const c_void, u32) -> Status>,
-}
 fn main() {
-    assert_eq!((size_of::<Api>(), align_of::<Api>(), offset_of!(Api, param_read)), (56, 8, 24));
-    assert_eq!((size_of::<Candidate>(), align_of::<Candidate>()), (80, 8));
-    assert_eq!((offset_of!(Candidate, lookup), offset_of!(Candidate, part),
-                offset_of!(Candidate, trace)), (56, 64, 72));
+    assert_eq!((size_of::<Api>(), align_of::<Api>(), offset_of!(Api, param_read)), (80, 8, 24));
+    assert_eq!((offset_of!(Api, param_lookup), offset_of!(Api, param_part),
+                offset_of!(Api, param_trace)), (56, 64, 72));
 }
 '''
 

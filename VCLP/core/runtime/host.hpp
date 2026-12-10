@@ -74,12 +74,18 @@ struct Binding {
     bool allow_nan = false;
     bool allow_inf = false;
     bool parameter = false;
+    std::uint8_t structured_kind = 0;
+    std::uint32_t max_x = 0, max_y = 0;
+    bool full_copy = false;
+    bool fixed_dimensions = false;
 };
 
 struct TaskLimits {
     std::size_t inputs = 256;
     std::size_t outputs = 64;
     std::size_t attempts = 256;
+    std::size_t lookups = 16, parameter_reads = 32, parameter_copy_bytes = 0;
+    std::size_t structured_bank_bytes = 128 * 1024;
 };
 
 using Phase = lifecycle::HookPhase;
@@ -88,6 +94,7 @@ struct ParameterValue {
     vclp_handle_t handle;
     std::uint8_t type;
     std::uint64_t bits;
+    std::span<const std::uint64_t> image{};
 };
 
 class HostContext {
@@ -116,6 +123,10 @@ private:
     static vclp_status_t read(vclp_ctx_t*, vclp_handle_t, vclp_value_t*) noexcept;
     static vclp_status_t publish(vclp_ctx_t*, vclp_handle_t, const vclp_value_t*) noexcept;
     static vclp_status_t param_read(vclp_ctx_t*, vclp_handle_t, void*, std::uint32_t) noexcept;
+    static vclp_status_t param_lookup(vclp_ctx_t*, vclp_handle_t, double, double, std::uint32_t, double*) noexcept;
+    static vclp_status_t param_part(vclp_ctx_t*, vclp_handle_t, std::uint32_t, std::uint32_t, std::uint32_t, void*, std::uint32_t) noexcept;
+    static vclp_status_t param_trace(vclp_ctx_t*, vclp_handle_t, const void*, std::uint32_t) noexcept;
+    vclp_status_t structured(vclp_handle_t, const Binding*&) const noexcept;
     static std::uint64_t now(vclp_ctx_t*) noexcept;
     vclp_status_t resolve(vclp_handle_t, const Binding*&) const noexcept;
     friend const vclp_api_v1_t* ::vclp_get_api_v1(vclp_ctx_t*);
@@ -129,10 +140,13 @@ private:
     std::vector<Output> staged_;
     std::vector<std::size_t> ordinals_;
     std::size_t attempt_limit_, attempts_ = 0, used_ = 0;
+    TaskLimits limits_;
+    std::size_t lookups_ = 0, parameter_reads_ = 0, copied_bytes_ = 0;
     std::uint64_t time_ns_ = 0;
     vclp_status_t staging_status_ = VCLP_OK;
     Phase phase_ = Phase::init;
     std::vector<std::uint64_t> parameter_banks_[2];
+    std::vector<std::vector<std::uint64_t>> images_[2];
     ParameterRevision active_revision_{}, prepared_revision_{};
     bool parameters_prepared_ = false, parameters_active_ = false;
     unsigned active_bank_ = 0;

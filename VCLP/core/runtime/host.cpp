@@ -1,3 +1,4 @@
+#include "core/runtime/parameter_image.hpp"
 #include "core/runtime/host.hpp"
 
 #include <bit>
@@ -59,7 +60,8 @@ HostContext::HostContext(std::uint32_t generation, std::vector<Binding> bindings
     : generation_(generation), bindings_(std::move(bindings)),
       snapshot_(store, generation, inputs(bindings_, admitted, ring.capacity())),
       ring_(ring), staged_(admitted.outputs), ordinals_(bindings_.size(), SIZE_MAX),
-      attempt_limit_(admitted.attempts), source_(source) {
+      attempt_limit_(admitted.attempts), limits_(admitted), source_(source) {
+    for (auto& images : images_) images.resize(bindings_.size());
     if (std::any_of(bindings_.begin(), bindings_.end(), [](const auto& b) { return b.parameter; }))
         for (auto& bank : parameter_banks_) bank.resize(bindings_.size());
 }
@@ -81,7 +83,7 @@ vclp_status_t HostContext::invoke(vclp_hook_t hook, Phase phase, std::uint64_t t
     if (current_) return VCLP_BUSY;
     phase_ = phase;
     time_ns_ = time_ns;
-    attempts_ = used_ = 0;
+    attempts_ = used_ = lookups_ = parameter_reads_ = copied_bytes_ = 0;
     staging_status_ = VCLP_OK;
     if (phase == Phase::step) {
         ++releases_;
@@ -158,15 +160,29 @@ vclp_status_t HostContext::prepare_parameters(const ParameterRevision& expected,
     if (active_revision_ != expected) return VCLP_STALE;
     if (revision == ParameterRevision{}) return VCLP_INVALID;
     auto& bank = parameter_banks_[active_bank_ ^ 1U];
-    std::size_t next = 0;
+    std::size_t next = 0, bytes = 0;
     for (std::size_t slot = 0; slot < bindings_.size(); ++slot) {
         const auto& binding = bindings_[slot];
         if (!binding.parameter) continue;
         if (next == values.size()) return VCLP_INVALID;
         const auto& value = values[next++];
         if (value.handle != binding.token || value.type != binding.type ||
-            !valid_bits(binding, value.bits))
+            (!binding.structured_kind && (!value.image.empty() || !valid_bits(binding, value.bits))))
             return VCLP_INVALID;
+        if (binding.structured_kind) {
+            const ParameterImage image(value.image);
+            if (!image.valid(binding.structured_kind, binding.max_x, binding.max_y) ||
+                (binding.fixed_dimensions && (image.header.nx != binding.max_x ||
+                                              image.header.ny != binding.max_y))) return VCLP_INVALID;
+            if (value.image.size_bytes() > limits_.structured_bank_bytes - bytes)
+                return VCLP_NO_RESOURCE;
+            bytes += value.image.size_bytes();
+            try {
+                images_[active_bank_ ^ 1U][slot].assign(value.image.begin(), value.image.end());
+            } catch (const std::bad_alloc&) {
+                return VCLP_NO_RESOURCE;
+            }
+        }
         bank[slot] = value.bits;
     }
     if (next == 0 || next != values.size()) return VCLP_INVALID;
@@ -199,7 +215,7 @@ vclp_status_t HostContext::param_read(vclp_ctx_t* ctx, vclp_handle_t token,
     if (self->phase_ == Phase::stop || self->phase_ == Phase::shutdown) return VCLP_DENIED;
     const Binding* binding = nullptr;
     if (auto status = self->resolve(token, binding); status != VCLP_OK) return status;
-    if (!binding->parameter) return VCLP_DENIED;
+    if (!binding->parameter || binding->structured_kind) return VCLP_DENIED;
     constexpr std::array widths{0U, 1U, 1U, 2U, 2U, 4U, 4U, 8U, 8U, 4U, 8U, 1U, 4U};
     if (length != widths[binding->type]) return VCLP_INVALID;
     if (!self->parameters_active_) return VCLP_STALE;
@@ -245,8 +261,89 @@ std::uint64_t HostContext::now(vclp_ctx_t* ctx) noexcept {
     return self ? self->time_ns_ : 0;
 }
 
+vclp_status_t HostContext::structured(vclp_handle_t token, const Binding*& binding) const noexcept {
+    if (phase_ != Phase::step) return VCLP_DENIED;
+    if (auto status = resolve(token, binding); status != VCLP_OK) return status;
+    if (!binding->parameter || !binding->structured_kind) return VCLP_DENIED;
+    return parameters_active_ ? VCLP_OK : VCLP_STALE;
+}
+
+vclp_status_t HostContext::param_lookup(vclp_ctx_t* ctx, vclp_handle_t token, double x,
+                                      double y, std::uint32_t instance, double* out) noexcept {
+    auto* self = active(ctx);
+    if (!self || !out || reinterpret_cast<std::uintptr_t>(out) % 8) return VCLP_INVALID;
+    const Binding* binding = nullptr;
+    if (auto status = self->structured(token, binding); status != VCLP_OK) return status;
+    if (self->lookups_ == self->limits_.lookups) return VCLP_NO_RESOURCE;
+    ++self->lookups_;
+    if (instance) return VCLP_DENIED;  // no diagnostic instance is admitted by this host path
+    if (!ParameterImage::numeric(x) || !ParameterImage::numeric(y) ||
+        (binding->structured_kind == 1 && (y != 0 || std::signbit(y)))) return VCLP_INVALID;
+    const ParameterImage image(self->images_[self->active_bank_][static_cast<std::uint16_t>(token)]);
+    const auto& h = image.header;
+    const auto ix = image.interval(h.x, h.nx, x, h.flags & 1);
+    const auto lerp_x = [&](unsigned iy) {
+        const auto stride = h.ny ? h.ny : 1;
+        return ParameterImage::lerp(image.element(h.values, std::size_t(ix.low) * stride + iy),
+                                    image.element(h.values, std::size_t(ix.high) * stride + iy), ix.weight);
+    };
+    double value = lerp_x(0);
+    if (h.ny) {
+        const auto iy = image.interval(h.y, h.ny, y, h.flags & 2);
+        value = ParameterImage::lerp(lerp_x(iy.low), lerp_x(iy.high), iy.weight);
+    }
+    if (!std::isfinite(value)) return VCLP_FAULT;
+    *out = value;
+    return VCLP_OK;
+}
+
+vclp_status_t HostContext::param_part(vclp_ctx_t* ctx, vclp_handle_t token, std::uint32_t part,
+                                    std::uint32_t ix, std::uint32_t iy, void* out,
+                                    std::uint32_t length) noexcept {
+    auto* self = active(ctx);
+    if (!self || !out) return VCLP_INVALID;
+    const Binding* binding = nullptr;
+    if (auto status = self->structured(token, binding); status != VCLP_OK) return status;
+    if (self->parameter_reads_ == self->limits_.parameter_reads) return VCLP_NO_RESOURCE;
+    ++self->parameter_reads_;
+    const auto& words = self->images_[self->active_bank_][static_cast<std::uint16_t>(token)];
+    const ParameterImage image(words);
+    const auto& h = image.header;
+    if (part == 0 || part == 4) {
+        if (part == 4 && !binding->full_copy) return VCLP_DENIED;
+        if (ix || iy || length != (part == 0 ? sizeof(h) : h.size)) return VCLP_INVALID;
+        if (part == 4) {
+            if (length > self->limits_.parameter_copy_bytes - self->copied_bytes_)
+                return VCLP_NO_RESOURCE;
+            self->copied_bytes_ += length;
+        }
+        std::memcpy(out, words.data(), length);
+    } else {
+        const auto stride = h.ny ? h.ny : 1;
+        double value;
+        if (part == 1 && ix < h.nx && !iy) value = image.element(h.x, ix);
+        else if (part == 2 && !ix && iy < h.ny) value = image.element(h.y, iy);
+        else if (part == 3 && ix < h.nx && iy < stride)
+            value = image.element(h.values, std::size_t(ix) * stride + iy);
+        else return VCLP_INVALID;
+        if (length != sizeof(value)) return VCLP_INVALID;
+        std::memcpy(out, &value, length);
+    }
+    return VCLP_OK;
+}
+
+vclp_status_t HostContext::param_trace(vclp_ctx_t* ctx, vclp_handle_t token, const void* record,
+                                     std::uint32_t length) noexcept {
+    auto* self = active(ctx);
+    if (!self || !record || length != 96 || reinterpret_cast<std::uintptr_t>(record) % 8)
+        return VCLP_INVALID;
+    const Binding* binding = nullptr;
+    if (auto status = self->structured(token, binding); status != VCLP_OK) return status;
+    return VCLP_DENIED;  // custom trace is not admitted on this host path
+}
+
 const vclp_api_v1_t HostContext::api_{
-    sizeof(api_), 1, 1, read, publish,
+    sizeof(api_), 1, 2, read, publish,
     param_read, now,
     [](vclp_ctx_t* ctx, const void*, std::uint32_t) -> vclp_status_t {
         const auto* self = active(ctx);
@@ -254,7 +351,8 @@ const vclp_api_v1_t HostContext::api_{
     },
     [](vclp_ctx_t* ctx, std::uint32_t, const void*, std::uint32_t) -> vclp_status_t {
         return active(ctx) ? VCLP_UNSUPPORTED : VCLP_INVALID;
-    }
+    },
+    param_lookup, param_part, param_trace
 };
 
 } // namespace vclp::runtime

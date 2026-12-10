@@ -12,7 +12,7 @@ struct StaticManifest {
     std::uint32_t generation;
     std::uint16_t tag;
     std::uint16_t major = 1, min_minor = 1;
-    std::uint32_t min_size = sizeof(vclp_api_v1_t);
+    std::uint32_t min_size = offsetof(vclp_api_v1_t, param_lookup);
 };
 
 // Static host loader. Lifecycle operations are serialized by its owner.
@@ -24,10 +24,11 @@ public:
               BatchRing& ring, TaskLimits limits, SourceIdentity source) {
         if (app_ || retired_.test(manifest.tag) ||
             (last_generation_ && manifest.generation <= *last_generation_) ||
-            manifest.major != 1 || manifest.min_minor > 1 ||
+            manifest.major != 1 || manifest.min_minor > 2 ||
             manifest.min_size < offsetof(vclp_api_v1_t, read) ||
             manifest.min_size > sizeof(vclp_api_v1_t) ||
             (manifest.min_size - offsetof(vclp_api_v1_t, read)) % sizeof(vclp_hook_t) ||
+            (manifest.min_minor < 2 && manifest.min_size > offsetof(vclp_api_v1_t, param_lookup)) ||
             vclp::check_descriptor(descriptor) != VCLP_OK)
             return false;
         for (const auto& entry : bindings)

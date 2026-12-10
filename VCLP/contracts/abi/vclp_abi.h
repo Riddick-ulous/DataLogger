@@ -44,6 +44,9 @@ typedef struct {
     uint64_t (*now_ns)(vclp_ctx_t*);
     vclp_status_t (*can_send)(vclp_ctx_t*, const void*, uint32_t);
     vclp_status_t (*emit_event)(vclp_ctx_t*, uint32_t, const void*, uint32_t);
+    vclp_status_t (*param_lookup)(vclp_ctx_t*, vclp_handle_t, double, double, uint32_t, double*);
+    vclp_status_t (*param_part)(vclp_ctx_t*, vclp_handle_t, uint32_t, uint32_t, uint32_t, void*, uint32_t);
+    vclp_status_t (*param_trace)(vclp_ctx_t*, vclp_handle_t, const void*, uint32_t);
 } vclp_api_v1_t;
 
 typedef vclp_status_t (*vclp_hook_t)(vclp_ctx_t*);
@@ -65,7 +68,7 @@ typedef struct {
     vclp_hook_t shutdown;
 } vclp_app_desc_v1_t;
 
-/* SDK 1.1. Borrowed for the active hook on the invoking thread only. */
+/* SDK 1.2. Borrowed for the active hook on the invoking thread only. */
 const vclp_api_v1_t* vclp_get_api_v1(vclp_ctx_t* ctx);
 const vclp_app_desc_v1_t* vclp_get_app_v1(void);
 

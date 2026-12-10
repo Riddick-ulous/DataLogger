@@ -57,6 +57,9 @@ pub struct Api {
     pub now_ns: Option<unsafe extern "C" fn(*mut Context) -> u64>,
     pub can_send: Option<unsafe extern "C" fn(*mut Context, *const c_void, u32) -> Status>,
     pub emit_event: Option<unsafe extern "C" fn(*mut Context, u32, *const c_void, u32) -> Status>,
+    pub param_lookup: Option<unsafe extern "C" fn(*mut Context, Handle, f64, f64, u32, *mut f64) -> Status>,
+    pub param_part: Option<unsafe extern "C" fn(*mut Context, Handle, u32, u32, u32, *mut c_void, u32) -> Status>,
+    pub param_trace: Option<unsafe extern "C" fn(*mut Context, Handle, *const c_void, u32) -> Status>,
 }
 
 /// Invoke Rust hook code inside an extern-C adapter in the host unwind profile.
