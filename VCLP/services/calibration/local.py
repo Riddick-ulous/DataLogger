@@ -46,7 +46,9 @@ class LocalCalibration:
         self.history = {self.active.identity: self.active}
         self.transactions = {}
         self.cell_requests = {}
-        self.fault = False
+        read_history = getattr(journal, "recovered_requests", None)
+        self.recovered = read_history() if read_history else {}
+        self.fault = any(item[2] == "IN_DOUBT" for item in self.recovered.values())
 
     def _record(self, tx, now, phase, outcome):
         try:
@@ -67,12 +69,20 @@ class LocalCalibration:
             self._record(tx, now, phase, "REJECTED")
             raise PermissionError("calibration authorization failed")
 
+    def recovered_outcome(self, identity, actor):
+        owner, target, status = self.recovered[identity]
+        if actor != owner or not self.authorize(actor, "STATUS", target):
+            raise PermissionError("calibration transaction status denied")
+        return status
+
     def stage(self, identity, actor, base, target, now):
         self._check_owner()
         if not isinstance(identity, UUID) or identity.int == 0:
             raise ValueError("a nonzero transaction UUID is required")
         tx = Transaction(identity, actor, base, target)
         self._authorize(tx, now, "STAGE")
+        if identity in self.recovered:
+            raise ValueError("transaction identity already recorded in calibration audit")
         if identity in self.transactions:
             existing, state = self.transactions[identity]
             if existing != tx or state != "STAGED":

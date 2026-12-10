@@ -14,6 +14,11 @@ class FileJournal:
     def __init__(self, path):
         self.path = path
 
+    def recovered_requests(self):
+        from services.calibration.recovery import recover_requests
+
+        return recover_requests(self.path)
+
     def __call__(self, transition):
         record = asdict(transition)
         record["transaction"] = str(transition.transaction)
