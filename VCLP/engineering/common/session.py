@@ -51,6 +51,8 @@ class EngineeringSession:
 
     def stage(self, identity, base, target, time_ns):
         self._check("stage", "calibration")
+        if identity in self.calibration.transactions and identity not in self._transactions:
+            raise PermissionError("transaction is outside this session")
         tx = self.calibration.stage(identity, self.principal, base, target, time_ns)
         self._transactions[identity] = tx
         return identity
