@@ -49,6 +49,9 @@ add_test(NAME wire_acceptance
 add_test(NAME standards_mapping_probe
   COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests/standards
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+add_test(NAME scheduled_calibration_prearm
+  COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests/calibration
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 add_test(NAME deployment_staging
   COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests/deployment
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
