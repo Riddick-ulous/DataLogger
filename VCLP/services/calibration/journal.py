@@ -22,10 +22,17 @@ class FileJournal:
     def __call__(self, transition):
         record = asdict(transition)
         record["transaction"] = str(transition.transaction)
+        created = not self.path.exists()
         with self.path.open("a", encoding="utf-8") as file:
             file.write(json.dumps(record, sort_keys=True) + "\n")
             file.flush()
             os.fsync(file.fileno())
+        if created:
+            directory = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
 
 
 class CalibrationEvents:

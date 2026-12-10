@@ -28,6 +28,7 @@ class ClockMapping:
     """Replace future mapping segments while retaining past conversion evidence."""
     def __init__(self, initial):
         self.segments = [initial]
+        self.observed_tick = None
 
     def install(self, mapping):
         previous = self.segments[-1]
@@ -40,6 +41,8 @@ class ClockMapping:
         if ((later.master, later.term) != (earlier.master, earlier.term)
                 and later.epoch <= earlier.epoch):
             raise ValueError("master change requires a new epoch")
+        if self.observed_tick is not None and mapping.local_tick0 <= self.observed_tick:
+            raise ValueError("clock mapping would change a converted tick")
         if mapping.domain_ns0 < previous.domain_ns(mapping.local_tick0):
             raise ValueError("clock mapping would step backwards")
         self.segments.append(mapping)
@@ -47,5 +50,8 @@ class ClockMapping:
     def convert(self, tick):
         for mapping in reversed(self.segments):
             if tick >= mapping.local_tick0:
-                return mapping.domain_ns(tick), mapping.status
+                value = mapping.domain_ns(tick)
+                if self.observed_tick is None or tick > self.observed_tick:
+                    self.observed_tick = tick
+                return value, mapping.status
         raise LookupError("clock tick has no mapping")
