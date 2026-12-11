@@ -1,0 +1,74 @@
+{
+  "profiled_main_thread": [
+    {
+      "file": "run_native_fanout_mdf.py",
+      "line": 18,
+      "function": "main",
+      "calls": 1,
+      "self_s": 0.0017554900000000002,
+      "cumulative_s": 0.385863312
+    },
+    {
+      "file": "<string>",
+      "line": 2,
+      "function": "__init__",
+      "calls": 2,
+      "self_s": 3.175e-06,
+      "cumulative_s": 3.175e-06
+    },
+    {
+      "file": "committed.py",
+      "line": 33,
+      "function": "from_native_line",
+      "calls": 10240,
+      "self_s": 0.020179540000000003,
+      "cumulative_s": 0.040756515
+    }
+  ],
+  "worker_phase_timings": {
+    "store_slots": 32768,
+    "native_releases": 20,
+    "values_drained": 10240,
+    "capture_rejected": 0,
+    "seconds": 0.00785745,
+    "values_per_second": 1303220.0,
+    "release_p50_us": 387.988,
+    "release_p99_us": 469.039,
+    "release_max_us": 469.039,
+    "source_report_includes_export": true,
+    "reference_reader": "mdfreader",
+    "mdf_channels": 512,
+    "elapsed_through_mdf_s": 0.31174229499998773,
+    "native_export_wall_s": 0.012109374999994316,
+    "decode_wall_s": 0.04538112399998795,
+    "writer_finalize_wall_s": 0.25425179600000547,
+    "independent_reader_wall_s": 0.07276824900000634,
+    "values_per_second_through_mdf": 32847.644237688066,
+    "capture": {
+      "segments": 1,
+      "bytes_committed": 2677104,
+      "dropped_windows": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "failed_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "observed_queue_peak": 1,
+      "terminal_capture_loss": 0,
+      "status": "COMPLETE"
+    },
+    "mdf_profile": [
+      {
+        "grouping_s": 0.0029945249999911994,
+        "construction_s": 0.07961245499993197,
+        "block_append_s": 0.11674478400007615,
+        "save_s": 0.043248223999995616,
+        "artifact_prepare_s": 4.3569999945702875e-06,
+        "manifest_and_sync_s": 0.008228949000027797
+      }
+    ],
+    "group_channels": 16,
+    "python_cpu_s": 0.36905525299999997,
+    "python_peak_rss_kib": 138704
+  }
+}

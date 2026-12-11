@@ -1,6 +1,6 @@
 [
   {
-    "file": "w1-r0-g1-m0-n8.mf4",
+    "file": "t1-w1-r0-g1-m0-n8.mf4",
     "bytes": 74664,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -53,20 +53,21 @@
     },
     "user_values": 128,
     "width": 1,
+    "scalar_type": 1,
     "revision": false,
     "mixed": false,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 583.3125,
     "timing": {
-      "grouping_s": 1.198799964186037e-05,
-      "construction_s": 0.0021379569989221636,
-      "block_append_s": 0.004225309001412825,
-      "save_s": 0.002373518999775115
+      "grouping_s": 1.369999998246385e-05,
+      "construction_s": 0.0015229110000234414,
+      "block_append_s": 0.002289352999980565,
+      "save_s": 0.0018397320000076434
     }
   },
   {
-    "file": "w1-r0-g1-m0-n128.mf4",
+    "file": "t1-w1-r0-g1-m0-n128.mf4",
     "bytes": 234024,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -119,20 +120,21 @@
     },
     "user_values": 2048,
     "width": 1,
+    "scalar_type": 1,
     "revision": false,
     "mixed": false,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 114.26953125,
     "timing": {
-      "grouping_s": 0.00014535599984810688,
-      "construction_s": 0.002930090001427743,
-      "block_append_s": 0.003669198998977663,
-      "save_s": 0.0016367499993066303
+      "grouping_s": 0.00014612800001145843,
+      "construction_s": 0.002842333999950597,
+      "block_append_s": 0.003281616000037957,
+      "save_s": 0.0009980780000091727
     }
   },
   {
-    "file": "w1-r0-g1-m1-n8.mf4",
+    "file": "t1-w1-r0-g1-m1-n8.mf4",
     "bytes": 74664,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -185,20 +187,21 @@
     },
     "user_values": 128,
     "width": 1,
+    "scalar_type": 1,
     "revision": false,
     "mixed": true,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 583.3125,
     "timing": {
-      "grouping_s": 1.0286000360792968e-05,
-      "construction_s": 0.001155772000856814,
-      "block_append_s": 0.0035463379990687827,
-      "save_s": 0.0009738010003275122
+      "grouping_s": 1.0226000000557178e-05,
+      "construction_s": 0.0009296060000281159,
+      "block_append_s": 0.00273005999997622,
+      "save_s": 0.0008347739999976511
     }
   },
   {
-    "file": "w1-r0-g1-m1-n128.mf4",
+    "file": "t1-w1-r0-g1-m1-n128.mf4",
     "bytes": 234024,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -251,20 +254,21 @@
     },
     "user_values": 2048,
     "width": 1,
+    "scalar_type": 1,
     "revision": false,
     "mixed": true,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 114.26953125,
     "timing": {
-      "grouping_s": 0.000111205999928643,
-      "construction_s": 0.0027254130009168875,
-      "block_append_s": 0.003724412998963089,
-      "save_s": 0.0029345949997150456
+      "grouping_s": 0.00011069499998939136,
+      "construction_s": 0.0027915289999782544,
+      "block_append_s": 0.003024752000015951,
+      "save_s": 0.0010270410000146057
     }
   },
   {
-    "file": "w1-r0-g16-m0-n8.mf4",
+    "file": "t1-w1-r0-g16-m0-n8.mf4",
     "bytes": 68304,
     "identification_bytes": 64,
     "alignment_bytes": 2184,
@@ -317,20 +321,21 @@
     },
     "user_values": 128,
     "width": 1,
+    "scalar_type": 1,
     "revision": false,
     "mixed": false,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 533.625,
     "timing": {
-      "grouping_s": 1.0164999366679695e-05,
-      "construction_s": 0.0009868310007732362,
-      "block_append_s": 0.0008117409997794311,
-      "save_s": 0.0007302180001715897
+      "grouping_s": 9.534000014355115e-06,
+      "construction_s": 0.0009437969999908091,
+      "block_append_s": 0.0007222069999954783,
+      "save_s": 0.0006997030000093218
     }
   },
   {
-    "file": "w1-r0-g16-m0-n128.mf4",
+    "file": "t1-w1-r0-g16-m0-n128.mf4",
     "bytes": 213264,
     "identification_bytes": 64,
     "alignment_bytes": 2184,
@@ -383,20 +388,21 @@
     },
     "user_values": 2048,
     "width": 1,
+    "scalar_type": 1,
     "revision": false,
     "mixed": false,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 104.1328125,
     "timing": {
-      "grouping_s": 0.00010834200020326534,
-      "construction_s": 0.002764501000456221,
-      "block_append_s": 0.0013317749999259831,
-      "save_s": 0.0011980059998677461
+      "grouping_s": 0.0001459479999823543,
+      "construction_s": 0.0028850019999993037,
+      "block_append_s": 0.0009207020000019384,
+      "save_s": 0.0010147229999972751
     }
   },
   {
-    "file": "w1-r0-g16-m1-n8.mf4",
+    "file": "t1-w1-r0-g16-m1-n8.mf4",
     "bytes": 74664,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -449,20 +455,21 @@
     },
     "user_values": 128,
     "width": 1,
+    "scalar_type": 1,
     "revision": false,
     "mixed": true,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 583.3125,
     "timing": {
-      "grouping_s": 9.353999303129967e-06,
-      "construction_s": 0.0010397610012660152,
-      "block_append_s": 0.0032823429992276942,
-      "save_s": 0.000866501999553293
+      "grouping_s": 5.292900002018541e-05,
+      "construction_s": 0.0008612749999770131,
+      "block_append_s": 0.0019529310000052647,
+      "save_s": 0.0007812750000084634
     }
   },
   {
-    "file": "w1-r0-g16-m1-n128.mf4",
+    "file": "t1-w1-r0-g16-m1-n128.mf4",
     "bytes": 234024,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -515,20 +522,21 @@
     },
     "user_values": 2048,
     "width": 1,
+    "scalar_type": 1,
     "revision": false,
     "mixed": true,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 114.26953125,
     "timing": {
-      "grouping_s": 0.00015667400020902278,
-      "construction_s": 0.0032060410012491047,
-      "block_append_s": 0.00354469299873017,
-      "save_s": 0.0015096209999683197
+      "grouping_s": 0.00010842100002150801,
+      "construction_s": 0.00294090500003108,
+      "block_append_s": 0.002605283999969288,
+      "save_s": 0.0010194099999978334
     }
   },
   {
-    "file": "w1-r1-g1-m0-n8.mf4",
+    "file": "t1-w1-r1-g1-m0-n8.mf4",
     "bytes": 96936,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -586,20 +594,21 @@
     },
     "user_values": 128,
     "width": 1,
+    "scalar_type": 1,
     "revision": true,
     "mixed": false,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 757.3125,
     "timing": {
-      "grouping_s": 1.3040000339969993e-05,
-      "construction_s": 0.0010820229999808362,
-      "block_append_s": 0.0029564569995272905,
-      "save_s": 0.0010304160005034646
+      "grouping_s": 1.2738999998873624e-05,
+      "construction_s": 0.0010741399999574242,
+      "block_append_s": 0.002900416000045425,
+      "save_s": 0.0009775070000159758
     }
   },
   {
-    "file": "w1-r1-g1-m0-n128.mf4",
+    "file": "t1-w1-r1-g1-m0-n128.mf4",
     "bytes": 319656,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -657,20 +666,21 @@
     },
     "user_values": 2048,
     "width": 1,
+    "scalar_type": 1,
     "revision": true,
     "mixed": false,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 156.08203125,
     "timing": {
-      "grouping_s": 0.00013961799959361088,
-      "construction_s": 0.003825221003353363,
-      "block_append_s": 0.0040493289970982005,
-      "save_s": 0.0019928310002796934
+      "grouping_s": 0.00015331899999182497,
+      "construction_s": 0.004159010999927659,
+      "block_append_s": 0.004484906000072897,
+      "save_s": 0.0015397550000102456
     }
   },
   {
-    "file": "w1-r1-g1-m1-n8.mf4",
+    "file": "t1-w1-r1-g1-m1-n8.mf4",
     "bytes": 96936,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -728,20 +738,21 @@
     },
     "user_values": 128,
     "width": 1,
+    "scalar_type": 1,
     "revision": true,
     "mixed": true,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 757.3125,
     "timing": {
-      "grouping_s": 1.238899949385086e-05,
-      "construction_s": 0.0013756420003119274,
-      "block_append_s": 0.0032490020003024256,
-      "save_s": 0.0011010519992851187
+      "grouping_s": 1.2267999977666477e-05,
+      "construction_s": 0.001165420000091899,
+      "block_append_s": 0.003121891999910531,
+      "save_s": 0.0009838170000193713
     }
   },
   {
-    "file": "w1-r1-g1-m1-n128.mf4",
+    "file": "t1-w1-r1-g1-m1-n128.mf4",
     "bytes": 319656,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -799,20 +810,21 @@
     },
     "user_values": 2048,
     "width": 1,
+    "scalar_type": 1,
     "revision": true,
     "mixed": true,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 156.08203125,
     "timing": {
-      "grouping_s": 0.00014256299982662313,
-      "construction_s": 0.0037707500023316243,
-      "block_append_s": 0.004102257998056302,
-      "save_s": 0.0012891219994344283
+      "grouping_s": 0.00015865599999642654,
+      "construction_s": 0.003746196999941276,
+      "block_append_s": 0.003442281000047842,
+      "save_s": 0.0011856970000110323
     }
   },
   {
-    "file": "w1-r1-g16-m0-n8.mf4",
+    "file": "t1-w1-r1-g16-m0-n8.mf4",
     "bytes": 90576,
     "identification_bytes": 64,
     "alignment_bytes": 2824,
@@ -870,20 +882,21 @@
     },
     "user_values": 128,
     "width": 1,
+    "scalar_type": 1,
     "revision": true,
     "mixed": false,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 707.625,
     "timing": {
-      "grouping_s": 1.206800061481772e-05,
-      "construction_s": 0.0012712549996649614,
-      "block_append_s": 0.0011994879996564123,
-      "save_s": 0.0008776190006756224
+      "grouping_s": 1.2026999996805898e-05,
+      "construction_s": 0.001164205000009133,
+      "block_append_s": 0.0011557739999830119,
+      "save_s": 0.0009544430000119064
     }
   },
   {
-    "file": "w1-r1-g16-m0-n128.mf4",
+    "file": "t1-w1-r1-g16-m0-n128.mf4",
     "bytes": 298896,
     "identification_bytes": 64,
     "alignment_bytes": 2824,
@@ -941,20 +954,21 @@
     },
     "user_values": 2048,
     "width": 1,
+    "scalar_type": 1,
     "revision": true,
     "mixed": false,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 145.9453125,
     "timing": {
-      "grouping_s": 0.00014254300003813114,
-      "construction_s": 0.003986433000136458,
-      "block_append_s": 0.0011913459993593278,
-      "save_s": 0.0012320570003794273
+      "grouping_s": 0.0001433740000038597,
+      "construction_s": 0.003791601999978411,
+      "block_append_s": 0.0010809720000111156,
+      "save_s": 0.001347189000000526
     }
   },
   {
-    "file": "w1-r1-g16-m1-n8.mf4",
+    "file": "t1-w1-r1-g16-m1-n8.mf4",
     "bytes": 96936,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -1012,20 +1026,21 @@
     },
     "user_values": 128,
     "width": 1,
+    "scalar_type": 1,
     "revision": true,
     "mixed": true,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 757.3125,
     "timing": {
-      "grouping_s": 1.1877000360982493e-05,
-      "construction_s": 0.0011195699980817153,
-      "block_append_s": 0.002719974001593073,
-      "save_s": 0.001076053999895521
+      "grouping_s": 1.237799997966249e-05,
+      "construction_s": 0.0011170730000458207,
+      "block_append_s": 0.001953013999951736,
+      "save_s": 0.0010240969999983918
     }
   },
   {
-    "file": "w1-r1-g16-m1-n128.mf4",
+    "file": "t1-w1-r1-g16-m1-n128.mf4",
     "bytes": 319656,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -1083,20 +1098,21 @@
     },
     "user_values": 2048,
     "width": 1,
+    "scalar_type": 1,
     "revision": true,
     "mixed": true,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 156.08203125,
     "timing": {
-      "grouping_s": 0.00014334299976326292,
-      "construction_s": 0.003922745999261679,
-      "block_append_s": 0.0026925660004053498,
-      "save_s": 0.001166599000498536
+      "grouping_s": 0.00014102999998044652,
+      "construction_s": 0.004132619000046134,
+      "block_append_s": 0.002233030999974517,
+      "save_s": 0.001117175999979736
     }
   },
   {
-    "file": "w2-r0-g1-m0-n8.mf4",
+    "file": "t3-w2-r0-g1-m0-n8.mf4",
     "bytes": 74792,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -1149,20 +1165,21 @@
     },
     "user_values": 128,
     "width": 2,
+    "scalar_type": 3,
     "revision": false,
     "mixed": false,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 584.3125,
     "timing": {
-      "grouping_s": 9.424000381841324e-06,
-      "construction_s": 0.0010913650003203657,
-      "block_append_s": 0.0020011959995827056,
-      "save_s": 0.0008299969995277934
+      "grouping_s": 9.594000005108683e-06,
+      "construction_s": 0.0009379309999815177,
+      "block_append_s": 0.002579633999999942,
+      "save_s": 0.0008328710000000683
     }
   },
   {
-    "file": "w2-r0-g1-m0-n128.mf4",
+    "file": "t3-w2-r0-g1-m0-n128.mf4",
     "bytes": 236072,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -1215,20 +1232,21 @@
     },
     "user_values": 2048,
     "width": 2,
+    "scalar_type": 3,
     "revision": false,
     "mixed": false,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 115.26953125,
     "timing": {
-      "grouping_s": 0.0001084810000975267,
-      "construction_s": 0.0027766959983637207,
-      "block_append_s": 0.002275867001117149,
-      "save_s": 0.00093496400040749
+      "grouping_s": 0.00010859200000368219,
+      "construction_s": 0.0027200279999988197,
+      "block_append_s": 0.0031447949999972025,
+      "save_s": 0.0009009229999890067
     }
   },
   {
-    "file": "w2-r0-g1-m1-n8.mf4",
+    "file": "t3-w2-r0-g1-m1-n8.mf4",
     "bytes": 74792,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -1281,20 +1299,21 @@
     },
     "user_values": 128,
     "width": 2,
+    "scalar_type": 3,
     "revision": false,
     "mixed": true,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 584.3125,
     "timing": {
-      "grouping_s": 9.544000022287946e-06,
-      "construction_s": 0.0011298059989712783,
-      "block_append_s": 0.0020594390007317998,
-      "save_s": 0.0008126820002871682
+      "grouping_s": 2.4555999999620326e-05,
+      "construction_s": 0.0009451909999995678,
+      "block_append_s": 0.002951117999998587,
+      "save_s": 0.0008910690000050181
     }
   },
   {
-    "file": "w2-r0-g1-m1-n128.mf4",
+    "file": "t3-w2-r0-g1-m1-n128.mf4",
     "bytes": 236072,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -1347,20 +1366,21 @@
     },
     "user_values": 2048,
     "width": 2,
+    "scalar_type": 3,
     "revision": false,
     "mixed": true,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 115.26953125,
     "timing": {
-      "grouping_s": 0.00010846199984371196,
-      "construction_s": 0.002767538997431984,
-      "block_append_s": 0.003249701002459915,
-      "save_s": 0.0010433759998704772
+      "grouping_s": 0.00010772999999630883,
+      "construction_s": 0.0030512109999847326,
+      "block_append_s": 0.00366832700001396,
+      "save_s": 0.0010123300000088875
     }
   },
   {
-    "file": "w2-r0-g16-m0-n8.mf4",
+    "file": "t3-w2-r0-g16-m0-n8.mf4",
     "bytes": 68432,
     "identification_bytes": 64,
     "alignment_bytes": 2184,
@@ -1413,20 +1433,21 @@
     },
     "user_values": 128,
     "width": 2,
+    "scalar_type": 3,
     "revision": false,
     "mixed": false,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 534.625,
     "timing": {
-      "grouping_s": 9.58500004344387e-06,
-      "construction_s": 0.0008850789999996778,
-      "block_append_s": 0.0008050510004977696,
-      "save_s": 0.0007231780000438448
+      "grouping_s": 9.774000005791095e-06,
+      "construction_s": 0.0010260599999867281,
+      "block_append_s": 0.0008880139999973835,
+      "save_s": 0.0007291569999949843
     }
   },
   {
-    "file": "w2-r0-g16-m0-n128.mf4",
+    "file": "t3-w2-r0-g16-m0-n128.mf4",
     "bytes": 215312,
     "identification_bytes": 64,
     "alignment_bytes": 2184,
@@ -1479,20 +1500,21 @@
     },
     "user_values": 2048,
     "width": 2,
+    "scalar_type": 3,
     "revision": false,
     "mixed": false,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 105.1328125,
     "timing": {
-      "grouping_s": 0.00010828100039361743,
-      "construction_s": 0.0027889889997823047,
-      "block_append_s": 0.0009072319999177125,
-      "save_s": 0.0010867099999813945
+      "grouping_s": 0.000110145000007833,
+      "construction_s": 0.002771160999998301,
+      "block_append_s": 0.0009334119999948598,
+      "save_s": 0.000963966999989907
     }
   },
   {
-    "file": "w2-r0-g16-m1-n8.mf4",
+    "file": "t3-w2-r0-g16-m1-n8.mf4",
     "bytes": 74792,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -1545,20 +1567,21 @@
     },
     "user_values": 128,
     "width": 2,
+    "scalar_type": 3,
     "revision": false,
     "mixed": true,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 584.3125,
     "timing": {
-      "grouping_s": 9.714999578136485e-06,
-      "construction_s": 0.0010381580004832358,
-      "block_append_s": 0.003055223999581358,
-      "save_s": 0.0010827939995579072
+      "grouping_s": 9.524999995846883e-06,
+      "construction_s": 0.0008971600000222679,
+      "block_append_s": 0.003107960999983561,
+      "save_s": 0.0008304280000004383
     }
   },
   {
-    "file": "w2-r0-g16-m1-n128.mf4",
+    "file": "t3-w2-r0-g16-m1-n128.mf4",
     "bytes": 236072,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -1611,20 +1634,21 @@
     },
     "user_values": 2048,
     "width": 2,
+    "scalar_type": 3,
     "revision": false,
     "mixed": true,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 115.26953125,
     "timing": {
-      "grouping_s": 0.00010950300020340364,
-      "construction_s": 0.002893537001000368,
-      "block_append_s": 0.0038194309991013142,
-      "save_s": 0.001535858999886841
+      "grouping_s": 0.00011103500000331223,
+      "construction_s": 0.0028501560000222526,
+      "block_append_s": 0.002414502999982915,
+      "save_s": 0.0009369370000058552
     }
   },
   {
-    "file": "w2-r1-g1-m0-n8.mf4",
+    "file": "t3-w2-r1-g1-m0-n8.mf4",
     "bytes": 97064,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -1682,20 +1706,21 @@
     },
     "user_values": 128,
     "width": 2,
+    "scalar_type": 3,
     "revision": true,
     "mixed": false,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 758.3125,
     "timing": {
-      "grouping_s": 1.2067999705323018e-05,
-      "construction_s": 0.0013489920002029976,
-      "block_append_s": 0.0034404279995214893,
-      "save_s": 0.0011024240002370789
+      "grouping_s": 1.2197999978980079e-05,
+      "construction_s": 0.001106119999974453,
+      "block_append_s": 0.0017738340000335029,
+      "save_s": 0.0009916380000163372
     }
   },
   {
-    "file": "w2-r1-g1-m0-n128.mf4",
+    "file": "t3-w2-r1-g1-m0-n128.mf4",
     "bytes": 321704,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -1753,20 +1778,21 @@
     },
     "user_values": 2048,
     "width": 2,
+    "scalar_type": 3,
     "revision": true,
     "mixed": false,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 157.08203125,
     "timing": {
-      "grouping_s": 0.00014070900033402722,
-      "construction_s": 0.0036965029994462384,
-      "block_append_s": 0.0041147030005959095,
-      "save_s": 0.0019511589998728596
+      "grouping_s": 0.00013976799999682044,
+      "construction_s": 0.004108407999950714,
+      "block_append_s": 0.002539753000064593,
+      "save_s": 0.0013630429999977878
     }
   },
   {
-    "file": "w2-r1-g1-m1-n8.mf4",
+    "file": "t3-w2-r1-g1-m1-n8.mf4",
     "bytes": 97064,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -1824,20 +1850,21 @@
     },
     "user_values": 128,
     "width": 2,
+    "scalar_type": 3,
     "revision": true,
     "mixed": true,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 758.3125,
     "timing": {
-      "grouping_s": 1.1897999684151728e-05,
-      "construction_s": 0.0010589160010567866,
-      "block_append_s": 0.003152782998768089,
-      "save_s": 0.001061992999893846
+      "grouping_s": 1.1826999980257824e-05,
+      "construction_s": 0.0015569530000334453,
+      "block_append_s": 0.0020658879999757573,
+      "save_s": 0.0011462889999904746
     }
   },
   {
-    "file": "w2-r1-g1-m1-n128.mf4",
+    "file": "t3-w2-r1-g1-m1-n128.mf4",
     "bytes": 321704,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -1895,20 +1922,21 @@
     },
     "user_values": 2048,
     "width": 2,
+    "scalar_type": 3,
     "revision": true,
     "mixed": true,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 157.08203125,
     "timing": {
-      "grouping_s": 0.00014006899982632603,
-      "construction_s": 0.003848085999379691,
-      "block_append_s": 0.004037309001432732,
-      "save_s": 0.0014413989993045107
+      "grouping_s": 0.00015588300001923017,
+      "construction_s": 0.0038659949999839682,
+      "block_append_s": 0.002434988999993948,
+      "save_s": 0.0011862380000025041
     }
   },
   {
-    "file": "w2-r1-g16-m0-n8.mf4",
+    "file": "t3-w2-r1-g16-m0-n8.mf4",
     "bytes": 90704,
     "identification_bytes": 64,
     "alignment_bytes": 2824,
@@ -1966,20 +1994,21 @@
     },
     "user_values": 128,
     "width": 2,
+    "scalar_type": 3,
     "revision": true,
     "mixed": false,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 708.625,
     "timing": {
-      "grouping_s": 1.1997999536106363e-05,
-      "construction_s": 0.0010939610001514666,
-      "block_append_s": 0.0010793589999593678,
-      "save_s": 0.0008831060004013125
+      "grouping_s": 1.9780000002356246e-05,
+      "construction_s": 0.0012563330000148198,
+      "block_append_s": 0.0010250979999852916,
+      "save_s": 0.0008706979999999476
     }
   },
   {
-    "file": "w2-r1-g16-m0-n128.mf4",
+    "file": "t3-w2-r1-g16-m0-n128.mf4",
     "bytes": 300944,
     "identification_bytes": 64,
     "alignment_bytes": 2824,
@@ -2037,20 +2066,21 @@
     },
     "user_values": 2048,
     "width": 2,
+    "scalar_type": 3,
     "revision": true,
     "mixed": false,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 146.9453125,
     "timing": {
-      "grouping_s": 0.0001413609998053289,
-      "construction_s": 0.0037111520005055354,
-      "block_append_s": 0.0012991169996894314,
-      "save_s": 0.0015508719998251763
+      "grouping_s": 0.00021078400001783848,
+      "construction_s": 0.004253392000009626,
+      "block_append_s": 0.0010670899999922767,
+      "save_s": 0.001255581999998867
     }
   },
   {
-    "file": "w2-r1-g16-m1-n8.mf4",
+    "file": "t3-w2-r1-g16-m1-n8.mf4",
     "bytes": 97064,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -2108,20 +2138,21 @@
     },
     "user_values": 128,
     "width": 2,
+    "scalar_type": 3,
     "revision": true,
     "mixed": true,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 758.3125,
     "timing": {
-      "grouping_s": 1.2067999705323018e-05,
-      "construction_s": 0.0010728380002547055,
-      "block_append_s": 0.0031805729995539878,
-      "save_s": 0.0013422410002021934
+      "grouping_s": 1.2308000009397801e-05,
+      "construction_s": 0.0010744840000143085,
+      "block_append_s": 0.0019795289999819943,
+      "save_s": 0.001038658999988229
     }
   },
   {
-    "file": "w2-r1-g16-m1-n128.mf4",
+    "file": "t3-w2-r1-g16-m1-n128.mf4",
     "bytes": 321704,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -2179,20 +2210,21 @@
     },
     "user_values": 2048,
     "width": 2,
+    "scalar_type": 3,
     "revision": true,
     "mixed": true,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 157.08203125,
     "timing": {
-      "grouping_s": 0.00014001900035509607,
-      "construction_s": 0.0037747309997939738,
-      "block_append_s": 0.0032004980002966477,
-      "save_s": 0.0018053610001516063
+      "grouping_s": 0.00013874600000463033,
+      "construction_s": 0.004082816000021694,
+      "block_append_s": 0.0025220469999567285,
+      "save_s": 0.001270824000016546
     }
   },
   {
-    "file": "w4-r0-g1-m0-n8.mf4",
+    "file": "t9-w4-r0-g1-m0-n8.mf4",
     "bytes": 75048,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -2245,20 +2277,21 @@
     },
     "user_values": 128,
     "width": 4,
+    "scalar_type": 9,
     "revision": false,
     "mixed": false,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 586.3125,
     "timing": {
-      "grouping_s": 9.774000318429898e-06,
-      "construction_s": 0.001128222000261303,
-      "block_append_s": 0.0018919109998023487,
-      "save_s": 0.0008130019996315241
+      "grouping_s": 9.664000003795081e-06,
+      "construction_s": 0.0009468510000658625,
+      "block_append_s": 0.0018895679999104686,
+      "save_s": 0.0009024150000129794
     }
   },
   {
-    "file": "w4-r0-g1-m0-n128.mf4",
+    "file": "t9-w4-r0-g1-m0-n128.mf4",
     "bytes": 240168,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -2311,20 +2344,21 @@
     },
     "user_values": 2048,
     "width": 4,
+    "scalar_type": 9,
     "revision": false,
     "mixed": false,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 117.26953125,
     "timing": {
-      "grouping_s": 0.00010852200011868263,
-      "construction_s": 0.003016244999344053,
-      "block_append_s": 0.002532135999899765,
-      "save_s": 0.0010436460006530979
+      "grouping_s": 0.00011395000001357403,
+      "construction_s": 0.0031782969998914723,
+      "block_append_s": 0.0024049870000908413,
+      "save_s": 0.0009270719999960875
     }
   },
   {
-    "file": "w4-r0-g1-m1-n8.mf4",
+    "file": "t9-w4-r0-g1-m1-n8.mf4",
     "bytes": 75048,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -2377,20 +2411,21 @@
     },
     "user_values": 128,
     "width": 4,
+    "scalar_type": 9,
     "revision": false,
     "mixed": true,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 586.3125,
     "timing": {
-      "grouping_s": 1.0065000424219761e-05,
-      "construction_s": 0.0011819619985544705,
-      "block_append_s": 0.0018132140012312448,
-      "save_s": 0.0008615140004621935
+      "grouping_s": 9.763999997858264e-06,
+      "construction_s": 0.0009952249999685137,
+      "block_append_s": 0.001777539000016759,
+      "save_s": 0.0008699170000170398
     }
   },
   {
-    "file": "w4-r0-g1-m1-n128.mf4",
+    "file": "t9-w4-r0-g1-m1-n128.mf4",
     "bytes": 240168,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -2443,20 +2478,21 @@
     },
     "user_values": 2048,
     "width": 4,
+    "scalar_type": 9,
     "revision": false,
     "mixed": true,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 117.26953125,
     "timing": {
-      "grouping_s": 0.00010860200018214528,
-      "construction_s": 0.0034158719990955433,
-      "block_append_s": 0.0024174550007955986,
-      "save_s": 0.0010466599997016601
+      "grouping_s": 0.00011016400000585236,
+      "construction_s": 0.0032852390000357445,
+      "block_append_s": 0.002131266999953141,
+      "save_s": 0.0013785450000227684
     }
   },
   {
-    "file": "w4-r0-g16-m0-n8.mf4",
+    "file": "t9-w4-r0-g16-m0-n8.mf4",
     "bytes": 68688,
     "identification_bytes": 64,
     "alignment_bytes": 2184,
@@ -2509,20 +2545,21 @@
     },
     "user_values": 128,
     "width": 4,
+    "scalar_type": 9,
     "revision": false,
     "mixed": false,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 536.625,
     "timing": {
-      "grouping_s": 9.575000149197876e-06,
-      "construction_s": 0.0009001910002552904,
-      "block_append_s": 0.0009059109997906489,
-      "save_s": 0.0008022659994821879
+      "grouping_s": 1.0105000001203734e-05,
+      "construction_s": 0.0009871720000091955,
+      "block_append_s": 0.000813051999983827,
+      "save_s": 0.0007808540000269204
     }
   },
   {
-    "file": "w4-r0-g16-m0-n128.mf4",
+    "file": "t9-w4-r0-g16-m0-n128.mf4",
     "bytes": 219408,
     "identification_bytes": 64,
     "alignment_bytes": 2184,
@@ -2575,20 +2612,21 @@
     },
     "user_values": 2048,
     "width": 4,
+    "scalar_type": 9,
     "revision": false,
     "mixed": false,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 107.1328125,
     "timing": {
-      "grouping_s": 0.00010825100071087945,
-      "construction_s": 0.0028340559993011993,
-      "block_append_s": 0.0008499169998685829,
-      "save_s": 0.0008977180004876573
+      "grouping_s": 0.00015096499998890067,
+      "construction_s": 0.002942106000006106,
+      "block_append_s": 0.0008530220000011468,
+      "save_s": 0.0011090840000065327
     }
   },
   {
-    "file": "w4-r0-g16-m1-n8.mf4",
+    "file": "t9-w4-r0-g16-m1-n8.mf4",
     "bytes": 75048,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -2641,20 +2679,21 @@
     },
     "user_values": 128,
     "width": 4,
+    "scalar_type": 9,
     "revision": false,
     "mixed": true,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 586.3125,
     "timing": {
-      "grouping_s": 9.815000339585822e-06,
-      "construction_s": 0.0010129799993592314,
-      "block_append_s": 0.0019152250006300164,
-      "save_s": 0.000963847000093665
+      "grouping_s": 9.673999983306203e-06,
+      "construction_s": 0.001058509000046115,
+      "block_append_s": 0.0017482559999564273,
+      "save_s": 0.0008487350000052629
     }
   },
   {
-    "file": "w4-r0-g16-m1-n128.mf4",
+    "file": "t9-w4-r0-g16-m1-n128.mf4",
     "bytes": 240168,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -2707,20 +2746,21 @@
     },
     "user_values": 2048,
     "width": 4,
+    "scalar_type": 9,
     "revision": false,
     "mixed": true,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 117.26953125,
     "timing": {
-      "grouping_s": 0.0001080210004147375,
-      "construction_s": 0.002872495000701747,
-      "block_append_s": 0.002398592999270477,
-      "save_s": 0.0011101849995611701
+      "grouping_s": 0.00010869199999774537,
+      "construction_s": 0.0030925209999850267,
+      "block_append_s": 0.0021108260000062273,
+      "save_s": 0.0019905679999965287
     }
   },
   {
-    "file": "w4-r1-g1-m0-n8.mf4",
+    "file": "t9-w4-r1-g1-m0-n8.mf4",
     "bytes": 97320,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -2778,20 +2818,21 @@
     },
     "user_values": 128,
     "width": 4,
+    "scalar_type": 9,
     "revision": true,
     "mixed": false,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 760.3125,
     "timing": {
-      "grouping_s": 1.2358000276435632e-05,
-      "construction_s": 0.0012003020019619726,
-      "block_append_s": 0.002300817997820559,
-      "save_s": 0.0010765039996840642
+      "grouping_s": 1.2278000014021018e-05,
+      "construction_s": 0.0010686400000281537,
+      "block_append_s": 0.0016765229999577969,
+      "save_s": 0.0010991890000013882
     }
   },
   {
-    "file": "w4-r1-g1-m0-n128.mf4",
+    "file": "t9-w4-r1-g1-m0-n128.mf4",
     "bytes": 325800,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -2849,20 +2890,21 @@
     },
     "user_values": 2048,
     "width": 4,
+    "scalar_type": 9,
     "revision": true,
     "mixed": false,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 159.08203125,
     "timing": {
-      "grouping_s": 0.00014992399974289583,
-      "construction_s": 0.00425099699623388,
-      "block_append_s": 0.002957770003376936,
-      "save_s": 0.0013959110001451336
+      "grouping_s": 0.00014028900000084832,
+      "construction_s": 0.004450755999926059,
+      "block_append_s": 0.0030488650000677353,
+      "save_s": 0.0011586870000144245
     }
   },
   {
-    "file": "w4-r1-g1-m1-n8.mf4",
+    "file": "t9-w4-r1-g1-m1-n8.mf4",
     "bytes": 97320,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -2920,20 +2962,21 @@
     },
     "user_values": 128,
     "width": 4,
+    "scalar_type": 9,
     "revision": true,
     "mixed": true,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 760.3125,
     "timing": {
-      "grouping_s": 1.1886999345733784e-05,
-      "construction_s": 0.0012922440000693314,
-      "block_append_s": 0.0023929910003062105,
-      "save_s": 0.0010374860003139474
+      "grouping_s": 1.1987999982920883e-05,
+      "construction_s": 0.0010938499999895157,
+      "block_append_s": 0.001771141000034504,
+      "save_s": 0.0013924059999794736
     }
   },
   {
-    "file": "w4-r1-g1-m1-n128.mf4",
+    "file": "t9-w4-r1-g1-m1-n128.mf4",
     "bytes": 325800,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -2991,20 +3034,21 @@
     },
     "user_values": 2048,
     "width": 4,
+    "scalar_type": 9,
     "revision": true,
     "mixed": true,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 159.08203125,
     "timing": {
-      "grouping_s": 0.00019598299968492938,
-      "construction_s": 0.0040237089997390285,
-      "block_append_s": 0.003399267000531836,
-      "save_s": 0.002218667999841273
+      "grouping_s": 0.00013956800000869407,
+      "construction_s": 0.004093181000087043,
+      "block_append_s": 0.00252031899992744,
+      "save_s": 0.0014080889999945612
     }
   },
   {
-    "file": "w4-r1-g16-m0-n8.mf4",
+    "file": "t9-w4-r1-g16-m0-n8.mf4",
     "bytes": 90960,
     "identification_bytes": 64,
     "alignment_bytes": 2824,
@@ -3062,20 +3106,21 @@
     },
     "user_values": 128,
     "width": 4,
+    "scalar_type": 9,
     "revision": true,
     "mixed": false,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 710.625,
     "timing": {
-      "grouping_s": 1.2028000128339045e-05,
-      "construction_s": 0.0014089610003793496,
-      "block_append_s": 0.0012172139995527687,
-      "save_s": 0.0008874029999788036
+      "grouping_s": 1.1957999987544099e-05,
+      "construction_s": 0.0012760230000310457,
+      "block_append_s": 0.0013450049999903513,
+      "save_s": 0.0010603099999855203
     }
   },
   {
-    "file": "w4-r1-g16-m0-n128.mf4",
+    "file": "t9-w4-r1-g16-m0-n128.mf4",
     "bytes": 305040,
     "identification_bytes": 64,
     "alignment_bytes": 2824,
@@ -3133,20 +3178,21 @@
     },
     "user_values": 2048,
     "width": 4,
+    "scalar_type": 9,
     "revision": true,
     "mixed": false,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 148.9453125,
     "timing": {
-      "grouping_s": 0.00014200199984770734,
-      "construction_s": 0.003797951999331417,
-      "block_append_s": 0.0012624420005522552,
-      "save_s": 0.0016496700000061537
+      "grouping_s": 0.00013891700001522622,
+      "construction_s": 0.0037356699999691045,
+      "block_append_s": 0.0010835250000127417,
+      "save_s": 0.0012774650000153542
     }
   },
   {
-    "file": "w4-r1-g16-m1-n8.mf4",
+    "file": "t9-w4-r1-g16-m1-n8.mf4",
     "bytes": 97320,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -3204,20 +3250,21 @@
     },
     "user_values": 128,
     "width": 4,
+    "scalar_type": 9,
     "revision": true,
     "mixed": true,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 760.3125,
     "timing": {
-      "grouping_s": 1.1998000445601065e-05,
-      "construction_s": 0.001101772998481465,
-      "block_append_s": 0.0036497710016192286,
-      "save_s": 0.0013927559994044714
+      "grouping_s": 1.1916999994809885e-05,
+      "construction_s": 0.0010764130000495697,
+      "block_append_s": 0.002070077999945852,
+      "save_s": 0.0011120879999850786
     }
   },
   {
-    "file": "w4-r1-g16-m1-n128.mf4",
+    "file": "t9-w4-r1-g16-m1-n128.mf4",
     "bytes": 325800,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -3275,20 +3322,21 @@
     },
     "user_values": 2048,
     "width": 4,
+    "scalar_type": 9,
     "revision": true,
     "mixed": true,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 159.08203125,
     "timing": {
-      "grouping_s": 0.00013984799988975283,
-      "construction_s": 0.004078338000908843,
-      "block_append_s": 0.004073815999618091,
-      "save_s": 0.002324776000023121
+      "grouping_s": 0.00018232200000056764,
+      "construction_s": 0.004335014000076853,
+      "block_append_s": 0.0023390559999256766,
+      "save_s": 0.0011563740000042344
     }
   },
   {
-    "file": "w8-r0-g1-m0-n8.mf4",
+    "file": "t10-w8-r0-g1-m0-n8.mf4",
     "bytes": 75560,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -3341,20 +3389,21 @@
     },
     "user_values": 128,
     "width": 8,
+    "scalar_type": 10,
     "revision": false,
     "mixed": false,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 590.3125,
     "timing": {
-      "grouping_s": 1.043599968397757e-05,
-      "construction_s": 0.0009656869988248218,
-      "block_append_s": 0.0024370350010940456,
-      "save_s": 0.0007887560004746774
+      "grouping_s": 1.0346000010486023e-05,
+      "construction_s": 0.0009875740000779842,
+      "block_append_s": 0.0018087649999358746,
+      "save_s": 0.0009370369999999184
     }
   },
   {
-    "file": "w8-r0-g1-m0-n128.mf4",
+    "file": "t10-w8-r0-g1-m0-n128.mf4",
     "bytes": 248360,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -3407,20 +3456,21 @@
     },
     "user_values": 2048,
     "width": 8,
+    "scalar_type": 10,
     "revision": false,
     "mixed": false,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 121.26953125,
     "timing": {
-      "grouping_s": 0.00011073499990743585,
-      "construction_s": 0.0027041020002798177,
-      "block_append_s": 0.0033334589998048614,
-      "save_s": 0.0015577129997836892
+      "grouping_s": 0.00011047399999597474,
+      "construction_s": 0.0028274239999745987,
+      "block_append_s": 0.0024195190000284583,
+      "save_s": 0.00106361600001037
     }
   },
   {
-    "file": "w8-r0-g1-m1-n8.mf4",
+    "file": "t10-w8-r0-g1-m1-n8.mf4",
     "bytes": 75560,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -3473,20 +3523,21 @@
     },
     "user_values": 128,
     "width": 8,
+    "scalar_type": 10,
     "revision": false,
     "mixed": true,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 590.3125,
     "timing": {
-      "grouping_s": 9.624000085750595e-06,
-      "construction_s": 0.00120177500139107,
-      "block_append_s": 0.00346864799848845,
-      "save_s": 0.0008238580003308016
+      "grouping_s": 1.2930000025335175e-05,
+      "construction_s": 0.0014267469999538207,
+      "block_append_s": 0.00386288900003251,
+      "save_s": 0.001415906000005407
     }
   },
   {
-    "file": "w8-r0-g1-m1-n128.mf4",
+    "file": "t10-w8-r0-g1-m1-n128.mf4",
     "bytes": 248360,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -3539,20 +3590,21 @@
     },
     "user_values": 2048,
     "width": 8,
+    "scalar_type": 10,
     "revision": false,
     "mixed": true,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 121.26953125,
     "timing": {
-      "grouping_s": 0.00012395500016282313,
-      "construction_s": 0.0027746149980885093,
-      "block_append_s": 0.003399439001441351,
-      "save_s": 0.001092539000637771
+      "grouping_s": 0.00012975399999959336,
+      "construction_s": 0.0031832840000163287,
+      "block_append_s": 0.0025543900000002395,
+      "save_s": 0.000999019000005319
     }
   },
   {
-    "file": "w8-r0-g16-m0-n8.mf4",
+    "file": "t10-w8-r0-g16-m0-n8.mf4",
     "bytes": 69200,
     "identification_bytes": 64,
     "alignment_bytes": 2184,
@@ -3605,20 +3657,21 @@
     },
     "user_values": 128,
     "width": 8,
+    "scalar_type": 10,
     "revision": false,
     "mixed": false,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 540.625,
     "timing": {
-      "grouping_s": 9.72500038187718e-06,
-      "construction_s": 0.03452842499973485,
-      "block_append_s": 0.0012306050002734992,
-      "save_s": 0.0009568069999659201
+      "grouping_s": 1.006499999789412e-05,
+      "construction_s": 0.029937083000021403,
+      "block_append_s": 0.0010203809999893565,
+      "save_s": 0.0009763850000013008
     }
   },
   {
-    "file": "w8-r0-g16-m0-n128.mf4",
+    "file": "t10-w8-r0-g16-m0-n128.mf4",
     "bytes": 227600,
     "identification_bytes": 64,
     "alignment_bytes": 2184,
@@ -3671,20 +3724,21 @@
     },
     "user_values": 2048,
     "width": 8,
+    "scalar_type": 10,
     "revision": false,
     "mixed": false,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 111.1328125,
     "timing": {
-      "grouping_s": 0.00012173100003565196,
-      "construction_s": 0.0028234100000190665,
-      "block_append_s": 0.0010041169998658006,
-      "save_s": 0.0009380279998367769
+      "grouping_s": 0.00012135000000057516,
+      "construction_s": 0.002901537000013832,
+      "block_append_s": 0.0008953139999903215,
+      "save_s": 0.0012398490000009588
     }
   },
   {
-    "file": "w8-r0-g16-m1-n8.mf4",
+    "file": "t10-w8-r0-g16-m1-n8.mf4",
     "bytes": 75560,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -3737,20 +3791,21 @@
     },
     "user_values": 128,
     "width": 8,
+    "scalar_type": 10,
     "revision": false,
     "mixed": true,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 590.3125,
     "timing": {
-      "grouping_s": 1.0205000762653071e-05,
-      "construction_s": 0.000966932996561809,
-      "block_append_s": 0.001519274002930615,
-      "save_s": 0.0009108969998123939
+      "grouping_s": 1.047499998207968e-05,
+      "construction_s": 0.001098837000029107,
+      "block_append_s": 0.002437665999963201,
+      "save_s": 0.0009780580000153805
     }
   },
   {
-    "file": "w8-r0-g16-m1-n128.mf4",
+    "file": "t10-w8-r0-g16-m1-n128.mf4",
     "bytes": 248360,
     "identification_bytes": 64,
     "alignment_bytes": 2304,
@@ -3803,20 +3858,21 @@
     },
     "user_values": 2048,
     "width": 8,
+    "scalar_type": 10,
     "revision": false,
     "mixed": true,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 121.26953125,
     "timing": {
-      "grouping_s": 0.00015984800029400503,
-      "construction_s": 0.0026507409993428155,
-      "block_append_s": 0.002293099000780785,
-      "save_s": 0.000957888999437273
+      "grouping_s": 0.00011238700000149038,
+      "construction_s": 0.0027771120000466,
+      "block_append_s": 0.001910215999942011,
+      "save_s": 0.000925170000016351
     }
   },
   {
-    "file": "w8-r1-g1-m0-n8.mf4",
+    "file": "t10-w8-r1-g1-m0-n8.mf4",
     "bytes": 97832,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -3874,20 +3930,21 @@
     },
     "user_values": 128,
     "width": 8,
+    "scalar_type": 10,
     "revision": true,
     "mixed": false,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 764.3125,
     "timing": {
-      "grouping_s": 1.2868999874626752e-05,
-      "construction_s": 0.0011109059996670112,
-      "block_append_s": 0.0018671429997993982,
-      "save_s": 0.0010685730003388016
+      "grouping_s": 1.3359999996964689e-05,
+      "construction_s": 0.0011153250000006665,
+      "block_append_s": 0.002077655999983108,
+      "save_s": 0.001019440000021632
     }
   },
   {
-    "file": "w8-r1-g1-m0-n128.mf4",
+    "file": "t10-w8-r1-g1-m0-n128.mf4",
     "bytes": 333992,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -3945,20 +4002,21 @@
     },
     "user_values": 2048,
     "width": 8,
+    "scalar_type": 10,
     "revision": true,
     "mixed": false,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 163.08203125,
     "timing": {
-      "grouping_s": 0.00014320300033432432,
-      "construction_s": 0.003791042000557354,
-      "block_append_s": 0.0022366449993569404,
-      "save_s": 0.0012081810000381665
+      "grouping_s": 0.00014396399998872766,
+      "construction_s": 0.0037236920000793816,
+      "block_append_s": 0.002120090999937929,
+      "save_s": 0.0011477109999873392
     }
   },
   {
-    "file": "w8-r1-g1-m1-n8.mf4",
+    "file": "t10-w8-r1-g1-m1-n8.mf4",
     "bytes": 97832,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -4016,20 +4074,21 @@
     },
     "user_values": 128,
     "width": 8,
+    "scalar_type": 10,
     "revision": true,
     "mixed": true,
     "cycles": 8,
     "grouping": 1,
     "bytes_per_value": 764.3125,
     "timing": {
-      "grouping_s": 1.195799995912239e-05,
-      "construction_s": 0.0010092219990838203,
-      "block_append_s": 0.001801919001081842,
-      "save_s": 0.001001022999844281
+      "grouping_s": 1.2357999992218538e-05,
+      "construction_s": 0.001075002999954222,
+      "block_append_s": 0.0016735850000486607,
+      "save_s": 0.001009734999996681
     }
   },
   {
-    "file": "w8-r1-g1-m1-n128.mf4",
+    "file": "t10-w8-r1-g1-m1-n128.mf4",
     "bytes": 333992,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -4087,20 +4146,21 @@
     },
     "user_values": 2048,
     "width": 8,
+    "scalar_type": 10,
     "revision": true,
     "mixed": true,
     "cycles": 128,
     "grouping": 1,
     "bytes_per_value": 163.08203125,
     "timing": {
-      "grouping_s": 0.0001406799992764718,
-      "construction_s": 0.003590039003029233,
-      "block_append_s": 0.002471416997650522,
-      "save_s": 0.0011689729999488918
+      "grouping_s": 0.00014391400000590693,
+      "construction_s": 0.003997502000032682,
+      "block_append_s": 0.0024146279999683884,
+      "save_s": 0.001216512999974384
     }
   },
   {
-    "file": "w8-r1-g16-m0-n8.mf4",
+    "file": "t10-w8-r1-g16-m0-n8.mf4",
     "bytes": 91472,
     "identification_bytes": 64,
     "alignment_bytes": 2824,
@@ -4158,20 +4218,21 @@
     },
     "user_values": 128,
     "width": 8,
+    "scalar_type": 10,
     "revision": true,
     "mixed": false,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 714.625,
     "timing": {
-      "grouping_s": 1.2387999959173612e-05,
-      "construction_s": 0.0011763839993363945,
-      "block_append_s": 0.0010051890003524022,
-      "save_s": 0.0008748239997657947
+      "grouping_s": 1.2198000007401788e-05,
+      "construction_s": 0.0011297149999620615,
+      "block_append_s": 0.0010565850000148203,
+      "save_s": 0.0008579990000043836
     }
   },
   {
-    "file": "w8-r1-g16-m0-n128.mf4",
+    "file": "t10-w8-r1-g16-m0-n128.mf4",
     "bytes": 313232,
     "identification_bytes": 64,
     "alignment_bytes": 2824,
@@ -4229,20 +4290,21 @@
     },
     "user_values": 2048,
     "width": 8,
+    "scalar_type": 10,
     "revision": true,
     "mixed": false,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 152.9453125,
     "timing": {
-      "grouping_s": 0.00016898200010473374,
-      "construction_s": 0.0037821080004505347,
-      "block_append_s": 0.0010891940000874456,
-      "save_s": 0.0010619629993016133
+      "grouping_s": 0.00014035899999953472,
+      "construction_s": 0.0037514440000165905,
+      "block_append_s": 0.0010820530000046347,
+      "save_s": 0.0014384739999968588
     }
   },
   {
-    "file": "w8-r1-g16-m1-n8.mf4",
+    "file": "t10-w8-r1-g16-m1-n8.mf4",
     "bytes": 97832,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -4300,20 +4362,21 @@
     },
     "user_values": 128,
     "width": 8,
+    "scalar_type": 10,
     "revision": true,
     "mixed": true,
     "cycles": 8,
     "grouping": 16,
     "bytes_per_value": 764.3125,
     "timing": {
-      "grouping_s": 1.226800031872699e-05,
-      "construction_s": 0.0012968130004082923,
-      "block_append_s": 0.0022776959995098878,
-      "save_s": 0.0011391680000087945
+      "grouping_s": 1.246899998363915e-05,
+      "construction_s": 0.0011538109999946755,
+      "block_append_s": 0.0016527530000303159,
+      "save_s": 0.0009899559999837493
     }
   },
   {
-    "file": "w8-r1-g16-m1-n128.mf4",
+    "file": "t10-w8-r1-g16-m1-n128.mf4",
     "bytes": 333992,
     "identification_bytes": 64,
     "alignment_bytes": 2944,
@@ -4371,16 +4434,1129 @@
     },
     "user_values": 2048,
     "width": 8,
+    "scalar_type": 10,
     "revision": true,
     "mixed": true,
     "cycles": 128,
     "grouping": 16,
     "bytes_per_value": 163.08203125,
     "timing": {
-      "grouping_s": 0.00023505999979533954,
-      "construction_s": 0.003825204001259408,
-      "block_append_s": 0.0031625739993614843,
-      "save_s": 0.0017177909994643414
+      "grouping_s": 0.00014126000002079309,
+      "construction_s": 0.00735626799990996,
+      "block_append_s": 0.002300289000089606,
+      "save_s": 0.00324177299998496
+    }
+  },
+  {
+    "file": "t7-w8-r0-g1-m0-n8.mf4",
+    "bytes": 75560,
+    "identification_bytes": 64,
+    "alignment_bytes": 2304,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 11904,
+      "##FH": 56,
+      "##DG": 1024,
+      "##TX": 12096,
+      "##CN": 46080,
+      "##CG": 1664
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 16,
+      "##FH": 1,
+      "##DG": 16,
+      "##TX": 275,
+      "##CN": 288,
+      "##CG": 16
+    },
+    "physical_data": {
+      "data_block_headers": 384,
+      "data_block_payloads": 11520
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 8192,
+      "UserPayload": 8192,
+      "Quality": 1024,
+      "Type": 1024,
+      "SourceNs": 8192,
+      "SourceSeq": 4096,
+      "Epoch": 4096,
+      "Node": 1024,
+      "Core": 1024,
+      "Task": 4096,
+      "Domain": 2048,
+      "Generation": 4096,
+      "Commit": 8192,
+      "Release": 8192,
+      "DispatchNs": 8192,
+      "CaptureDroppedBefore": 4096,
+      "Boot0": 8192,
+      "Boot8": 8192,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 128,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": false,
+    "mixed": false,
+    "cycles": 8,
+    "grouping": 1,
+    "bytes_per_value": 590.3125,
+    "timing": {
+      "grouping_s": 1.0595000020430234e-05,
+      "construction_s": 0.002066052999992962,
+      "block_append_s": 0.001894412000012835,
+      "save_s": 0.0017431189999967955
+    }
+  },
+  {
+    "file": "t7-w8-r0-g1-m0-n128.mf4",
+    "bytes": 248360,
+    "identification_bytes": 64,
+    "alignment_bytes": 2304,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 184704,
+      "##FH": 56,
+      "##DG": 1024,
+      "##TX": 12096,
+      "##CN": 46080,
+      "##CG": 1664
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 16,
+      "##FH": 1,
+      "##DG": 16,
+      "##TX": 275,
+      "##CN": 288,
+      "##CG": 16
+    },
+    "physical_data": {
+      "data_block_headers": 384,
+      "data_block_payloads": 184320
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 131072,
+      "UserPayload": 131072,
+      "Quality": 16384,
+      "Type": 16384,
+      "SourceNs": 131072,
+      "SourceSeq": 65536,
+      "Epoch": 65536,
+      "Node": 16384,
+      "Core": 16384,
+      "Task": 65536,
+      "Domain": 32768,
+      "Generation": 65536,
+      "Commit": 131072,
+      "Release": 131072,
+      "DispatchNs": 131072,
+      "CaptureDroppedBefore": 65536,
+      "Boot0": 131072,
+      "Boot8": 131072,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 2048,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": false,
+    "mixed": false,
+    "cycles": 128,
+    "grouping": 1,
+    "bytes_per_value": 121.26953125,
+    "timing": {
+      "grouping_s": 0.00011910800000691779,
+      "construction_s": 0.003691751999980397,
+      "block_append_s": 0.0020910290000131226,
+      "save_s": 0.0009625749999884192
+    }
+  },
+  {
+    "file": "t7-w8-r0-g1-m1-n8.mf4",
+    "bytes": 75560,
+    "identification_bytes": 64,
+    "alignment_bytes": 2304,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 11904,
+      "##FH": 56,
+      "##DG": 1024,
+      "##TX": 12096,
+      "##CN": 46080,
+      "##CG": 1664
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 16,
+      "##FH": 1,
+      "##DG": 16,
+      "##TX": 275,
+      "##CN": 288,
+      "##CG": 16
+    },
+    "physical_data": {
+      "data_block_headers": 384,
+      "data_block_payloads": 11520
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 8192,
+      "UserPayload": 8192,
+      "Quality": 1024,
+      "Type": 1024,
+      "SourceNs": 8192,
+      "SourceSeq": 4096,
+      "Epoch": 4096,
+      "Node": 1024,
+      "Core": 1024,
+      "Task": 4096,
+      "Domain": 2048,
+      "Generation": 4096,
+      "Commit": 8192,
+      "Release": 8192,
+      "DispatchNs": 8192,
+      "CaptureDroppedBefore": 4096,
+      "Boot0": 8192,
+      "Boot8": 8192,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 128,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": false,
+    "mixed": true,
+    "cycles": 8,
+    "grouping": 1,
+    "bytes_per_value": 590.3125,
+    "timing": {
+      "grouping_s": 9.914000003163892e-06,
+      "construction_s": 0.0009319000000402866,
+      "block_append_s": 0.001700123999967218,
+      "save_s": 0.0008303580000017519
+    }
+  },
+  {
+    "file": "t7-w8-r0-g1-m1-n128.mf4",
+    "bytes": 248360,
+    "identification_bytes": 64,
+    "alignment_bytes": 2304,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 184704,
+      "##FH": 56,
+      "##DG": 1024,
+      "##TX": 12096,
+      "##CN": 46080,
+      "##CG": 1664
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 16,
+      "##FH": 1,
+      "##DG": 16,
+      "##TX": 275,
+      "##CN": 288,
+      "##CG": 16
+    },
+    "physical_data": {
+      "data_block_headers": 384,
+      "data_block_payloads": 184320
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 131072,
+      "UserPayload": 131072,
+      "Quality": 16384,
+      "Type": 16384,
+      "SourceNs": 131072,
+      "SourceSeq": 65536,
+      "Epoch": 65536,
+      "Node": 16384,
+      "Core": 16384,
+      "Task": 65536,
+      "Domain": 32768,
+      "Generation": 65536,
+      "Commit": 131072,
+      "Release": 131072,
+      "DispatchNs": 131072,
+      "CaptureDroppedBefore": 65536,
+      "Boot0": 131072,
+      "Boot8": 131072,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 2048,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": false,
+    "mixed": true,
+    "cycles": 128,
+    "grouping": 1,
+    "bytes_per_value": 121.26953125,
+    "timing": {
+      "grouping_s": 0.00011343899998905727,
+      "construction_s": 0.00282039499998632,
+      "block_append_s": 0.0019281250000346972,
+      "save_s": 0.000989584999985027
+    }
+  },
+  {
+    "file": "t7-w8-r0-g16-m0-n8.mf4",
+    "bytes": 69200,
+    "identification_bytes": 64,
+    "alignment_bytes": 2184,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 10584,
+      "##FH": 56,
+      "##DG": 64,
+      "##TX": 12096,
+      "##CN": 43680,
+      "##CG": 104
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 1,
+      "##FH": 1,
+      "##DG": 1,
+      "##TX": 275,
+      "##CN": 273,
+      "##CG": 1
+    },
+    "physical_data": {
+      "data_block_headers": 24,
+      "data_block_payloads": 10560
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 512,
+      "UserPayload": 8192,
+      "Quality": 1024,
+      "Type": 1024,
+      "SourceNs": 8192,
+      "SourceSeq": 4096,
+      "Epoch": 4096,
+      "Node": 1024,
+      "Core": 1024,
+      "Task": 4096,
+      "Domain": 2048,
+      "Generation": 4096,
+      "Commit": 8192,
+      "Release": 8192,
+      "DispatchNs": 8192,
+      "CaptureDroppedBefore": 4096,
+      "Boot0": 8192,
+      "Boot8": 8192,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 128,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": false,
+    "mixed": false,
+    "cycles": 8,
+    "grouping": 16,
+    "bytes_per_value": 540.625,
+    "timing": {
+      "grouping_s": 9.754000018347142e-06,
+      "construction_s": 0.000985048999979199,
+      "block_append_s": 0.0007571490000088943,
+      "save_s": 0.0006876850000026025
+    }
+  },
+  {
+    "file": "t7-w8-r0-g16-m0-n128.mf4",
+    "bytes": 227600,
+    "identification_bytes": 64,
+    "alignment_bytes": 2184,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 168984,
+      "##FH": 56,
+      "##DG": 64,
+      "##TX": 12096,
+      "##CN": 43680,
+      "##CG": 104
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 1,
+      "##FH": 1,
+      "##DG": 1,
+      "##TX": 275,
+      "##CN": 273,
+      "##CG": 1
+    },
+    "physical_data": {
+      "data_block_headers": 24,
+      "data_block_payloads": 168960
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 8192,
+      "UserPayload": 131072,
+      "Quality": 16384,
+      "Type": 16384,
+      "SourceNs": 131072,
+      "SourceSeq": 65536,
+      "Epoch": 65536,
+      "Node": 16384,
+      "Core": 16384,
+      "Task": 65536,
+      "Domain": 32768,
+      "Generation": 65536,
+      "Commit": 131072,
+      "Release": 131072,
+      "DispatchNs": 131072,
+      "CaptureDroppedBefore": 65536,
+      "Boot0": 131072,
+      "Boot8": 131072,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 2048,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": false,
+    "mixed": false,
+    "cycles": 128,
+    "grouping": 16,
+    "bytes_per_value": 111.1328125,
+    "timing": {
+      "grouping_s": 0.00011067500000194741,
+      "construction_s": 0.002766355000034082,
+      "block_append_s": 0.0008869219999780853,
+      "save_s": 0.0011399689999791462
+    }
+  },
+  {
+    "file": "t7-w8-r0-g16-m1-n8.mf4",
+    "bytes": 75560,
+    "identification_bytes": 64,
+    "alignment_bytes": 2304,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 11904,
+      "##FH": 56,
+      "##DG": 1024,
+      "##TX": 12096,
+      "##CN": 46080,
+      "##CG": 1664
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 16,
+      "##FH": 1,
+      "##DG": 16,
+      "##TX": 275,
+      "##CN": 288,
+      "##CG": 16
+    },
+    "physical_data": {
+      "data_block_headers": 384,
+      "data_block_payloads": 11520
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 8192,
+      "UserPayload": 8192,
+      "Quality": 1024,
+      "Type": 1024,
+      "SourceNs": 8192,
+      "SourceSeq": 4096,
+      "Epoch": 4096,
+      "Node": 1024,
+      "Core": 1024,
+      "Task": 4096,
+      "Domain": 2048,
+      "Generation": 4096,
+      "Commit": 8192,
+      "Release": 8192,
+      "DispatchNs": 8192,
+      "CaptureDroppedBefore": 4096,
+      "Boot0": 8192,
+      "Boot8": 8192,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 128,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": false,
+    "mixed": true,
+    "cycles": 8,
+    "grouping": 16,
+    "bytes_per_value": 590.3125,
+    "timing": {
+      "grouping_s": 9.814999998525309e-06,
+      "construction_s": 0.000897244000043429,
+      "block_append_s": 0.0017808779999768376,
+      "save_s": 0.0008803129999819248
+    }
+  },
+  {
+    "file": "t7-w8-r0-g16-m1-n128.mf4",
+    "bytes": 248360,
+    "identification_bytes": 64,
+    "alignment_bytes": 2304,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 184704,
+      "##FH": 56,
+      "##DG": 1024,
+      "##TX": 12096,
+      "##CN": 46080,
+      "##CG": 1664
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 16,
+      "##FH": 1,
+      "##DG": 16,
+      "##TX": 275,
+      "##CN": 288,
+      "##CG": 16
+    },
+    "physical_data": {
+      "data_block_headers": 384,
+      "data_block_payloads": 184320
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 131072,
+      "UserPayload": 131072,
+      "Quality": 16384,
+      "Type": 16384,
+      "SourceNs": 131072,
+      "SourceSeq": 65536,
+      "Epoch": 65536,
+      "Node": 16384,
+      "Core": 16384,
+      "Task": 65536,
+      "Domain": 32768,
+      "Generation": 65536,
+      "Commit": 131072,
+      "Release": 131072,
+      "DispatchNs": 131072,
+      "CaptureDroppedBefore": 65536,
+      "Boot0": 131072,
+      "Boot8": 131072,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 2048,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": false,
+    "mixed": true,
+    "cycles": 128,
+    "grouping": 16,
+    "bytes_per_value": 121.26953125,
+    "timing": {
+      "grouping_s": 0.00011213700000212157,
+      "construction_s": 0.002910992000039414,
+      "block_append_s": 0.0022056859999679546,
+      "save_s": 0.0009779579999928956
+    }
+  },
+  {
+    "file": "t7-w8-r1-g1-m0-n8.mf4",
+    "bytes": 97832,
+    "identification_bytes": 64,
+    "alignment_bytes": 2944,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 16128,
+      "##FH": 56,
+      "##DG": 1024,
+      "##TX": 16704,
+      "##CN": 58880,
+      "##CG": 1664
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 16,
+      "##FH": 1,
+      "##DG": 16,
+      "##TX": 355,
+      "##CN": 368,
+      "##CG": 16
+    },
+    "physical_data": {
+      "data_block_headers": 384,
+      "data_block_payloads": 15744
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 8192,
+      "UserPayload": 8192,
+      "Quality": 1024,
+      "Type": 1024,
+      "SourceNs": 8192,
+      "SourceSeq": 4096,
+      "Epoch": 4096,
+      "Node": 1024,
+      "Core": 1024,
+      "Task": 4096,
+      "Domain": 2048,
+      "Generation": 4096,
+      "Commit": 8192,
+      "Release": 8192,
+      "DispatchNs": 8192,
+      "CaptureDroppedBefore": 4096,
+      "Boot0": 8192,
+      "Boot8": 8192,
+      "ParameterRevisionPresent": 1024,
+      "ParameterRevision0": 8192,
+      "ParameterRevision8": 8192,
+      "ParameterRevision16": 8192,
+      "ParameterRevision24": 8192,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 128,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": true,
+    "mixed": false,
+    "cycles": 8,
+    "grouping": 1,
+    "bytes_per_value": 764.3125,
+    "timing": {
+      "grouping_s": 1.2648999984321563e-05,
+      "construction_s": 0.0010816369999986364,
+      "block_append_s": 0.0018816710000066905,
+      "save_s": 0.001033000000006723
+    }
+  },
+  {
+    "file": "t7-w8-r1-g1-m0-n128.mf4",
+    "bytes": 333992,
+    "identification_bytes": 64,
+    "alignment_bytes": 2944,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 252288,
+      "##FH": 56,
+      "##DG": 1024,
+      "##TX": 16704,
+      "##CN": 58880,
+      "##CG": 1664
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 16,
+      "##FH": 1,
+      "##DG": 16,
+      "##TX": 355,
+      "##CN": 368,
+      "##CG": 16
+    },
+    "physical_data": {
+      "data_block_headers": 384,
+      "data_block_payloads": 251904
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 131072,
+      "UserPayload": 131072,
+      "Quality": 16384,
+      "Type": 16384,
+      "SourceNs": 131072,
+      "SourceSeq": 65536,
+      "Epoch": 65536,
+      "Node": 16384,
+      "Core": 16384,
+      "Task": 65536,
+      "Domain": 32768,
+      "Generation": 65536,
+      "Commit": 131072,
+      "Release": 131072,
+      "DispatchNs": 131072,
+      "CaptureDroppedBefore": 65536,
+      "Boot0": 131072,
+      "Boot8": 131072,
+      "ParameterRevisionPresent": 16384,
+      "ParameterRevision0": 131072,
+      "ParameterRevision8": 131072,
+      "ParameterRevision16": 131072,
+      "ParameterRevision24": 131072,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 2048,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": true,
+    "mixed": false,
+    "cycles": 128,
+    "grouping": 1,
+    "bytes_per_value": 163.08203125,
+    "timing": {
+      "grouping_s": 0.00014206200000899116,
+      "construction_s": 0.003738134999991871,
+      "block_append_s": 0.002111135000006925,
+      "save_s": 0.0011448369999982333
+    }
+  },
+  {
+    "file": "t7-w8-r1-g1-m1-n8.mf4",
+    "bytes": 97832,
+    "identification_bytes": 64,
+    "alignment_bytes": 2944,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 16128,
+      "##FH": 56,
+      "##DG": 1024,
+      "##TX": 16704,
+      "##CN": 58880,
+      "##CG": 1664
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 16,
+      "##FH": 1,
+      "##DG": 16,
+      "##TX": 355,
+      "##CN": 368,
+      "##CG": 16
+    },
+    "physical_data": {
+      "data_block_headers": 384,
+      "data_block_payloads": 15744
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 8192,
+      "UserPayload": 8192,
+      "Quality": 1024,
+      "Type": 1024,
+      "SourceNs": 8192,
+      "SourceSeq": 4096,
+      "Epoch": 4096,
+      "Node": 1024,
+      "Core": 1024,
+      "Task": 4096,
+      "Domain": 2048,
+      "Generation": 4096,
+      "Commit": 8192,
+      "Release": 8192,
+      "DispatchNs": 8192,
+      "CaptureDroppedBefore": 4096,
+      "Boot0": 8192,
+      "Boot8": 8192,
+      "ParameterRevisionPresent": 1024,
+      "ParameterRevision0": 8192,
+      "ParameterRevision8": 8192,
+      "ParameterRevision16": 8192,
+      "ParameterRevision24": 8192,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 128,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": true,
+    "mixed": true,
+    "cycles": 8,
+    "grouping": 1,
+    "bytes_per_value": 764.3125,
+    "timing": {
+      "grouping_s": 1.2828999985003975e-05,
+      "construction_s": 0.0011019420000195623,
+      "block_append_s": 0.00178553300000317,
+      "save_s": 0.0009994999999776155
+    }
+  },
+  {
+    "file": "t7-w8-r1-g1-m1-n128.mf4",
+    "bytes": 333992,
+    "identification_bytes": 64,
+    "alignment_bytes": 2944,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 252288,
+      "##FH": 56,
+      "##DG": 1024,
+      "##TX": 16704,
+      "##CN": 58880,
+      "##CG": 1664
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 16,
+      "##FH": 1,
+      "##DG": 16,
+      "##TX": 355,
+      "##CN": 368,
+      "##CG": 16
+    },
+    "physical_data": {
+      "data_block_headers": 384,
+      "data_block_payloads": 251904
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 131072,
+      "UserPayload": 131072,
+      "Quality": 16384,
+      "Type": 16384,
+      "SourceNs": 131072,
+      "SourceSeq": 65536,
+      "Epoch": 65536,
+      "Node": 16384,
+      "Core": 16384,
+      "Task": 65536,
+      "Domain": 32768,
+      "Generation": 65536,
+      "Commit": 131072,
+      "Release": 131072,
+      "DispatchNs": 131072,
+      "CaptureDroppedBefore": 65536,
+      "Boot0": 131072,
+      "Boot8": 131072,
+      "ParameterRevisionPresent": 16384,
+      "ParameterRevision0": 131072,
+      "ParameterRevision8": 131072,
+      "ParameterRevision16": 131072,
+      "ParameterRevision24": 131072,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 2048,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": true,
+    "mixed": true,
+    "cycles": 128,
+    "grouping": 1,
+    "bytes_per_value": 163.08203125,
+    "timing": {
+      "grouping_s": 0.00014304399999787165,
+      "construction_s": 0.003826706999916496,
+      "block_append_s": 0.0021709940000675942,
+      "save_s": 0.0011243170000057034
+    }
+  },
+  {
+    "file": "t7-w8-r1-g16-m0-n8.mf4",
+    "bytes": 91472,
+    "identification_bytes": 64,
+    "alignment_bytes": 2824,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 14808,
+      "##FH": 56,
+      "##DG": 64,
+      "##TX": 16704,
+      "##CN": 56480,
+      "##CG": 104
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 1,
+      "##FH": 1,
+      "##DG": 1,
+      "##TX": 355,
+      "##CN": 353,
+      "##CG": 1
+    },
+    "physical_data": {
+      "data_block_headers": 24,
+      "data_block_payloads": 14784
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 512,
+      "UserPayload": 8192,
+      "Quality": 1024,
+      "Type": 1024,
+      "SourceNs": 8192,
+      "SourceSeq": 4096,
+      "Epoch": 4096,
+      "Node": 1024,
+      "Core": 1024,
+      "Task": 4096,
+      "Domain": 2048,
+      "Generation": 4096,
+      "Commit": 8192,
+      "Release": 8192,
+      "DispatchNs": 8192,
+      "CaptureDroppedBefore": 4096,
+      "Boot0": 8192,
+      "Boot8": 8192,
+      "ParameterRevisionPresent": 1024,
+      "ParameterRevision0": 8192,
+      "ParameterRevision8": 8192,
+      "ParameterRevision16": 8192,
+      "ParameterRevision24": 8192,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 128,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": true,
+    "mixed": false,
+    "cycles": 8,
+    "grouping": 16,
+    "bytes_per_value": 714.625,
+    "timing": {
+      "grouping_s": 1.2158000004092173e-05,
+      "construction_s": 0.001146669000007705,
+      "block_append_s": 0.0009948539999982131,
+      "save_s": 0.0008755650000011883
+    }
+  },
+  {
+    "file": "t7-w8-r1-g16-m0-n128.mf4",
+    "bytes": 313232,
+    "identification_bytes": 64,
+    "alignment_bytes": 2824,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 236568,
+      "##FH": 56,
+      "##DG": 64,
+      "##TX": 16704,
+      "##CN": 56480,
+      "##CG": 104
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 1,
+      "##FH": 1,
+      "##DG": 1,
+      "##TX": 355,
+      "##CN": 353,
+      "##CG": 1
+    },
+    "physical_data": {
+      "data_block_headers": 24,
+      "data_block_payloads": 236544
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 8192,
+      "UserPayload": 131072,
+      "Quality": 16384,
+      "Type": 16384,
+      "SourceNs": 131072,
+      "SourceSeq": 65536,
+      "Epoch": 65536,
+      "Node": 16384,
+      "Core": 16384,
+      "Task": 65536,
+      "Domain": 32768,
+      "Generation": 65536,
+      "Commit": 131072,
+      "Release": 131072,
+      "DispatchNs": 131072,
+      "CaptureDroppedBefore": 65536,
+      "Boot0": 131072,
+      "Boot8": 131072,
+      "ParameterRevisionPresent": 16384,
+      "ParameterRevision0": 131072,
+      "ParameterRevision8": 131072,
+      "ParameterRevision16": 131072,
+      "ParameterRevision24": 131072,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 2048,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": true,
+    "mixed": false,
+    "cycles": 128,
+    "grouping": 16,
+    "bytes_per_value": 152.9453125,
+    "timing": {
+      "grouping_s": 0.00014266299999121657,
+      "construction_s": 0.003775949000015544,
+      "block_append_s": 0.001034151999988353,
+      "save_s": 0.001389090999992959
+    }
+  },
+  {
+    "file": "t7-w8-r1-g16-m1-n8.mf4",
+    "bytes": 97832,
+    "identification_bytes": 64,
+    "alignment_bytes": 2944,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 16128,
+      "##FH": 56,
+      "##DG": 1024,
+      "##TX": 16704,
+      "##CN": 58880,
+      "##CG": 1664
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 16,
+      "##FH": 1,
+      "##DG": 16,
+      "##TX": 355,
+      "##CN": 368,
+      "##CG": 16
+    },
+    "physical_data": {
+      "data_block_headers": 384,
+      "data_block_payloads": 15744
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 8192,
+      "UserPayload": 8192,
+      "Quality": 1024,
+      "Type": 1024,
+      "SourceNs": 8192,
+      "SourceSeq": 4096,
+      "Epoch": 4096,
+      "Node": 1024,
+      "Core": 1024,
+      "Task": 4096,
+      "Domain": 2048,
+      "Generation": 4096,
+      "Commit": 8192,
+      "Release": 8192,
+      "DispatchNs": 8192,
+      "CaptureDroppedBefore": 4096,
+      "Boot0": 8192,
+      "Boot8": 8192,
+      "ParameterRevisionPresent": 1024,
+      "ParameterRevision0": 8192,
+      "ParameterRevision8": 8192,
+      "ParameterRevision16": 8192,
+      "ParameterRevision24": 8192,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 128,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": true,
+    "mixed": true,
+    "cycles": 8,
+    "grouping": 16,
+    "bytes_per_value": 764.3125,
+    "timing": {
+      "grouping_s": 1.2428999980329536e-05,
+      "construction_s": 0.0012939390000497042,
+      "block_append_s": 0.002164836999952513,
+      "save_s": 0.0010933700000066437
+    }
+  },
+  {
+    "file": "t7-w8-r1-g16-m1-n128.mf4",
+    "bytes": 333992,
+    "identification_bytes": 64,
+    "alignment_bytes": 2944,
+    "unexplained_bytes": 0,
+    "blocks": {
+      "##HD": 104,
+      "##MD": 264,
+      "##DT": 252288,
+      "##FH": 56,
+      "##DG": 1024,
+      "##TX": 16704,
+      "##CN": 58880,
+      "##CG": 1664
+    },
+    "block_counts": {
+      "##HD": 1,
+      "##MD": 2,
+      "##DT": 16,
+      "##FH": 1,
+      "##DG": 16,
+      "##TX": 355,
+      "##CN": 368,
+      "##CG": 16
+    },
+    "physical_data": {
+      "data_block_headers": 384,
+      "data_block_payloads": 251904
+    },
+    "fixed_layout_bits": {
+      "Invalidation": 0,
+      "MasterTime": 131072,
+      "UserPayload": 131072,
+      "Quality": 16384,
+      "Type": 16384,
+      "SourceNs": 131072,
+      "SourceSeq": 65536,
+      "Epoch": 65536,
+      "Node": 16384,
+      "Core": 16384,
+      "Task": 65536,
+      "Domain": 32768,
+      "Generation": 65536,
+      "Commit": 131072,
+      "Release": 131072,
+      "DispatchNs": 131072,
+      "CaptureDroppedBefore": 65536,
+      "Boot0": 131072,
+      "Boot8": 131072,
+      "ParameterRevisionPresent": 16384,
+      "ParameterRevision0": 131072,
+      "ParameterRevision8": 131072,
+      "ParameterRevision16": 131072,
+      "ParameterRevision24": 131072,
+      "UnmappedRecordBits": 0
+    },
+    "user_values": 2048,
+    "width": 8,
+    "scalar_type": 7,
+    "revision": true,
+    "mixed": true,
+    "cycles": 128,
+    "grouping": 16,
+    "bytes_per_value": 163.08203125,
+    "timing": {
+      "grouping_s": 0.00014472499998419153,
+      "construction_s": 0.0038580830000114474,
+      "block_append_s": 0.00243767300000286,
+      "save_s": 0.0011850569999865002
     }
   }
 ]

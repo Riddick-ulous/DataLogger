@@ -19,7 +19,7 @@ def main():
     args.out.mkdir(exist_ok=False)
     cases = []
     for (kind, width, fmt), revision, group, mixed, cycles in product(
-            ((1, 1, "<B"), (3, 2, "<H"), (9, 4, "<f"), (10, 8, "<d")),
+            ((1, 1, "<B"), (3, 2, "<H"), (9, 4, "<f"), (10, 8, "<d"), (7, 8, "<Q")),
             (False, True), (1, 16), (False, True), (8, 128)):
         sample = Observation(bytes.fromhex("01" * 16), 1, 0, 9, 10, 1, 1, 0, 3,
                              0, 0, 0, 0, 1, 0, 1, kind, b"r" * 32 if revision else b"")
@@ -31,13 +31,13 @@ def main():
                         release=tick + 1, bits=int.from_bytes(
                             struct.pack(fmt, (tick + slot) % 256), "little"))
                 for tick in range(cycles) for slot in names]
-        path = args.out / f"w{width}-r{int(revision)}-g{group}-m{int(mixed)}-n{cycles}.mf4"
+        path = args.out / f"t{kind}-w{width}-r{int(revision)}-g{group}-m{int(mixed)}-n{cycles}.mf4"
         timing = {}
         write_committed(path, rows, names, group_channels=group, timings=timing)
         data = audit(path)
         assert not data["unexplained_bytes"] and data["user_values"] == len(rows)
         assert sum(data["fixed_layout_bits"].values()) // 8 == data["physical_data"]["data_block_payloads"]
-        cases.append(dict(data, width=width, revision=revision, mixed=mixed, cycles=cycles,
+        cases.append(dict(data, width=width, scalar_type=kind, revision=revision, mixed=mixed, cycles=cycles,
                           grouping=group, bytes_per_value=data["bytes"] / len(rows), timing=timing))
     (args.out / "matrix.json").write_text(json.dumps(cases, indent=2) + chr(10))
 
