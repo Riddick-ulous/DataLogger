@@ -32,11 +32,13 @@ def run(binary, path):
     independent = Mdf(str(path), convert_after_read=False)
     for name, values in metadata.items():
         # MLSD stores a DLC code in DataLength and uses a conversion table.
+        if name == "DLC":  # mdfreader represents the shared raw field as DataLength.
+            continue
         raw = metadata["DLC"] if name == "DataLength" else values
         np.testing.assert_array_equal(independent.get_channel_data("CAN_DataFrame." + name, raw_data=True),
                                       raw, err_msg=name)
     payload = independent.get_channel_data("CAN_DataFrame.DataBytes", raw_data=True)
-    assert [bytes(row[:length]) for row, length in zip(payload, lengths, strict=True)] == expected
+    assert [row.tobytes()[:length] for row, length in zip(payload, lengths, strict=True)] == expected
     return {"frames": len(lengths), "payload_bytes": sum(lengths), "lengths": lengths,
             "bytes": path.stat().st_size, "mode": "stock MLSD qualification probe"}
 
