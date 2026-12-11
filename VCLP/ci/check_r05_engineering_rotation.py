@@ -55,8 +55,15 @@ def run(binary, directory, *, fail_events=False):
         call("cell", tx=tx, base=initial, object=str(UUID(int=5)), coordinates=[1, 1], value=8.)
         call("prepare", tx=tx)
         call("activate", tx=tx)
-        for _ in range(3):
+        for _ in range(2):
             call("frame")
+        edited = call("status")["active_revision"]
+        restored = str(UUID(int=4243))
+        call("cell", tx=restored, base=edited, object=str(UUID(int=5)), coordinates=[1, 1], value=0.)
+        call("prepare", tx=restored)
+        call("activate", tx=restored)
+        assert call("status")["active_revision"] == initial
+        call("frame")
         done = call("record-stop")
         if fail_events:
             assert done["status"] == "INCOMPLETE" and "mandatory_writer_error" in done, done
@@ -76,14 +83,15 @@ def run(binary, directory, *, fail_events=False):
         recording = Mdf(str(root / name))
         values.extend(recording.get_channel_data("Signal.Value1").tolist())
         revisions.extend(refs[int(ref)].identity for ref in recording.get_channel_data("Signal.Value1.RevisionRef"))
-    assert values == [5., 5., 7., 7., 7.] and revisions[:2] == [initial, initial]
-    assert len(set(revisions[2:])) == 1 and revisions[-1] != initial
+    assert values == [5., 5., 7., 7., 5.] and revisions[:2] == [initial, initial]
+    assert len(set(revisions[2:4])) == 1 and revisions[2] != initial and revisions[-1] == initial
     anchor = root / "segment_000001.plan.json"
     anchor.write_text("{}")
     scan = scan_probe_session(root)
     assert scan["complete"] == [first, "segment_000002.mf4"]
     assert scan["checksum_mismatch"] == ["segment_000001.mf4"]
     return {"verified_values": len(values), "committed_segments": len(names), "read_while_open": first,
+            "restored_initial_revision": revisions[-1] == initial,
             "corrupted_segment_plan_rejected": scan["checksum_mismatch"]}
 
 
