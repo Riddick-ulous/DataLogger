@@ -1,0 +1,95 @@
+{
+  "scope": "Linux Engineering CLI on native Virtual ECU",
+  "acceptance": {
+    "saturation": {
+      "status": "INCOMPLETE",
+      "values": 55,
+      "lost": 185,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096
+    },
+    "interval_values": 3,
+    "saturation_calibration_events": 5,
+    "activation_without_publication_checkpoints": 2,
+    "recorded": 25,
+    "lost": 0,
+    "display_dropped": 8,
+    "revision_artifacts": 2,
+    "calibration_events": 5,
+    "expired": {
+      "status": "INCOMPLETE",
+      "values": 1,
+      "lost": 0,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096
+    }
+  },
+  "mlsd_isolated_regression": {
+    "frames": 4,
+    "payload_bytes": 136,
+    "lengths": [
+      0,
+      8,
+      64,
+      64
+    ],
+    "bytes": 12716,
+    "mode": "stock MLSD qualification probe"
+  },
+  "profile_b_two_source_regression": {
+    "rows": 200,
+    "fresh_values": 250,
+    "held_values": 150,
+    "file_bytes": 30240,
+    "bytes_per_value": 75.6,
+    "record_bytes": 124,
+    "catalog_sha256": "5778a122604850260790a5ab49cacf11b4733f115f3b5f48b17cbed97bcdef9a",
+    "runtime": {
+      "tasks": 2,
+      "rate_hz_per_task": 100,
+      "values_published": 128000,
+      "runtime_initialization_s": 0.000415329,
+      "native_wall_s": 1.99012,
+      "capture_rejected": 0,
+      "recording_depth": 32,
+      "terminal_recording_loss": 0,
+      "export_ok": true,
+      "origin_rejected": [
+        0,
+        0
+      ],
+      "origin_terminal_loss": [
+        0,
+        0
+      ],
+      "origin_queue_high_water": [
+        1,
+        1
+      ],
+      "origin_exported_commits": [
+        200,
+        50
+      ],
+      "origin_export_wall_s": [
+        0.00110882,
+        0.000736446
+      ],
+      "scheduled_value_bytes_per_origin": 655360,
+      "native_application_and_staging_s": 0.00121172,
+      "spsc_store_capture_s": 0.00772244,
+      "producer_post_enqueue_s": 6.448e-06,
+      "release_p50_us": 30.455,
+      "release_p99_us": 255.01,
+      "release_max_us": 338.084
+    }
+  },
+  "regressions": {
+    "plan": "pass",
+    "structured_spec": "pass",
+    "host": 20,
+    "mdf_with_xcp": 31,
+    "engineering": 2,
+    "acquisition": 2,
+    "calibration": 3
+  }
+}

@@ -1,5 +1,67 @@
 # Implementation status — Run 001
 
+## R05 native Engineering service integration · 2026-12-11
+
+Code through `9adebc6`. The Virtual ECU Engineering CLI now offers an
+authorized opt-in native backend through the existing Acquisition Manager
+lease and Catalog. The admitted profile is the actual committed Float64
+output `Signal.Value1`. The native Store receiver packs the approved
+74-byte Profile B record into a 4 KiB nonblocking FIFO. The pinned mdflib
+sink drains it in a separate process. Python configures the session and
+handles CAL-D control artifacts and the independent engineering display.
+It does not pack or serialize the recorder's measurement rows. The
+production default remains Python.
+
+- **R05.3 / live Profile B partial.** Start, status, stop, drain, interval
+  gating, lease expiry and renewal were exercised through the actual CLI.
+  The native endpoint checks source incarnation. Session admission is
+  invalidated through the existing lease/incarnation APIs. No live boot
+  replacement scenario was run in this increment. End-to-end, 25 of 25
+  values survived while the display queue dropped eight. A separate
+  interval test retained three of six commits. Arbitrary Catalog
+  selection, multiple origins from this CLI, and held/stale/fallback and
+  mixed-width behavior in the Engineering backend remain open.
+- **Mandatory calibration sidecar partial.** The immutable file artifacts
+  are stored and synced before publishing revision references. The
+  committed manifest binds the Catalog/context/revision/event sidecar.
+  Independent readback recovered the change from 5 to 7, verified both
+  release revision references and rejected a corrupted dataset artifact.
+  A completed run recorded both checkpoints even though no measurement
+  followed activation. A separate 240-frame stall admitted 55 values
+  and reported 185 lost, with INCOMPLETE status. Its five CAL-D control
+  records still persisted through the independent event reservation.
+  This covers single-segment native scalar reconstruction and typed
+  sidecar history. Native MDF event channels, rollback, overlapping
+  releases, D3/D4 recording and comparison with concurrent XCP are open.
+- **MDF-001 partial prior evidence.** The 32,768-channel, 60-release
+  user-only profile was already reconstructed. Mandatory System Core V1
+  remains unconnected. The 25-value fixture is not capacity evidence.
+- **MDF-002 partial prior evidence.** The 122,880,000-value user-only
+  host result is unchanged. No combined sustained run was attempted.
+  Bounded native CAN Capture is still open. The isolated pinned MLSD
+  four-bus 0/8/64-byte interoperability regression passed again.
+  Fixed-Length stays disabled.
+- **MDF-003 partial.** Native Engineering measurement and artifact-bound
+  history passed. Full mixed types and rates, native CAN and mandatory
+  events as combined streams are outstanding. The existing two-source
+  native sample-and-hold regression passed.
+- **MDF-004 partial prior evidence.** Online publication and interruption
+  recovery remain covered in the rotating fixture. The Engineering
+  backend commits one segment at stop. Retention, trigger pinning and
+  concurrent download under combined load remain open.
+
+Transport instrumentation is limited to 74 bytes per admitted user
+value, a 4 KiB FIFO and loss/occupancy counters. Allocation, copy,
+processor and RSS profiling for the new backend remain outstanding.
+ARM/AMP, physical CAN, WCET and SSD durability are outside this host
+evidence. Changing the default still requires explicit approval.
+
+Executed the plan validator, Structured Calibration specification check,
+20 host CTests, 31 MDF/XCP tests and 2 Engineering, 2 Acquisition and 3
+Calibration unit tests. The connected workflow is reproducible with
+`ci/check_r05_engineering_native.py`. Machine data is in
+`recording-research/R05-engineering-linux.json`.
+
 ## R05 online publication and sparse channel capacity · 2026-12-11
 
 Code through `2279e82`. The open host backend is experimental. The existing

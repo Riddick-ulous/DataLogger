@@ -61,8 +61,8 @@ metadata writes. The stock worker and sample queue are inactive. No
 upstream patch is required.
 
 The harness selects the recorder and starts and drains a finite recording.
-Acquisition Manager admission, Engineering CLI controls, retention,
-native Capture CAN and calibration history remain open. Linux host observations cannot establish RT or physical storage
+The separate Engineering service backend is described below. Retention and
+native Capture CAN remain open. Linux host observations cannot establish RT or physical storage
 qualification.
 
 
@@ -80,3 +80,36 @@ python ci/inspect_r05_recording.py /tmp/vclp-live-rotating --stopped
 Use `--stopped` only after confirming the writer has exited. The inspector
 leaves files intact, reports committed segments and lists unverified
 release ranges. It does not promote interrupted or orphaned files.
+
+## Engineering service backend
+
+Build the Profile B writer and pass its executable path to the CLI using
+`--native-writer`. Start an authorized `--editable` session, then send
+the following JSON-lines requests. Use a fresh recording directory.
+
+```json
+{"command":"record-start","backend":"native","path":"/tmp/vclp-engineering-recording","objects":["00000000-0000-0000-0000-000000000002"],"interval_ns":0}
+{"command":"frame"}
+{"command":"measure"}
+{"command":"record-status"}
+{"command":"record-stop"}
+```
+
+The current Catalog admission is the Virtual ECU's committed Float64 output.
+The interval gates actual publications. It does not generate periodic held
+samples. Optional `lease_ns` and `record-renew` use the Virtual ECU's
+logical engineering clock. Acquisition Manager owns the admission. The
+recorder route exclusively consumes native committed values through a 4 KiB
+nonblocking FIFO, while Engineering retains its independent display queue.
+Status reports accepted FIFO records, losses and pending bytes. A record
+counts as durable only after successful drain and manifest commitment.
+
+The MDF carries compact calibration revision references. Its manifest binds
+a sidecar with the Catalog hash, source context, immutable artifact references
+and typed calibration checkpoints/events. The verification helper in
+`services/mdf/native_calibration.py` rejects corrupted or missing artifacts.
+Profile C, System Core and full CAL-D including D3/D4 remain open in this backend.
+
+```sh
+python ci/check_r05_engineering_native.py /tmp/vclp-r05-b
+```
