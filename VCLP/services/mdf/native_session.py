@@ -2,9 +2,11 @@
 import hashlib
 import json
 import os
+from struct import pack
 import subprocess
 from uuid import UUID
 
+from core.diagnostics.events import RECORD
 from services.calibration.journal import CalibrationEvents
 from services.mdf.native.profile_b import compile_group
 from services.mdf.native_segments import NativeSegments, persist
@@ -14,6 +16,8 @@ from services.mdf.session_probe import publish_manifest
 class NativeSession:
     def __init__(self, path, binary, bank, handle, active, boot, interval, now, segment_rows=0, event_capacity=256):
         self.bank = bank
+        self.binary = binary
+        self.event_file_sha256 = None
         self.path = path
         self.references = {}
         self.events = []
@@ -80,6 +84,7 @@ class NativeSession:
         persist(self.path / "capture-plan.json", json.dumps({
             "source": self.context, "revision_references": self.references,
             "calibration_events": self.events,
+            "calibration_mdf_sha256": self.event_file_sha256,
         }, sort_keys=True).encode())
 
     def _events(self, observations):
@@ -109,12 +114,29 @@ class NativeSession:
         # wait on file hashing or manifest synchronization.
         number = len(self.segments.committed)
         ready = self.pending.with_name(f"{self.pending.name}.{number}")
-        if ready.is_file() and not self.stats()["lost"]:
+        if ready.is_file() and not self.event_exhausted and not self.stats()["lost"]:
             plan = (self.path / "capture-plan.json").read_bytes()
             while self.segments.publish(number, ready, segment_plan=plan):
                 number += 1
                 ready = self.pending.with_name(f"{self.pending.name}.{number}")
         return number
+
+    def _finalize_events(self):
+        # The admitted mandatory reservation bounds this control-plane batch.
+        layout = self.path / "calibration-events.tsv"
+        pending = self.path / "calibration-events.open.mf4"
+        persist(layout, f"f\t8\ttime\nu\t8\tCaptureNs\nb\t{RECORD.size}\tSystem.Event.RecordV1\n".encode())
+        payload = bytearray()
+        for event in self.events:
+            ns = event["time_ns"]
+            payload.extend(pack("<dQ", ns / 1e9, ns))
+            payload.extend(bytes.fromhex(event["record_v1"]))
+        subprocess.run([self.binary, pending, layout], input=payload, check=True, timeout=10)
+        pending.rename(self.path / "calibration-events.mf4")
+        # Persisting the sidecar syncs the event-file rename before any
+        # measurement manifest starts referring to this artifact.
+        self.event_file_sha256 = hashlib.sha256((self.path / "calibration-events.mf4").read_bytes()).hexdigest()
+        self._persist_context()
 
     def close(self, *, invalidated=False):
         try:
@@ -125,9 +147,14 @@ class NativeSession:
                 self.writer.kill()
                 self.writer.wait()
                 raise
+            try:
+                self._finalize_events()
+            except (OSError, subprocess.SubprocessError) as error:
+                self.status["mandatory_writer_error"] = str(error)
             if self.event_exhausted:
                 self.status["mandatory_event_reservation_exhausted"] = True
-            if rc or self.status["lost"] or invalidated or self.event_exhausted:
+            if (rc or self.status["lost"] or invalidated or self.event_exhausted or
+                    "mandatory_writer_error" in self.status):
                 self.status["status"] = "INCOMPLETE"
             else:
                 plan_hash = hashlib.sha256((self.path / "capture-plan.json").read_bytes()).hexdigest()

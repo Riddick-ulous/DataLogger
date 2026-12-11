@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from shlex import quote
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -19,7 +20,8 @@ from services.mdf.native_calibration import resolve_calibration
 from services.mdf.session_probe import scan_probe_session
 
 
-def run(binary, directory):
+def run(binary, directory, *, fail_events=False):
+    directory.mkdir()
     root = directory / "recording"
     catalog = Catalog.load((ROOT / "build/host/generated_virtual_bindings.catalog.json").read_bytes(), 3)
     initial = hashlib.sha256((ROOT / "build/host/generated_virtual_bindings.dataset.json").read_bytes()).hexdigest()
@@ -56,6 +58,14 @@ def run(binary, directory):
         for _ in range(3):
             call("frame")
         done = call("record-stop")
+        if fail_events:
+            assert done["status"] == "INCOMPLETE" and "mandatory_writer_error" in done, done
+            assert first in scan_probe_session(root)["complete"]
+            assert resolve_calibration(root, first, catalog)[0][1].identity == initial
+            host.stdin.close()
+            assert host.wait(timeout=5) == 0
+            return {"status": done["status"], "prior_segment_verified": first,
+                    "event_mdf_published": (root / "calibration-events.mf4").exists()}
         assert done["status"] == "COMPLETE" and done["committed_segments"] == 3, done
         host.stdin.close()
         assert host.wait(timeout=5) == 0
@@ -82,4 +92,12 @@ if __name__ == "__main__":
     parser.add_argument("binary", type=Path)
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        print(json.dumps(run(args.binary.resolve(strict=True), Path(directory)), indent=2))
+        root = Path(directory)
+        binary = args.binary.resolve(strict=True)
+        wrapper = root / "failed-events.sh"
+        wrapper.write_text(f'#!/bin/sh\ncase "$1" in *calibration-events.open.mf4) exit 31;; esac\n'
+                           f'exec {quote(str(binary))} "$@"\n')
+        wrapper.chmod(0o700)
+        print(json.dumps({"rotation": run(binary, root / "success"),
+                          "mandatory_writer_failure": run(wrapper, root / "failure", fail_events=True)},
+                         indent=2))

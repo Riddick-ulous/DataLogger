@@ -46,8 +46,9 @@ int main(int argc, char** argv) try {
             const auto name = line.substr(tab + 1);
             const char kind = line.front();
             require(parsed.ec == std::errc{} && parsed.ptr == line.data() + tab &&
-                    (bytes == 1 || bytes == 2 || bytes == 4 || bytes == 8) &&
-                    (kind == 'u' || kind == 'i' || (kind == 'f' && bytes >= 4)) &&
+                    ((kind == 'b' && bytes > 0) ||
+                     ((bytes == 1 || bytes == 2 || bytes == 4 || bytes == 8) &&
+                      (kind == 'u' || kind == 'i' || (kind == 'f' && bytes >= 4)))) &&
                     !name.empty() && names.insert(name).second && bytes <= block.size() - width,
                     "invalid field or record width");
             if (width == 0) require(name == "time" && kind == 'f' && bytes == 8, "invalid master");
@@ -55,7 +56,8 @@ int main(int argc, char** argv) try {
             auto* channel = group->CreateChannel();
             channel->Name(name);
             channel->DataBytes(bytes);
-            channel->DataType(kind == 'f' ? mdf::ChannelDataType::FloatLe :
+            channel->DataType(kind == 'b' ? mdf::ChannelDataType::ByteArray :
+                              kind == 'f' ? mdf::ChannelDataType::FloatLe :
                               kind == 'i' ? mdf::ChannelDataType::SignedIntegerLe :
                                             mdf::ChannelDataType::UnsignedIntegerLe);
             if (!width) {

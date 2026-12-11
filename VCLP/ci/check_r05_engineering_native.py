@@ -61,6 +61,13 @@ def run(binary, root):
     plan = json.loads(plan_raw)
     for digest in plan["revision_references"]:
         assert hashlib.sha256((path / f"dataset-{digest}.json").read_bytes()).hexdigest() == digest
+    from asammdf import MDF
+    with MDF(path / "calibration-events.mf4") as event_recording:
+        raw = event_recording.get("System.Event.RecordV1", raw=True).samples
+        stamps = event_recording.get("CaptureNs", raw=True).samples
+        assert [bytes(row) for row in raw] == [bytes.fromhex(item["record_v1"])
+                                                for item in plan["calibration_events"]]
+        assert stamps.tolist() == [item["time_ns"] for item in plan["calibration_events"]]
     assert plan["revision_references"][initial] == 1 and len(plan["calibration_events"]) >= 3
     catalog = Catalog.load((ROOT / "build/host/generated_virtual_bindings.catalog.json").read_bytes(), 3)
     revisions, checkpoints = resolve_calibration(path, segment[0], catalog)
@@ -99,6 +106,9 @@ def run(binary, root):
     # durable even though the independent user FIFO exhausted its capacity.
     assert len(saturated_plan["calibration_events"]) >= 3
     assert len(saturated_plan["revision_references"]) == 2
+    with MDF(extra / "calibration-events.mf4") as event_recording:
+        assert len(event_recording.get("System.Event.RecordV1", raw=True).samples) == len(
+            saturated_plan["calibration_events"])
 
     checkpoint_only = root / "activation-only"
     activation = cli([dict(start, path=str(checkpoint_only)), {"command": "frame"},
