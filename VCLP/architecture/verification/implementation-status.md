@@ -1,5 +1,40 @@
 # Implementation status — Run 001
 
+## Native recording research · 2026-12-11
+
+Reviewed source `c800fc9`. Research source `6478181`. No runtime, SDK,
+deployed transport or approved acceptance criterion changed. No R05 work
+or migration was performed.
+
+- **R01** audited the original 30 MDF segments and 80 generated reference
+  layouts. The original UInt32 run used 94.842436 B/value with zero
+  unexplained physical bytes. Its independently decoded record layout
+  accounts for 78.25 B/value; structural bytes account for the difference.
+- **R02** produced the proposed A/B/C recording schema, exact offset and
+  reconstruction rules, and bandwidth/retention budgets including observed
+  rotation metadata. The contract is pending approval.
+- **R03** built and benchmarked pinned mdflib. The 60 s homogeneous case
+  achieved 511,128 values/s including finalization and file sync. The 10 s
+  2.048M offered case achieved 1,971,905 with six full channels independently
+  checked and zero reported record loss. Independent readback verified all
+  32,768 named scalars with two samples each in the capacity smoke. A separate
+  native Rust mdfr MDF 4.30 smoke passed both readers. CAN MLSD and marker
+  passed the independent check; fixed-length raw CAN requires remediation.
+- **R04** exercised the preallocated native SPSC pool using 64 KiB–1 MiB
+  blocks. The fast pooled 10 s case achieved 1,975,590 values/s. A stalled
+  consumer saturated the pool and explicitly accounted for 12,880 dropped
+  records. Control failure and abrupt native process termination left
+  explicit incomplete evidence. No physical durability claim.
+
+Plan validator and structured spec checks passed. Host **20/20** and
+MDF/XCP **31/31** passed on the existing pipeline. Separate research
+benchmarks, build pins and machine-readable evidence are linked in the
+[consolidated report](recording-research/report.md); reproducible commands
+are in the [research harness README](../../research/recording/README.md).
+No full logging or target gate is accepted. For R05 request approval of
+the pinned library and bounded adapter strategy, proposed metadata
+contract, and shadow migration sequence with explicit qualification gates.
+
 ## Sustained performance and engineering integration · 2026-12-10
 
 Reviewed HEAD `14e5345`; final implementation source `0b79bc5`.
