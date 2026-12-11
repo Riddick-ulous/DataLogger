@@ -15,15 +15,18 @@ BatchRing::BatchRing(std::uint32_t depth, std::size_t capacity)
     for (auto& slot : slots_) slot.values.resize(capacity);
 }
 
-bool BatchRing::submit(std::span<const Output> values, CommitIdentity identity) noexcept {
+bool BatchRing::submit(std::span<const Output> values, CommitIdentity identity,
+                       std::uint32_t* occupancy) noexcept {
     if (values.empty() || values.size() > capacity()) return false;
     const auto head = head_.load(std::memory_order_relaxed);
-    if (head - tail_.load(std::memory_order_acquire) == slots_.size()) return false;
+    const auto used = head - tail_.load(std::memory_order_acquire);
+    if (used == slots_.size()) return false;
     auto& slot = slots_[head & mask_];
     std::copy(values.begin(), values.end(), slot.values.begin());
     slot.count = values.size();
     slot.identity = identity;
     head_.store(head + 1, std::memory_order_release);
+    if (occupancy) *occupancy = used + 1;
     return true;
 }
 

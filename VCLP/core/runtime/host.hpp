@@ -40,7 +40,8 @@ class BatchRing {
 public:
     BatchRing(std::uint32_t depth, std::size_t capacity);
 
-    bool submit(std::span<const Output> values, CommitIdentity identity = {}) noexcept;
+    bool submit(std::span<const Output> values, CommitIdentity identity = {},
+                std::uint32_t* occupancy = nullptr) noexcept;
     std::size_t capacity() const noexcept { return slots_.front().values.size(); }
 
     template<class Receive>

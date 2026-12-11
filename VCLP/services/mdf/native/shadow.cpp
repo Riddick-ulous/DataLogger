@@ -27,40 +27,48 @@ void check(bool valid, const char* message) {
 }
 
 int main(int argc, char** argv) try {
-    check(argc == 3, "usage: shadow FILE TASK");
+    check(argc == 3 || argc == 4, "usage: shadow FILE TASK [ROWS_PER_SEGMENT]");
     const unsigned task = std::stoul(argv[2]);
     check(task == 9 || task == 10, "task outside fixture plan");
     const unsigned first = 1 + (task - 9) * channels;
-    vclp::recording::BoundedMdf writer;
-    check(writer.Init(argv[1]), "mdflib init failed");
-    auto* history = writer.Header()->CreateFileHistory();
-    history->ToolName("VCLP R05 recorder");
-    history->Description("VCLP Profile A recording");
-    history->ToolVersion("0.1");
-    history->ToolVendor("VCLP");
-    auto* group = writer.CreateDataGroup()->CreateChannelGroup();
-    const auto channel = [&](const std::string& name, unsigned size) {
-        auto* ch = group->CreateChannel();
-        ch->Name(name);
-        ch->DataType(mdf::ChannelDataType::UnsignedIntegerLe);
-        ch->DataBytes(size);
-        return ch;
-    };
-    auto* master = channel("time", 8);
-    master->Type(mdf::ChannelType::Master);
-    master->Sync(mdf::ChannelSyncType::Time);
-    master->DataType(mdf::ChannelDataType::FloatLe);
-    master->Unit("s");
-    for (const char* name : {"CaptureNs","DispatchNs","SourceNs","Commit","Release"}) channel(name, 8);
-    for (const char* name : {"SourceSeq","LostBefore","RevisionRef"}) channel(name, 4);
-    for (unsigned slot = first; slot < first + channels; ++slot) {
-        auto name = "Fanout." + std::to_string(slot);
-        channel(name, 4);
-        channel(name + ".Quality", 1);
-        channel(name + ".Local", 1);
-    }
+    const auto rows_per_segment = argc == 4 ? std::stoull(argv[3]) : 0;
+    check(argc != 4 || rows_per_segment > 0, "invalid segment size");
     std::array<std::byte, 65536> block{};
-    check(writer.open(group, block.size()), "bounded MDF open failed");
+    const auto open_segment = [&](std::uint64_t first_index) {
+        const auto path = rows_per_segment ? std::string(argv[1]) + "." +
+                          std::to_string(first_index) + ".mf4" : argv[1];
+        auto writer = std::make_unique<vclp::recording::BoundedMdf>();
+        check(writer->Init(path), "mdflib init failed");
+        auto* history = writer->Header()->CreateFileHistory();
+        history->ToolName("VCLP R05 recorder");
+        history->Description("VCLP Profile A recording");
+        history->ToolVersion("0.1");
+        history->ToolVendor("VCLP");
+        auto* group = writer->CreateDataGroup()->CreateChannelGroup();
+        const auto channel = [&](const std::string& name, unsigned size) {
+            auto* ch = group->CreateChannel();
+            ch->Name(name);
+            ch->DataType(mdf::ChannelDataType::UnsignedIntegerLe);
+            ch->DataBytes(size);
+            return ch;
+        };
+        auto* master = channel("time", 8);
+        master->Type(mdf::ChannelType::Master);
+        master->Sync(mdf::ChannelSyncType::Time);
+        master->DataType(mdf::ChannelDataType::FloatLe);
+        master->Unit("s");
+        for (const char* name : {"CaptureNs","DispatchNs","SourceNs","Commit","Release"}) channel(name, 8);
+        for (const char* name : {"SourceSeq","LostBefore","RevisionRef"}) channel(name, 4);
+        for (unsigned slot = first; slot < first + channels; ++slot) {
+            auto name = "Fanout." + std::to_string(slot);
+            channel(name, 4);
+            channel(name + ".Quality", 1);
+            channel(name + ".Local", 1);
+        }
+        check(writer->open(group, block.size()), "bounded MDF open failed");
+        return writer;
+    };
+    auto writer = open_segment(0);
     unsigned used = 0;
     std::uint64_t count = 0;
     std::array<char, 91> header{};
@@ -79,6 +87,14 @@ int main(int argc, char** argv) try {
         const auto sequence = get<std::uint32_t>(rows.data(), 18);
         check(get<std::uint64_t>(h, 32) == count + 1 &&
               get<std::uint32_t>(h, 52) == 0, "capture gap or reordered release");
+        // Rotate between complete source records. Validate the incoming
+        // commit against the session sequence before opening a new file.
+        if (count && rows_per_segment && count % rows_per_segment == 0) {
+            if (used) check(writer->append(std::span(block).first(used)), "short MDF write");
+            check(writer->finish(), "MDF finalize or sync failed");
+            writer = open_segment(count);
+            used = 0;
+        }
         auto* out = block.data() + used;
         put(out, static_cast<double>(time) / 1e9);
         put(out, time); // fixture's capture coordinate is explicitly dispatch time
@@ -104,13 +120,13 @@ int main(int argc, char** argv) try {
         used += record_width;
         ++count;
         if (used + record_width > block.size()) {
-            check(writer.append(std::span(block).first(used)), "short MDF write");
+            check(writer->append(std::span(block).first(used)), "short MDF write");
             used = 0;
         }
     }
     check(std::cin.eof() && std::cin.gcount() == 0 && count, "truncated capture stream");
-    if (used) check(writer.append(std::span(block).first(used)), "short MDF write");
-    check(writer.finish(), "MDF finalize or sync failed");
+    if (used) check(writer->append(std::span(block).first(used)), "short MDF write");
+    check(writer->finish(), "MDF finalize or sync failed");
     std::cout << count << '\n';
     return 0;
 } catch (const std::exception& error) {
