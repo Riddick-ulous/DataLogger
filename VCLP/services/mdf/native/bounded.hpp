@@ -17,7 +17,7 @@ namespace vclp::recording {
 
 class BoundedMdf : public mdf::detail::Mdf4Writer {
 public:
-    bool open(mdf::IChannelGroup* group, std::size_t block_limit) {
+    bool open(mdf::IChannelGroup* group, std::size_t block_limit, std::size_t expected_width = 0) {
         auto* dg = GetLastDg4();
         group_ = dynamic_cast<mdf::detail::Cg4Block*>(group);
         if (!group_ || !dg || dg->Cg4().size() != 1 || dg->RecordIdSize() ||
@@ -25,7 +25,7 @@ public:
             return false;
         width_ = group_->NofDataBytes();
         limit_ = block_limit;
-        if (group_->NofInvalidBytes() || !width_ || width_ > limit_) return false;
+        if (group_->NofInvalidBytes() || !width_ || width_ > limit_ || (expected_width && expected_width != width_)) return false;
         file_.reset(std::fopen(filename_.c_str(), "wbx"));
         if (!file_ || !mdf_file_->Write(file_.get())) return false;
         SetDataPosition(file_.get());

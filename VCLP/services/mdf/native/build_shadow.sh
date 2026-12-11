@@ -9,4 +9,4 @@ test -z "$(git -C "$source_dir" status --porcelain --untracked-files=no)"
   -DCMAKE_BUILD_TYPE=Release '-DCMAKE_CXX_FLAGS=-include cstdint'
 "${CMAKE:-cmake}" --build "$build_dir" -j "${JOBS:-4}"
 "${CXX:-c++}" -std=c++20 -O3 -include cstdint -I"$source_dir/include" -I"$source_dir/mdflib/src" \
-  "$(dirname "$0")/shadow.cpp" "$build_dir/mdflib/libmdf.a" -pthread -lz -lexpat -o "$output"
+  "$(dirname "$0")/${4:-shadow}.cpp" "$build_dir/mdflib/libmdf.a" -pthread -lz -lexpat -o "$output"
