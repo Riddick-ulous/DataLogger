@@ -11,8 +11,14 @@ def resolve_calibration(root, segment, catalog):
     manifest = json.loads((root / "manifest.json").read_bytes())
     if segment not in scan_probe_session(root, manifest=manifest)["complete"]:
         raise ValueError("unverified native recording segment")
-    raw = (root / "capture-plan.json").read_bytes()
-    if hashlib.sha256(raw).hexdigest() != manifest.get("plan_sha256"):
+    entry = next(item for item in manifest["segments"] if item["name"] == segment)
+    if "plan_sha256" in entry:
+        raw = (root / segment.replace(".mf4", ".plan.json")).read_bytes()
+        digest = entry["plan_sha256"]
+    else:
+        raw = (root / "capture-plan.json").read_bytes()
+        digest = manifest.get("plan_sha256")
+    if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("native recording plan hash mismatch")
     plan = json.loads(raw)
     if plan["source"]["catalog"] != catalog.sha256:

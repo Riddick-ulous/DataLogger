@@ -7,21 +7,12 @@ from uuid import UUID
 
 from services.calibration.journal import CalibrationEvents
 from services.mdf.native.profile_b import compile_group
-from services.mdf.session_probe import _sync_directory, commit_segment
-
-
-def persist(path, data):
-    pending = path.with_suffix(".tmp")
-    with pending.open("xb") as file:
-        file.write(data)
-        file.flush()
-        os.fsync(file.fileno())
-    pending.replace(path)
-    _sync_directory(path.parent)
+from services.mdf.native_segments import NativeSegments, persist
+from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handle, active, boot, interval, now):
+    def __init__(self, path, binary, bank, handle, active, boot, interval, now, segment_rows=0):
         self.bank = bank
         self.path = path
         self.references = {}
@@ -34,6 +25,8 @@ class NativeSession:
                         "catalog": plan.catalog_sha256, "interval_ns": interval,
                         "object": bank.catalog.resolve(handle)["object_id"]}
         path.mkdir()
+        self.segments = NativeSegments(path)
+        self.segment_rows = segment_rows
         persist(path / "capture.tsv", plan.writer_layout().encode())
         fifo = path / "capture.fifo"
         os.mkfifo(fifo, 0o600)
@@ -43,7 +36,10 @@ class NativeSession:
         opened = False
         with os.fdopen(os.open(fifo, os.O_RDWR | os.O_NONBLOCK), "rb"):
             with fifo.open("rb", buffering=0) as capture:
-                self.writer = subprocess.Popen([binary, self.pending, path / "capture.tsv"], stdin=capture)
+                command = [binary, self.pending, path / "capture.tsv"]
+                if self.segment_rows:
+                    command.append(str(self.segment_rows))
+                self.writer = subprocess.Popen(command, stdin=capture)
             try:
                 self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {interval}", "record 1")
                 opened = True
@@ -103,6 +99,20 @@ class NativeSession:
         accepted, lost, pending, capacity = map(int, self._command("14" if close else "13"))
         return {"values": accepted, "lost": lost, "queue_pending_bytes": pending, "queue_capacity_bytes": capacity}
 
+    def publish_ready(self):
+        if not self.segment_rows:
+            return 0
+        # The owner thread alone publishes; the producer and writer never
+        # wait on file hashing or manifest synchronization.
+        number = len(self.segments.committed)
+        ready = self.pending.with_name(f"{self.pending.name}.{number}")
+        if ready.is_file() and not self.stats()["lost"]:
+            plan = (self.path / "capture-plan.json").read_bytes()
+            while self.segments.publish(number, ready, segment_plan=plan):
+                number += 1
+                ready = self.pending.with_name(f"{self.pending.name}.{number}")
+        return number
+
     def close(self, *, invalidated=False):
         try:
             self.status.update(self.stats(close=True))
@@ -116,8 +126,21 @@ class NativeSession:
                 self.status["status"] = "INCOMPLETE"
             else:
                 plan_hash = hashlib.sha256((self.path / "capture-plan.json").read_bytes()).hexdigest()
-                commit_segment(self.path, 0, self.pending.rename, plan_sha256=plan_hash)
+                if self.segment_rows:
+                    self.publish_ready()
+                    expected = ((self.status["values"] + self.segment_rows - 1) //
+                                self.segment_rows)
+                    if len(self.segments.committed) != expected:
+                        raise ValueError("native writer segment count mismatch")
+                    manifest_path = self.path / "manifest.json"
+                    manifest = (json.loads(manifest_path.read_bytes()) if manifest_path.exists()
+                                else {"schema_version": 1, "segments": []})
+                    manifest["plan_sha256"] = plan_hash
+                    publish_manifest(self.path, manifest)
+                else:
+                    self.segments.publish(0, self.pending, plan_sha256=plan_hash)
                 self.status["status"] = "COMPLETE"
+            self.status["committed_segments"] = len(self.segments.committed)
             return self.status
         finally:
             if self.writer.poll() is None:

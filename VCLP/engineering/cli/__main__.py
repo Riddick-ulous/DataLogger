@@ -80,6 +80,9 @@ class HostClient:
                 raise ValueError("native backend admits the committed Virtual ECU output only")
             handle = self.bank.catalog.handle(selection[0])
             interval = args.get("interval_ns", 0)
+            segment_rows = args.get("segment_rows", 0)
+            if type(segment_rows) is not int or not 0 <= segment_rows <= 1_000_000:
+                raise ValueError("invalid native segment row count")
             lease = args.get("lease_ns", (1 << 64) - 1 - self.tick)
             token = self.acquisition.open(self.engineering.principal, expires_ns=self._recording_deadline(lease),
                                           now_ns=self.tick)
@@ -88,7 +91,7 @@ class HostClient:
                 if interval > (1 << 64) - 1:
                     raise ValueError("recording interval out of range")
                 self.native_recording = NativeSession(path, self.native_writer, self.bank, handle,
-                                                      active, self.boot, interval, self.tick)
+                                                      active, self.boot, interval, self.tick, segment_rows)
             except BaseException:
                 self.acquisition.close(token)
                 raise
@@ -155,7 +158,10 @@ class HostClient:
         if cmd == "record-status":
             eng._check("read", "recording")
             if self.native_recording:
-                return {"status": "OPEN", "backend": "native", **self.native_recording.stats()}
+                self.native_recording.publish_ready()
+                return {"status": "OPEN", "backend": "native",
+                        "committed_segments": len(self.native_recording.segments.committed),
+                        **self.native_recording.stats()}
             return ({"status": "OPEN", "committed_segments": self.writer.segments} if self.writer
                     else self.closed_recording or {"status": "IDLE"})
         if cmd == "status":
@@ -210,6 +216,8 @@ class HostClient:
                                                      "binding", "ordinal", "release", "status")}
                 self.acquisition.publish((row.boot.hex(), row.generation), self.operating_point,
                                          row.dispatch_ns, point, now_ns=self.tick)
+            if self.native_recording:
+                self.native_recording.publish_ready()
             return self.seq
         if cmd == "measure":
             values, drops = self.acquisition.drain(self.subscription, self.source, now_ns=self.tick)

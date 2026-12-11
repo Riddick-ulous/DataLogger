@@ -16,7 +16,8 @@ sys.path.insert(0, str(ROOT))
 
 from ci.run_r05_live import verify
 from ci.run_r05_shadow import sync_status
-from services.mdf.session_probe import commit_segment, scan_probe_session
+from services.mdf.native_segments import NativeSegments
+from services.mdf.session_probe import scan_probe_session
 
 
 def run(args, *, segment_stage_hook=None):
@@ -48,15 +49,15 @@ def run(args, *, segment_stage_hook=None):
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     deadline = start + args.seconds + 30
 
-    committed = {}
+    segments = NativeSegments(args.out)
+    committed = segments.committed
 
     def publish_ready():
         for number, (origin, index, _) in enumerate(plan):
             pending = Path(f"{files[origin]}.{index}.mf4")
             if number not in committed and pending.is_file():
                 hook = None if segment_stage_hook is None else lambda stage: segment_stage_hook(number, stage)
-                committed[number] = commit_segment(args.out, number, pending.rename,
-                                                   plan_sha256=plan_sha256, stage_hook=hook)
+                segments.publish(number, pending, plan_sha256=plan_sha256, stage_hook=hook)
 
     try:
         with ExitStack() as stack:
@@ -103,8 +104,7 @@ def run(args, *, segment_stage_hook=None):
             raise RuntimeError("an origin failed or lost commits")
         if not rotation:
             for number, (origin, _, _) in enumerate(plan):
-                committed[number] = commit_segment(args.out, number, files[origin].rename,
-                                                   plan_sha256=plan_sha256)
+                segments.publish(number, files[origin], plan_sha256=plan_sha256)
         report["live_and_commit_s"] = perf_counter() - start
         verify_start = perf_counter()
         for number, (origin, first_index, count) in enumerate(plan):

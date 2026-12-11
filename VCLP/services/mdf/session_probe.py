@@ -21,7 +21,8 @@ def _sync_directory(path: Path) -> None:
 def commit_segment(root: Path, number: int, write_segment: Callable[[Path], None], *,
                    interrupt_after_segment: bool = False,
                    stage_hook: Callable[[str], None] | None = None,
-                   plan_sha256: str | None = None) -> Path:
+                   plan_sha256: str | None = None,
+                   segment_plan_sha256: str | None = None) -> Path:
     """Finalize an MDF file before atomically recording its checksum."""
     if type(number) is not int or number < 0:
         raise ValueError("nonnegative segment number required")
@@ -52,7 +53,16 @@ def commit_segment(root: Path, number: int, write_segment: Callable[[Path], None
         if manifest.get("plan_sha256", plan_sha256) != plan_sha256:
             raise ValueError("recording plan hash mismatch")
         manifest["plan_sha256"] = plan_sha256
-    manifest["segments"].append({"name": name, "sha256": digest, "status": "COMPLETE"})
+    entry = {"name": name, "sha256": digest, "status": "COMPLETE"}
+    if segment_plan_sha256 is not None:
+        entry["plan_sha256"] = segment_plan_sha256
+    manifest["segments"].append(entry)
+    publish_manifest(root, manifest, stage_hook=stage_hook)
+    return final
+
+
+def publish_manifest(root, manifest, *, stage_hook=None):
+    manifest_path = root / "manifest.json"
     temporary_manifest = root / "manifest.json.tmp"
     with temporary_manifest.open("w", encoding="utf-8") as stream:
         json.dump(manifest, stream, sort_keys=True)
@@ -65,7 +75,6 @@ def commit_segment(root: Path, number: int, write_segment: Callable[[Path], None
     _sync_directory(root)
     if stage_hook:
         stage_hook("after_manifest_replace")
-    return final
 
 
 def commit_probe_segment(root: Path, number: int, *, interrupt_after_segment: bool = False,
@@ -110,6 +119,12 @@ def scan_probe_session(root: Path, *, manifest=None) -> dict[str, list[str]]:
         else:
             with path.open("rb") as stream:
                 digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            if "plan_sha256" in item:
+                plan = root / path.with_suffix(".plan.json").name
+                if plan.is_symlink() or not plan.is_file() or (
+                        hashlib.sha256(plan.read_bytes()).hexdigest() != item["plan_sha256"]):
+                    result["checksum_mismatch"].append(name)
+                    continue
             result["complete" if digest == item["sha256"] else "checksum_mismatch"].append(name)
     result["orphan"] = sorted(p.name for p in root.glob("segment_*.mf4")
                               if p.name not in listed and not p.name.endswith(".open.mf4"))

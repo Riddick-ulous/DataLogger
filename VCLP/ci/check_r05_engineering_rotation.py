@@ -1,0 +1,85 @@
+"""Read and resolve native Engineering segments before recording stops."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from time import monotonic, sleep
+from uuid import UUID
+
+from mdfreader import Mdf
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from core.catalog.catalog import Catalog
+from services.mdf.native_calibration import resolve_calibration
+from services.mdf.session_probe import scan_probe_session
+
+
+def run(binary, directory):
+    root = directory / "recording"
+    catalog = Catalog.load((ROOT / "build/host/generated_virtual_bindings.catalog.json").read_bytes(), 3)
+    initial = hashlib.sha256((ROOT / "build/host/generated_virtual_bindings.dataset.json").read_bytes()).hexdigest()
+    tx = str(UUID(int=4242))
+    with subprocess.Popen([sys.executable, "-m", "engineering.cli", "--editable",
+                           "--journal", directory / "journal", "--native-writer", binary],
+                          cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as host:
+        def call(command, **kwargs):
+            host.stdin.write(json.dumps({"command": command, **kwargs}) + "\n")
+            host.stdin.flush()
+            result = json.loads(host.stdout.readline())
+            assert "result" in result, result
+            return result["result"]
+
+        call("record-start", path=str(root), backend="native", objects=[str(UUID(int=2))], segment_rows=2)
+        call("frame")
+        call("frame")
+        deadline = monotonic() + 5
+        while monotonic() < deadline:
+            status = call("record-status")
+            if status["committed_segments"]:
+                break
+            sleep(.01)
+        assert status["status"] == "OPEN" and status["committed_segments"] == 1, status
+        first = "segment_000000.mf4"
+        assert scan_probe_session(root)["complete"] == [first]
+        assert Mdf(str(root / first)).get_channel_data("Signal.Value1").tolist() == [5., 5.]
+        references, checkpoints = resolve_calibration(root, first, catalog)
+        assert references[1].identity == initial and len(checkpoints) == 1
+
+        call("cell", tx=tx, base=initial, object=str(UUID(int=5)), coordinates=[1, 1], value=8.)
+        call("prepare", tx=tx)
+        call("activate", tx=tx)
+        for _ in range(3):
+            call("frame")
+        done = call("record-stop")
+        assert done["status"] == "COMPLETE" and done["committed_segments"] == 3, done
+        host.stdin.close()
+        assert host.wait(timeout=5) == 0
+    values, revisions = [], []
+    names = scan_probe_session(root)["complete"]
+    for name in names:
+        refs, _ = resolve_calibration(root, name, catalog)
+        recording = Mdf(str(root / name))
+        values.extend(recording.get_channel_data("Signal.Value1").tolist())
+        revisions.extend(refs[int(ref)].identity for ref in recording.get_channel_data("Signal.Value1.RevisionRef"))
+    assert values == [5., 5., 7., 7., 7.] and revisions[:2] == [initial, initial]
+    assert len(set(revisions[2:])) == 1 and revisions[-1] != initial
+    anchor = root / "segment_000001.plan.json"
+    anchor.write_text("{}")
+    scan = scan_probe_session(root)
+    assert scan["complete"] == [first, "segment_000002.mf4"]
+    assert scan["checksum_mismatch"] == ["segment_000001.mf4"]
+    return {"verified_values": len(values), "committed_segments": len(names), "read_while_open": first,
+            "corrupted_segment_plan_rejected": scan["checksum_mismatch"]}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    args = parser.parse_args()
+    with TemporaryDirectory() as directory:
+        print(json.dumps(run(args.binary.resolve(strict=True), Path(directory)), indent=2))
