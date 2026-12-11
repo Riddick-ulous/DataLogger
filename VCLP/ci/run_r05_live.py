@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 import resource
 from pathlib import Path
 import subprocess
@@ -37,6 +38,10 @@ def verify(path, hz, seconds):
 
 
 def run(args):
+    binary = args.binary.resolve(strict=True)
+    fixture = ROOT / "build/host/vclp_runtime_capture_fixture"
+    if not os.access(binary, os.X_OK) or not os.access(fixture, os.X_OK):
+        raise ValueError("build both the native recorder and host fixture first")
     args.out.mkdir(exist_ok=False)
     context = {"layout": "A/0.1", "task": 9, "node": 1, "core": 0, "domain": 10,
                "generation": 3, "epoch": 0, "boot": "01" + "00" * 15, "revision": None,
@@ -48,11 +53,11 @@ def run(args):
         start = perf_counter()
         before = resource.getrusage(resource.RUSAGE_CHILDREN)
         with TemporaryFile() as logs, subprocess.Popen(
-                [ROOT / "build/host/vclp_runtime_capture_fixture", "--live-recording",
+                [fixture, "--live-recording",
                  str(args.hz), str(args.seconds), str(args.depth)],
                 stdout=subprocess.PIPE, stderr=logs) as source:
             try:
-                with subprocess.Popen([args.binary.resolve(), path, "9"], stdin=source.stdout,
+                with subprocess.Popen([binary, path, "9"], stdin=source.stdout,
                                       stdout=subprocess.PIPE, text=True) as sink:
                     source.stdout.close()
                     try:
