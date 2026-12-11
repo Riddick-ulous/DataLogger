@@ -13,7 +13,10 @@ FIELDS = ("Quality Type SourceNs SourceSeq Epoch Node Core Task Domain Generatio
           "ParameterRevision0 ParameterRevision8 ParameterRevision16 ParameterRevision24").split()
 
 
-def audit(path):
+NATIVE_FIELDS = set(FIELDS) | {"CaptureNs", "LostBefore", "RevisionRef", "Local", "Context"}
+
+
+def audit(path, native=False):
     with path.open("rb") as file, mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as data:
         if data[:8] != b"MDF     " or data[8:9] != b"4":
             raise ValueError("expected MDF4 identification block")
@@ -78,7 +81,7 @@ def audit(path):
                     suffix = name.rsplit(".", 1)[-1]
                     if channel_type == 2:
                         label = "MasterTime"
-                    elif suffix in FIELDS:
+                    elif suffix in (NATIVE_FIELDS if native else FIELDS):
                         label = suffix
                     else:
                         label = "UserPayload"
@@ -100,10 +103,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="+", type=Path)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--native", action="store_true", help="classify native A/B metadata channels")
     args = parser.parse_args()
     files = [file for path in args.paths
              for file in (sorted(path.glob("segment_*.mf4")) if path.is_dir() else [path])]
-    rows = [audit(file) for file in files]
+    rows = [audit(file, native=args.native) for file in files]
     totals = dict(files=len(rows), bytes=sum(row["bytes"] for row in rows),
                   user_values=sum(row["user_values"] for row in rows),
                   unexplained_bytes=sum(row["unexplained_bytes"] for row in rows),
