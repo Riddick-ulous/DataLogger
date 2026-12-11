@@ -1,4 +1,5 @@
 #include "bounded.hpp"
+#include "profile_b_capture.hpp"
 #include "mdf/ichannel.h"
 #include "mdf/ifilehistory.h"
 #include <array>
@@ -18,7 +19,7 @@ void require(bool valid, const char* message) {
 // Qualification sink for packed Profile B records. The plan is compiled
 // before acquisition and verified against the actual MDF row width.
 int main(int argc, char** argv) try {
-    require(argc == 3, "usage: profile_b FILE LAYOUT");
+    require(argc == 3 || argc == 7, "usage: profile_b FILE LAYOUT [FD HZ TICKS INTERVAL]");
     std::ifstream layout(argv[2]);
     require(bool(layout), "cannot open layout");
     vclp::recording::BoundedMdf writer;
@@ -62,11 +63,41 @@ int main(int argc, char** argv) try {
     require(layout.eof() && width > 16 && writer.open(group, block.size(), width),
             "invalid layout or MDF open failed");
     const auto block_bytes = block.size() / width * width;
-    while (std::cin.read(reinterpret_cast<char*>(block.data()), block_bytes))
-        require(writer.append(std::span(block).first(block_bytes)), "MDF write failed");
-    const auto tail = static_cast<std::size_t>(std::cin.gcount());
-    require(std::cin.eof() && tail % width == 0, "truncated records");
-    if (tail) require(writer.append(std::span(block).first(tail)), "MDF write failed");
+    if (argc == 7) {
+        const auto fd = std::stoi(argv[3]);
+        const auto hz = std::stoul(argv[4]);
+        const auto ticks = std::stoul(argv[5]);
+        const auto interval = std::stoul(argv[6]);
+        require(fd > 2 && hz && hz <= 2000 && ticks && ticks <= hz * 60 &&
+                interval && interval <= 2000 && width == vclp::recording::PeriodicPair::width,
+                "invalid live Profile B fixture admission");
+        const auto close = [](std::FILE* file) { std::fclose(file); };
+        std::unique_ptr<std::FILE, decltype(close)> second(fdopen(fd, "rb"), close);
+        require(bool(second), "second origin unavailable");
+        vclp::recording::PeriodicPair capture;
+        std::size_t used = 0;
+        for (std::uint64_t tick = 0; tick < ticks; ++tick) {
+            require(capture.next(second.get(), tick, interval, tick * 1'000'000'000 / hz,
+                                 std::span<std::byte, vclp::recording::PeriodicPair::width>(
+                                     block.data() + used, width)),
+                    "missing or inadmissible periodic Capture input");
+            used += width;
+            if (used == block_bytes) {
+                require(writer.append(std::span(block).first(used)), "MDF write failed");
+                used = 0;
+            }
+        }
+        require(std::fgetc(stdin) == EOF && std::feof(stdin) &&
+                std::fgetc(second.get()) == EOF && std::feof(second.get()),
+                "extra capture data or read failure");
+        if (used) require(writer.append(std::span(block).first(used)), "MDF write failed");
+    } else {
+        while (std::cin.read(reinterpret_cast<char*>(block.data()), block_bytes))
+            require(writer.append(std::span(block).first(block_bytes)), "MDF write failed");
+        const auto tail = static_cast<std::size_t>(std::cin.gcount());
+        require(std::cin.eof() && tail % width == 0, "truncated records");
+        if (tail) require(writer.append(std::span(block).first(tail)), "MDF write failed");
+    }
     require(writer.finish(), "MDF finalize or sync failed");
     return 0;
 } catch (const std::exception& error) {

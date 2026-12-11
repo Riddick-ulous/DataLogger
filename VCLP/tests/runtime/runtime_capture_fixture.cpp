@@ -107,7 +107,7 @@ static void encode_le(auto& buffer, std::size_t& offset, Integer value) {
 }
 
 static int paced_fanout(unsigned hz, unsigned seconds, unsigned recording_depth = 0,
-                        std::FILE* second_origin = nullptr) {
+                        std::FILE* second_origin = nullptr, unsigned second_interval = 1) {
     using namespace vclp::runtime;
     using Clock = std::chrono::steady_clock;
     using Ns = std::chrono::nanoseconds;
@@ -203,6 +203,7 @@ static int paced_fanout(unsigned hz, unsigned seconds, unsigned recording_depth 
         const std::uint64_t time = std::uint64_t(seq - 1) * 1000000000 / hz;
         std::this_thread::sleep_until(start + Ns(time));
         for (unsigned task = 0; task < tasks; ++task) {
+            if (task == 1 && (seq - 1) % second_interval) continue;
             const auto begin = Clock::now();
             check(store.publish(0, 1, {.bits = (std::uint64_t(task * fanout + 1) << 32) | seq,
                 .source_ns = time, .source_seq = seq * tasks + task, .generation = 3,
@@ -236,7 +237,7 @@ static int paced_fanout(unsigned hz, unsigned seconds, unsigned recording_depth 
     const bool exported_ok = export_ok[0] && export_ok[1];
     std::sort(latency.begin(), latency.end());
     std::cerr << "{\"tasks\":" << tasks << ",\"rate_hz_per_task\":" << hz
-              << ",\"values_published\":" << hz * seconds * tasks * fanout
+              << ",\"values_published\":" << (hz * seconds + (hz * seconds - 1) / second_interval + 1) * fanout
               << ",\"native_wall_s\":" << wall << ",\"capture_rejected\":" << capture.rejected() + rejected_second
               << ",\"recording_depth\":" << recording_depth
               << ",\"terminal_recording_loss\":" << capture.terminal_loss_after_drain() + terminal_second
@@ -307,7 +308,7 @@ static int lookup_cost() {
 }
 
 int main(int argc, char** argv) {
-    if ((argc == 5 || argc == 6) && std::string_view(argv[1]) == "--live-recording") {
+    if ((argc >= 5 && argc <= 7) && std::string_view(argv[1]) == "--live-recording") {
         const auto depth = std::stoul(argv[4]);
         if (depth < 2 || depth > 1024 || !std::has_single_bit(depth)) return 2;
         if (argc == 5) return paced_fanout(std::stoul(argv[2]), std::stoul(argv[3]), depth);
@@ -316,7 +317,9 @@ int main(int argc, char** argv) {
         if (fd <= 2) return 2;
         const auto close = [](std::FILE* file) { std::fclose(file); };
         std::unique_ptr<std::FILE, decltype(close)> output(fdopen(fd, "wb"), close);
-        if (output) return paced_fanout(std::stoul(argv[2]), std::stoul(argv[3]), depth, output.get());
+        const auto interval = argc == 7 ? std::stoul(argv[6]) : 1;
+        if (output && interval >= 1 && interval <= 2000)
+            return paced_fanout(std::stoul(argv[2]), std::stoul(argv[3]), depth, output.get(), interval);
 #endif
         return 2;
     }
