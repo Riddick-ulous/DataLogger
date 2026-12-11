@@ -1,0 +1,587 @@
+{
+  "platform": "Linux x86-64",
+  "verification_code": "45184dd9c2c602543545137eba1ef2f5386df6d8",
+  "mdflib_commit": "2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16",
+  "scope": "Connected host fixture, Profile A single selected native task, no rotation",
+  "runs": {
+    "200hz_10s": {
+      "context": {
+        "boot": "01000000000000000000000000000000",
+        "capture_clock": "dispatch fixture",
+        "core": 0,
+        "domain": 10,
+        "epoch": 0,
+        "generation": 3,
+        "layout": "A/0.1",
+        "node": 1,
+        "revision": null,
+        "scalar": "u32",
+        "task": 9
+      },
+      "file_bytes": 6581024,
+      "live_and_commit_s": 10.008004575000086,
+      "manifest_sha256": "9828b29852cbe35d50cd6fdbc85ca83c3907eb504e6bf2ca1fb554042d58a784",
+      "runtime": {
+        "binary_export_and_pipe_s": 9.1854e-05,
+        "capture_rejected": 0,
+        "export_ok": true,
+        "native_application_and_staging_s": 0.0202615,
+        "native_wall_s": 9.99514,
+        "rate_hz_per_task": 200,
+        "recording_depth": 64,
+        "release_max_us": 1412.03,
+        "release_p50_us": 30.075,
+        "release_p99_us": 174.22,
+        "spsc_store_capture_s": 0.144727,
+        "tasks": 2,
+        "terminal_recording_loss": 0,
+        "values_published": 2048000
+      },
+      "runtime_exit": 0,
+      "status": "COMPLETE",
+      "values_verified": 1024000,
+      "write_and_drain_s": 10.002590461000182,
+      "writer_exit": 0
+    },
+    "200hz_60s": {
+      "context": {
+        "boot": "01000000000000000000000000000000",
+        "capture_clock": "dispatch fixture",
+        "core": 0,
+        "domain": 10,
+        "epoch": 0,
+        "generation": 3,
+        "layout": "A/0.1",
+        "node": 1,
+        "revision": null,
+        "scalar": "u32",
+        "task": 9
+      },
+      "file_bytes": 37901024,
+      "live_and_commit_s": 60.045861841999795,
+      "manifest_sha256": "68ad5c2bd9309094e0cd3b76e04ed0a90c9a4d3479de6180ba58fbe93dfda175",
+      "runtime": {
+        "binary_export_and_pipe_s": 0.000560599,
+        "capture_rejected": 0,
+        "export_ok": true,
+        "native_application_and_staging_s": 0.104929,
+        "native_wall_s": 59.9951,
+        "rate_hz_per_task": 200,
+        "recording_depth": 64,
+        "release_max_us": 22224.3,
+        "release_p50_us": 30.115,
+        "release_p99_us": 90.425,
+        "spsc_store_capture_s": 0.732681,
+        "tasks": 2,
+        "terminal_recording_loss": 0,
+        "values_published": 12288000
+      },
+      "runtime_exit": 0,
+      "status": "COMPLETE",
+      "values_verified": 6144000,
+      "write_and_drain_s": 60.02082778999966,
+      "writer_exit": 0
+    },
+    "1000hz_10s": {
+      "combined_child_cpu_s": 1.203902,
+      "context": {
+        "boot": "01000000000000000000000000000000",
+        "capture_clock": "dispatch fixture",
+        "core": 0,
+        "domain": 10,
+        "epoch": 0,
+        "generation": 3,
+        "layout": "A/0.1",
+        "node": 1,
+        "revision": null,
+        "scalar": "u32",
+        "task": 9
+      },
+      "file_bytes": 31637024,
+      "live_and_commit_s": 10.082303549999779,
+      "manifest_sha256": "c7707998d00e040ded2da7c63334eb66a6404b5af9d4cca60fc6bf6b7fad90fd",
+      "max_child_rss_kib": 110844,
+      "mdf_record_bytes": 31320000,
+      "pipe_payload_bytes": 144270000,
+      "runtime": {
+        "capture_rejected": 0,
+        "export_ok": true,
+        "native_application_and_staging_s": 0.072812,
+        "native_wall_s": 9.9991,
+        "producer_post_enqueue_s": 0.000483791,
+        "rate_hz_per_task": 1000,
+        "recording_depth": 256,
+        "release_max_us": 24908.3,
+        "release_p50_us": 29.424,
+        "release_p99_us": 69.073,
+        "spsc_store_capture_s": 0.595177,
+        "tasks": 2,
+        "terminal_recording_loss": 0,
+        "values_published": 10240000
+      },
+      "runtime_exit": 0,
+      "status": "COMPLETE",
+      "values_verified": 5120000,
+      "write_and_drain_s": 10.012863950999417,
+      "writer_exit": 0
+    },
+    "1000hz_60s": {
+      "combined_child_cpu_s": 9.050559,
+      "context": {
+        "boot": "01000000000000000000000000000000",
+        "capture_clock": "dispatch fixture",
+        "core": 0,
+        "domain": 10,
+        "epoch": 0,
+        "generation": 3,
+        "layout": "A/0.1",
+        "node": 1,
+        "revision": null,
+        "scalar": "u32",
+        "task": 9
+      },
+      "file_bytes": 188237024,
+      "live_and_commit_s": 60.17571965999923,
+      "manifest_sha256": "e32d5aeb3e762d97cdc4a87fe2c45f75b3ac13560dcd01353c22721c9a795cfe",
+      "max_child_rss_kib": 110888,
+      "mdf_record_bytes": 187920000,
+      "pipe_payload_bytes": 865620000,
+      "runtime": {
+        "capture_rejected": 0,
+        "export_ok": true,
+        "native_application_and_staging_s": 0.428227,
+        "native_wall_s": 59.9991,
+        "producer_post_enqueue_s": 0.00282512,
+        "rate_hz_per_task": 1000,
+        "recording_depth": 256,
+        "release_max_us": 3884.79,
+        "release_p50_us": 29.464,
+        "release_p99_us": 72.167,
+        "spsc_store_capture_s": 3.34501,
+        "tasks": 2,
+        "terminal_recording_loss": 0,
+        "values_published": 61440000
+      },
+      "runtime_exit": 0,
+      "status": "COMPLETE",
+      "values_verified": 30720000,
+      "write_and_drain_s": 60.06838146999962,
+      "writer_exit": 0
+    },
+    "2000hz_10s": {
+      "context": {
+        "boot": "01000000000000000000000000000000",
+        "capture_clock": "dispatch fixture",
+        "core": 0,
+        "domain": 10,
+        "epoch": 0,
+        "generation": 3,
+        "layout": "A/0.1",
+        "node": 1,
+        "revision": null,
+        "scalar": "u32",
+        "task": 9
+      },
+      "file_bytes": 62957024,
+      "live_and_commit_s": 10.076347189999979,
+      "manifest_sha256": "ef4dc6c1e6a198dcf3a2c8a4913b45f3b8e5a3b9dec883cdae815393a8f55747",
+      "runtime": {
+        "binary_export_and_pipe_s": 0.00104811,
+        "capture_rejected": 0,
+        "export_ok": true,
+        "native_application_and_staging_s": 0.144926,
+        "native_wall_s": 10.0065,
+        "rate_hz_per_task": 2000,
+        "recording_depth": 512,
+        "release_max_us": 11232.4,
+        "release_p50_us": 29.874,
+        "release_p99_us": 71.807,
+        "spsc_store_capture_s": 1.1798,
+        "tasks": 2,
+        "terminal_recording_loss": 0,
+        "values_published": 20480000
+      },
+      "runtime_exit": 0,
+      "status": "COMPLETE",
+      "values_verified": 10240000,
+      "write_and_drain_s": 10.040179106000323,
+      "writer_exit": 0
+    }
+  },
+  "stall": {
+    "combined_child_cpu_s": 0.032521,
+    "context": {
+      "boot": "01000000000000000000000000000000",
+      "capture_clock": "dispatch fixture",
+      "core": 0,
+      "domain": 10,
+      "epoch": 0,
+      "generation": 3,
+      "layout": "A/0.1",
+      "node": 1,
+      "revision": null,
+      "scalar": "u32",
+      "task": 9
+    },
+    "max_child_rss_kib": 110868,
+    "runtime": {
+      "capture_rejected": 194,
+      "export_ok": true,
+      "native_application_and_staging_s": 0.00447944,
+      "native_wall_s": 0.995131,
+      "producer_post_enqueue_s": 8.68e-06,
+      "rate_hz_per_task": 200,
+      "recording_depth": 2,
+      "release_max_us": 2420.11,
+      "release_p50_us": 29.134,
+      "release_p99_us": 414.108,
+      "spsc_store_capture_s": 0.012299,
+      "tasks": 2,
+      "terminal_recording_loss": 194,
+      "values_published": 204800
+    },
+    "runtime_exit": 1,
+    "status": "INCOMPLETE",
+    "writer_exit": 0
+  },
+  "short_write": {
+    "file_limit": 400000,
+    "status": "INCOMPLETE"
+  },
+  "profile_b": {
+    "channels_verified": 134,
+    "rows": 3,
+    "record_bytes": 663,
+    "input": "fixture-packed Catalog plan",
+    "truncated_input": "rejected"
+  },
+  "offline_python_comparison": {
+    "native_manifest_sha256": "4ec649bac2bc7b0a9fe0668a0f01019afb4e1bc07ae1d1641cceb4b151d88cf9",
+    "segments": [
+      {
+        "context_sha256": "88fc48308056f4082520880aa092e0dc7841dd44113b44c3870376a9326b9a39",
+        "native_bytes": 379664,
+        "native_s": 0.010111014999893086,
+        "reference_bytes": 2668784,
+        "reference_s": 0.125250856999628,
+        "task": 9,
+        "values": 10240
+      },
+      {
+        "context_sha256": "d951e486570af19e6502994ad051a5dfb38076f6d938b6060e968d9af3ae1b24",
+        "native_bytes": 380456,
+        "native_s": 0.01749746800032881,
+        "reference_bytes": 2672304,
+        "reference_s": 0.16323327899954165,
+        "task": 10,
+        "values": 10240
+      }
+    ],
+    "status": "COMPLETE"
+  },
+  "binary_audits": [
+    {
+      "total": {
+        "files": 1,
+        "bytes": 6581024,
+        "user_values": 1024000,
+        "unexplained_bytes": 0,
+        "identification_bytes": 64,
+        "alignment_bytes": 8285,
+        "blocks": {
+          "##HD": 104,
+          "##FH": 56,
+          "##MD": 194,
+          "##TX": 60929,
+          "##CN": 247200,
+          "##CG": 104,
+          "##DG": 64,
+          "##DT": 6264024
+        },
+        "block_counts": {
+          "##HD": 1,
+          "##FH": 1,
+          "##MD": 1,
+          "##TX": 1546,
+          "##CN": 1545,
+          "##CG": 1,
+          "##DG": 1,
+          "##DT": 1
+        },
+        "physical_data": {
+          "data_block_headers": 24,
+          "data_block_payloads": 6264000
+        },
+        "fixed_layout_bits": {
+          "Invalidation": 0,
+          "MasterTime": 128000,
+          "CaptureNs": 128000,
+          "DispatchNs": 128000,
+          "SourceNs": 128000,
+          "Commit": 128000,
+          "Release": 128000,
+          "SourceSeq": 64000,
+          "LostBefore": 64000,
+          "RevisionRef": 64000,
+          "UserPayload": 32768000,
+          "Quality": 8192000,
+          "Local": 8192000,
+          "UnmappedRecordBits": 0
+        },
+        "bytes_per_value": 6.42678125
+      },
+      "files": [
+        {
+          "file": "segment_000000.mf4",
+          "bytes": 6581024,
+          "identification_bytes": 64,
+          "alignment_bytes": 8285,
+          "unexplained_bytes": 0,
+          "blocks": {
+            "##HD": 104,
+            "##FH": 56,
+            "##MD": 194,
+            "##TX": 60929,
+            "##CN": 247200,
+            "##CG": 104,
+            "##DG": 64,
+            "##DT": 6264024
+          },
+          "block_counts": {
+            "##HD": 1,
+            "##FH": 1,
+            "##MD": 1,
+            "##TX": 1546,
+            "##CN": 1545,
+            "##CG": 1,
+            "##DG": 1,
+            "##DT": 1
+          },
+          "physical_data": {
+            "data_block_headers": 24,
+            "data_block_payloads": 6264000
+          },
+          "fixed_layout_bits": {
+            "Invalidation": 0,
+            "MasterTime": 128000,
+            "CaptureNs": 128000,
+            "DispatchNs": 128000,
+            "SourceNs": 128000,
+            "Commit": 128000,
+            "Release": 128000,
+            "SourceSeq": 64000,
+            "LostBefore": 64000,
+            "RevisionRef": 64000,
+            "UserPayload": 32768000,
+            "Quality": 8192000,
+            "Local": 8192000,
+            "UnmappedRecordBits": 0
+          },
+          "user_values": 1024000
+        }
+      ]
+    },
+    {
+      "total": {
+        "files": 1,
+        "bytes": 62957024,
+        "user_values": 10240000,
+        "unexplained_bytes": 0,
+        "identification_bytes": 64,
+        "alignment_bytes": 8285,
+        "blocks": {
+          "##HD": 104,
+          "##FH": 56,
+          "##MD": 194,
+          "##TX": 60929,
+          "##CN": 247200,
+          "##CG": 104,
+          "##DG": 64,
+          "##DT": 62640024
+        },
+        "block_counts": {
+          "##HD": 1,
+          "##FH": 1,
+          "##MD": 1,
+          "##TX": 1546,
+          "##CN": 1545,
+          "##CG": 1,
+          "##DG": 1,
+          "##DT": 1
+        },
+        "physical_data": {
+          "data_block_headers": 24,
+          "data_block_payloads": 62640000
+        },
+        "fixed_layout_bits": {
+          "Invalidation": 0,
+          "MasterTime": 1280000,
+          "CaptureNs": 1280000,
+          "DispatchNs": 1280000,
+          "SourceNs": 1280000,
+          "Commit": 1280000,
+          "Release": 1280000,
+          "SourceSeq": 640000,
+          "LostBefore": 640000,
+          "RevisionRef": 640000,
+          "UserPayload": 327680000,
+          "Quality": 81920000,
+          "Local": 81920000,
+          "UnmappedRecordBits": 0
+        },
+        "bytes_per_value": 6.148146875
+      },
+      "files": [
+        {
+          "file": "segment_000000.mf4",
+          "bytes": 62957024,
+          "identification_bytes": 64,
+          "alignment_bytes": 8285,
+          "unexplained_bytes": 0,
+          "blocks": {
+            "##HD": 104,
+            "##FH": 56,
+            "##MD": 194,
+            "##TX": 60929,
+            "##CN": 247200,
+            "##CG": 104,
+            "##DG": 64,
+            "##DT": 62640024
+          },
+          "block_counts": {
+            "##HD": 1,
+            "##FH": 1,
+            "##MD": 1,
+            "##TX": 1546,
+            "##CN": 1545,
+            "##CG": 1,
+            "##DG": 1,
+            "##DT": 1
+          },
+          "physical_data": {
+            "data_block_headers": 24,
+            "data_block_payloads": 62640000
+          },
+          "fixed_layout_bits": {
+            "Invalidation": 0,
+            "MasterTime": 1280000,
+            "CaptureNs": 1280000,
+            "DispatchNs": 1280000,
+            "SourceNs": 1280000,
+            "Commit": 1280000,
+            "Release": 1280000,
+            "SourceSeq": 640000,
+            "LostBefore": 640000,
+            "RevisionRef": 640000,
+            "UserPayload": 327680000,
+            "Quality": 81920000,
+            "Local": 81920000,
+            "UnmappedRecordBits": 0
+          },
+          "user_values": 10240000
+        }
+      ]
+    },
+    {
+      "total": {
+        "files": 1,
+        "bytes": 188237024,
+        "user_values": 30720000,
+        "unexplained_bytes": 0,
+        "identification_bytes": 64,
+        "alignment_bytes": 8285,
+        "blocks": {
+          "##HD": 104,
+          "##FH": 56,
+          "##MD": 194,
+          "##TX": 60929,
+          "##CN": 247200,
+          "##CG": 104,
+          "##DG": 64,
+          "##DT": 187920024
+        },
+        "block_counts": {
+          "##HD": 1,
+          "##FH": 1,
+          "##MD": 1,
+          "##TX": 1546,
+          "##CN": 1545,
+          "##CG": 1,
+          "##DG": 1,
+          "##DT": 1
+        },
+        "physical_data": {
+          "data_block_headers": 24,
+          "data_block_payloads": 187920000
+        },
+        "fixed_layout_bits": {
+          "Invalidation": 0,
+          "MasterTime": 3840000,
+          "CaptureNs": 3840000,
+          "DispatchNs": 3840000,
+          "SourceNs": 3840000,
+          "Commit": 3840000,
+          "Release": 3840000,
+          "SourceSeq": 1920000,
+          "LostBefore": 1920000,
+          "RevisionRef": 1920000,
+          "UserPayload": 983040000,
+          "Quality": 245760000,
+          "Local": 245760000,
+          "UnmappedRecordBits": 0
+        },
+        "bytes_per_value": 6.127507291666666
+      },
+      "files": [
+        {
+          "file": "segment_000000.mf4",
+          "bytes": 188237024,
+          "identification_bytes": 64,
+          "alignment_bytes": 8285,
+          "unexplained_bytes": 0,
+          "blocks": {
+            "##HD": 104,
+            "##FH": 56,
+            "##MD": 194,
+            "##TX": 60929,
+            "##CN": 247200,
+            "##CG": 104,
+            "##DG": 64,
+            "##DT": 187920024
+          },
+          "block_counts": {
+            "##HD": 1,
+            "##FH": 1,
+            "##MD": 1,
+            "##TX": 1546,
+            "##CN": 1545,
+            "##CG": 1,
+            "##DG": 1,
+            "##DT": 1
+          },
+          "physical_data": {
+            "data_block_headers": 24,
+            "data_block_payloads": 187920000
+          },
+          "fixed_layout_bits": {
+            "Invalidation": 0,
+            "MasterTime": 3840000,
+            "CaptureNs": 3840000,
+            "DispatchNs": 3840000,
+            "SourceNs": 3840000,
+            "Commit": 3840000,
+            "Release": 3840000,
+            "SourceSeq": 1920000,
+            "LostBefore": 1920000,
+            "RevisionRef": 1920000,
+            "UserPayload": 983040000,
+            "Quality": 245760000,
+            "Local": 245760000,
+            "UnmappedRecordBits": 0
+          },
+          "user_values": 30720000
+        }
+      ]
+    }
+  ]
+}

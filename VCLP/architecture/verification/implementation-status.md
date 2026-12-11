@@ -1,5 +1,93 @@
 # Implementation status — Run 001
 
+## R05 live host recording and mixed layouts · 2026-12-11
+
+Tested code through `45184dd` on Linux x86-64. The approved pinned mdflib
+candidate builds from clean stock v2.3.0 source. The Python engine remains
+the production default.
+
+- **R05.1 partial.** A native consumer uses preallocated typed Capture
+  slots and a separate 64 KiB MDF assembly block. Only the consumer thread
+  performs binary export. The recorder process owns the storage calls.
+  A two-slot queue and a two-second writer stall completed all 204,800
+  scheduled task values with 194 rejected recording commits for the selected
+  task. All 194 were terminal losses, reported in durable INCOMPLETE status
+  with a pending MDF and no committed manifest. File-size-limit fault
+  injection also left a pending file and reported INCOMPLETE. Wall-clock
+  completion and the nonwaiting submission design are host evidence only.
+- **R05.2 partial.** Live Profile A admits one fixed coherent task origin.
+  The Profile B compiler consumes validated Catalog handles, checks
+  loggability, stale handles, duplicate selection and block capacity.
+  The native B sink verified three mixed-width rows via independent MDF
+  reconstruction across 134 channels, including all 12 scalar types,
+  exact source and capture times above 2^53, repeated provenance,
+  original releases, context and revision references, quality and local
+  state. Truncated rows were rejected. Live selection, full dictionaries
+  and periodic assembly from Capture are open.
+- **R05.3 partial.** Opt-in finite live recording connects actual Store
+  receiver commits to a bounded Capture queue and an async native writer.
+  Python controls processes, segment commitment and independent readback.
+  The fixture records task 9 while both task instances publish. The
+  engineering service and Acquisition Manager do not control this fixture.
+  Arbitrary start/stop, rotation and slow engineering session isolation
+  remain open. The Python reference comparison still uses offline replay.
+- **R05.4 open.** No new CAN-FD acceptance from the native path. MLSD remains
+  the candidate and Fixed-Length stays disabled. The prior mdfreader warnings
+  were caused by missing FH Description (XML TX) and tool_version. Both
+  fields are now written, and the independent live and B reads emitted
+  neither warning. Profile C, Core V1 reservations and CAN are still open.
+- **Calibration open.** No native activation history, segment anchors,
+  verified dataset artifacts, D3 or D4 integration was qualified.
+
+### Connected host screening
+
+All verified samples below came from the selected 512-channel UInt32
+native task through the SPSC, Store receiver and Capture. The producer
+publication count includes the concurrently executing second task.
+Python shadow recording was inactive during these profiles.
+
+| Profile | Published values | Independently verified | End to end through commit | MDF bytes |
+| --- | ---: | ---: | ---: | ---: |
+| 200 releases/s × 10 s | 2,048,000 | 1,024,000 | 10.008 s | 6,581,024 |
+| 200 releases/s × 60 s | 12,288,000 | 6,144,000 | 60.046 s | 37,901,024 |
+| 1,000 releases/s × 10 s | 10,240,000 | 5,120,000 | 10.082 s | 31,637,024 |
+| 1,000 releases/s × 60 s | 61,440,000 | 30,720,000 | 60.176 s | 188,237,024 |
+| 2,000 releases/s × 10 s | 20,480,000 | 10,240,000 | 10.076 s | 62,957,024 |
+
+Zero Capture rejections in the completed profiles. The sustained 1,000 Hz
+run achieved 510,505 independently verified values/s through commit and
+used 9.051 child CPU-seconds. Its audited MDF payload contained 187,920,000
+record bytes, with no unexplained file bytes. The instrumented
+1,000 Hz screening run used 1.204 child CPU-seconds and reported 110,844
+KiB maximum child RSS (includes startup, maximum across runtime and
+writer rather than writer-only memory). It exported 144,270,000 bytes
+of binary packet payload and packed 31,320,000 bytes of MDF records.
+Producer p50/p99/max elapsed times measured 29.4/69.1/24,908 us.
+The binary MDF audit accounted for every byte in the 200 Hz, 10 s file:
+6,264,000 record bytes and 317,024 bytes of container overhead, or
+6.427 effective B/value. Allocation counts, total copy volume and live
+queue high-water marks were not measured.
+
+### Reproducible checks and open gates
+
+- `python validate_plan.py` and `python ci/check_structured_calibration_spec.py`
+  passed. `python ci/run_host.py` passed 20 CTests.
+- `python ci/run_mdf.py` with the scoped XCPlite library and independent
+  XCP client passed 31 tests after the host build. Unittest discovery
+  passed calibration (3), deployment (4), engineering (2) and measurement
+  (2). Catalog discovery ran 17 with one skip.
+- See `services/mdf/native/README.md` for the pinned build, live,
+  stall, storage and Profile B commands. Captured measurements and native
+  MDF block accounting are in `recording-research/R05-live-linux.json`.
+
+Next integrate a native admitted recording subscription with Acquisition
+Manager control, then run Profile B over actual periodic snapshots and
+connect Profile C and calibration events with independent reserves.
+Remain open for mixed-system sustained acceptance, 2,048,000 user
+values/s, 32,768 acquired and recorded channels, rotation/recovery,
+60-second retention windows, ARM/AMP and physical CAN/SSD qualification.
+Changing the default requires separate explicit approval.
+
 ## R05 native recording qualification · 2026-12-11
 
 Approval is recorded in `recording-research/R05-approval.md` at
