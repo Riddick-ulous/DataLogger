@@ -79,6 +79,12 @@ class AcquisitionManager:
         delivery.dropped = 0
         return result
 
+    def admitted(self, token, source, incarnation, *, now_ns):
+        self._owner()
+        self.expire(now_ns)
+        session = self.sessions.get(token)
+        return incarnation == self.incarnation and session is not None and source in session[2]
+
     def renew(self, token, *, expires_ns, now_ns):
         self._owner()
         self.expire(now_ns)

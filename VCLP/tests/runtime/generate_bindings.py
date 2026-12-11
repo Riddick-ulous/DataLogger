@@ -15,7 +15,7 @@ objects = [{
     "type": {"kind": "f64", "allow_nan": False, "allow_inf": False} if virtual else {"kind": "u32"},
     "owner": "CanRx" if virtual and i == 0 else "Task9", "source_key": f"native:{i}",
     "unit": "1", "dimension": "scalar",
-    "capabilities": ["measurable"] if virtual and i == 1 else [],
+    "capabilities": ["measurable", "loggable"] if virtual and i == 1 else [],
 } for i, identity in enumerate(identities)]
 gain = str(UUID(int=3))
 if virtual:

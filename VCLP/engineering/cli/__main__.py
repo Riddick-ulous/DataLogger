@@ -14,6 +14,7 @@ from engineering.common.session import EngineeringSession
 from services.calibration.journal import CalibrationEvents, FileJournal
 from services.calibration.local import LocalCalibration
 from services.mdf.committed import Observation
+from services.mdf.native_session import NativeSession
 from services.mdf.segment_writer import SegmentWriter, Window
 from services.measurement.acquisition import AcquisitionManager
 from simulation.virtual_ecu.model import VirtualECU
@@ -21,13 +22,14 @@ from simulation.virtual_ecu.native_bank import NativeBank
 
 
 class HostClient:
-    def __init__(self, bank, dataset, boot, journal, principal, *, editable):
+    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None):
         self.bank, self.boot = bank, boot
         self.seq = 0
         self.tick = 0
         self.journal = journal
         self.writer = self.recorder = self.encoder = None
-        self.closed_recording = None
+        self.closed_recording = self.native_recording = None
+        self.native_writer = native_writer
         self.record_rows = []
         self.authorize = lambda actor, action, _: actor == principal and (
             editable or action.lower() in {"read", "open", "subscribe", "status"})
@@ -52,16 +54,45 @@ class HostClient:
 
     def __call__(self, entry):
         self.journal(entry)
+        if self.native_recording is not None and entry.phase in {"ACTIVATE", "COMMIT", "ROLLBACK"}:
+            self.native_recording.transition(entry)
         if self.writer is not None and entry.phase in {"ACTIVATE", "COMMIT"}:
             self.flush_recording()
             if not self.writer.submit(Window(events=self.encoder.transition(entry), end_ns=entry.time_ns)):
                 raise RuntimeError("recording could not reserve calibration event")
 
-    def start_recording(self, path):
+    def start_recording(self, path, args):
         self.engineering._check("record", "capture")
-        if self.writer is not None:
+        if self.writer is not None or self.native_recording is not None:
             raise RuntimeError("recording already open")
         active = self.service.active
+        backend = args.get("backend", "python")
+        if backend == "native":
+            if self.native_writer is None:
+                raise ValueError("native backend was not configured by the host")
+            selection = args["objects"]
+            if selection != [str(UUID(int=2))]:
+                raise ValueError("native backend admits the committed Virtual ECU output only")
+            handle = self.bank.catalog.handle(selection[0])
+            interval = args.get("interval_ns", 0)
+            lease = args.get("lease_ns", (1 << 64) - 1 - self.tick)
+            if type(lease) is not int or not 1 <= lease <= (1 << 64) - 1 - self.tick:
+                raise ValueError("invalid native recording lease")
+            token = self.acquisition.open(self.engineering.principal, expires_ns=self.tick + lease,
+                                          now_ns=self.tick)
+            try:
+                self.acquisition.subscribe(token, self.record_source, interval_ns=interval, depth=1)
+                if interval > (1 << 64) - 1:
+                    raise ValueError("recording interval out of range")
+                self.native_recording = NativeSession(path, self.native_writer, self.bank, handle,
+                                                      active, self.boot, interval, self.tick)
+            except BaseException:
+                self.acquisition.close(token)
+                raise
+            self.recorder = token
+            return {"status": "OPEN", "backend": "native"}
+        if backend != "python":
+            raise ValueError("unknown recording backend")
         self.writer = SegmentWriter(path, {1: "Derived"}, catalog=self.bank.catalog,
                                     datasets=(active,), activation_events=True)
         self.recorder = self.acquisition.open(self.engineering.principal, expires_ns=(1 << 64) - 1,
@@ -80,7 +111,16 @@ class HostClient:
             self.record_rows.clear()
             self.writer.submit(Window(rows, end_ns=rows[-1].dispatch_ns))
 
-    def stop_recording(self):
+    def stop_recording(self, *, invalidated=False):
+        if self.native_recording is not None:
+            native, self.native_recording = self.native_recording, None
+            try:
+                self.closed_recording = native.close(invalidated=invalidated)
+            finally:
+                if self.recorder in self.acquisition.sessions:
+                    self.acquisition.close(self.recorder)
+                self.recorder = None
+            return self.closed_recording
         if self.writer is None:
             return self.closed_recording or {"status": "IDLE"}
         self.flush_recording()
@@ -94,13 +134,18 @@ class HostClient:
     def call(self, cmd, args):
         self.tick += 1
         eng = self.engineering
+        if self.native_recording and not self.acquisition.admitted(
+                self.recorder, self.record_source, (self.boot, 3), now_ns=self.tick):
+            self.stop_recording(invalidated=True)
         if cmd == "record-start":
-            return self.start_recording(Path(args["path"]))
+            return self.start_recording(Path(args["path"]), args)
         if cmd == "record-stop":
             eng._check("record", "capture")
             return self.stop_recording()
         if cmd == "record-status":
             eng._check("read", "recording")
+            if self.native_recording:
+                return {"status": "OPEN", "backend": "native", **self.native_recording.stats()}
             return ({"status": "OPEN", "committed_segments": self.writer.segments} if self.writer
                     else self.closed_recording or {"status": "IDLE"})
         if cmd == "status":
@@ -125,7 +170,7 @@ class HostClient:
                 raise RuntimeError("native drain failed")
             self.acquisition.publish((row.boot.hex(), row.generation), self.source, row.source_ns,
                                      row.bits, now_ns=self.tick)
-            if self.recorder is not None:
+            if self.writer is not None:
                 self.acquisition.publish((row.boot.hex(), row.generation), self.record_source,
                                          row.source_ns, row, now_ns=self.tick)
                 pending, lost = self.acquisition.drain(self.recorder, self.record_source, now_ns=self.tick)
@@ -179,6 +224,10 @@ class HostClient:
         if cmd == "outcome":
             return eng.outcome(tx)
         if cmd in {"validate", "prepare", "activate", "abort"}:
+            if cmd == "activate" and self.native_recording:
+                target = eng._own(tx, "activate").target
+                self.native_recording.reserve_activation()
+                self.native_recording.add_dataset(target)
             if cmd == "activate" and self.writer:
                 self.writer.register_dataset(eng._own(tx, "activate").target)
             method = "activate_at_boundary" if cmd == "activate" else cmd
@@ -192,6 +241,7 @@ def main():
     parser.add_argument("--build", type=Path, default=Path("build/host"))
     parser.add_argument("--journal", type=Path, required=True)
     parser.add_argument("--editable", action="store_true", help="enable calibration for this local host operator")
+    parser.add_argument("--native-writer", type=Path)
     args = parser.parse_args()
     model = VirtualECU(42)
     model.boot()
@@ -203,7 +253,8 @@ def main():
         initial = Dataset.load(bank.catalog, raw, sha256(raw).hexdigest())
         bank.send(boot)
         host = HostClient(bank, initial, boot, FileJournal(args.journal),
-                          str(os.getuid()), editable=args.editable)
+                          str(os.getuid()), editable=args.editable,
+                          native_writer=args.native_writer.resolve(strict=True) if args.native_writer else None)
         try:
             for line in sys.stdin:
                 try:

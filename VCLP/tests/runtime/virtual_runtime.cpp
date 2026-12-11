@@ -3,6 +3,8 @@
 #include "core/runtime/store_receiver.hpp"
 #include "generated_virtual_bindings.hpp"
 #include "services/capture/committed.hpp"
+#include "services/capture/host_profile_b.hpp"
+#include <csignal>
 
 #include <charconv>
 #include <cstdlib>
@@ -77,6 +79,9 @@ static void run_boot(std::string_view boot_hex, bool trace) {
     check(app.init() == VCLP_OK && app.start() == VCLP_OK);
     StoreReceiver receiver(store, ring, 2, 3, source);
     vclp::capture::CommittedQueue capture(1, 1);
+#if defined(__linux__)
+    vclp::capture::HostProfileB recording;
+#endif
     BatchRing mirror_ring(1, 1);
     StoreReceiver mirror(store, mirror_ring, 1, generated_generation);
     SourceIdentity mirror_source{};
@@ -88,6 +93,9 @@ static void run_boot(std::string_view boot_hex, bool trace) {
         if (status == VCLP_OK) {
             const auto received = receiver.receive_commit([&](auto values, const auto& id) noexcept {
                 capture.submit(values, id);
+#if defined(__linux__)
+                recording.publish(values, id);
+#endif
             });
             check(received == VCLP_OK || (allow_empty && received == VCLP_NOT_FOUND));
         }
@@ -101,6 +109,34 @@ static void run_boot(std::string_view boot_hex, bool trace) {
             std::cout << "drained\n" << std::flush;
             continue;
         }
+#if defined(__linux__)
+        if (action == 12) {
+            std::string hex;
+            std::uint64_t interval;
+            check(bool(std::cin >> hex >> interval));
+            std::string path(hex.size() / 2, '\0');
+            const bool valid = hex.size() <= 8192 &&
+                hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
+                path.find('\0') == std::string::npos;
+            std::cout << "record " << (valid && recording.start(path.c_str(), interval))
+                      << '\n' << std::flush;
+            continue;
+        }
+        if (action == 13 || action == 14) {
+            if (action == 14) recording.stop();
+            std::cout << "record " << recording.accepted << ' ' << recording.lost
+                      << ' ' << recording.pending_bytes() << ' ' << recording.pipe_bytes << '\n' << std::flush;
+            continue;
+        }
+        if (action == 15) {
+            std::string hex;
+            ParameterRevision revision{};
+            check(bool(std::cin >> hex));
+            std::cout << "record " << (hex_bytes(hex, revision) && recording.revision(revision))
+                      << '\n' << std::flush;
+            continue;
+        }
+#endif
         if (action == 11) {
             for (const auto& entry : loader.lookup_observations()) {
                 std::cout << "trace " << entry.token << ' ' << entry.ordinal << ' ' << last_release << ' ';
@@ -214,6 +250,9 @@ static void run_boot(std::string_view boot_hex, bool trace) {
 
 
 int main(int argc, char** argv) {
+#if defined(__linux__)
+    std::signal(SIGPIPE, SIG_IGN);
+#endif
     const bool trace = argc == 2 && std::string_view(argv[1]) == "--calibration-trace";
     std::string boot_hex;
     while (std::cin >> boot_hex) run_boot(boot_hex, trace);
