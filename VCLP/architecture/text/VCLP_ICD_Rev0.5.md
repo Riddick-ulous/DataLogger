@@ -507,6 +507,12 @@ G6: konkurrierende Edits, Dependency-Verletzung, CDF Round-trip, Branch/Merge, S
 
 ## ICD-08 · MDF4 und Session-Modell
 
+Der [R05-Freigabenachtrag](../verification/recording-research/R05-approval.md)
+gestattet den nativen MDF-4.20-Shadow-Pfad mit begrenztem Blockadapter und
+dem versionierten A/B/C-Aufzeichnungsvertrag. Die bestehende Referenz bleibt
+Standard bis zur separaten Freigabe. Durability und Retention gelten weiter.
+
+
 Der [CAL-D-Nachtrag](../verification/DR-native-structured-calibration.md#cal-d--recording-and-reconstruction)
 definiert D1 Start-Checkpoint, D2 Aktivierungsverlauf ohne Publikation,
 D3 Operating Point und D4 Active Cell. Segment-Anker und Artefakthashes
