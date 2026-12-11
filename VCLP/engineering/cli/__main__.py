@@ -80,6 +80,9 @@ class HostClient:
                 raise ValueError("native backend admits the committed Virtual ECU output only")
             handle = self.bank.catalog.handle(selection[0])
             interval = args.get("interval_ns", 0)
+            event_capacity = args.get("event_capacity", 256)
+            if type(event_capacity) is not int or not 1 <= event_capacity <= 256:
+                raise ValueError("invalid native calibration event capacity")
             segment_rows = args.get("segment_rows", 0)
             if type(segment_rows) is not int or not 0 <= segment_rows <= 1_000_000:
                 raise ValueError("invalid native segment row count")
@@ -91,7 +94,7 @@ class HostClient:
                 if interval > (1 << 64) - 1:
                     raise ValueError("recording interval out of range")
                 self.native_recording = NativeSession(path, self.native_writer, self.bank, handle,
-                                                      active, self.boot, interval, self.tick, segment_rows)
+                                                      active, self.boot, interval, self.tick, segment_rows, event_capacity)
             except BaseException:
                 self.acquisition.close(token)
                 raise
@@ -159,7 +162,8 @@ class HostClient:
             eng._check("read", "recording")
             if self.native_recording:
                 self.native_recording.publish_ready()
-                return {"status": "OPEN", "backend": "native",
+                return {"status": "INCOMPLETE" if self.native_recording.event_exhausted else "OPEN",
+                        "backend": "native",
                         "committed_segments": len(self.native_recording.segments.committed),
                         **self.native_recording.stats()}
             return ({"status": "OPEN", "committed_segments": self.writer.segments} if self.writer

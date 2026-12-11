@@ -12,11 +12,13 @@ from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handle, active, boot, interval, now, segment_rows=0):
+    def __init__(self, path, binary, bank, handle, active, boot, interval, now, segment_rows=0, event_capacity=256):
         self.bank = bank
         self.path = path
         self.references = {}
         self.events = []
+        self.event_capacity = event_capacity
+        self.event_exhausted = False
         self.encoder = CalibrationEvents(UUID(hex=boot), UUID(int=4), UUID(int=5),
                                          generation=3, domain=10, node=1, core=0)
         plan = compile_group(bank.catalog, [handle])
@@ -89,7 +91,8 @@ class NativeSession:
     def reserve_activation(self):
         # ACTIVATE and COMMIT each emit one audit record, plus the active
         # checkpoint. This control-plane reservation is separate from FIFO.
-        if len(self.events) + 3 > 256:
+        if self.event_exhausted or len(self.events) + 3 > self.event_capacity:
+            self.event_exhausted = True
             raise ValueError("mandatory calibration event reservation exhausted")
 
     def transition(self, entry):
@@ -122,7 +125,9 @@ class NativeSession:
                 self.writer.kill()
                 self.writer.wait()
                 raise
-            if rc or self.status["lost"] or invalidated:
+            if self.event_exhausted:
+                self.status["mandatory_event_reservation_exhausted"] = True
+            if rc or self.status["lost"] or invalidated or self.event_exhausted:
                 self.status["status"] = "INCOMPLETE"
             else:
                 plan_hash = hashlib.sha256((self.path / "capture-plan.json").read_bytes()).hexdigest()

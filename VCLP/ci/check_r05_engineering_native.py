@@ -115,10 +115,22 @@ def run(binary, root):
     assert values.get_channel_data("Signal.Value1").tolist() == [5.]
     assert [digest for _, digest in checkpoints] == [
         digest for digest, _ in sorted(checkpoint_plan["revision_references"].items(), key=lambda item: item[1])]
+    reserved = root / "event-capacity"
+    exhausted = cli([dict(start, path=str(reserved), event_capacity=1), {"command": "frame"},
+                     dict(command="cell", tx=tx, base=initial, object=str(UUID(int=5)),
+                          coordinates=[1, 1], value=8.),
+                     dict(command="prepare", tx=tx), dict(command="activate", tx=tx),
+                     {"command": "status"}, {"command": "record-status"}, {"command": "record-stop"}],
+                    True, journal="event-capacity-journal")
+    assert exhausted[-4]["error"] == "mandatory calibration event reservation exhausted", exhausted
+    assert exhausted[-3]["result"]["active_revision"] == initial
+    assert exhausted[-2]["result"]["status"] == "INCOMPLETE"
+    assert exhausted[-1]["result"]["mandatory_event_reservation_exhausted"]
+    assert not (reserved / "manifest.json").exists()
     paced = cli([dict(start, path=str(root / "paced"), interval_ns=2),
                  *([{"command": "frame"}] * 6), {"command": "record-stop"}], True)
     assert paced[-1]["result"]["values"] == 3 and paced[-1]["result"]["lost"] == 0, paced
-    return {"saturation": terminal, "interval_values": paced[-1]["result"]["values"],
+    return {"event_reservation_exhaustion": exhausted[-1]["result"], "saturation": terminal, "interval_values": paced[-1]["result"]["values"],
             "saturation_calibration_events": len(saturated_plan["calibration_events"]),
             "activation_without_publication_checkpoints": len(checkpoints),
             "recorded": status["values"], "lost": status["lost"], "display_dropped": display["dropped"],
