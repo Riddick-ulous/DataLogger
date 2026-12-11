@@ -1,0 +1,8 @@
+{
+  "architecture": "Linux x86_64",
+  "filesystem": "overlayfs over Cloud host storage; device and durability characteristics not qualified",
+  "toolchain": {"gcc": "14.2.0", "cmake": "4.5.1", "rust_reference": "1.85.1", "rust_candidate": "1.90.0"},
+  "mdflib": {"repo": "https://github.com/ihedvall/mdflib", "tag": "v2.3.0", "commit": "2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16", "license": "MIT", "mode": "Release static, C++17 library and C++20 -O3 harness, forced include cstdint, no upstream source changes"},
+  "mdfr": {"repo": "https://github.com/ratal/mdfr", "version": "0.8.6", "commit": "138404734b27ebbf01a1b4ae2a978a7277bb6cf9", "license": "GPL-3.0", "mode": "Cargo.lock, std feature only, no default features, Release; separate local probe"},
+  "dependencies": {"zlib": "1.3.1", "expat": "2.9.0", "asammdf": "8.8.35", "mdfreader": "4.8.1", "numpy": "2.5.5"}
+}

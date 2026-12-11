@@ -1,0 +1,10 @@
+{
+  "can_fd": "four buses verified with asammdf, IDs also with mdfreader",
+  "marker": "asammdf verified name and timestamp",
+  "can_reader_warnings": [
+    "Could not parse FH block TX tag",
+    "Could not parse extract HD block tool_vendor tag",
+    "Please install scipy to convert channel"
+  ],
+  "rust_mdf43": "all 4000 named values and quality bytes verified by both readers"
+}

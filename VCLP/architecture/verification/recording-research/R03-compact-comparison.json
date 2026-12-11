@@ -1,0 +1,50 @@
+[
+  {
+    "implementation": "asammdf-compact",
+    "wall_s": 0.12463723799999116,
+    "python_cpu_s": 0.12761191799999994,
+    "values_per_s": 8413023.401562175,
+    "bytes": 6743920,
+    "channels_verified": 512,
+    "native_metrics": null,
+    "reader_warnings": []
+  },
+  {
+    "implementation": "mdflib-compact",
+    "wall_s": 0.0682638379999787,
+    "python_cpu_s": 0.0004975869999999105,
+    "values_per_s": 15360636.476377537,
+    "bytes": 6731328,
+    "channels_verified": 512,
+    "native_metrics": {
+      "channels": 512,
+      "group_width": 512,
+      "source_rows": 2048,
+      "hz": 0,
+      "scalar_bytes": 4,
+      "block_kib": 0,
+      "pool_mib": 0,
+      "records_offered": 2048,
+      "records_written": 2048,
+      "lost_records": 0,
+      "producer_drops": 0,
+      "pool_peak": 0,
+      "blocks_published": 0,
+      "setup_s": 0.00888275,
+      "ingest_s": 0.0481395,
+      "finalize_s": 0.00545012,
+      "file_fsync_s": 0.00259718,
+      "pack_s": 0,
+      "setters_and_enqueue_s": 0.045393,
+      "cpp_allocations_ingest_and_finalize": 6458,
+      "cpp_allocated_bytes_ingest_and_finalize": 19452437,
+      "producer_p50_us": 22.774,
+      "producer_p99_us": 91.476,
+      "producer_max_us": 304.944,
+      "status": "COMPLETE"
+    },
+    "reader_warnings": [
+      "Could not parse extract HD block tool_vendor tag"
+    ]
+  }
+]

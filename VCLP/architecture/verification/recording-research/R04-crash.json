@@ -1,0 +1,13 @@
+{
+  "termination": "SIGKILL before finalization",
+  "manifest_present": false,
+  "scan": {
+    "complete": [],
+    "missing": [],
+    "checksum_mismatch": [],
+    "orphan": [],
+    "open": [
+      "segment_000000.open.mf4"
+    ]
+  }
+}
