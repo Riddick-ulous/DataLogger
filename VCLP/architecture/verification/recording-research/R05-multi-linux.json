@@ -1,0 +1,842 @@
+{
+  "platform": "Linux host x86-64",
+  "recording_filesystem": "tmpfs for the multi-origin performance and rotation runs",
+  "verification_code": "a7c52800fee384e3d6ed56e9710027405e001aa4",
+  "mdflib_commit": "2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16",
+  "profile_a_dual_origin": {
+    "screen": {
+      "status": "COMPLETE",
+      "contexts": [
+        {
+          "layout": "A/0.1",
+          "task": 9,
+          "node": 1,
+          "core": 0,
+          "domain": 10,
+          "generation": 3,
+          "epoch": 0,
+          "boot": "01000000000000000000000000000000",
+          "revision": null,
+          "scalar": "u32",
+          "capture_clock": "dispatch fixture"
+        },
+        {
+          "layout": "A/0.1",
+          "task": 10,
+          "node": 1,
+          "core": 1,
+          "domain": 10,
+          "generation": 3,
+          "epoch": 0,
+          "boot": "01000000000000000000000000000000",
+          "revision": null,
+          "scalar": "u32",
+          "capture_clock": "dispatch fixture"
+        }
+      ],
+      "runtime_exit": 0,
+      "writer_exits": [
+        0,
+        0
+      ],
+      "runtime": {
+        "tasks": 2,
+        "rate_hz_per_task": 2000,
+        "values_published": 20480000,
+        "native_wall_s": 9.99965,
+        "capture_rejected": 0,
+        "recording_depth": 512,
+        "terminal_recording_loss": 0,
+        "export_ok": true,
+        "origin_rejected": [
+          0,
+          0
+        ],
+        "origin_terminal_loss": [
+          0,
+          0
+        ],
+        "origin_queue_high_water": [
+          168,
+          53
+        ],
+        "origin_exported_commits": [
+          20000,
+          20000
+        ],
+        "origin_export_wall_s": [
+          0.390083,
+          0.500102
+        ],
+        "scheduled_value_bytes_per_origin": 10485760,
+        "native_application_and_staging_s": 0.169273,
+        "spsc_store_capture_s": 1.3203,
+        "producer_post_enqueue_s": 0.00126303,
+        "release_p50_us": 34.481,
+        "release_p99_us": 113.359,
+        "release_max_us": 3434.8
+      },
+      "write_and_drain_s": 10.015097433999472,
+      "combined_child_cpu_s": 4.246876,
+      "max_child_rss_kib": 110788,
+      "live_and_commit_s": 10.092121232999489,
+      "values_verified": 20480000,
+      "file_bytes": 125914840,
+      "verify_s": 0.512889116000224,
+      "nominal_values_per_s": 2048000,
+      "publication_values_per_s": 2048071.6825088877,
+      "write_values_per_s": 2044912.7065378365,
+      "commit_values_per_s": 2029305.7848962364,
+      "pipe_payload_bytes": 577080000,
+      "mdf_record_bytes": 125280000,
+      "manifest_sha256": "fb572758b4d298c7f8d6f956cd17365e0f7e57aa96475b97f7e798ded2ced87f"
+    },
+    "sustain": {
+      "status": "COMPLETE",
+      "contexts": [
+        {
+          "layout": "A/0.1",
+          "task": 9,
+          "node": 1,
+          "core": 0,
+          "domain": 10,
+          "generation": 3,
+          "epoch": 0,
+          "boot": "01000000000000000000000000000000",
+          "revision": null,
+          "scalar": "u32",
+          "capture_clock": "dispatch fixture"
+        },
+        {
+          "layout": "A/0.1",
+          "task": 10,
+          "node": 1,
+          "core": 1,
+          "domain": 10,
+          "generation": 3,
+          "epoch": 0,
+          "boot": "01000000000000000000000000000000",
+          "revision": null,
+          "scalar": "u32",
+          "capture_clock": "dispatch fixture"
+        }
+      ],
+      "runtime_exit": 0,
+      "writer_exits": [
+        0,
+        0
+      ],
+      "runtime": {
+        "tasks": 2,
+        "rate_hz_per_task": 2000,
+        "values_published": 122880000,
+        "native_wall_s": 59.9996,
+        "capture_rejected": 0,
+        "recording_depth": 512,
+        "terminal_recording_loss": 0,
+        "export_ok": true,
+        "origin_rejected": [
+          0,
+          0
+        ],
+        "origin_terminal_loss": [
+          0,
+          0
+        ],
+        "origin_queue_high_water": [
+          133,
+          134
+        ],
+        "origin_exported_commits": [
+          120000,
+          120000
+        ],
+        "origin_export_wall_s": [
+          1.92565,
+          1.65301
+        ],
+        "scheduled_value_bytes_per_origin": 10485760,
+        "native_application_and_staging_s": 1.07485,
+        "spsc_store_capture_s": 8.03069,
+        "producer_post_enqueue_s": 0.00789573,
+        "release_p50_us": 31.728,
+        "release_p99_us": 105.728,
+        "release_max_us": 55669.9
+      },
+      "write_and_drain_s": 60.03354196200053,
+      "combined_child_cpu_s": 22.298617,
+      "max_child_rss_kib": 110604,
+      "live_and_commit_s": 60.61536494600023,
+      "values_verified": 122880000,
+      "file_bytes": 752314840,
+      "verify_s": 2.266607276999821,
+      "nominal_values_per_s": 2048000,
+      "publication_values_per_s": 2048013.6534243561,
+      "write_values_per_s": 2046855.7407087432,
+      "commit_values_per_s": 2027208.7796463622,
+      "pipe_payload_bytes": 3462480000,
+      "mdf_record_bytes": 751680000,
+      "manifest_sha256": "6689c6c44abd274f51c2c49e0e28fd77d28e8a44797589fe2720f5c3fd3ac7b1"
+    }
+  },
+  "rotation": {
+    "2": {
+      "status": "COMPLETE",
+      "contexts": [
+        {
+          "layout": "A/0.1",
+          "task": 9,
+          "node": 1,
+          "core": 0,
+          "domain": 10,
+          "generation": 3,
+          "epoch": 0,
+          "boot": "01000000000000000000000000000000",
+          "revision": null,
+          "scalar": "u32",
+          "capture_clock": "dispatch fixture"
+        },
+        {
+          "layout": "A/0.1",
+          "task": 10,
+          "node": 1,
+          "core": 1,
+          "domain": 10,
+          "generation": 3,
+          "epoch": 0,
+          "boot": "01000000000000000000000000000000",
+          "revision": null,
+          "scalar": "u32",
+          "capture_clock": "dispatch fixture"
+        }
+      ],
+      "segment_seconds": 2,
+      "segments": [
+        {
+          "file": "segment_000000.mf4",
+          "task": 9,
+          "first_index": 0,
+          "releases": 4000
+        },
+        {
+          "file": "segment_000001.mf4",
+          "task": 10,
+          "first_index": 0,
+          "releases": 4000
+        },
+        {
+          "file": "segment_000002.mf4",
+          "task": 9,
+          "first_index": 4000,
+          "releases": 4000
+        },
+        {
+          "file": "segment_000003.mf4",
+          "task": 10,
+          "first_index": 4000,
+          "releases": 4000
+        },
+        {
+          "file": "segment_000004.mf4",
+          "task": 9,
+          "first_index": 8000,
+          "releases": 4000
+        },
+        {
+          "file": "segment_000005.mf4",
+          "task": 10,
+          "first_index": 8000,
+          "releases": 4000
+        },
+        {
+          "file": "segment_000006.mf4",
+          "task": 9,
+          "first_index": 12000,
+          "releases": 4000
+        },
+        {
+          "file": "segment_000007.mf4",
+          "task": 10,
+          "first_index": 12000,
+          "releases": 4000
+        },
+        {
+          "file": "segment_000008.mf4",
+          "task": 9,
+          "first_index": 16000,
+          "releases": 4000
+        },
+        {
+          "file": "segment_000009.mf4",
+          "task": 10,
+          "first_index": 16000,
+          "releases": 4000
+        }
+      ],
+      "runtime_exit": 0,
+      "writer_exits": [
+        0,
+        0
+      ],
+      "runtime": {
+        "tasks": 2,
+        "rate_hz_per_task": 2000,
+        "values_published": 20480000,
+        "native_wall_s": 9.99963,
+        "capture_rejected": 0,
+        "recording_depth": 512,
+        "terminal_recording_loss": 0,
+        "export_ok": true,
+        "origin_rejected": [
+          0,
+          0
+        ],
+        "origin_terminal_loss": [
+          0,
+          0
+        ],
+        "origin_queue_high_water": [
+          15,
+          17
+        ],
+        "origin_exported_commits": [
+          20000,
+          20000
+        ],
+        "origin_export_wall_s": [
+          0.265773,
+          0.239323
+        ],
+        "scheduled_value_bytes_per_origin": 10485760,
+        "native_application_and_staging_s": 0.184748,
+        "spsc_store_capture_s": 1.48606,
+        "producer_post_enqueue_s": 0.00134368,
+        "release_p50_us": 32.479,
+        "release_p99_us": 160.95,
+        "release_max_us": 3135.78
+      },
+      "write_and_drain_s": 10.02663526499964,
+      "combined_child_cpu_s": 3.924411,
+      "max_child_rss_kib": 110868,
+      "live_and_commit_s": 10.112793133000196,
+      "values_verified": 20480000,
+      "file_bytes": 128454200,
+      "verify_s": 0.5639140220000627,
+      "nominal_values_per_s": 2048000,
+      "publication_values_per_s": 2048075.7788038158,
+      "write_values_per_s": 2042559.5884085181,
+      "commit_values_per_s": 2025157.6128032722,
+      "pipe_payload_bytes": 577080000,
+      "mdf_record_bytes": 125280000,
+      "manifest_sha256": "2900ced1067bda7da9b30c6c860c170dc33b34eb0a7c589e332f5bb123aae422"
+    },
+    "5": {
+      "status": "COMPLETE",
+      "contexts": [
+        {
+          "layout": "A/0.1",
+          "task": 9,
+          "node": 1,
+          "core": 0,
+          "domain": 10,
+          "generation": 3,
+          "epoch": 0,
+          "boot": "01000000000000000000000000000000",
+          "revision": null,
+          "scalar": "u32",
+          "capture_clock": "dispatch fixture"
+        },
+        {
+          "layout": "A/0.1",
+          "task": 10,
+          "node": 1,
+          "core": 1,
+          "domain": 10,
+          "generation": 3,
+          "epoch": 0,
+          "boot": "01000000000000000000000000000000",
+          "revision": null,
+          "scalar": "u32",
+          "capture_clock": "dispatch fixture"
+        }
+      ],
+      "segment_seconds": 5,
+      "segments": [
+        {
+          "file": "segment_000000.mf4",
+          "task": 9,
+          "first_index": 0,
+          "releases": 10000
+        },
+        {
+          "file": "segment_000001.mf4",
+          "task": 10,
+          "first_index": 0,
+          "releases": 10000
+        },
+        {
+          "file": "segment_000002.mf4",
+          "task": 9,
+          "first_index": 10000,
+          "releases": 10000
+        },
+        {
+          "file": "segment_000003.mf4",
+          "task": 10,
+          "first_index": 10000,
+          "releases": 10000
+        }
+      ],
+      "runtime_exit": 0,
+      "writer_exits": [
+        0,
+        0
+      ],
+      "runtime": {
+        "tasks": 2,
+        "rate_hz_per_task": 2000,
+        "values_published": 20480000,
+        "native_wall_s": 9.99965,
+        "capture_rejected": 0,
+        "recording_depth": 512,
+        "terminal_recording_loss": 0,
+        "export_ok": true,
+        "origin_rejected": [
+          0,
+          0
+        ],
+        "origin_terminal_loss": [
+          0,
+          0
+        ],
+        "origin_queue_high_water": [
+          13,
+          20
+        ],
+        "origin_exported_commits": [
+          20000,
+          20000
+        ],
+        "origin_export_wall_s": [
+          0.294752,
+          0.311055
+        ],
+        "scheduled_value_bytes_per_origin": 10485760,
+        "native_application_and_staging_s": 0.163768,
+        "spsc_store_capture_s": 1.26731,
+        "producer_post_enqueue_s": 0.00126428,
+        "release_p50_us": 33.119,
+        "release_p99_us": 75.853,
+        "release_max_us": 2324.79
+      },
+      "write_and_drain_s": 10.017722789999425,
+      "combined_child_cpu_s": 3.974961,
+      "max_child_rss_kib": 110796,
+      "live_and_commit_s": 10.090524944999743,
+      "values_verified": 20480000,
+      "file_bytes": 126549680,
+      "verify_s": 0.4813707940002132,
+      "nominal_values_per_s": 2048000,
+      "publication_values_per_s": 2048071.6825088877,
+      "write_values_per_s": 2044376.7939401302,
+      "commit_values_per_s": 2029626.8144254137,
+      "pipe_payload_bytes": 577080000,
+      "mdf_record_bytes": 125280000,
+      "manifest_sha256": "141407b967525ad5f3a5e6384cb2e12ec44e660d909f7088449a4e5a2271323c"
+    },
+    "10": {
+      "status": "COMPLETE",
+      "contexts": [
+        {
+          "layout": "A/0.1",
+          "task": 9,
+          "node": 1,
+          "core": 0,
+          "domain": 10,
+          "generation": 3,
+          "epoch": 0,
+          "boot": "01000000000000000000000000000000",
+          "revision": null,
+          "scalar": "u32",
+          "capture_clock": "dispatch fixture"
+        },
+        {
+          "layout": "A/0.1",
+          "task": 10,
+          "node": 1,
+          "core": 1,
+          "domain": 10,
+          "generation": 3,
+          "epoch": 0,
+          "boot": "01000000000000000000000000000000",
+          "revision": null,
+          "scalar": "u32",
+          "capture_clock": "dispatch fixture"
+        }
+      ],
+      "segment_seconds": 10,
+      "segments": [
+        {
+          "file": "segment_000000.mf4",
+          "task": 9,
+          "first_index": 0,
+          "releases": 2000
+        },
+        {
+          "file": "segment_000001.mf4",
+          "task": 10,
+          "first_index": 0,
+          "releases": 2000
+        },
+        {
+          "file": "segment_000002.mf4",
+          "task": 9,
+          "first_index": 2000,
+          "releases": 400
+        },
+        {
+          "file": "segment_000003.mf4",
+          "task": 10,
+          "first_index": 2000,
+          "releases": 400
+        }
+      ],
+      "runtime_exit": 0,
+      "writer_exits": [
+        0,
+        0
+      ],
+      "runtime": {
+        "tasks": 2,
+        "rate_hz_per_task": 200,
+        "values_published": 2457600,
+        "native_wall_s": 11.9951,
+        "capture_rejected": 0,
+        "recording_depth": 512,
+        "terminal_recording_loss": 0,
+        "export_ok": true,
+        "origin_rejected": [
+          0,
+          0
+        ],
+        "origin_terminal_loss": [
+          0,
+          0
+        ],
+        "origin_queue_high_water": [
+          3,
+          3
+        ],
+        "origin_exported_commits": [
+          2400,
+          2400
+        ],
+        "origin_export_wall_s": [
+          0.0460973,
+          0.0532172
+        ],
+        "scheduled_value_bytes_per_origin": 10485760,
+        "native_application_and_staging_s": 0.0596033,
+        "spsc_store_capture_s": 0.223885,
+        "producer_post_enqueue_s": 0.000131041,
+        "release_p50_us": 32.027,
+        "release_p99_us": 316.261,
+        "release_max_us": 23574.1
+      },
+      "write_and_drain_s": 12.02539011600038,
+      "combined_child_cpu_s": 2.301483,
+      "max_child_rss_kib": 110856,
+      "live_and_commit_s": 12.044678914000542,
+      "values_verified": 2457600,
+      "file_bytes": 16303280,
+      "verify_s": 0.18868329300039477,
+      "nominal_values_per_s": 204800,
+      "publication_values_per_s": 204883.6608281715,
+      "write_values_per_s": 204367.59026470507,
+      "commit_values_per_s": 204040.3083840886,
+      "pipe_payload_bytes": 69249600,
+      "mdf_record_bytes": 15033600,
+      "manifest_sha256": "ad8ff3d34210210a29acaf00bd015866937056d221f7412b9b734481ed9a070b"
+    },
+    "30": {
+      "status": "COMPLETE",
+      "contexts": [
+        {
+          "layout": "A/0.1",
+          "task": 9,
+          "node": 1,
+          "core": 0,
+          "domain": 10,
+          "generation": 3,
+          "epoch": 0,
+          "boot": "01000000000000000000000000000000",
+          "revision": null,
+          "scalar": "u32",
+          "capture_clock": "dispatch fixture"
+        },
+        {
+          "layout": "A/0.1",
+          "task": 10,
+          "node": 1,
+          "core": 1,
+          "domain": 10,
+          "generation": 3,
+          "epoch": 0,
+          "boot": "01000000000000000000000000000000",
+          "revision": null,
+          "scalar": "u32",
+          "capture_clock": "dispatch fixture"
+        }
+      ],
+      "segment_seconds": 30,
+      "segments": [
+        {
+          "file": "segment_000000.mf4",
+          "task": 9,
+          "first_index": 0,
+          "releases": 3000
+        },
+        {
+          "file": "segment_000001.mf4",
+          "task": 10,
+          "first_index": 0,
+          "releases": 3000
+        },
+        {
+          "file": "segment_000002.mf4",
+          "task": 9,
+          "first_index": 3000,
+          "releases": 200
+        },
+        {
+          "file": "segment_000003.mf4",
+          "task": 10,
+          "first_index": 3000,
+          "releases": 200
+        }
+      ],
+      "runtime_exit": 0,
+      "writer_exits": [
+        0,
+        0
+      ],
+      "runtime": {
+        "tasks": 2,
+        "rate_hz_per_task": 100,
+        "values_published": 3276800,
+        "native_wall_s": 31.9901,
+        "capture_rejected": 0,
+        "recording_depth": 512,
+        "terminal_recording_loss": 0,
+        "export_ok": true,
+        "origin_rejected": [
+          0,
+          0
+        ],
+        "origin_terminal_loss": [
+          0,
+          0
+        ],
+        "origin_queue_high_water": [
+          3,
+          3
+        ],
+        "origin_exported_commits": [
+          3200,
+          3200
+        ],
+        "origin_export_wall_s": [
+          0.0550378,
+          0.0573219
+        ],
+        "scheduled_value_bytes_per_origin": 10485760,
+        "native_application_and_staging_s": 0.0425782,
+        "spsc_store_capture_s": 0.289034,
+        "producer_post_enqueue_s": 0.000304454,
+        "release_p50_us": 33.63,
+        "release_p99_us": 198.857,
+        "release_max_us": 2163.22
+      },
+      "write_and_drain_s": 32.01905566000005,
+      "combined_child_cpu_s": 4.050788,
+      "max_child_rss_kib": 110916,
+      "live_and_commit_s": 32.03196582500004,
+      "values_verified": 3276800,
+      "file_bytes": 21314480,
+      "verify_s": 0.14728797499992652,
+      "nominal_values_per_s": 102400,
+      "publication_values_per_s": 102431.68980403311,
+      "write_values_per_s": 102339.05817820721,
+      "commit_values_per_s": 102297.81143942625,
+      "pipe_payload_bytes": 92332800,
+      "mdf_record_bytes": 20044800,
+      "manifest_sha256": "8d4d8d97f4a7004858411f74fce2ff73ec1cdb4602f5030a63b1a4a384556a08"
+    }
+  },
+  "stalled_origin": {
+    "combined_child_cpu_s": 0.09989100000000001,
+    "contexts": [
+      {
+        "boot": "01000000000000000000000000000000",
+        "capture_clock": "dispatch fixture",
+        "core": 0,
+        "domain": 10,
+        "epoch": 0,
+        "generation": 3,
+        "layout": "A/0.1",
+        "node": 1,
+        "revision": null,
+        "scalar": "u32",
+        "task": 9
+      },
+      {
+        "boot": "01000000000000000000000000000000",
+        "capture_clock": "dispatch fixture",
+        "core": 1,
+        "domain": 10,
+        "epoch": 0,
+        "generation": 3,
+        "layout": "A/0.1",
+        "node": 1,
+        "revision": null,
+        "scalar": "u32",
+        "task": 10
+      }
+    ],
+    "max_child_rss_kib": 110888,
+    "runtime": {
+      "capture_rejected": 38,
+      "export_ok": true,
+      "native_application_and_staging_s": 0.000640138,
+      "native_wall_s": 0.980112,
+      "origin_export_wall_s": [
+        0.000877479,
+        1.93713
+      ],
+      "origin_exported_commits": [
+        50,
+        12
+      ],
+      "origin_queue_high_water": [
+        1,
+        8
+      ],
+      "origin_rejected": [
+        0,
+        38
+      ],
+      "origin_terminal_loss": [
+        0,
+        38
+      ],
+      "producer_post_enqueue_s": 4.2e-06,
+      "rate_hz_per_task": 50,
+      "recording_depth": 8,
+      "release_max_us": 92.137,
+      "release_p50_us": 35.132,
+      "release_p99_us": 92.137,
+      "scheduled_value_bytes_per_origin": 163840,
+      "spsc_store_capture_s": 0.00300299,
+      "tasks": 2,
+      "terminal_recording_loss": 38,
+      "values_published": 51200
+    },
+    "runtime_exit": 1,
+    "segment_seconds": 0,
+    "segments": [
+      {
+        "file": "segment_000000.mf4",
+        "first_index": 0,
+        "releases": 50,
+        "task": 9
+      },
+      {
+        "file": "segment_000001.mf4",
+        "first_index": 0,
+        "releases": 50,
+        "task": 10
+      }
+    ],
+    "status": "INCOMPLETE",
+    "write_and_drain_s": 2.0233791809996546,
+    "writer_exits": [
+      0,
+      0
+    ]
+  },
+  "profile_b_live": {
+    "rows": 200,
+    "fresh_values": 250,
+    "held_values": 150,
+    "file_bytes": 30240,
+    "bytes_per_value": 75.6,
+    "record_bytes": 124,
+    "catalog_sha256": "5778a122604850260790a5ab49cacf11b4733f115f3b5f48b17cbed97bcdef9a",
+    "runtime": {
+      "tasks": 2,
+      "rate_hz_per_task": 100,
+      "values_published": 128000,
+      "native_wall_s": 1.99011,
+      "capture_rejected": 0,
+      "recording_depth": 32,
+      "terminal_recording_loss": 0,
+      "export_ok": true,
+      "origin_rejected": [
+        0,
+        0
+      ],
+      "origin_terminal_loss": [
+        0,
+        0
+      ],
+      "origin_queue_high_water": [
+        1,
+        1
+      ],
+      "origin_exported_commits": [
+        200,
+        50
+      ],
+      "origin_export_wall_s": [
+        0.0044984,
+        0.000665053
+      ],
+      "scheduled_value_bytes_per_origin": 655360,
+      "native_application_and_staging_s": 0.00356552,
+      "spsc_store_capture_s": 0.0159706,
+      "producer_post_enqueue_s": 5.93e-06,
+      "release_p50_us": 37.756,
+      "release_p99_us": 878.59,
+      "release_max_us": 1280.76
+    }
+  },
+  "can_mlsd_stock_probe": {
+    "frames": 4,
+    "payload_bytes": 136,
+    "lengths": [
+      0,
+      8,
+      64,
+      64
+    ],
+    "bytes": 12716,
+    "mode": "stock MLSD qualification probe"
+  },
+  "commands": {
+    "profile_a": "python ci/run_r05_multi.py WRITER OUTPUT --hz 2000 --seconds {10,60} --depth 512",
+    "rotation": "python ci/run_r05_multi.py WRITER OUTPUT --hz HZ --seconds SECONDS --segment-seconds {2,5,10,30}",
+    "stall": "python ci/check_r05_multi_stall.py WRITER",
+    "profile_b": "python ci/check_r05_live_profile_b.py PROFILE_B_WRITER",
+    "can": "python ci/check_r05_can_edge.py RESEARCH_WRITER"
+  },
+  "regressions": {
+    "plan_validation": "pass",
+    "structured_specification": "pass",
+    "ctest": 20,
+    "mdf_including_xcp": 31,
+    "engineering": 2,
+    "measurement": 2,
+    "calibration": 3,
+    "r05_storage_fault": "pass"
+  }
+}

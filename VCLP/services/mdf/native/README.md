@@ -17,26 +17,38 @@ python ci/check_r05_profile_b.py /tmp/vclp-r05-b
 python research/recording/audit_mdf4.py --native /tmp/vclp-live-run
 ```
 
-The opt-in live fixture records the committed outputs of task 9 while two
-separately compiled native task instances execute. Its Capture SPSC queue
-preallocates a configurable number of batches of up to 512 outputs. The
-producer only submits typed commits. The asynchronous consumer owns the
-borrowed slot during native binary export, then releases it. The writer
-owns a separate 64 KiB assembly block. Backpressure from the pipe or the
-writer can delay drain and exhaust the Capture queue. Such exhaustion is
-counted at the producer and terminal loss is persisted in
-`shadow.json`. A successful writer exit alone cannot commit the segment.
-After drain, the existing segment helper syncs, checksums and commits the
-file. The runner exhaustively checks the fixture's committed result.
+For the two-origin host run, use a destination with at least 0.8 GB available
+for the 60-second MDF files. A tmpfs run measures the connected host path
+and file-format costs, without establishing storage-device performance.
 
-Profile A admits a fixed source context, contiguous commits and no
+```sh
+python ci/run_r05_multi.py /tmp/vclp-r05-live /tmp/vclp-live-two --seconds 10
+python ci/run_r05_multi.py /tmp/vclp-r05-live /tmp/vclp-live-rotating --seconds 10 --segment-seconds 2
+python ci/check_r05_multi_stall.py /tmp/vclp-r05-live
+python ci/check_r05_live_profile_b.py /tmp/vclp-r05-b
+```
+
+Each admitted origin owns a preallocated Capture SPSC queue, worker,
+pipe, writer process and MDF stream. One worker owns a borrowed slot
+during native binary export, then releases it. The producer only submits
+typed commits. Writers own separate 64 KiB assembly blocks. Pipe and
+writer stalls can delay an origin's drain and exhaust its Capture queue.
+The host orchestrator persists explicit INCOMPLETE status and origin
+loss counts. It publishes the verified manifests after drain. Rotating
+writers finalize split files on release-window boundaries during capture.
+The session sidecar binds the expected segment numbers, source identities
+and release spans before acquisition begins. Capture and writers are native
+C++. Python starts processes, publishes manifests and verifies the results.
+
+Profile A admits fixed coherent sources and contiguous commits with no
 parameter revision. The offline two-task Python comparison remains
-available through `ci/run_r05_shadow.py`. Profile B qualification takes
-validated Catalog handles and compiles a periodic mixed-width plan with
-the initial exact 50-byte provenance suffix per scalar. The native sink
-takes prepacked rows for this qualification. Live periodic snapshot
-assembly, source and revision dictionaries, semantic transitions and
-Profile C still require integration.
+available through `ci/run_r05_shadow.py`. The Profile B compiler consumes
+validated Catalog handles and emits the initial exact 50-byte provenance
+suffix per scalar. The native periodic qualification follows two UInt32
+Capture origins at different rates and retains the original publication
+metadata on held values. The separate prepacked test covers all twelve
+scalar types. Generalized live snapshot selection, dynamic source and
+revision dictionaries, context transitions and Profile C remain open.
 
 The adapter is the only dependency on private mdflib headers
 `mdf4writer.h`, `cg4block.h`, `dg4block.h` and `dt4block.h`. It
@@ -48,6 +60,7 @@ metadata writes. The stock worker and sample queue are inactive. No
 upstream patch is required.
 
 The harness selects the recorder and starts and drains a finite recording.
-Acquisition Manager admission, Engineering CLI controls, automatic
-rotation, native CAN and calibration history are open. Linux host
-observations cannot establish RT or physical storage qualification.
+Acquisition Manager admission, Engineering CLI controls, online manifest
+publication, retention, native Capture CAN and calibration history remain
+open. Linux host observations cannot establish RT or physical storage
+qualification.

@@ -1,5 +1,85 @@
 # Implementation status — Run 001
 
+## R05 multi-origin live recording · 2026-12-11
+
+Code through `a7c5280`. The opt-in Linux host recorder gives each selected
+origin a dedicated Capture queue, drain worker, pipe and MDF writer.
+The pinned mdflib version and production Python default are unchanged.
+
+- **R05.1 / R05.3 partial.** Two real native tasks recorded 512 independent
+  channels each during both 2 kHz screening and sustained runs. The
+  independent reader reconstructed all named values, exact integer times,
+  commit/release/source sequences and quality. Fixed origin contexts were
+  verified by the writers and bound to the task files in the sidecar.
+  Producer-sampled queue high-water marks for the 60 s profile were 133
+  and 134 of 512 slots. A forced stall filled only the affected task's
+  eight-slot queue, recorded 38 terminal losses and left the session
+  INCOMPLETE. The healthy pending file still contained every expected value.
+- **R05.2 partial.** The native Profile B qualifier consumes real Capture
+  commits from independently paced origins at 100 and 25 Hz. It materializes
+  a 100 Hz periodic pair with 250 fresh and 150 held values, preserving
+  the held values' original source times, source/commit/release sequences
+  and local held flag. All 24 MDF channels were checked. Its 200 two-scalar
+  records occupy 124 B/record and the entire file is 30,240 B (75.6
+  B/value). The existing isolated test covers all twelve scalar types.
+  Dynamic Catalog selections, mixed widths on the live path,
+  stale/invalid/fallback behavior and context/revision transitions remain open.
+- **R05.4 partial interoperability evidence.** The isolated pinned MLSD
+  probe independently verifies standard CAN/CAN-FD bus fields and exact
+  0/8/64-byte payloads on four logical buses, including EDL, BRS, ESI, IDE
+  and direction. asammdf applies DataLength conversion, and mdfreader
+  exposes the shared raw DLC code through DataLength. This uses the stock
+  library test path. Native bounded Capture CAN, source clock provenance,
+  Core V1 reservations and mandatory events are open. Fixed-Length stays
+  disabled.
+- **Rotation partial.** Native writers finalize and reopen files at
+  complete release boundaries while Capture continues. Windows of 2, 5,
+  10 and 30 s, including short terminal windows, passed independent
+  reconstruction. Manifests use the existing file/directory sync and
+  commit path at session drain. Online manifest publication, recovery
+  after process interruption, retention/pinning and calibration anchors
+  remain open.
+- **Acquisition Manager and calibration open.** The alternate host fixture
+  has no Engineering CLI backend selection or Acquisition Manager leases.
+  Native CAL-D artifacts, activation/event history and D3/D4 remain open.
+
+| Profile A, tmpfs | Independent values | File bytes | Writer + drain | Through segment commit |
+| --- | ---: | ---: | ---: | ---: |
+| 1,024 × 2 kHz × 10 s | 20,480,000 | 125,914,840 | 10.015 s | 10.092 s |
+| 1,024 × 2 kHz × 60 s | 122,880,000 | 752,314,840 | 60.034 s | 60.615 s |
+
+The 60 s nominal stimulus was 2,048,000 user values/s and the measured
+publication rate was about 2,048,014/s. Native writing through final drain
+achieved 2,046,856/s. Including segment commitment it achieved 2,027,209/s.
+Capture rejected zero commits in both profiles. The sustained files used
+6.122 B/value. Two-second vs five-second rotation on the same 10 s load
+produced 128,454,200 vs 126,549,680 bytes, with no loss.
+
+Sustained instrumentation recorded 22.30 aggregate child CPU-seconds and
+110,604 KiB maximum child RSS, including startup. Live binary export moved
+3,462,480,000 payload bytes before packing 751,680,000 MDF record bytes.
+These are measured transfer and output sizes, not a full memory-copy count.
+The producer measured 31.7/105.7/55,669.9 µs p50/p99/max elapsed per task
+release including scheduler interference and Store/Capture work. It is
+Linux host timing and does not qualify target WCET. Allocation counts and
+per-component RSS and copy volumes remain open.
+
+Reproduce with the commands in `services/mdf/native/README.md`. Machine
+evidence is in `recording-research/R05-multi-linux.json`.
+
+Executed `python validate_plan.py`, `python ci/check_structured_calibration_spec.py`,
+`python ci/run_host.py` (20 CTests) and `python ci/run_mdf.py` (31 tests with
+the scoped XCPlite library and separately built reference client).
+Unittest discovery passed Engineering (2), Measurement (2) and Calibration (3).
+The R05 storage-fault regression also passed.
+
+The homogeneous user-only test leaves MDF-001 and mixed/raw/event MDF-002
+and MDF-003 acceptance open. Next integrate the existing Acquisition Manager
+with a native recorder control surface and extend the same live flow with
+Profile C and CAL-D reservations. The 32,768-channel capacity run,
+mandatory-reserve combined load, retention windows, ARM/AMP, physical CAN,
+SSD durability and default-switch approval remain outstanding.
+
 ## R05 live host recording and mixed layouts · 2026-12-11
 
 Tested code through `45184dd` on Linux x86-64. The approved pinned mdflib
