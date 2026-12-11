@@ -61,6 +61,11 @@ class HostClient:
             if not self.writer.submit(Window(events=self.encoder.transition(entry), end_ns=entry.time_ns)):
                 raise RuntimeError("recording could not reserve calibration event")
 
+    def _recording_deadline(self, lease):
+        if type(lease) is not int or not 1 <= lease <= (1 << 64) - 1 - self.tick:
+            raise ValueError("invalid native recording lease")
+        return self.tick + lease
+
     def start_recording(self, path, args):
         self.engineering._check("record", "capture")
         if self.writer is not None or self.native_recording is not None:
@@ -76,9 +81,7 @@ class HostClient:
             handle = self.bank.catalog.handle(selection[0])
             interval = args.get("interval_ns", 0)
             lease = args.get("lease_ns", (1 << 64) - 1 - self.tick)
-            if type(lease) is not int or not 1 <= lease <= (1 << 64) - 1 - self.tick:
-                raise ValueError("invalid native recording lease")
-            token = self.acquisition.open(self.engineering.principal, expires_ns=self.tick + lease,
+            token = self.acquisition.open(self.engineering.principal, expires_ns=self._recording_deadline(lease),
                                           now_ns=self.tick)
             try:
                 self.acquisition.subscribe(token, self.record_source, interval_ns=interval, depth=1)
@@ -142,6 +145,13 @@ class HostClient:
         if cmd == "record-stop":
             eng._check("record", "capture")
             return self.stop_recording()
+        if cmd == "record-renew":
+            eng._check("record", "capture")
+            if self.native_recording is None:
+                raise ValueError("no open native recording lease")
+            deadline = self._recording_deadline(args["lease_ns"])
+            self.acquisition.renew(self.recorder, expires_ns=deadline, now_ns=self.tick)
+            return {"expires_ns": deadline}
         if cmd == "record-status":
             eng._check("read", "recording")
             if self.native_recording:

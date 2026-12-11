@@ -1,0 +1,35 @@
+"""Resolve verified calibration artifacts for a native Engineering segment."""
+import hashlib
+import json
+import re
+
+from core.datasets.revision import Dataset, checkpoints_from_events
+from services.mdf.session_probe import scan_probe_session
+
+
+def resolve_calibration(root, segment, catalog):
+    manifest = json.loads((root / "manifest.json").read_bytes())
+    if segment not in scan_probe_session(root, manifest=manifest)["complete"]:
+        raise ValueError("unverified native recording segment")
+    raw = (root / "capture-plan.json").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != manifest.get("plan_sha256"):
+        raise ValueError("native recording plan hash mismatch")
+    plan = json.loads(raw)
+    if plan["source"]["catalog"] != catalog.sha256:
+        raise ValueError("native recording Catalog mismatch")
+    references = {}
+    revisions = plan["revision_references"]
+    if len(revisions) > 32 or set(revisions.values()) != set(range(1, len(revisions) + 1)):
+        raise ValueError("invalid native revision dictionary")
+    for identity, reference in revisions.items():
+        if not re.fullmatch(r"[a-f0-9]{64}", identity):
+            raise ValueError("invalid native dataset identity")
+        path = root / f"dataset-{identity}.json"
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("missing native dataset artifact")
+        references[reference] = Dataset.load(catalog, path.read_bytes(), identity)
+    checkpoints = checkpoints_from_events(bytes.fromhex(item["record_v1"])
+                                          for item in plan["calibration_events"])
+    if not checkpoints or any(identity not in revisions for _, identity in checkpoints):
+        raise ValueError("missing native checkpoint artifacts")
+    return references, checkpoints
