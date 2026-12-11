@@ -4,6 +4,7 @@
 #include <array>
 #include <bit>
 #include <cstring>
+#include <filesystem>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -34,11 +35,15 @@ int main(int argc, char** argv) try {
     const auto rows_per_segment = argc == 4 ? std::stoull(argv[3]) : 0;
     check(argc != 4 || rows_per_segment > 0, "invalid segment size");
     std::array<std::byte, 65536> block{};
+    const auto segment_path = [&](std::uint64_t first_index) {
+        return rows_per_segment ? std::string(argv[1]) + "." +
+                                  std::to_string(first_index) + ".mf4" : argv[1];
+    };
     const auto open_segment = [&](std::uint64_t first_index) {
-        const auto path = rows_per_segment ? std::string(argv[1]) + "." +
-                          std::to_string(first_index) + ".mf4" : argv[1];
+        const auto path = segment_path(first_index);
+        const auto open_path = rows_per_segment ? path + ".open" : path;
         auto writer = std::make_unique<vclp::recording::BoundedMdf>();
-        check(writer->Init(path), "mdflib init failed");
+        check(writer->Init(open_path), "mdflib init failed");
         auto* history = writer->Header()->CreateFileHistory();
         history->ToolName("VCLP R05 recorder");
         history->Description("VCLP Profile A recording");
@@ -68,7 +73,16 @@ int main(int argc, char** argv) try {
         check(writer->open(group, block.size()), "bounded MDF open failed");
         return writer;
     };
-    auto writer = open_segment(0);
+    std::uint64_t first_index = 0;
+    auto writer = open_segment(first_index);
+    const auto finish_segment = [&] {
+        check(writer->finish(), "MDF finalize or sync failed");
+        if (rows_per_segment) {
+            const auto path = segment_path(first_index);
+            // The coordinator only sees the ready name after close and fsync.
+            std::filesystem::rename(path + ".open", path);
+        }
+    };
     unsigned used = 0;
     std::uint64_t count = 0;
     std::array<char, 91> header{};
@@ -91,8 +105,9 @@ int main(int argc, char** argv) try {
         // commit against the session sequence before opening a new file.
         if (count && rows_per_segment && count % rows_per_segment == 0) {
             if (used) check(writer->append(std::span(block).first(used)), "short MDF write");
-            check(writer->finish(), "MDF finalize or sync failed");
-            writer = open_segment(count);
+            finish_segment();
+            first_index = count;
+            writer = open_segment(first_index);
             used = 0;
         }
         auto* out = block.data() + used;
@@ -126,7 +141,7 @@ int main(int argc, char** argv) try {
     }
     check(std::cin.eof() && std::cin.gcount() == 0 && count, "truncated capture stream");
     if (used) check(writer->append(std::span(block).first(used)), "short MDF write");
-    check(writer->finish(), "MDF finalize or sync failed");
+    finish_segment();
     std::cout << count << '\n';
     return 0;
 } catch (const std::exception& error) {

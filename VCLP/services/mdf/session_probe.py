@@ -20,7 +20,8 @@ def _sync_directory(path: Path) -> None:
 
 def commit_segment(root: Path, number: int, write_segment: Callable[[Path], None], *,
                    interrupt_after_segment: bool = False,
-                   stage_hook: Callable[[str], None] | None = None) -> Path:
+                   stage_hook: Callable[[str], None] | None = None,
+                   plan_sha256: str | None = None) -> Path:
     """Finalize an MDF file before atomically recording its checksum."""
     if type(number) is not int or number < 0:
         raise ValueError("nonnegative segment number required")
@@ -47,6 +48,10 @@ def commit_segment(root: Path, number: int, write_segment: Callable[[Path], None
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     else:
         manifest = {"schema_version": 1, "segments": []}
+    if plan_sha256 is not None:
+        if manifest.get("plan_sha256", plan_sha256) != plan_sha256:
+            raise ValueError("recording plan hash mismatch")
+        manifest["plan_sha256"] = plan_sha256
     manifest["segments"].append({"name": name, "sha256": digest, "status": "COMPLETE"})
     temporary_manifest = root / "manifest.json.tmp"
     with temporary_manifest.open("w", encoding="utf-8") as stream:
@@ -71,11 +76,14 @@ def commit_probe_segment(root: Path, number: int, *, interrupt_after_segment: bo
                           stage_hook=stage_hook)
 
 
-def scan_probe_session(root: Path) -> dict[str, list[str]]:
+def scan_probe_session(root: Path, *, manifest=None) -> dict[str, list[str]]:
     """Report incomplete or mismatched files; never invent their contents."""
-    manifest_path = root / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {
-        "schema_version": 1, "segments": []}
+    if manifest is None:
+        manifest_path = root / "manifest.json"
+        try:
+            manifest = json.loads(manifest_path.read_bytes())
+        except FileNotFoundError:
+            manifest = {"schema_version": 1, "segments": []}
     if manifest.get("schema_version") != 1 or not isinstance(manifest.get("segments"), list):
         raise ValueError("invalid session manifest")
     listed = set()

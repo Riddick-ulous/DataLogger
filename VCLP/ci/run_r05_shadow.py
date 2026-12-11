@@ -19,14 +19,14 @@ from services.mdf.committed import Observation, write_committed
 from services.mdf.session_probe import _sync_directory, commit_segment, scan_probe_session
 
 
-def sync_status(root, status):
-    pending = root / "shadow.json.tmp"
+def sync_status(root, status, *, name="shadow.json"):
+    pending = root / f"{name}.tmp"
     with pending.open("w", encoding="utf-8") as file:
         json.dump(status, file, sort_keys=True)
         file.write(chr(10))
         file.flush()
         os.fsync(file.fileno())
-    pending.replace(root / "shadow.json")
+    pending.replace(root / name)
     _sync_directory(root)
 
 

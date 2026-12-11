@@ -9,7 +9,7 @@ import resource
 import subprocess
 import sys
 from tempfile import TemporaryFile
-from time import perf_counter
+from time import perf_counter, sleep
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -40,10 +40,22 @@ def run(args):
               "segments": [{"file": f"segment_{number:06d}.mf4", "task": 9 + origin,
                             "first_index": index, "releases": count}
                            for number, (origin, index, count) in enumerate(plan)]}
+    sync_status(args.out, {key: report[key] for key in ("contexts", "segments", "segment_seconds")},
+                name="capture-plan.json")
+    plan_sha256 = hashlib.sha256((args.out / "capture-plan.json").read_bytes()).hexdigest()
     sync_status(args.out, report)
     start = perf_counter()
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     deadline = start + args.seconds + 30
+
+    committed = {}
+
+    def publish_ready():
+        for number, (origin, index, _) in enumerate(plan):
+            pending = Path(f"{files[origin]}.{index}.mf4")
+            if number not in committed and pending.is_file():
+                committed[number] = commit_segment(args.out, number, pending.rename,
+                                                   plan_sha256=plan_sha256)
 
     try:
         with ExitStack() as stack:
@@ -66,6 +78,13 @@ def run(args):
             second_output.close()
             first = launch(binary, files[0], "9", *rotation, stdin=source.stdout, stdout=subprocess.PIPE)
             source.stdout.close()
+            if rotation:
+                while first.poll() is None or other.poll() is None:
+                    if perf_counter() >= deadline:
+                        raise TimeoutError("native recorder did not drain before deadline")
+                    publish_ready()
+                    sleep(0.01)
+                publish_ready()
             receipts = [sink.communicate(timeout=max(0, deadline - perf_counter()))[0]
                         for sink in (first, other)]
             report["runtime_exit"] = source.wait(timeout=max(0, deadline - perf_counter()))
@@ -81,19 +100,18 @@ def run(args):
                       max_child_rss_kib=usage.ru_maxrss)
         if report["runtime_exit"] or any(report["writer_exits"]) or receipts != [f"{releases}\n".encode()] * 2:
             raise RuntimeError("an origin failed or lost commits")
-        committed = []
-        for number, (origin, first_index, _) in enumerate(plan):
-            base = files[origin]
-            pending = Path(f"{base}.{first_index}.mf4") if rotation else base
-            committed.append(commit_segment(args.out, number, pending.rename))
+        if not rotation:
+            for number, (origin, _, _) in enumerate(plan):
+                committed[number] = commit_segment(args.out, number, files[origin].rename,
+                                                   plan_sha256=plan_sha256)
         report["live_and_commit_s"] = perf_counter() - start
         verify_start = perf_counter()
-        for path, (origin, first_index, count) in zip(committed, plan, strict=True):
-            verify(path, args.hz, args.seconds, origin, first_index=first_index, count=count)
-        if len(scan_probe_session(args.out)["complete"]) != len(committed):
+        for number, (origin, first_index, count) in enumerate(plan):
+            verify(committed[number], args.hz, args.seconds, origin, first_index=first_index, count=count)
+        if len(scan_probe_session(args.out)["complete"]) != len(plan):
             raise RuntimeError("committed segments missing or corrupt")
         values = releases * 1024
-        report.update(status="COMPLETE", values_verified=values, file_bytes=sum(p.stat().st_size for p in committed),
+        report.update(status="COMPLETE", values_verified=values, file_bytes=sum(p.stat().st_size for p in committed.values()),
                       verify_s=perf_counter() - verify_start,
                       nominal_values_per_s=args.hz * 1024,
                       publication_values_per_s=values / report["runtime"]["native_wall_s"],
