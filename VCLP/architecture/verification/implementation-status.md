@@ -1,5 +1,69 @@
 # Implementation status — Run 001
 
+## R05 native recording qualification · 2026-12-11
+
+Approval is recorded in `recording-research/R05-approval.md` at
+`1a9ac58`. The tested implementation HEAD is
+`be1fa57e54943d2402c73fcb8ad413e91c67e0dc`. Python remains the default.
+
+- **R05.1 partial, Linux host evidence passed.** Built pinned stock mdflib
+  v2.3.0 without a source patch. The small private-API adapter uses upstream
+  MDF metadata and a synchronous uncompressed DT block append. Its writer
+  accepts one borrowed block at a time and starts no mdflib sample queue.
+  The fixture packs into one 64 KiB block. A 400,000-byte file limit forced
+  an explicit INCOMPLETE result and left the pending file. The existing
+  file and manifest helper publishes verified successful segments.
+  Heap allocation counts, end-to-end copy volume, peak RSS and live producer
+  isolation remain unmeasured.
+- **R05.2 partial.** Implemented a fixed Profile A plan for two coherent
+  task origins. The writer validates each commit, including shared source
+  time and sequence, before packing the row. The plan retains exact integer
+  times, named UInt32 values and metadata. Verified segment manifests and
+  hashed context sidecars cover the initial fixed source contexts.
+  Catalog-driven admission, generalized Profile A, Profiles B and C,
+  calibration revisions, gap recording and context transitions remain open.
+- **R05.3 partial, all 102,400 values independently checked.** Replayed one
+  second of admitted native application → SPSC → Store → Capture export
+  through both writers and scanned both manifests. Across 1,024 channels
+  the independent reader compared values and required per-sample provenance
+  in this fixture. It emitted file-header metadata parsing warnings while
+  decoding all compared channels successfully. Capture reported zero rejects.
+  Production Capture attachment, Acquisition Manager consumer isolation,
+  and live recorder selection remain open.
+- **R05.4 open.** No new native CAN evidence. The research MLSD result
+  remains candidate evidence and Fixed-Length stays disabled. Native
+  Core V1, CAN-FD, calibration, retention, downloads and crash recovery
+  require integration. SSD power-loss durability requires target evidence.
+- **R05.5 open.** Two native segments totalled 1,261,096 bytes
+  (12.32 B/value), versus 11,751,328 bytes (114.76 B/value) for this same
+  Python replay. Writer-plus-commit time was 23.47 ms native versus
+  487.71 ms reference, excluding acquisition and independent readback.
+  Capture itself paced 102,400 values over 0.990 s. These results are a
+  screening comparison of a fixed UInt32 workload and two different
+  metadata layouts. Sustained mixed recording, the 32,768-channel capacity
+  run and the 2,048,000 values/s requirement plus reserves remain open.
+
+Commands executed in `VCLP/`:
+
+- `python validate_plan.py` — planning, regression references and anchors passed.
+- `python ci/check_structured_calibration_spec.py` — 11 numeric specification
+  vectors, 31 traceability checks and C/C++/Rust LP64 passed with the Rust toolchain.
+- `python ci/run_host.py` — CTest 20/20 passed.
+- `python ci/run_mdf.py` with `VCLP_SCOPED_XCPLITE` and
+  `VCLP_XCP_REFERENCE_CLIENT` pointing to the existing built candidate and
+  reference client — 31 tests passed.
+- `sh services/mdf/native/build_shadow.sh /tmp/vclp-mdflib-r03 /tmp/vclp-mdflib-r03-build /tmp/vclp-r05-shadow`
+  and `python ci/check_r05_storage_fault.py /tmp/vclp-r05-shadow` — passed.
+- `python ci/run_r05_shadow.py /tmp/vclp-r05-shadow /tmp/vclp-r05-verified --hz 100 --seconds 1`
+  — passed using the MDF environment. Per-segment measurements are in
+  `recording-research/R05-shadow-linux.json`.
+
+Next integrate a bounded asynchronous Capture consumer and Catalog-driven
+mixed-source Profile B, then add Profile C, checkpoint reconstruction and
+mixed-load fault tests. The default-switch gate remains closed pending the
+functional and load evidence, ARM/AMP and physical qualification, and
+separate explicit approval.
+
 ## Native recording research · 2026-12-11
 
 Reviewed source `c800fc9`. Research source `6478181`. No runtime, SDK,

@@ -1,0 +1,36 @@
+{
+  "source_commit": "be1fa57e54943d2402c73fcb8ad413e91c67e0dc",
+  "mode": "offline Capture replay",
+  "channels": 1024,
+  "values": 102400,
+  "capture_rejected": 0,
+  "capture_wall_s": 0.990368,
+  "replay_hz_per_task": 100,
+  "seconds": 1,
+  "block_bytes": 65536,
+  "fault": {
+    "byte_limit": 400000,
+    "status": "incomplete"
+  },
+  "writer_scope": "per-segment commit including finalization and integrity verification, excluding Capture and independent readback",
+  "segments": [
+    {
+      "task": 9,
+      "native_s": 0.011173326999596611,
+      "reference_s": 0.23130996999998388,
+      "native_bytes": 630152,
+      "reference_bytes": 5873904,
+      "values": 51200,
+      "context_sha256": "88fc48308056f4082520880aa092e0dc7841dd44113b44c3870376a9326b9a39"
+    },
+    {
+      "task": 10,
+      "native_s": 0.012294039000153134,
+      "reference_s": 0.256402586999684,
+      "native_bytes": 630944,
+      "reference_bytes": 5877424,
+      "values": 51200,
+      "context_sha256": "d951e486570af19e6502994ad051a5dfb38076f6d938b6060e968d9af3ae1b24"
+    }
+  ]
+}
