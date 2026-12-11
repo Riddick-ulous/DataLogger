@@ -1,5 +1,65 @@
 # Implementation status — Run 001
 
+## R05 online publication and sparse channel capacity · 2026-12-11
+
+Code through `2279e82`. The open host backend is experimental. The existing
+Engineering CLI and production recorder still use Python.
+
+- **R05.3 / MDF-004 partial.** Two rotating native origins publish completed
+  segments while later releases continue. A writer only exposes its ready
+  name after file finalization, fsync and close. A single coordinator
+  hashes the file, syncs it, renames it and publishes the manifest
+  atomically using the existing commit helper. The manifest binds an
+  immutable capture-plan hash. The plan describes the admitted fixed
+  contexts and exact task/release ranges. The inspector verifies a single
+  manifest snapshot and treats open, orphaned or checksum-unverified files
+  as outside the verified prefix for their respective origins.
+- **Recovery evidence.** An independent reader opened both committed origin
+  files before the recorder stopped. After a process-group SIGKILL, both
+  files remained verified and the scanner reported INCOMPLETE with the
+  remaining ranges. A separate injected failure after the next file rename
+  and before manifest publication left the two prior files verified and
+  the new file orphaned. The scanner did not promote the orphan. Neither
+  test establishes physical power-loss durability. Retention and
+  pre-/post-trigger pinning remain open.
+- **MDF-001 user-channel subset passed on tmpfs.** One admitted native
+  task published 32,768 UInt32 channels at 1 Hz for 60 scheduled releases
+  through Signal Store and a four-slot Capture queue. All 1,966,080 user
+  values and their time, source sequence, release, commit, quality and
+  local-state fields were independently verified. Capture reported no
+  drops, queue high-water one. The run did not carry the mandatory streams
+  required to close MDF-001. The fixture has a fixed channel map rather
+  than live Catalog-driven selection.
+- **Wide profile resource evidence.** Runtime setup took 3.20 ms. The
+  60-s profile used 4.31 aggregate child CPU-s and 110,612 KiB maximum
+  child RSS, including startup. Its MDF file was 31,986,800 B, or 16.27
+  B/user value. End-to-end through manifest commit took 59.083 s from
+  launch (first release at zero, final release at 59 s). Independent
+  reader initialization and total readback took 1.48 and 2.65 s.
+  A two-release screening run measured 389 ms for native channel/group
+  definition and opening, and 1.81 ms for writer finalization. It used
+  20,580,056 B. The difference between the two files is exactly 58
+  records of 196,668 B. At these measured sizes, rotating this 60-release
+  workload at 5, 10 or 30 s would use about 254.0, 132.9 or 52.2 MB
+  respectively, versus 32.0 MB with one file. These are size estimates,
+  not measured rotation timings for the wide profile.
+- **Open integration.** The Engineering runtime exports the recorded
+  native observation to the Python Acquisition Manager and supplies
+  calibration events and revisions to the Python writer. The experimental
+  native A sink currently admits fixed revision-free contexts. There is
+  no native subscription handoff from that runtime with authorized
+  selection, CAL-D revisions and mandatory reserves. Native CLI backend
+  selection, lease management, Profile C bounded Capture, System Core,
+  CAL-D, generalized live Profile B and combined-load evidence remain
+  open. Prior MLSD compatibility evidence still applies, as does the
+  Fixed-Length disablement. No new ARM/AMP, WCET or physical SSD result.
+
+Reproduce with the commands in `services/mdf/native/README.md`. Machine
+evidence is in `recording-research/R05-completeness-linux.json`. Next
+extend the actual Engineering runtime with native subscription admission
+and a CAL-D capable mandatory event path, then run combined system
+acceptance. The default switch remains subject to separate approval.
+
 ## R05 multi-origin live recording · 2026-12-11
 
 Code through `a7c5280`. The opt-in Linux host recorder gives each selected

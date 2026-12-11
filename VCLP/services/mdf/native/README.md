@@ -34,10 +34,11 @@ during native binary export, then releases it. The producer only submits
 typed commits. Writers own separate 64 KiB assembly blocks. Pipe and
 writer stalls can delay an origin's drain and exhaust its Capture queue.
 The host orchestrator persists explicit INCOMPLETE status and origin
-loss counts. It publishes the verified manifests after drain. Rotating
-writers finalize split files on release-window boundaries during capture.
-The session sidecar binds the expected segment numbers, source identities
-and release spans before acquisition begins. Capture and writers are native
+loss counts. Rotating writers finalize and sync each file, then signal
+readiness with an atomic rename. The coordinator publishes verified
+segments online as later files are written. The unrotated case commits
+after drain. An immutable, manifest-bound plan maps segment numbers,
+source identities and release spans before acquisition begins. Capture and writers are native
 C++. Python starts processes, publishes manifests and verifies the results.
 
 Profile A admits fixed coherent sources and contiguous commits with no
@@ -60,7 +61,22 @@ metadata writes. The stock worker and sample queue are inactive. No
 upstream patch is required.
 
 The harness selects the recorder and starts and drains a finite recording.
-Acquisition Manager admission, Engineering CLI controls, online manifest
-publication, retention, native Capture CAN and calibration history remain
-open. Linux host observations cannot establish RT or physical storage
+Acquisition Manager admission, Engineering CLI controls, retention,
+native Capture CAN and calibration history remain open. Linux host observations cannot establish RT or physical storage
 qualification.
+
+
+The wide host path admits one fixed UInt32 Profile A origin with 32,768
+channels at 1 Hz. The Capture pool has four typed batches and the MDF
+writer uses a 256 KiB block. The test checks every channel and publication
+field through an independent MDF reader:
+
+```sh
+python ci/run_r05_capacity.py /tmp/vclp-r05-live /tmp/vclp-wide --seconds 60
+python ci/check_r05_online.py /tmp/vclp-r05-live
+python ci/inspect_r05_recording.py /tmp/vclp-live-rotating --stopped
+```
+
+Use `--stopped` only after confirming the writer has exited. The inspector
+leaves files intact, reports committed segments and lists unverified
+release ranges. It does not promote interrupted or orphaned files.
