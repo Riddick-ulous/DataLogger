@@ -1,5 +1,76 @@
 # Implementation status — Run 001
 
+## R05 shared publication and mandatory calibration MDF · 2026-12-11
+
+Tested code through `bc9d185`. The Engineering and multi-origin load
+paths now share `NativeSegments`, the atomic manifest writer, artifact
+integrity validation and the pinned bounded mdflib adapter. The
+Engineering writer and independently driven Profile B qualification also
+share the native Profile B executable. Separate source adapters and
+separate A/B assembly remain. Python remains the default.
+
+- **Engineering online rotation:** Optional `segment_rows` sets the
+  admitted row window independently of the block size. The native writer
+  finalizes and syncs each file before its atomic ready rename. The
+  Engineering owner publishes ready files on frame/status handling or
+  drain. An immutable calibration context snapshot is synced and
+  checksummed per segment before manifest publication. A direct CLI
+  workflow reconstructed three files and read the first while recording
+  was open. Corrupting the second segment's plan excluded only that file.
+- **Calibration MDF:** A separately reserved control-plane batch writes
+  standard named `System.Event.RecordV1` byte-array and exact integer
+  `CaptureNs` channels in `calibration-events.mf4`. Its checksum is
+  bound in the final session plan. The native writer uses bounded blocks.
+  The artifact retains the authoritative initial/activation checkpoints
+  and audit records. An independent reader matched full event bytes and
+  timestamps. The rotation test reconstructed values 5, 5, 7, 7, 5
+  through a structured edit and an authorized restoration of the
+  original dataset, using the release-specific references in each MDF.
+  The restoration is a new transaction restoring previous values.
+  It is not a test of distributed rollback or overlapping releases.
+- **Failure and reservations:** With the user FIFO stalled, 185 of 240
+  measurements were lost, while all five calibration events were
+  readable from the independent mandatory MDF. With a one-event
+  reservation, admission of an additional activation explicitly failed,
+  the initial revision remained active and the session was INCOMPLETE.
+  A deliberately failed mandatory writer did not invalidate a previously
+  committed measurement segment and produced an INCOMPLETE session.
+  Multi-origin fixture SIGKILL and orphan recovery also passed again
+  through the shared coordinator.
+- **Remaining CAL-D / C and A/B integration:** Only one Float64 source
+  is admitted by Engineering. Segment plans capture the committed
+  revision dictionary and checkpoint history available at publication.
+  Trigger pinning, retention, precise boundary anchors, calibration
+  changes across overlapping releases, D3/D4 and custom observations,
+  and concurrent DAQ comparison remain open. System Core V1 and bounded
+  Capture CAN are not connected. The isolated pinned MLSD 0/8/64-byte
+  interoperability probe passed. Fixed-Length remains disabled.
+- **Capacity and resources:** No repeated sustained benchmark. The current
+  Engineering measurement record/FIFO remain 74 B/4 KiB. Calibration
+  records occupy 160 B per packed row before MDF overhead and admission
+  is at most 256 records, separately from user data. No new allocation,
+  copy, component RSS/CPU or scheduler-latency measurement was made.
+
+MDF-001 remains partial (prior user-only 32,768-channel evidence).
+MDF-002 remains partial (prior user-only 2.048M stimulus without mandatory
+streams); both combined sustained workloads remain outstanding. MDF-003
+adds native calibration event byte/time verification, restoration and
+online independent reading. It still lacks the integrated
+mixed-type/rate, CAN and mandatory system profile. MDF-004 adds
+Engineering online rotation, segment plan integrity and mandatory
+writer-failure recovery. The prior fixture SIGKILL and orphan evidence
+remains applicable to the shared coordinator. Retention and target
+storage durability are still open.
+
+Executed the plan validator, structured spec check, 20 host CTests,
+31 MDF/XCP tests and 2 Engineering, 2 Acquisition, 3 Calibration tests.
+The isolated mixed-scalar and live held-value B regressions passed.
+See `recording-research/R05-consolidation-linux.json` for evidence.
+Next connect an independently admitted bounded Profile C CAN writer
+and authoritative Core V1 producers, then extend the actual Engineering
+Catalog selection beyond the current scalar route. ARM/AMP, WCET,
+physical CAN/SSD and separate default-switch approval remain open.
+
 ## R05 native Engineering service integration · 2026-12-11
 
 Code through `9adebc6`. The Virtual ECU Engineering CLI now offers an

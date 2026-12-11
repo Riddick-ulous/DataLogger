@@ -113,3 +113,18 @@ Profile C, System Core and full CAL-D including D3/D4 remain open in this backen
 ```sh
 python ci/check_r05_engineering_native.py /tmp/vclp-r05-b
 ```
+
+Set `"segment_rows": 2` on an experimental native `record-start` to
+exercise online rotation. The native writer releases finalized files at
+the configured row boundary. Engineering frame/status requests and drain
+publish available files through the same coordinator as the load harness.
+Each rotating segment has an immutable manifest-bound plan. A separate
+`calibration-events.mf4` is published at stop, using the typed Core V1
+record layout for calibration events. Its finalized checksum is in the
+session plan. Optional `event_capacity` admits 1–256 calibration records.
+Exhaustion blocks admission of the next recording-dependent activation
+and marks the native session incomplete.
+
+```sh
+python ci/check_r05_engineering_rotation.py /tmp/vclp-r05-b
+```

@@ -1,0 +1,263 @@
+{
+  "scope": "Linux Engineering native and shared multi-origin coordinator",
+  "verified_code": "bc9d1854481e8661e4d2c3832ea28b512dad6cac",
+  "engineering": {
+    "event_reservation_exhaustion": {
+      "status": "INCOMPLETE",
+      "values": 1,
+      "lost": 0,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "mandatory_event_reservation_exhausted": true,
+      "committed_segments": 0
+    },
+    "saturation": {
+      "status": "INCOMPLETE",
+      "values": 55,
+      "lost": 185,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "committed_segments": 0
+    },
+    "interval_values": 3,
+    "saturation_calibration_events": 5,
+    "activation_without_publication_checkpoints": 2,
+    "recorded": 25,
+    "lost": 0,
+    "display_dropped": 8,
+    "revision_artifacts": 2,
+    "calibration_events": 5,
+    "expired": {
+      "status": "INCOMPLETE",
+      "values": 1,
+      "lost": 0,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "committed_segments": 0
+    }
+  },
+  "rotation": {
+    "rotation": {
+      "verified_values": 5,
+      "committed_segments": 3,
+      "read_while_open": "segment_000000.mf4",
+      "restored_initial_revision": true,
+      "corrupted_segment_plan_rejected": [
+        "segment_000001.mf4"
+      ]
+    },
+    "mandatory_writer_failure": {
+      "status": "INCOMPLETE",
+      "prior_segment_verified": "segment_000000.mf4",
+      "event_mdf_published": false
+    }
+  },
+  "fixture_recovery": {
+    "process_kill": {
+      "status": "INCOMPLETE",
+      "verified_segments": [
+        "segment_000000.mf4",
+        "segment_000001.mf4"
+      ],
+      "unverified_ranges": [
+        {
+          "file": "segment_000002.mf4",
+          "first_index": 60,
+          "releases": 60,
+          "task": 9
+        },
+        {
+          "file": "segment_000003.mf4",
+          "first_index": 60,
+          "releases": 60,
+          "task": 10
+        },
+        {
+          "file": "segment_000004.mf4",
+          "first_index": 120,
+          "releases": 60,
+          "task": 9
+        },
+        {
+          "file": "segment_000005.mf4",
+          "first_index": 120,
+          "releases": 60,
+          "task": 10
+        },
+        {
+          "file": "segment_000006.mf4",
+          "first_index": 180,
+          "releases": 60,
+          "task": 9
+        },
+        {
+          "file": "segment_000007.mf4",
+          "first_index": 180,
+          "releases": 60,
+          "task": 10
+        }
+      ],
+      "orphans": [],
+      "contexts": [
+        {
+          "boot": "01000000000000000000000000000000",
+          "capture_clock": "dispatch fixture",
+          "core": 0,
+          "domain": 10,
+          "epoch": 0,
+          "generation": 3,
+          "layout": "A/0.1",
+          "node": 1,
+          "revision": null,
+          "scalar": "u32",
+          "task": 9
+        },
+        {
+          "boot": "01000000000000000000000000000000",
+          "capture_clock": "dispatch fixture",
+          "core": 1,
+          "domain": 10,
+          "epoch": 0,
+          "generation": 3,
+          "layout": "A/0.1",
+          "node": 1,
+          "revision": null,
+          "scalar": "u32",
+          "task": 10
+        }
+      ]
+    },
+    "manifest_fault": {
+      "status": "INCOMPLETE",
+      "verified_segments": [
+        "segment_000000.mf4",
+        "segment_000001.mf4"
+      ],
+      "unverified_ranges": [
+        {
+          "file": "segment_000002.mf4",
+          "first_index": 40,
+          "releases": 40,
+          "task": 9
+        },
+        {
+          "file": "segment_000003.mf4",
+          "first_index": 40,
+          "releases": 40,
+          "task": 10
+        },
+        {
+          "file": "segment_000004.mf4",
+          "first_index": 80,
+          "releases": 40,
+          "task": 9
+        },
+        {
+          "file": "segment_000005.mf4",
+          "first_index": 80,
+          "releases": 40,
+          "task": 10
+        }
+      ],
+      "orphans": [
+        "segment_000002.mf4"
+      ],
+      "contexts": [
+        {
+          "boot": "01000000000000000000000000000000",
+          "capture_clock": "dispatch fixture",
+          "core": 0,
+          "domain": 10,
+          "epoch": 0,
+          "generation": 3,
+          "layout": "A/0.1",
+          "node": 1,
+          "revision": null,
+          "scalar": "u32",
+          "task": 9
+        },
+        {
+          "boot": "01000000000000000000000000000000",
+          "capture_clock": "dispatch fixture",
+          "core": 1,
+          "domain": 10,
+          "epoch": 0,
+          "generation": 3,
+          "layout": "A/0.1",
+          "node": 1,
+          "revision": null,
+          "scalar": "u32",
+          "task": 10
+        }
+      ]
+    }
+  },
+  "can_isolated": {
+    "frames": 4,
+    "payload_bytes": 136,
+    "lengths": [
+      0,
+      8,
+      64,
+      64
+    ],
+    "bytes": 12716,
+    "mode": "stock MLSD qualification probe"
+  },
+  "profile_b_live": {
+    "rows": 200,
+    "fresh_values": 250,
+    "held_values": 150,
+    "file_bytes": 30240,
+    "bytes_per_value": 75.6,
+    "record_bytes": 124,
+    "catalog_sha256": "5778a122604850260790a5ab49cacf11b4733f115f3b5f48b17cbed97bcdef9a",
+    "runtime": {
+      "tasks": 2,
+      "rate_hz_per_task": 100,
+      "values_published": 128000,
+      "runtime_initialization_s": 0.000434307,
+      "native_wall_s": 1.9901,
+      "capture_rejected": 0,
+      "recording_depth": 32,
+      "terminal_recording_loss": 0,
+      "export_ok": true,
+      "origin_rejected": [
+        0,
+        0
+      ],
+      "origin_terminal_loss": [
+        0,
+        0
+      ],
+      "origin_queue_high_water": [
+        1,
+        1
+      ],
+      "origin_exported_commits": [
+        200,
+        50
+      ],
+      "origin_export_wall_s": [
+        0.00663007,
+        0.000871594
+      ],
+      "scheduled_value_bytes_per_origin": 655360,
+      "native_application_and_staging_s": 0.00722491,
+      "spsc_store_capture_s": 0.0170382,
+      "producer_post_enqueue_s": 8.69e-06,
+      "release_p50_us": 35.523,
+      "release_p99_us": 1688.05,
+      "release_max_us": 2156.61
+    }
+  },
+  "regressions": {
+    "plan": "pass",
+    "structured_spec": "pass",
+    "host": 20,
+    "mdf_with_xcp": 31,
+    "engineering": 2,
+    "acquisition": 2,
+    "calibration": 3
+  }
+}
