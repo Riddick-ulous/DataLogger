@@ -27,7 +27,7 @@ def inspect(root, *, stopped=False):
     gaps = [segment for segment in plan["segments"] if segment["file"] not in complete]
     report = json.loads((root / "shadow.json").read_bytes())
     status = report["status"]
-    if gaps and (stopped or status == "COMPLETE"):
+    if (stopped and status == "OPEN") or (gaps and status == "COMPLETE"):
         status = "INCOMPLETE"
     return {"status": status, "verified_segments": sorted(complete), "unverified_ranges": gaps,
             "orphans": scan["orphan"], "contexts": plan["contexts"]}

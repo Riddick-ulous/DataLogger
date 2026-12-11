@@ -19,7 +19,7 @@ from ci.run_r05_shadow import sync_status
 from services.mdf.session_probe import commit_segment, scan_probe_session
 
 
-def run(args):
+def run(args, *, segment_stage_hook=None):
     binary = args.binary.resolve(strict=True)
     fixture = ROOT / "build/host/vclp_runtime_capture_fixture"
     args.out.mkdir()
@@ -54,8 +54,9 @@ def run(args):
         for number, (origin, index, _) in enumerate(plan):
             pending = Path(f"{files[origin]}.{index}.mf4")
             if number not in committed and pending.is_file():
+                hook = None if segment_stage_hook is None else lambda stage: segment_stage_hook(number, stage)
                 committed[number] = commit_segment(args.out, number, pending.rename,
-                                                   plan_sha256=plan_sha256)
+                                                   plan_sha256=plan_sha256, stage_hook=hook)
 
     try:
         with ExitStack() as stack:
