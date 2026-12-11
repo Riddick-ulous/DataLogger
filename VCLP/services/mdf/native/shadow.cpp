@@ -34,7 +34,9 @@ int main(int argc, char** argv) try {
     vclp::recording::BoundedMdf writer;
     check(writer.Init(argv[1]), "mdflib init failed");
     auto* history = writer.Header()->CreateFileHistory();
-    history->ToolName("VCLP R05 shadow");
+    history->ToolName("VCLP R05 recorder");
+    history->Description("VCLP Profile A recording");
+    history->ToolVersion("0.1");
     history->ToolVendor("VCLP");
     auto* group = writer.CreateDataGroup()->CreateChannelGroup();
     const auto channel = [&](const std::string& name, unsigned size) {

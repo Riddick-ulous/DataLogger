@@ -8,6 +8,7 @@
 #include "generated_runtime_bindings.hpp"
 #include "services/capture/committed.hpp"
 
+#include <csignal>
 #include <cstdlib>
 #include <iomanip>
 #include <iostream>
@@ -104,7 +105,7 @@ static void encode_le(auto& buffer, std::size_t& offset, Integer value) {
     }
 }
 
-static int paced_fanout(unsigned hz, unsigned seconds) {
+static int paced_fanout(unsigned hz, unsigned seconds, unsigned recording_depth = 0) {
     using namespace vclp::runtime;
     using Clock = std::chrono::steady_clock;
     using Ns = std::chrono::nanoseconds;
@@ -116,7 +117,7 @@ static int paced_fanout(unsigned hz, unsigned seconds) {
     std::array<BatchRing*, tasks> rings{&ring0, &ring1};
     std::array<std::unique_ptr<HostContext>, tasks> contexts;
     std::array<std::unique_ptr<StoreReceiver>, tasks> receivers;
-    vclp::capture::CommittedQueue capture(2, fanout);
+    vclp::capture::CommittedQueue capture(recording_depth ? recording_depth : 2, fanout);
     for (unsigned task = 0; task < tasks; ++task) {
         const unsigned first = task * fanout + 1;
         std::vector<Binding> bindings(first + fanout);
@@ -135,6 +136,48 @@ static int paced_fanout(unsigned hz, unsigned seconds) {
     latency.reserve(hz * seconds * tasks);
     double native_s = 0, receiver_s = 0, export_s = 0;
     const auto elapsed = [](auto a, auto b) { return std::chrono::duration<double>(b - a).count(); };
+    const auto export_commit = [&](auto rows, const auto& id) {
+        std::size_t offset = 0;
+        for (auto byte : id.source.boot) encode_le(packet, offset, byte);
+        encode_le(packet, offset, id.source.node);
+        encode_le(packet, offset, id.source.core);
+        encode_le(packet, offset, id.source.task);
+        encode_le(packet, offset, id.source.time_domain);
+        encode_le(packet, offset, id.release_sequence);
+        encode_le(packet, offset, id.commit_sequence);
+        encode_le(packet, offset, id.dispatch_ns);
+        encode_le(packet, offset, id.generation);
+        encode_le(packet, offset, id.capture_dropped_before);
+        encode_le(packet, offset, static_cast<std::uint16_t>(rows.size()));
+        encode_le(packet, offset, std::uint8_t(id.parameter_revision.has_value()));
+        for (auto byte : id.parameter_revision.value_or(ParameterRevision{}))
+            encode_le(packet, offset, byte);
+        for (const auto& row : rows) {
+            const auto& v = row.value;
+            encode_le(packet, offset, row.slot);
+            encode_le(packet, offset, v.bits);
+            encode_le(packet, offset, v.source_ns);
+            encode_le(packet, offset, v.source_seq);
+            encode_le(packet, offset, v.epoch);
+            encode_le(packet, offset, v.quality);
+            encode_le(packet, offset, v.type);
+        }
+        std::cout.write(packet.data(), offset);
+    };
+    std::atomic<bool> stop_recording{false};
+    std::thread recorder;
+    if (recording_depth) {
+        // Only the recorder thread does IO. EPIPE is reported after drain.
+        std::signal(SIGPIPE, SIG_IGN);
+        recorder = std::thread([&] {
+            while (!stop_recording.load(std::memory_order_acquire)) {
+                if (!capture.receive(export_commit))
+                    std::this_thread::sleep_for(std::chrono::microseconds(100));
+            }
+            while (capture.receive(export_commit)) {}
+            std::cout.flush();
+        });
+    }
     const auto start = Clock::now();
     for (unsigned seq = 1; seq <= hz * seconds; ++seq) {
         const std::uint64_t time = std::uint64_t(seq - 1) * 1000000000 / hz;
@@ -147,37 +190,10 @@ static int paced_fanout(unsigned hz, unsigned seconds) {
             check(contexts[task]->invoke(paced_fanout_step, Phase::step, time) == VCLP_OK);
             const auto published = Clock::now();
             check(receivers[task]->receive_commit([&](auto values, const auto& id) noexcept {
-                capture.submit(values, id);
+                if (!recording_depth || task == 0) capture.submit(values, id);
             }) == VCLP_OK);
             const auto received = Clock::now();
-            check(capture.receive([&](auto rows, const auto& id) {
-                std::size_t offset = 0;
-                for (auto byte : id.source.boot) encode_le(packet, offset, byte);
-                encode_le(packet, offset, id.source.node);
-                encode_le(packet, offset, id.source.core);
-                encode_le(packet, offset, id.source.task);
-                encode_le(packet, offset, id.source.time_domain);
-                encode_le(packet, offset, id.release_sequence);
-                encode_le(packet, offset, id.commit_sequence);
-                encode_le(packet, offset, id.dispatch_ns);
-                encode_le(packet, offset, id.generation);
-                encode_le(packet, offset, id.capture_dropped_before);
-                encode_le(packet, offset, static_cast<std::uint16_t>(rows.size()));
-                encode_le(packet, offset, std::uint8_t(id.parameter_revision.has_value()));
-                for (auto byte : id.parameter_revision.value_or(ParameterRevision{}))
-                    encode_le(packet, offset, byte);
-                for (const auto& row : rows) {
-                    const auto& v = row.value;
-                    encode_le(packet, offset, row.slot);
-                    encode_le(packet, offset, v.bits);
-                    encode_le(packet, offset, v.source_ns);
-                    encode_le(packet, offset, v.source_seq);
-                    encode_le(packet, offset, v.epoch);
-                    encode_le(packet, offset, v.quality);
-                    encode_le(packet, offset, v.type);
-                }
-                std::cout.write(packet.data(), offset);
-            }));
+            if (!recording_depth) check(capture.receive(export_commit));
             const auto done = Clock::now();
             native_s += elapsed(begin, published);
             receiver_s += elapsed(published, received);
@@ -185,20 +201,28 @@ static int paced_fanout(unsigned hz, unsigned seconds) {
             latency.push_back(elapsed(begin, done) * 1e6);
         }
     }
-    std::cout.flush();
-    check(bool(std::cout));
     const auto wall = elapsed(start, Clock::now());
+    if (recording_depth) {
+        stop_recording.store(true, std::memory_order_release);
+        recorder.join();
+    } else {
+        std::cout.flush();
+    }
     std::sort(latency.begin(), latency.end());
     std::cerr << "{\"tasks\":" << tasks << ",\"rate_hz_per_task\":" << hz
               << ",\"values_published\":" << hz * seconds * tasks * fanout
               << ",\"native_wall_s\":" << wall << ",\"capture_rejected\":" << capture.rejected()
+              << ",\"recording_depth\":" << recording_depth
+              << ",\"terminal_recording_loss\":" << capture.terminal_loss_after_drain()
+              << ",\"export_ok\":" << (std::cout ? "true" : "false")
               << ",\"native_application_and_staging_s\":" << native_s
               << ",\"spsc_store_capture_s\":" << receiver_s
-              << ",\"binary_export_and_pipe_s\":" << export_s
+              << (recording_depth ? ",\"producer_post_enqueue_s\":" : ",\"binary_export_and_pipe_s\":")
+              << export_s
               << ",\"release_p50_us\":" << latency[latency.size() / 2]
               << ",\"release_p99_us\":" << latency[latency.size() * 99 / 100]
               << ",\"release_max_us\":" << latency.back() << "}\n";
-    return 0;
+    return !std::cout || capture.rejected() ? 1 : 0;
 }
 
 static int lookup_cost() {
@@ -250,6 +274,11 @@ static int lookup_cost() {
 }
 
 int main(int argc, char** argv) {
+    if (argc == 5 && std::string_view(argv[1]) == "--live-recording") {
+        const auto depth = std::stoul(argv[4]);
+        if (depth < 2 || depth > 1024 || !std::has_single_bit(depth)) return 2;
+        return paced_fanout(std::stoul(argv[2]), std::stoul(argv[3]), depth);
+    }
     if (argc == 4 && std::string_view(argv[1]) == "--paced-fanout")
         return paced_fanout(std::stoul(argv[2]), std::stoul(argv[3]));
     if (argc == 2) {
