@@ -711,36 +711,42 @@
       "raw_bytes_s": 2240000,
       "system_bytes_s": 8512,
       "calibration_and_events_bytes_s": 192000,
-      "nominal_bytes_s": 2640960,
-      "padded_bytes_s": 3301200,
-      "padded_60s_bytes": 198072000,
-      "padded_180s_bytes": 594216000,
-      "padded_hour_bytes": 11884320000,
-      "parallel_io_bytes_s": 33301200
+      "nominal_bytes_s": 6703106,
+      "metadata_per_segment_estimate": 20310728,
+      "nominal_metadata_bytes_s": 4062146,
+      "padded_bytes_s": 8378883,
+      "padded_60s_bytes": 502732950,
+      "padded_180s_bytes": 1508198850,
+      "padded_hour_bytes": 30163977000,
+      "parallel_io_bytes_s": 38378883
     },
     "fast_1024x2000": {
       "user_bytes_s": 12408000,
       "raw_bytes_s": 2240000,
       "system_bytes_s": 8512,
       "calibration_and_events_bytes_s": 192000,
-      "nominal_bytes_s": 14848512,
-      "padded_bytes_s": 18560640,
-      "padded_60s_bytes": 1113638400,
-      "padded_180s_bytes": 3340915200,
-      "padded_hour_bytes": 66818304000,
-      "parallel_io_bytes_s": 48560640
+      "nominal_bytes_s": 14974989,
+      "metadata_per_segment_estimate": 632384,
+      "nominal_metadata_bytes_s": 126477,
+      "padded_bytes_s": 18718737,
+      "padded_60s_bytes": 1123124175,
+      "padded_180s_bytes": 3369372525,
+      "padded_hour_bytes": 67387450500,
+      "parallel_io_bytes_s": 48718737
     },
     "mixed": {
       "user_bytes_s": 1356080,
       "raw_bytes_s": 2240000,
       "system_bytes_s": 8512,
       "calibration_and_events_bytes_s": 192000,
-      "nominal_bytes_s": 3796592,
-      "padded_bytes_s": 4745740,
-      "padded_60s_bytes": 284744400,
-      "padded_180s_bytes": 854233200,
-      "padded_hour_bytes": 17084664000,
-      "parallel_io_bytes_s": 34745740
+      "nominal_bytes_s": 3954800,
+      "metadata_per_segment_estimate": 791040,
+      "nominal_metadata_bytes_s": 158208,
+      "padded_bytes_s": 4943500,
+      "padded_60s_bytes": 296610000,
+      "padded_180s_bytes": 889830000,
+      "padded_hour_bytes": 17796600000,
+      "parallel_io_bytes_s": 34943500
     }
   }
 }

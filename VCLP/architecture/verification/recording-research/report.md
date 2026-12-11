@@ -323,7 +323,7 @@ readback, subject to verification.
 [Pool and segment matrix](R04-pool.json) · [Paced pool](R04-fastpool.json)
 · [Process interruption](R04-crash.json). Use 64 or 256 KiB blocks and
 16–32 MiB starting pool for validation. A 16 MiB pool buys about 0.90 s
-at the padded fast example's 18.56 MB/s if entirely available. Reserve
+at the padded fast example's 18.72 MB/s if entirely available. Reserve
 separate blocks and counters for mandatory System Core/CAL/terminal
 events; user bursts must not consume them. This separation is a design
 rule, not verified by the single-group pool prototype. The stock
@@ -376,14 +376,22 @@ segment disposition. No default proprietary raw staging on SSD.
 
 | Illustrative budget | User MB/s | Total MB/s padded | 60 s each | Upper sum for three nonoverlapping 60 s windows | Concurrent bandwidth with 30 MB/s download |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 32,768 × 1 Hz, F32 A groups of 512 | 0.200 | 3.301 | 198 MB | 594 MB | 33.30 MB/s |
-| 1,024 × 2 kHz, F32 A | 12.408 | 18.561 | 1,114 MB | 3,341 MB | 48.56 MB/s |
-| Mixed example | 1.356 | 4.746 | 285 MB | 854 MB | 34.75 MB/s |
+| 32,768 × 1 Hz, F32 A groups of 512 | 0.200 | 8.379 | 503 MB | 1,508 MB | 38.38 MB/s |
+| 1,024 × 2 kHz, F32 A | 12.408 | 18.719 | 1,123 MB | 3,369 MB | 48.72 MB/s |
+| Mixed example | 1.356 | 4.944 | 297 MB | 890 MB | 34.94 MB/s |
 
 All figures are decimal. The mixed example has 256 F32 A channels at
 500 Hz and 1,024 F32 B channels in groups of 32 at 10 Hz. Each row
 adds illustrative 20k raw frames/s ×112 B, 76 Core channels ×112 B/s,
-1,000 CAL/other events/s ×192 B, then a 25% margin. These raw/event
+1,000 CAL/other events/s ×192 B, a 5 s segment's amortized MDF
+metadata, then a 25% margin. Metadata estimates come from the physical
+native capacity and fast-run files after subtracting their modeled record
+bytes. The sparse 32,768-channel shape adds about 20.31 MB per segment,
+or 4.06 MB/s at five seconds. The mixed row uses an approximate linear
+per-channel cost, which may underestimate B-specific auxiliary channel
+definitions. Adjust rotation and measure this shape separately. At the
+illustrative padded rates the three rows need about 30.16, 67.39 and
+17.80 GB per hour respectively. These raw/event
 numbers are scenario inputs. The released mandatory profile and physical
 four-bus admission must determine actual maxima. An all-F32
 2.048M/s profile in B is about 110.6 MB/s for user values before reserves

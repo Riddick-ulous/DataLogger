@@ -25,10 +25,20 @@ def main():
         "fast_1024x2000": 2000 * (60 + 1024 * 6),
         "mixed": 500 * (60 + 256 * 6) + 10 * 32 * (16 + 32 * 54),
     }
+    # Physical MDF overhead observed in native A fixtures, plus a linear
+    # estimate for the mixed case. Five seconds is only a sizing candidate.
+    segment_metadata = {
+        "capacity_32768x1": 20_711_624 - 2 * 64 * (60 + 512 * 6),
+        "fast_1024x2000": 124_712_384 - 20_000 * (60 + 1024 * 6),
+        "mixed": 1_280 * 618,
+    }
     scenarios = {}
     for key, user in programs.items():
-        total = user + sum(reserve.values())
+        metadata_rate = (segment_metadata[key] + 4) // 5
+        total = user + sum(reserve.values()) + metadata_rate
         scenarios[key] = dict(user_bytes_s=user, **reserve, nominal_bytes_s=total,
+                              metadata_per_segment_estimate=segment_metadata[key],
+                              nominal_metadata_bytes_s=metadata_rate,
                               padded_bytes_s=(5 * total + 3) // 4,
                               padded_60s_bytes=75 * total, padded_180s_bytes=225 * total,
                               padded_hour_bytes=4500 * total,
