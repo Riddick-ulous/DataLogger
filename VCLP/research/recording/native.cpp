@@ -135,11 +135,13 @@ static void write_record(MdfWriter& writer, const Group& group, const std::uint8
     writer.SaveSample(*group.group, start + get<std::uint64_t>(input));
 }
 
-static int can_probe(const char* filename) {
+static int can_probe(const char* filename, bool edge_vectors = false) {
     auto writer = MdfFactory::CreateMdfWriter(MdfWriterType::MdfBusLogger);
     if (!writer || !writer->Init(filename)) throw std::runtime_error("CAN MDF init");
     auto* history = writer->Header()->CreateFileHistory();
+    history->Description("VCLP MLSD interoperability probe");
     history->ToolName("VCLP recording research");
+    history->ToolVersion("0.1");
     history->ToolVendor("VCLP");
     writer->BusType(MdfBusType::CAN);
     writer->StorageType(MdfStorageType::MlsdStorage);
@@ -160,7 +162,17 @@ static int can_probe(const char* filename) {
         msg.BusChannel(bus);
         msg.Edl(bus > 2);
         msg.Brs(bus > 2);
-        msg.DataBytes(std::vector<uint8_t>(bus > 2 ? 64 : 8, static_cast<uint8_t>(bus)));
+        if (edge_vectors) {
+            msg.ExtendedId(bus == 4);
+            msg.Dir(bus % 2 == 0);
+            msg.Esi(bus == 4);
+            std::vector<uint8_t> payload(bus == 1 ? 0 : bus == 2 ? 8 : 64);
+            for (std::size_t i = 0; i < payload.size(); ++i)
+                payload[i] = static_cast<uint8_t>(bus * 47 + i * 19);
+            msg.DataBytes(payload);
+        } else {
+            msg.DataBytes(std::vector<uint8_t>(bus > 2 ? 64 : 8, static_cast<uint8_t>(bus)));
+        }
         writer->SaveCanMessage(*group, time + bus * 1000000, msg);
     }
     writer->StopMeasurement(time + 5000000);
@@ -170,6 +182,7 @@ static int can_probe(const char* filename) {
 
 int main(int argc, char** argv) try {
     if (argc == 3 && std::string(argv[1]) == "--can") return can_probe(argv[2]);
+    if (argc == 3 && std::string(argv[1]) == "--can-edge") return can_probe(argv[2], true);
     if (argc != 11) throw std::runtime_error(
         "file channels group_width rows hz scalar_bytes(0=mixed) block_kib pool_mib stall_ms fail_after_blocks");
     const char* filename = argv[1];
