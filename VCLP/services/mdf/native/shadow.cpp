@@ -3,13 +3,15 @@
 #include "mdf/ifilehistory.h"
 #include <array>
 #include <bit>
+#include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
-constexpr unsigned channels = 512, input_width = 28, record_width = 60 + channels * 6;
+constexpr unsigned input_width = 28;
 static_assert(std::endian::native == std::endian::little);
 
 template<class T>
@@ -28,18 +30,27 @@ void check(bool valid, const char* message) {
 }
 
 int main(int argc, char** argv) try {
-    check(argc == 3 || argc == 4, "usage: shadow FILE TASK [ROWS_PER_SEGMENT]");
+    check(argc >= 3 && argc <= 5, "usage: shadow FILE TASK [ROWS_PER_SEGMENT [CHANNELS]]");
+    const unsigned channels = argc == 5 ? std::stoul(argv[4]) : 512;
+    check(channels == 512 || channels == 32768, "unsupported channel admission");
+    const unsigned record_width = 60 + channels * 6;
     const unsigned task = std::stoul(argv[2]);
     check(task == 9 || task == 10, "task outside fixture plan");
     const unsigned first = 1 + (task - 9) * channels;
-    const auto rows_per_segment = argc == 4 ? std::stoull(argv[3]) : 0;
+    const auto rows_per_segment = argc >= 4 ? std::stoull(argv[3]) : 0;
     check(argc != 4 || rows_per_segment > 0, "invalid segment size");
-    std::array<std::byte, 65536> block{};
+    std::vector<std::byte> block(channels == 512 ? 65536 : 262144);
+    using Clock = std::chrono::steady_clock;
+    const auto elapsed = [](auto start) {
+        return std::chrono::duration<double>(Clock::now() - start).count();
+    };
+    double metadata_s = 0, finalize_s = 0;
     const auto segment_path = [&](std::uint64_t first_index) {
         return rows_per_segment ? std::string(argv[1]) + "." +
                                   std::to_string(first_index) + ".mf4" : argv[1];
     };
     const auto open_segment = [&](std::uint64_t first_index) {
+        const auto start = Clock::now();
         const auto path = segment_path(first_index);
         const auto open_path = rows_per_segment ? path + ".open" : path;
         auto writer = std::make_unique<vclp::recording::BoundedMdf>();
@@ -71,22 +82,25 @@ int main(int argc, char** argv) try {
             channel(name + ".Local", 1);
         }
         check(writer->open(group, block.size()), "bounded MDF open failed");
+        metadata_s += elapsed(start);
         return writer;
     };
     std::uint64_t first_index = 0;
     auto writer = open_segment(first_index);
     const auto finish_segment = [&] {
+        const auto start = Clock::now();
         check(writer->finish(), "MDF finalize or sync failed");
         if (rows_per_segment) {
             const auto path = segment_path(first_index);
             // The coordinator only sees the ready name after close and fsync.
             std::filesystem::rename(path + ".open", path);
         }
+        finalize_s += elapsed(start);
     };
     unsigned used = 0;
     std::uint64_t count = 0;
     std::array<char, 91> header{};
-    std::array<char, channels * input_width> rows{};
+    std::vector<char> rows(channels * input_width);
     while (std::cin.read(header.data(), header.size())) {
         const auto* h = header.data();
         check(get<std::uint16_t>(h, 56) == channels && bool(std::cin.read(rows.data(), rows.size())),
@@ -143,6 +157,8 @@ int main(int argc, char** argv) try {
     if (used) check(writer->append(std::span(block).first(used)), "short MDF write");
     finish_segment();
     std::cout << count << '\n';
+    if (channels == 32768)
+        std::cerr << "{\"metadata_s\":" << metadata_s << ",\"finalize_s\":" << finalize_s << "}\n";
     return 0;
 } catch (const std::exception& error) {
     std::cerr << "INCOMPLETE: " << error.what() << '\n';

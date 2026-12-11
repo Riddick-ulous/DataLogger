@@ -23,6 +23,7 @@ extern "C" vclp_status_t lookup_cost_baseline(vclp_ctx_t*);
 extern "C" double lookup_cost_checksum(void);
 
 extern "C" vclp_status_t paced_fanout_step(vclp_ctx_t*);
+extern "C" vclp_status_t paced_capacity_step(vclp_ctx_t*);
 
 static void check(bool result) { if (!result) std::abort(); }
 
@@ -107,18 +108,23 @@ static void encode_le(auto& buffer, std::size_t& offset, Integer value) {
 }
 
 static int paced_fanout(unsigned hz, unsigned seconds, unsigned recording_depth = 0,
-                        std::FILE* second_origin = nullptr, unsigned second_interval = 1) {
+                        std::FILE* second_origin = nullptr, unsigned second_interval = 1,
+                        bool capacity = false) {
     using namespace vclp::runtime;
     using Clock = std::chrono::steady_clock;
     using Ns = std::chrono::nanoseconds;
-    constexpr unsigned fanout = 512, tasks = 2;
+    constexpr unsigned max_tasks = 2;
+    const unsigned fanout = capacity ? 32768 : 512;
+    const unsigned tasks = capacity ? 1 : max_tasks;
+    const auto step = capacity ? paced_capacity_step : paced_fanout_step;
+    const auto initialization = Clock::now();
     check(hz >= 1 && hz <= 2000 && seconds >= 1 && seconds <= 60);
     vclp::signal_store::Store store(fanout * tasks + 1);
     check(store.configure(0, 1, 7));
-    BatchRing ring0(2, fanout), ring1(2, fanout);
-    std::array<BatchRing*, tasks> rings{&ring0, &ring1};
-    std::array<std::unique_ptr<HostContext>, tasks> contexts;
-    std::array<std::unique_ptr<StoreReceiver>, tasks> receivers;
+    BatchRing ring0(2, fanout), ring1(2, capacity ? 1 : fanout);
+    std::array<BatchRing*, max_tasks> rings{&ring0, &ring1};
+    std::array<std::unique_ptr<HostContext>, max_tasks> contexts;
+    std::array<std::unique_ptr<StoreReceiver>, max_tasks> receivers;
     vclp::capture::CommittedQueue capture(recording_depth ? recording_depth : 2, fanout);
     for (unsigned task = 0; task < tasks; ++task) {
         const unsigned first = task * fanout + 1;
@@ -140,8 +146,10 @@ static int paced_fanout(unsigned hz, unsigned seconds, unsigned recording_depth 
     latency.reserve(hz * seconds * tasks);
     double native_s = 0, receiver_s = 0, export_s = 0;
     const auto elapsed = [](auto a, auto b) { return std::chrono::duration<double>(b - a).count(); };
-    const auto export_commit = [&](auto rows, const auto& id, std::FILE* stream) {
-        std::array<char, 91 + fanout * 28> packet;
+    std::array<std::vector<char>, max_tasks> packets;
+    for (unsigned task = 0; task < tasks; ++task) packets[task].resize(91 + fanout * 28);
+    const auto export_commit = [&](auto rows, const auto& id, std::FILE* stream, unsigned origin) {
+        auto& packet = packets[origin];
         std::size_t offset = 0;
         for (auto byte : id.source.boot) encode_le(packet, offset, byte);
         encode_le(packet, offset, id.source.node);
@@ -170,10 +178,10 @@ static int paced_fanout(unsigned hz, unsigned seconds, unsigned recording_depth 
         return std::fwrite(packet.data(), 1, offset, stream) == offset;
     };
     std::atomic<bool> stop_recording{false};
-    std::array<std::thread, tasks> recorders;
-    std::array<bool, tasks> export_ok{true, true};
-    std::array<std::uint64_t, tasks> exported{};
-    std::array<double, tasks> export_wall_s{};
+    std::array<std::thread, max_tasks> recorders;
+    std::array<bool, max_tasks> export_ok{true, true};
+    std::array<std::uint64_t, max_tasks> exported{};
+    std::array<double, max_tasks> export_wall_s{};
     if (recording_depth) {
         // Each origin owns a queue and worker. A stalled pipe cannot hold
         // a slot or the writer thread of the other admitted origin.
@@ -183,7 +191,7 @@ static int paced_fanout(unsigned hz, unsigned seconds, unsigned recording_depth 
                 const auto drain = [&](auto rows, const auto& id) {
                     if (!export_ok[origin]) return;
                     const auto begin = Clock::now();
-                    export_ok[origin] = export_commit(rows, id, stream);
+                    export_ok[origin] = export_commit(rows, id, stream, origin);
                     export_wall_s[origin] += elapsed(begin, Clock::now());
                     if (export_ok[origin]) ++exported[origin];
                 };
@@ -208,7 +216,7 @@ static int paced_fanout(unsigned hz, unsigned seconds, unsigned recording_depth 
             check(store.publish(0, 1, {.bits = (std::uint64_t(task * fanout + 1) << 32) | seq,
                 .source_ns = time, .source_seq = seq * tasks + task, .generation = 3,
                 .quality = 1, .type = 7}));
-            check(contexts[task]->invoke(paced_fanout_step, Phase::step, time) == VCLP_OK);
+            check(contexts[task]->invoke(step, Phase::step, time) == VCLP_OK);
             const auto published = Clock::now();
             check(receivers[task]->receive_commit([&](auto values, const auto& id) noexcept {
                 if (!recording_depth || task == 0) capture.submit(values, id);
@@ -216,7 +224,7 @@ static int paced_fanout(unsigned hz, unsigned seconds, unsigned recording_depth 
             }) == VCLP_OK);
             const auto received = Clock::now();
             if (!recording_depth) check(capture.receive([&](auto rows, const auto& id) {
-                export_ok[0] = export_ok[0] && export_commit(rows, id, stdout);
+                export_ok[0] = export_ok[0] && export_commit(rows, id, stdout, 0);
             }));
             const auto done = Clock::now();
             native_s += elapsed(begin, published);
@@ -237,7 +245,8 @@ static int paced_fanout(unsigned hz, unsigned seconds, unsigned recording_depth 
     const bool exported_ok = export_ok[0] && export_ok[1];
     std::sort(latency.begin(), latency.end());
     std::cerr << "{\"tasks\":" << tasks << ",\"rate_hz_per_task\":" << hz
-              << ",\"values_published\":" << (hz * seconds + (hz * seconds - 1) / second_interval + 1) * fanout
+              << ",\"values_published\":" << (hz * seconds + (tasks == 2 ? (hz * seconds - 1) / second_interval + 1 : 0)) * fanout
+              << ",\"runtime_initialization_s\":" << elapsed(initialization, start)
               << ",\"native_wall_s\":" << wall << ",\"capture_rejected\":" << capture.rejected() + rejected_second
               << ",\"recording_depth\":" << recording_depth
               << ",\"terminal_recording_loss\":" << capture.terminal_loss_after_drain() + terminal_second
@@ -308,6 +317,8 @@ static int lookup_cost() {
 }
 
 int main(int argc, char** argv) {
+    if (argc == 3 && std::string_view(argv[1]) == "--live-capacity")
+        return paced_fanout(1, std::stoul(argv[2]), 4, nullptr, 1, true);
     if ((argc >= 5 && argc <= 7) && std::string_view(argv[1]) == "--live-recording") {
         const auto depth = std::stoul(argv[4]);
         if (depth < 2 || depth > 1024 || !std::has_single_bit(depth)) return 2;

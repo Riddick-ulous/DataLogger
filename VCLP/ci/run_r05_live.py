@@ -20,22 +20,25 @@ from ci.run_r05_shadow import sync_status
 from services.mdf.session_probe import commit_segment, scan_probe_session
 
 
-def verify(path, hz, seconds, origin=0, *, first_index=0, count=None):
+def verify(path, hz, seconds, origin=0, *, first_index=0, count=None, channels=512, source_stride=2):
+    start = perf_counter()
     recording = Mdf(str(path))
+    initialization = perf_counter() - start
     count = hz * seconds if count is None else count
     seq = np.arange(first_index + 1, first_index + count + 1, dtype=np.uint64)
     ns = (seq - 1) * 1_000_000_000 // hz
     for name, expected in {
         "CaptureNs": ns, "DispatchNs": ns, "SourceNs": ns,
-        "Release": seq, "Commit": seq, "SourceSeq": 2 * seq + origin,
+        "Release": seq, "Commit": seq, "SourceSeq": source_stride * seq + origin,
         "RevisionRef": np.zeros_like(seq), "LostBefore": np.zeros_like(seq),
     }.items():
         np.testing.assert_array_equal(recording.get_channel_data(name), expected, err_msg=name)
-    for slot in range(1 + 512 * origin, 513 + 512 * origin):
+    for slot in range(1 + channels * origin, 1 + channels * (origin + 1)):
         name = f"Fanout.{slot}"
         np.testing.assert_array_equal(recording.get_channel_data(name), seq + slot, err_msg=name)
         np.testing.assert_array_equal(recording.get_channel_data(name + ".Quality"), 1)
         np.testing.assert_array_equal(recording.get_channel_data(name + ".Local"), 0)
+    return initialization
 
 
 def run(args):
