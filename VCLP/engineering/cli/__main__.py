@@ -270,7 +270,7 @@ def main():
                 try:
                     request = json.loads(line)
                     result = {"result": host.call(request["command"], request)}
-                except (KeyError, TypeError, ValueError, PermissionError, RuntimeError) as error:
+                except (KeyError, TypeError, ValueError, OSError, RuntimeError) as error:
                     result = {"error": str(error)}
                 print(json.dumps(result), flush=True)
         finally:

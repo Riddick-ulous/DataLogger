@@ -118,7 +118,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
             const bool valid = hex.size() <= 8192 &&
                 hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
                 path.find('\0') == std::string::npos;
-            std::cout << "record " << (valid && recording.start(path.c_str(), interval))
+            std::cout << "record " << (valid && recording.start(path.c_str(), interval, source, generated_generation))
                       << '\n' << std::flush;
             continue;
         }

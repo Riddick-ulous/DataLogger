@@ -17,7 +17,8 @@ class HostProfileB {
 public:
     ~HostProfileB() { stop(); }
 
-    bool start(const char* fifo, std::uint64_t interval) {
+    bool start(const char* fifo, std::uint64_t interval, runtime::SourceIdentity source,
+               std::uint32_t generation) {
         if (fd_ >= 0) return false;
         fd_ = ::open(fifo, O_NOFOLLOW | O_WRONLY | O_NONBLOCK | O_CLOEXEC);
         struct stat info{};
@@ -30,6 +31,8 @@ public:
             stop();
             return false;
         }
+        source_ = source;
+        generation_ = generation;
         interval_ = interval;
         next_ = accepted = lost = 0;
         revisions_ = 0;
@@ -45,7 +48,13 @@ public:
     }
 
     void publish(std::span<const runtime::Output> values, const runtime::CommitIdentity& id) noexcept {
-        if (fd_ < 0 || id.dispatch_ns < next_) return;
+        if (fd_ < 0) return;
+        if (id.source != source_ || id.generation != generation_) {
+            ++lost;
+            stop();
+            return;
+        }
+        if (id.dispatch_ns < next_) return;
         next_ = id.dispatch_ns + std::min(interval_, UINT64_MAX - id.dispatch_ns);
         std::uint32_t reference = 0;
         if (id.parameter_revision)
@@ -97,6 +106,8 @@ public:
 private:
     int fd_ = -1;
     std::uint64_t interval_ = 0, next_ = 0;
+    runtime::SourceIdentity source_{};
+    std::uint32_t generation_ = 0;
     std::array<runtime::ParameterRevision, 32> references_{};
     std::size_t revisions_ = 0;
 };
