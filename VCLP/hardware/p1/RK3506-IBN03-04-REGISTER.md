@@ -1,0 +1,111 @@
+# RK3506 P1 — IBN-03/04 engineering register
+
+Last consolidated: 2026-12-12. Scope: SN#00 RT-A/RT-B, SDK 202610, WP2.01–2.04. Read before further BSP discovery or implementation. This is a living evidence/issue register, not a new architecture specification or acceptance report. Existing AR/IR/ICD and WP tests govern. See [factory baseline](SN00-IBN01-02.md), [blockers](BLOCKERS.md), [commissioning runbook](../../platform/rk3506/bringup/README.md).
+
+## Maintenance contract
+
+- Stable IDs; update existing entries rather than rediscover/duplicate. Retain resolved entries with resolution, date, evidence, and implementation commit. Add new items only if materially distinct.
+- Distinguish HW-OBS (physical factory observation), OP-REPORT (operator report), SOURCE (reviewed source), BUILD (compiler/linker output), STATIC (artifact report), DESIGN (proposal), OPEN, FAIL and target HW-PASS. No source/host/static pass implies target pass.
+- After every material audit, build or hardware test, record findings, exact source paths/symbols, evidence filenames/line ranges, provenance, open questions, next action, and blockers. Keep original vendor SDK, raw captures, identity data, binaries and private host/network details outside Git. Store sanitized summaries here; do not copy vendor source wholesale.
+- Explicit decisions only change architecture via existing approval/ADR process. Draft approaches below remain draft. Do not close a WP solely from this register.
+
+## Confirmed decisions and constraints
+
+- AR06: 3 independent non-SMP RT-Thread A7 instances per RK3506B. Core0 system (CAN, dual Ethernet, time, capture, management), Core1/2 exclusive user runtime/private stores. No Linux on production RT node. M0 optional. Linux factory is diagnostic/reference only; no persistent factory provisioning effort.
+- Preserve the 500 us CAN-to-local/remote user-store contract, 4 simultaneous native CAN-FD buses at 1/4 Mbit/s, independent logging, shared SPSC ABI and time requirements. No performance qualification yet.
+- RT-A first development target, RT-B reference. No intentional flash until exact board/storage identification, original backup and recovery path verified. Do not presume independent core reset.
+- Minimal AMP milestone first: private memory, local timer/scheduler, actual MPIDR, independent heartbeat, then IPC and peripherals. No final memory allocation or UART pin assignment inferred from EVB.
+- SDK stays outside VCLP repo; isolate future patches/builds from manufacturer baseline; preserve reference build before switching configs. Use local legacy Python2 explicitly, leave default Python3 intact.
+
+## Evidence index (local operator archives)
+
+SDK reports are under Evidence/SDK/RK3506-202610 on engineering storage (not Git); filenames below identify original evidence. Line numbers refer to uploaded text reports, not necessarily native source line numbers. Hardware raw reports are retained locally under SN00. Original SDK SHA-256: 74f1379cbf4968f566b3a5385010ead076cc65bbee838b83e72a5f996494b3c9.
+
+| Evidence | Content / disposition |
+|---|---|
+| Archive cleanup plan/journal | 81/81 moves, 41/41 firmware extractions, no errors; manufacturer SDK hash matched, according to uploaded journal review. |
+| sdk-202610-archive-contents.txt; dl-archive-contents.txt; repo-sync.log; sdk-discovery.txt | SDK distributed as .repo only, 3832 archive entries, local checkout, cache present. |
+| sdk-revisions.txt; toolchains.txt | 45/45 manifest HEAD checks PASS, GCC Linux 10.3.1 and EABI 10.2.1 executable. |
+| bsp-audit.txt | Paths, configurations, AMP ITS, HAL drivers. |
+| amp-source-audit.txt | RTOS build/config/linker, board init, mk-amp/mk-buildroot and U-Boot dispatcher. |
+| build-001-uboot.log; build-001-uboot-attempt02.log; build-001-artifacts-v2.txt | Initial Python2 check fail, retry BUILD PASS, artifact/config evidence. Original artifacts.txt used wrong rockdev path. |
+| build-002-kernel.log | Kernel/FIT build succeeded, nonfatal DT warnings. |
+| build-004-rtthread.log; build-004-memory-audit.txt | Three vendor non-SMP images; static ELF evidence. Artifact directory BUILD-004-20261212-174633 retained locally; raw ELFs not independently inspected here. |
+| amp-startup-audit.txt | GIC HAL, topology, CMSIS and HAL review. |
+| amp-rtthread-startup-audit.txt | Actual Cortex-A startup/vector/IRQ/MMU, RK3506 soc.h, HAL/BSP and RK3308/RK3562 comparative code. |
+| build-003a-rootfs.log; build-003b-firmware.log | OPEN, build running at last operator report; final logs not received. |
+
+## Baseline and completed investigations
+
+| ID | Evidence level | Finding |
+|---|---|---|
+| BASE-01 | HW-OBS | Both factory Linux boards boot, three A7, 512 MiB DDR, 8 GB class eMMC, four 100M full-duplex links; 48/48 sequential light-load pings. See IBN01-02 for details. Not RTOS timing qualification. |
+| BASE-02 | OP-REPORT / HW-OBS | CH347 cross-channel loopback reported 6/6 PASS at 9600/115200/1500000, 240 bytes each; same-channel loopback failed. Passive UART boot captures A/B at 1.5 Mbaud, no adapter TX/VCC. BootROM not observed. Factory OTP ECC warnings and backup GPT repair message noted; no deliberate flash, do not claim absolutely unchanged storage. |
+| BASE-03 | BUILD | Ubuntu 22.04.5 WSL2 x86_64, 12 logical CPUs, 11 GiB RAM, 3 GiB swap; native Linux filesystem. Physical VHD location not independently confirmed. |
+| BASE-04 | STATIC | SDK archive checksum verified; extracted 3.1 GiB, reconstructed ~11 GiB. Manifest luckfox_linux6.1_rk3506_release_v1.5_20260817.xml. Local repo sync -l needed explicit python2.7 (Python3.10 formatter missing); U-Boot check needed python2. No global default change. Buildroot cache unpacked per operator report; completeness open. |
+| BASE-05 | STATIC | 45/45 revisions matched manifest; RTOS 3837973205fb, HAL ca3206fcef47, U-Boot f2a7bbcf5c92, Linux 1e631165ecec, device d0ba3ec03793, buildroot 48b41188a3a7, rkbin 32ccaf811ae7 (prefixes, full manifest/revision report authoritative). |
+| BUILD-001 | BUILD / STATIC | Factory luckfox_lyra_pi_buildroot_emmc_defconfig, rk3506_luckfox + rk3506b_luckfox. U-Boot/SPL/TPL/FIT/loader built; CONFIG_AMP not set. Output is output/firmware, not rockdev. uboot.img SHA256 fb660fa92313cd658b9994bf921b0f4df1850874e57ded032c5b97455a050f7f. No flash. |
+| BUILD-002 | BUILD | Kernel 6.1, rk3506_luckfox_defconfig / rk3506b-luckfox-lyra-pi.dts; output/firmware/boot.img linked to zboot.img; 3m49s. Display graph warning and missing io-domains message nonfatal, electrical verification open. |
+| BUILD-004 | BUILD / STATIC | 3/3 separate RT-Thread 4.1.1 ELFs, ARMv7-A EABI5 hard float, no SMP, Cortex-A7 NEON/VFPv4, vendor -O2/-ffast-math. Same vendor config, different CUR_CPU and private base; not runnable together as-is. See table below. |
+| SRC-01 | SOURCE | rtos/bsp/rockchip/rk3506-32/build.sh accepts 0/1/2/all; rtconfig.py CUR_CPU=0 -> CPU0, 1 -> PRIMARY_CPU, 2 -> CPU2. SCons generates linker and map. Factory evb1 configuration is mixed Linux/RTOS, not final Lyra Pi BSP. |
+| SRC-02 | SOURCE | u-boot/drivers/cpu/rockchip_amp.c: brought_up_all_amp optional Linux node, loadables loop, PSCI secondary start, direct AArch32 boot-core entry after cleanup_before_linux. Linux-free dispatch exists in source; actual invocation/MPIDR/secure-state and FIT layout not proven on board. |
+| SRC-03 | SOURCE | HAL_GIC_Init uses irqConfig.cpuAff and actual MPIDR to choose global distributor owner; other cores initialize local interface. HAL_GIC_WAIT_LINUX_INIT_ENABLED suppresses explicit AMP route configuration. See amp-startup-audit.txt 1032–1240, 1243–1261, 1578–1612. |
+| SRC-04 | SOURCE | RK3506 soc.h: GICv2, 3 A7, affinity 0xf00/01/02 from CPU_GET_AFFINITY, 64-byte cache line constant. CNTPNS_IRQn=30 (PPI), CAN0/1 IDs 77/78, MAC0 98–101 and MAC1 102–105. Source matches factory CAN/MAC observations; not verified RT routes. amp-rtthread-startup-audit.txt 1803, 1840–1878, 1986–2037. |
+| SRC-05 | SOURCE / STATIC | Actual RTOS startup candidate rtos/libcpu/arm/cortex-a/start_gcc.S: _reset -> stack setup -> copy/zero tables -> private MMU -> rtthread_startup; vectors from vector_gcc.S; SMP wait path conditional and excluded in non-SMP. ELF symbols support this; full live section map/disassembly still needed for exact linkage. CMSIS SystemInit not to be assumed as active startup. Latest audit 63–232, 543–583; map excerpts 4640–5092 mostly discarded sections. |
+| SRC-06 | SOURCE | RTOS mmu.c builds 4096-entry, 16 KiB aligned first-level table using 1 MiB sections, sets DACR 0x55555555, sets TTBR via rt_cpu_tlb_set, enables MMU and caches. Default non-SMP map private NORMAL_MEM + RPMsg UNCACHED_MEM + device range, no explicit vendor SHMEM mapping in RK3506 board_base.c. RK3308/RK3562 comparative maps do include SHMEM. Latest audit 1208–1264, 4602–4620, 3804–3816, 4346–4357. |
+| SRC-07 | SOURCE | Non-SMP HAL IRQ wrapper rt_hw_interrupt_init sets VBAR and clears private ISR table; not a second distributor init. get_irq masks IAR to 10-bit ID, ack calls HAL_GIC_EndOfInterrupt, which also masks. SGI source-token loss risk confirmed in wrapper source; actual trap caller and HW behavior open. Latest audit 925–974, 1310–1313; amp-startup-audit 449–471. |
+| SRC-08 | SOURCE | HAL_Init initializes SYS_TIMER (TIMER5 in RK3506 config) and pinctrl when enabled; BSP_Init is empty. RK3506 board_init additionally unconditionally initializes UART3, conditional iomux, GIC, clock init/disable unused, UART registration, heap, board component init. Global init not safe to run on all three unchanged. Latest audit 3203–3205, 3376–3397; amp-source-audit 2920–3030. |
+| SRC-09 | SOURCE | Both CAN HAL descriptors g_can0Dev/g_can1Dev and both GMAC descriptors exist. EVB iomux only GMAC0; no board-specific dual MAC/CAN qualification. Latest audit 2420–2438, 2752–2784, 1419–1455. DMA request multiplexing in soc.h 1519–1576. |
+| SRC-10 | SOURCE | Vendor RTOS generic timer uses CNTPNS PPI30, runtime CNTFRQ, local CNTPCTL/TVAL. 1 kHz OS tick is not the VCLP 500 us task/latency contract. PPI is per-core, not a routed SPI; vendor TICK route entry is not proof of core assignment. |
+
+### BUILD-004 static details (build-004-memory-audit.txt)
+
+| Core | Entry/private start | Private end exclusive | Binary | .bss | Heap start | Heap bytes | Binary SHA256 |
+|---|---|---|---:|---:|---|---:|---|
+| 0 | 0x03900000 | 0x03a00000 | 168320 | 49808 | 0x03938290 | 818544 | e980c3e659e7a6219f4c30eeba277bff83fe8322a0b99aa3422032f60455da9d |
+| 1 | 0x03a00000 | 0x03b00000 | 168320 | 54912 | 0x03a39680 | 813440 | f572a4d3fd48fef3eb7f410a7095543e5f9877fdf687b886e2c969f968f26bea |
+| 2 | 0x03e00000 | 0x03f00000 | 168320 | 52112 | 0x03e38b90 | 816240 | 1dce17ae6bc4cb79fca8bcc4f263232520a905093793c119a7873ee12eabff44 |
+
+Private PT_LOAD each 1 MiB, file size 0x29180, distinct, RWE. MMUTable at base + 0x34000 for each. All additionally reserve same RPMsg PT_LOAD 0x03c00000–0x03e00000 (exclusive), FileSiz=0, MemSiz=2 MiB. No actual ELF occupancy of vendor SHMEM 0x03b00000–0x03c00000. Declared SRAM 0xfff80000/64 KiB is not used by reported load segments. Reported heap includes remaining private memory; not measured runtime free memory. Prior aggregate BSS from size is not actual .bss. Vendor temporary layout only, not VCLP final memory map.
+
+## Open issue / risk register
+
+P0 = next gate/critical; P1 = subsequent qualification; P2 = later improvement. All entries OPEN unless explicitly marked. Earlier conversational AMP-B/R and GIC labels are cross-referenced to stable IDs where useful.
+
+| ID | Priority / state | Finding, next action, closure evidence |
+|---|---|---|
+| ENV-01 | P0 OPEN | Physical WSL VHD location and free host disk not yet confirmed; inspect Windows Lxss BasePath before large builds. |
+| ENV-02 | RESOLVED build | Python formatter / U-Boot python2 check resolved by local Python2 interpreter/packages. Keep original failed and success logs. |
+| BUILD-003 | P0 RUNNING (operator) | RootFS + firmware packaging; capture completion, archive actual files/configs/hash independently before changing lunch config. Check whether update.img generated; no assumption. |
+| BUILD-005 | P0 OPEN | Vendor AMP reference config rk3506b_buildroot_mmc_amp_defconfig; inspect exact build hooks and final CONFIG_AMP, FIT contents. Current vendor ITS default mixed Linux+Core2, not triple A7. Preserve factory outputs first. |
+| HW-01 | P0 OPEN | Exact PCB revision/silicon/power/pin matrix; DT compatible not silicon proof. CAN electrical interface and voltage, PPS, UART pin routing, ETH PHY ownership, no transceivers qualified. |
+| HW-02 | P0 OPEN | Raw eMMC user area (7818182656 B observed), boot0/1 separately (4 MiB each), identity, hashes, offline consistent acquisition; RPMB special/not ordinary clone. Verify loader read capability and recovery before destructive tests. RT-B reference. |
+| HW-03 | P0 OPEN | Recovery/MaskROM entry and approved tooling exact board, read-only identification first. No guessed test points, flash command or full erase. |
+| HW-04 | P1 OPEN | Factory OTP ECC warning, backup GPT repair, serial discrepancy between earlier inventory and UART boot outputs; retain raw identities local, clarify source/CID enrollment. |
+| HW-05 | P1 OPEN | CH347 same-channel loopback failed; cross-channel passed per operator. Passive logs are not TX console qualification. |
+| BOOT-01 | P0 OPEN | CONFIG_AMP disabled in factory. Verify dispatcher invocation, FIT loadables, CPU IDs including 0xf00–02 and wrapper MPIDR transformation, image entry/state, overlap against U-Boot/TEE/DDR reserved ranges. Check all payloads before releasing CPUs. |
+| BOOT-02 | P0 DESIGN | Explicit cold/warm boot handshake initialized by boot owner before starting secondaries; core0 global init then release core1/2, bounded waits and fail closed. No stale READY accepted. Determine safe handoff cache/barriers and failure observability. |
+| BOOT-03 | P0 OPEN | AArch32 startup mode/IRQ masks/cache/TLB/VBAR timing; _reset cps SVC does not by itself prove early IRQ/FIQ masked or correct HYP transition (ARCH_ARMV8 conditional). VBAR initialized later. Review disassembly/trap entry and U-Boot/PSCI state, test fault capture. |
+| BOOT-04 | P0 OPEN | PRIMARY_CPU macro on core1: identify actual uses, do not assume owner semantics; trace selected startup symbols not just source filenames. |
+| GIC-01 | P0 OPEN | Remove Linux-wait dependency in VCLP-specific config, single distributor owner core0. GIC_DistInit secondary waits unbounded on CTLR; per-IRQ route/prio checks timeout but return no failure; owner enables distributor before final routes. Add explicit ready barrier and bounded failures; verify actual route/readback, PPI delivery independently. Former AMP-B01/GIC-01..04. |
+| GIC-02 | P0 OPEN | Common SPI ownership table on all images, no uncoordinated RMW/priority changes; vendor UART/I2C/GPIO/mailbox routes target core2, incompatible with system-core ownership. PPI30 banked, separate from SPI routing. Verify secure group ownership from OP-TEE, no blanket writes to secure IRQs without audit. |
+| GIC-03 | P1 OPEN | SGI IAR token lost in non-SMP wrapper and HAL EOI mask; trace rt_hw_trap_irq then preserve full token for EOIR, handle spurious IDs, validate bidirectional repeated SGIs from each source. Avoid SGI for initial heartbeat until qualified. |
+| CLK-01 | P0 OPEN | HAL_Init touches shared TIMER5 and pinctrl; board clock init and unused gates/global UART3/IOMUX occur on all cores. Split global/local initialization, guard component auto-init, verify timer/clock/IRQ behavior and no duplicate peripheral init. BSP_Init empty in SDK. |
+| CLK-02 | P1 OPEN | Static SystemCoreClock 816 MHz in CMSIS candidate vs factory boot frequency reports; actual RTOS frequency, timer counter/frequency and drift need measurement. Verify HAL_DelayUs dependency on shared SYS_TIMER before bounded waits. |
+| MEM-01 | P0 OPEN | Add explicit shared handshake/IPC mapping; no SHMEM mapping in RK3506 vendor non-SMP table; remove Linux RPMsg config, linker segment and unconditional mapping intentionally (disabling feature alone insufficient). Preserve temporary private layout for minimal test if safe. |
+| MEM-02 | P0 OPEN | ACTLR.SMP bit in start_gcc.S only set under RT_USING_SMP; hardware coherency bit is distinct from RTOS SMP policy. Determine actual inherited ACTLR and required coherent behavior; do not enable RT_USING_SMP. Verify attributes, cache/TLB maintenance, barriers, 32-bit atomics and warm boot. First handshake can use explicitly mapped uncached memory after audit. |
+| MEM-03 | P1 OPEN | Verify isolation (unmapped peer memory/negative access test), linker/runtime stack and heap high water, DMA/cache effects, SRAM usage. RWE segments and privileged code are not security boundary. Do not freeze final allocation yet. |
+| RT-01 | P0 OPEN | Minimal per-core firmware: no Linux RPMsg/tests, no duplicate console, no unnecessary peripherals. Local generic timer/scheduler, actual MPIDR, per-core heartbeat slots. Diagnostic path: owner-only verified UART, shared heartbeat; no guessed pin mapping. |
+| RT-02 | P1 OPEN | 1 kHz tick not 500 us scheduling/latency evidence; measure high-resolution timer, scheduling jitter, FPU context and IRQ latency. Compiler -ffast-math implications to review before native numerical runtime integration. |
+| RT-03 | P1 OPEN | Vendor warnings: incompatible callback/init signatures, const loss, missing return, unused variables; nonfatal git ret 1 version probe. Triage retained components, fix only relevant paths, preserve evidence. |
+| PER-01 | P1 OPEN | CAN-FD both descriptors, DMA mux conflict and dual GMAC descriptors exist; EVB1 only GMAC0 pinmux. Check actual board routing, clock/reset/DMA, drivers compiled vs active, all four bus load and two MAC simultaneous. |
+| PER-02 | P1 OPEN | PTP timestamp/clock sync, watchdog/reset scope, storage and eMMC fallback, M0 supervisor optional; no target evidence. |
+
+## Next execution gates
+
+1. While BUILD-003 runs, read-only targeted source/linked-code checks (not repeat full SDK discovery): actual trap/CP15 routines, selected linker sections/disassembly, all PRIMARY_CPU/CPU0/CPU2 uses in relevant compiled paths; HAL clock/timer ownership and boot dispatcher call path.
+2. Finish/archive factory reference, verify file hashes and manifest; source audit and builds are not hardware acceptance. Back up original flash and establish recovery with RT-A only; RT-B stays reference.
+3. Build unchanged vendor AMP reference separately, inspect FIT/ELF and loader configuration. Prepare versioned minimal VCLP BSP patch series, not in-place edits without provenance. Start with one core, then two, then three under controlled fixture; check actual MPIDR, timer-driven scheduler, monotonic heartbeat and private addresses for each. Cold/repeated boot and timeout/failure tests. Preserve UART evidence.
+4. Only then qualify memory/IPC, peripheral ownership and physical timing/combined load. Do not advance formal WP status without actual acceptance evidence.
+
+No new AR/IR/ICD decision or formal WP closure by this consolidation. No target firmware flashed. No plan-validator run in this documentation-only connector change (no execution of local repository available).
