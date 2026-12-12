@@ -1,5 +1,57 @@
 # Implementation status — Run 001
 
+## Networked Virtual ECU and common Engineering services · 2026-12-12
+
+Verified implementation through `9575812`. R05 remains closed. The existing
+Python recorder remains the default.
+
+- **WP4.01/4.02, WP5.03 and WP3.11, connected host evidence.** The
+  experimental loopback owner composes native measurement, Catalog,
+  Calibration, Python recording, diagnostics and optional prelinked
+  deployment services. The same test authorized operator and reader
+  connections, denied reader writes, acquired overlapping measurements,
+  edited calibration (5 → 7), recorded both values and independently
+  reconstructed them from MDF. Remote deployment changed its separate
+  native domain to B/4 (128), then restored previous-good A/5 (43).
+  A standalone remote CLI process was killed while recording was OPEN.
+  Reconnect read a later native commit and completed the same recording.
+  Network requests and SIL frame advancement share a host control owner.
+  No target timing, runtime migration or production transport is claimed.
+- **WP4.03, network host evidence.** Read-only UDP probes discovered
+  simultaneous Virtual ECUs. Tests distinguished duplicate device
+  identities, lease expiry, incompatible firmware and an obsolete HELLO
+  after restart. Manual loopback connection and discovery share the
+  same identity and Catalog/boot generation contract. Production service
+  LAN, provisioning and broadcast discovery remain open.
+- **WP1.14/1.13, partial host evidence.** The common status view separates
+  the operating state and deployment domain from peer time, link,
+  deployment and recording health. The connected scenario lost its peer,
+  published explicit group invalidation and PARTITIONED time, rejoined
+  and published a coherent group with LOCKED status. Main native
+  acquisition continued. Native CAN RX drives the actual System Core
+  diagnostic schema. Missing providers are invalid. Connected holdover
+  and faulted-candidate recovery across this network adapter remain open.
+- **WP1.09, native fixture evidence.** The quiescent host owner exports
+  and restores the declared scalar C State Region via the existing
+  schema-bound checkpoint store. After a new native process, the first
+  task release continued from committed value 2 and emitted 3.
+  Previous-good restored value 1 and emitted 2. Uncommitted staging
+  and incompatible schema rejection were verified. This is a typed
+  fixture region and no published ABI or target persistence changed.
+- **WP4.04, preparation.** A framework-independent connection view
+  refreshes against the real Engineering service. UI toolkit, docking,
+  template and workspace work was not started.
+
+Plan, policy and structured specification passed. Host CTest 20/20,
+MDF/XCP 31/31 (pinned multi-ODT library), Engineering 6/6 including the
+two network scenarios, Acquisition 2/2, Calibration 4/4 and App State
+2/2 passed. Launch and reproduce via
+[the experimental network procedure](../../engineering/network/README.md).
+Next: extend authoritative runtime health and permission coverage,
+qualify broader connected recovery and prepare production transport,
+State Region admission and target storage. ELF target work remains
+gated on approved toolchain and loader policy.
+
 ## Engineering integration and distributed runtime · 2026-12-12
 
 Verified implementation through `c83a859`. Experimental host services remain
