@@ -1,5 +1,6 @@
 """Publish closed native writer artifacts through the shared MDF commit protocol."""
 import hashlib
+import json
 import os
 
 from services.mdf.session_probe import _sync_directory, commit_segment
@@ -30,3 +31,7 @@ class NativeSegments:
             self.root, number, ready.rename, plan_sha256=plan_sha256,
             segment_plan_sha256=digest, stage_hook=stage_hook)
         return True
+
+
+def manifest_prefix_hash(entries):
+    return hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()

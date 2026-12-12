@@ -124,6 +124,9 @@ class HostClient:
                                   not 1_000_000 <= interval <= 10**12 or not 0 <= phase < interval) or
                     not periodic and phase):
                 raise ValueError("invalid native periodic schedule")
+            online_events = args.get("online_events", self.native_recording.online_events if group else False)
+            if type(online_events) is not bool:
+                raise ValueError("invalid online event admission")
             event_capacity = args.get("event_capacity", 256)
             if type(event_capacity) is not int or not 1 <= event_capacity <= 256:
                 raise ValueError("invalid native calibration event capacity")
@@ -142,7 +145,7 @@ class HostClient:
                                                       active, self.boot, interval, self.tick, segment_rows, event_capacity,
                                                       self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase, group=group, diagnostics=diagnostics, block_count=block_count,
                                                       diagnostic_segment_rows=diagnostic_segment_rows,
-                                                      can_segment_rows=can_segment_rows)
+                                                      can_segment_rows=can_segment_rows, online_events=online_events)
             except BaseException:
                 self.acquisition.close(token)
                 raise
@@ -278,7 +281,7 @@ class HostClient:
                 for session in self._active_recordings():
                     session.publish_ready()
                 primary = self.native_recording
-                failed = primary.event_exhausted or (primary.can and primary.can.failed())
+                failed = primary.event_exhausted or primary.event_errors or (primary.can and primary.can.failed())
                 return {"status": "INCOMPLETE" if failed else "OPEN",
                         "backend": "native",
                         "groups": {group: session.stats() for group, (session, _, _) in self.record_groups.items()},

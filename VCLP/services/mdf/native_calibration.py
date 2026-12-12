@@ -4,6 +4,7 @@ import json
 import re
 
 from core.datasets.revision import Dataset, checkpoints_from_events
+from services.mdf.native_segments import manifest_prefix_hash
 from services.mdf.session_probe import scan_probe_session
 
 
@@ -87,8 +88,24 @@ def resolve_calibration(root, segment, catalog):
         if path.is_symlink() or not path.is_file():
             raise ValueError("missing native dataset artifact")
         references[reference] = Dataset.load(catalog, path.read_bytes(), identity)
-    checkpoints = checkpoints_from_events(bytes.fromhex(item["record_v1"])
-                                          for item in plan["calibration_events"])
+    events = list(plan["calibration_events"])
+    for kind, prefix in plan.get("online_events", {}).items():
+        if kind not in {"calibration-events", "logging-events"}:
+            raise ValueError("invalid native event stream name")
+        nested = root / kind
+        index = json.loads((nested / "manifest.json").read_bytes())
+        count = prefix["count"]
+        entries = index["segments"][:count]
+        if len(entries) != count or manifest_prefix_hash(entries) != prefix["prefix_sha256"]:
+            raise ValueError("unverified native event manifest prefix")
+        verified = scan_probe_session(nested, manifest={**index, "segments": entries})["complete"]
+        if len(verified) != count:
+            raise ValueError("unverified native event segment")
+        if kind == "calibration-events":
+            for name in verified:
+                event_plan = json.loads((nested / name.replace(".mf4", ".plan.json")).read_bytes())
+                events.extend(event_plan["events"])
+    checkpoints = checkpoints_from_events(bytes.fromhex(item["record_v1"]) for item in events)
     if not checkpoints or any(identity not in revisions for _, identity in checkpoints):
         raise ValueError("missing native checkpoint artifacts")
     return references, checkpoints

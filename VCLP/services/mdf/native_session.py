@@ -12,12 +12,12 @@ from services.mdf.native.profile_b import compile_group
 from services.mdf.native_can_session import NativeCanSession
 from services.mdf.native_core import NativeCore
 from services.mdf.native_diagnostics import NativeDiagnostic
-from services.mdf.native_segments import NativeSegments, persist
+from services.mdf.native_segments import NativeSegments, manifest_prefix_hash, persist
 from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False):
         self.bank = bank
         self.group = group
         self.fifo_bytes = fifo_bytes
@@ -26,6 +26,9 @@ class NativeSession:
         self.lifecycle_sha256 = None
         self.session_id = uuid4()
         self.lifecycle_events = []
+        self.online_events = online_events
+        self.event_streams = {}
+        self.event_errors = {}
         self.can_result = None
         self.diagnostic_results = {}
         self.diagnostics = {}
@@ -129,6 +132,11 @@ class NativeSession:
             "source": self.source_context,
             "contexts": self.contexts, "revision_references": self.references,
             "calibration_events": self.events,
+            "online_events": {
+                name: {"count": len(stream.committed), "prefix_sha256": manifest_prefix_hash(
+                    json.loads((stream.root / "manifest.json").read_bytes())["segments"])}
+                for name, stream in self.event_streams.items() if stream.committed
+            },
             "calibration_mdf_sha256": self.event_file_sha256,
             "lifecycle_mdf_sha256": self.lifecycle_sha256,
             "recording_session_id": str(self.session_id),
@@ -140,13 +148,22 @@ class NativeSession:
     def _events(self, observations):
         # Control-plane events are independent of measurement delivery and
         # remain available even if there is no subsequent publication.
-        self.events.extend({"time_ns": ns, "record_v1": event.encode().hex()} for ns, event in observations)
+        batch = [{"time_ns": ns, "record_v1": event.encode().hex()} for ns, event in observations]
+        if self.online_events:
+            if len(batch) > self.event_capacity:
+                self.event_exhausted = True
+            elif batch:
+                self._publish_events("calibration-events", batch)
+        else:
+            self.events.extend(batch)
         self._persist_context()
 
     def reserve_activation(self):
-        # ACTIVATE and COMMIT each emit one audit record, plus the active
-        # checkpoint. This control-plane reservation is separate from FIFO.
-        if self.event_exhausted or len(self.events) + 3 > self.event_capacity:
+        # Online writes drain one journal batch at a time. COMMIT needs
+        # room for the audit record and its checkpoint in the same batch.
+        needed = 2 if self.online_events else len(self.events) + 4
+        if (self.event_exhausted or "calibration-events" in self.event_errors or
+                needed > self.event_capacity):
             self.event_exhausted = True
             raise ValueError("mandatory calibration event reservation exhausted")
 
@@ -170,7 +187,7 @@ class NativeSession:
         # wait on file hashing or manifest synchronization.
         number = len(self.segments.committed)
         ready = self.pending.with_name(f"{self.pending.name}.{number}")
-        if ready.is_file() and not self.event_exhausted and not self.stats()["lost"]:
+        if ready.is_file() and not self.event_exhausted and not self.event_errors and not self.stats()["lost"]:
             plan = (self.path / "capture-plan.json").read_bytes()
             while self.segments.publish(number, ready, segment_plan=plan):
                 number += 1
@@ -180,22 +197,49 @@ class NativeSession:
     def _logging_transition(self, now, old, new):
         # This host recorder emits exactly two transitions. These use their
         # own critical capacity, independently of CAL-D and the user FIFO.
-        event = CoreEvent(1, 18, 1, self.context["generation"], 0, now, len(self.lifecycle_events) + 1,
+        event = CoreEvent(1, 18, 1, self.context["generation"], 0, now, 1 if old == 0 else 2,
                           UUID(hex=self.context["boot"]), self.context["domain"],
                           self.context["node"], self.context["core"], 1, now, self.session_id,
                           bytes(32), old, new, uuid5(UUID(hex=self.context["boot"]), "virtual-ecu-logger"))
-        self.lifecycle_events.append({"time_ns": now, "record_v1": event.encode().hex()})
+        row = {"time_ns": now, "record_v1": event.encode().hex()}
+        if self.online_events:
+            self._publish_events("logging-events", [row])
+            self._persist_context()
+        else:
+            self.lifecycle_events.append(row)
 
-    def _write_events(self, name, events):
+    def _publish_events(self, name, events):
+        if name in self.event_errors:
+            return
+        try:
+            if name not in self.event_streams:
+                root = self.path / name
+                root.mkdir()
+                self.event_streams[name] = NativeSegments(root)
+            stream = self.event_streams[name]
+            number = len(stream.committed)
+            ready = stream.root / f"writer-{number:06d}.open.mf4"
+            self._write_events(name, events, ready=ready)
+            plan = json.dumps({"source": self.context, "events": events,
+                               "revision_references": self.references},
+                              sort_keys=True).encode()
+            stream.publish(number, ready, segment_plan=plan)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            self.event_errors[name] = str(error)
+
+    def _write_events(self, name, events, *, ready=None):
         layout = self.path / f"{name}.tsv"
         pending = self.path / f"{name}.open.mf4"
-        persist(layout, f"f\t8\ttime\nu\t8\tCaptureNs\nb\t{RECORD.size}\tSystem.Event.RecordV1\n".encode())
+        if not layout.exists():
+            persist(layout, f"f\t8\ttime\nu\t8\tCaptureNs\nb\t{RECORD.size}\tSystem.Event.RecordV1\n".encode())
         payload = bytearray()
         for event in events:
             ns = event["time_ns"]
             payload.extend(pack("<dQ", ns / 1e9, ns))
             payload.extend(bytes.fromhex(event["record_v1"]))
-        subprocess.run([self.binary, pending, layout], input=payload, check=True, timeout=10)
+        subprocess.run([self.binary, ready or pending, layout], input=payload, check=True, timeout=10)
+        if ready is not None:
+            return None
         final = self.path / f"{name}.mf4"
         pending.rename(final)
         return hashlib.sha256(final.read_bytes()).hexdigest()
@@ -266,18 +310,22 @@ class NativeSession:
                 except (OSError, subprocess.SubprocessError) as error:
                     self.status["system_core_writer_error"] = str(error)
                 try:
-                    self._finalize_events()
+                    if not self.online_events:
+                        self._finalize_events()
                 except (OSError, subprocess.SubprocessError) as error:
                     self.status["mandatory_writer_error"] = str(error)
                 try:
-                    self.lifecycle_sha256 = self._write_events("logging-events", self.lifecycle_events)
+                    if not self.online_events:
+                        self.lifecycle_sha256 = self._write_events("logging-events", self.lifecycle_events)
                     self._persist_context()
                 except (OSError, subprocess.SubprocessError) as error:
                     self.status["lifecycle_writer_error"] = str(error)
+            if self.event_errors:
+                self.status["mandatory_stream_errors"] = self.event_errors
             if self.event_exhausted:
                 self.status["mandatory_event_reservation_exhausted"] = True
             can_failed = self.can_result and any(self.can_result.get(key) for key in ("lost", "error", "writer_exit"))
-            if (can_failed or (self.core and self.core.lost) or rc or self.status["lost"] or invalidated or self.event_exhausted or
+            if (self.event_errors or can_failed or (self.core and self.core.lost) or rc or self.status["lost"] or invalidated or self.event_exhausted or
                     any(key in self.status for key in ("mandatory_writer_error", "system_core_writer_error",
                                                        "lifecycle_writer_error"))):
                 self.status["status"] = "INCOMPLETE"
