@@ -98,6 +98,9 @@ class HostClient:
                                                          for kind in diagnostics) or
                     len(set(diagnostics)) != len(diagnostics) or group and diagnostics):
                 raise ValueError("invalid native lookup diagnostics admission")
+            diagnostic_segment_rows = args.get("diagnostic_segment_rows", 0)
+            if type(diagnostic_segment_rows) is not int or not 0 <= diagnostic_segment_rows <= 1_000_000:
+                raise ValueError("invalid native diagnostic segment row count")
             capture_can = args.get("raw_can", False)
             if group and capture_can:
                 raise ValueError("raw CAN is owned by the recording session")
@@ -133,7 +136,8 @@ class HostClient:
                     raise ValueError("recording interval out of range")
                 session = NativeSession(path, self.native_writer, self.bank, handles,
                                                       active, self.boot, interval, self.tick, segment_rows, event_capacity,
-                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase, group=group, diagnostics=diagnostics, block_count=block_count)
+                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase, group=group, diagnostics=diagnostics, block_count=block_count,
+                                                      diagnostic_segment_rows=diagnostic_segment_rows)
             except BaseException:
                 self.acquisition.close(token)
                 raise

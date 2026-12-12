@@ -1,15 +1,22 @@
 """Admission and drain of separate native lookup diagnostic FIFOs."""
 import hashlib
+import json
 import os
 import subprocess
 
-from services.mdf.native_segments import persist
+from services.mdf.native_segments import NativeSegments, persist
 
 
 class NativeDiagnostic:
-    def __init__(self, path, binary, bank, kind):
+    def __init__(self, path, binary, bank, kind, segment_rows=0):
         self.path, self.bank, self.kind = path, bank, kind
         prefix = f"D{kind}"
+        self.segment_rows = segment_rows
+        self.segments = None
+        if segment_rows:
+            root = path / prefix
+            root.mkdir()
+            self.segments = NativeSegments(root)
         self.pending = path / f"{prefix}.open.mf4"
         self.final = path / f"{prefix}.mf4"
         layout = path / f"{prefix}.tsv"
@@ -25,7 +32,10 @@ class NativeDiagnostic:
         try:
             with os.fdopen(os.open(fifo, os.O_RDWR | os.O_NONBLOCK), "rb"):
                 with fifo.open("rb", buffering=0) as capture:
-                    self.writer = subprocess.Popen([binary, self.pending, layout], stdin=capture)
+                    command = [binary, self.pending, layout]
+                    if self.segments:
+                        command.append(str(segment_rows))
+                    self.writer = subprocess.Popen(command, stdin=capture)
                 try:
                     bank.send(f"22 {kind} {os.fsencode(fifo.resolve()).hex()}")
                     if bank.reply() != "diagnostic 1":
@@ -36,7 +46,15 @@ class NativeDiagnostic:
         finally:
             fifo.unlink()
 
-    def close(self):
+    def publish_ready(self, plan):
+        if self.segments is None:
+            return
+        number = len(self.segments.committed)
+        while self.segments.publish(number, self.pending.with_name(f"{self.pending.name}.{number}"),
+                                    segment_plan=plan):
+            number += 1
+
+    def close(self, plan=None):
         try:
             self.bank.send(f"23 {self.kind}")
             tag, accepted, lost = self.bank.reply().split()
@@ -44,9 +62,18 @@ class NativeDiagnostic:
                 raise RuntimeError("native diagnostic status unavailable")
             result = {"records": int(accepted), "lost": int(lost)}
             rc = self.writer.wait(timeout=10)
+            if self.segments:
+                self.publish_ready(plan)
+                if self.segments.committed:
+                    result["segments"] = len(self.segments.committed)
+                    result["manifest_sha256"] = hashlib.sha256(
+                        (self.segments.root / "manifest.json").read_bytes()).hexdigest()
+                    index = json.loads((self.segments.root / "manifest.json").read_bytes())
+                    if len(index["segments"]) != result["segments"]:
+                        raise ValueError("native diagnostic manifest count differs")
             if rc:
                 result["writer_exit"] = rc
-            elif result["records"]:
+            elif result["records"] and self.segments is None:
                 self.pending.rename(self.final)
                 result["sha256"] = hashlib.sha256(self.final.read_bytes()).hexdigest()
             result["status"] = "INCOMPLETE" if rc or result["lost"] else "COMPLETE"

@@ -53,6 +53,14 @@ def resolve_calibration(root, segment, catalog):
     for kind, diagnostic in plan.get("lookup_diagnostics", {}).items():
         if kind not in {"D3", "D4"}:
             raise ValueError("invalid native lookup artifact name")
+        if "manifest_sha256" in diagnostic:
+            nested = root / kind
+            raw_manifest = (nested / "manifest.json").read_bytes()
+            if hashlib.sha256(raw_manifest).hexdigest() != diagnostic["manifest_sha256"]:
+                raise ValueError("unverified native lookup manifest")
+            nested_result = scan_probe_session(nested, manifest=json.loads(raw_manifest))
+            if len(nested_result["complete"]) != diagnostic["segments"]:
+                raise ValueError("unverified native lookup segment")
         if "sha256" in diagnostic:
             path = root / f"{kind}.mf4"
             if path.is_symlink() or not path.is_file():

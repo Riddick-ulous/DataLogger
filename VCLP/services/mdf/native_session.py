@@ -17,7 +17,7 @@ from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0):
         self.bank = bank
         self.group = group
         self.fifo_bytes = fifo_bytes
@@ -91,7 +91,7 @@ class NativeSession:
         try:
             self.can = None
             for kind in diagnostics:
-                self.diagnostics[kind] = NativeDiagnostic(path, binary, bank, kind)
+                self.diagnostics[kind] = NativeDiagnostic(path, binary, bank, kind, diagnostic_segment_rows)
             self.can = NativeCanSession(path, can_writer, bank) if can_writer else None
         except BaseException:
             for endpoint in self.diagnostics.values():
@@ -159,6 +159,9 @@ class NativeSession:
                 "block_high_water": peak, "block_pool_bytes": pool_bytes}
 
     def publish_ready(self):
+        plan = (self.path / "capture-plan.json").read_bytes() if self.diagnostics else None
+        for diagnostic in self.diagnostics.values():
+            diagnostic.publish_ready(plan)
         if not self.segment_rows:
             return 0
         # The owner thread alone publishes; the producer and writer never
@@ -235,7 +238,7 @@ class NativeSession:
                                    max_dispatch_late_ns=self.max_dispatch_late_ns)
             for kind, diagnostic in self.diagnostics.items():
                 try:
-                    self.diagnostic_results[f"D{kind}"] = diagnostic.close()
+                    self.diagnostic_results[f"D{kind}"] = diagnostic.close((self.path / "capture-plan.json").read_bytes())
                 except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
                     self.diagnostic_results[f"D{kind}"] = {"error": str(error)}
             if self.diagnostics:

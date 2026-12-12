@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from time import monotonic, sleep
 from uuid import UUID
 
 from mdfreader import Mdf
@@ -29,7 +30,7 @@ def run(binary, folder, can_writer=None):
             return json.loads(host.stdout.readline())["result"]
 
         call("record-start", path=str(root), backend="native", profile="A", objects=[SIGNAL],
-             diagnostics=[3, 4], raw_can=bool(can_writer))
+             diagnostics=[3, 4], diagnostic_segment_rows=1, raw_can=bool(can_writer))
         call("record-add-group", group=1, objects=[SIGNAL, SLOW], periodic=True,
              interval_ns=10_000_000, phase_ns=2)
         call("record-add-group", group=2, objects=[SLOW, SIGNAL], periodic=True,
@@ -45,7 +46,13 @@ def run(binary, folder, can_writer=None):
         call("activate", tx=tx)
         if can_writer:
             call("can-frame", bus=3, id=291, dlc=15, flags=12, payload=bytes(range(64)).hex())
+        end = monotonic() + 2
+        while not (root / "D4.open.mf4.0").exists() and not (root / "D4" / "manifest.json").exists():
+            assert monotonic() < end, "D4 writer did not finalize its first record"
+            sleep(.01)
         call("advance-clock", delta_ns=9_999_996 - int(bool(can_writer)))
+        assert (root / "D4" / "manifest.json").is_file()
+        assert Mdf(str(root / "D4/segment_000000.mf4")).get_channel_data("Result").tolist() == [0.]
         call("frame")
         call("advance-clock", delta_ns=0)
         assert call("record-stop-group", group=1)["values"] == 5
@@ -72,8 +79,9 @@ def run(binary, folder, can_writer=None):
         assert reader.get_channel_data("Signal.SlowSequence.Local").tolist() == [0] + [1] * (len(releases) - 1)
     assert all(item["records"] == 2 and item["lost"] == 0 for item in status["lookup_diagnostics"].values())
     for name in ("D3", "D4"):
-        lookup = Mdf(str(root / f"{name}.mf4"))
-        assert lookup.get_channel_data("Result").tolist() == [0., 2.]
+        results = [value for path in sorted((root / name).glob("segment_*.mf4"))
+                   for value in Mdf(str(path)).get_channel_data("Result").tolist()]
+        assert results == [0., 2.]
     if can_writer:
         assert status["raw_can"]["records"] == 3 and status["raw_can"]["lost"] == 0
     return status
