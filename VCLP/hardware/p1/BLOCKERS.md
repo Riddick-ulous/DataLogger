@@ -15,7 +15,7 @@ The cloud host itself has no physical fixture.
 | WP | Status | What unblocks the acceptance test |
 | --- | --- | --- |
 | WP2.01 / HW-001–002 | PARTIAL physical inventory | Close board revision, schematic match, power, exact BSP provenance and complete pin matrix. Distinct local CID hashes observed; duplicate factory USB/CPU serials require provisioning workaround. |
-| WP2.02 / HW-003–004 | Factory boot/access observed; formal tests open | Validate new commissioning runner on Windows and SN#00; obtain pinned BSP/image, clean build, original backup, UART/JTAG and supported flash/recovery tools; prove recovery. |
+| WP2.02 / HW-003–004 | Factory boot/access observed; formal tests open | Full runner PASS operator-reported; review local evidence and validate progress revision; obtain pinned BSP/image, clean build, original backup, UART/JTAG and supported flash/recovery tools; prove recovery. |
 | WP2.03 / AMP-001–003 | Bench blocked | WP2.02 and an AMP-capable BSP, isolated fixture and evidence for independent runtimes, memory/IRQ separation, load and reset behavior. |
 | WP2.04 / HW-005–007 | PARTIAL supporting factory-Linux evidence | All four Ethernet links up concurrently; two disabled CAN DT nodes per board. Verify simultaneous CAN/MAC operation, pinmux, PPS/timer, debug, watchdog, clock, IRQ and DMA under target firmware. |
 | WP1.05 / WP2.09 / WP2.11 | Target ABI open | A7/AArch64 compilers and confirmed BSP/ABI profiles. Host C/C++/Rust layout applies to this host only. |
