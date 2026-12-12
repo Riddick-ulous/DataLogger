@@ -23,12 +23,14 @@ def resolve_calibration(root, segment, catalog):
     plan = json.loads(raw)
     if plan["source"]["catalog"] != catalog.sha256:
         raise ValueError("native recording Catalog mismatch")
-    event_digest = plan.get("calibration_mdf_sha256")
-    if event_digest is not None:
-        event_file = root / "calibration-events.mf4"
-        if event_file.is_symlink() or not event_file.is_file() or (
-                hashlib.sha256(event_file.read_bytes()).hexdigest() != event_digest):
-            raise ValueError("unverified native calibration MDF")
+    for key, name in (("calibration_mdf_sha256", "calibration-events.mf4"),
+                      ("lifecycle_mdf_sha256", "logging-events.mf4")):
+        event_digest = plan.get(key)
+        if event_digest is not None:
+            event_file = root / name
+            if event_file.is_symlink() or not event_file.is_file() or (
+                    hashlib.sha256(event_file.read_bytes()).hexdigest() != event_digest):
+                raise ValueError(f"unverified native event MDF: {name}")
     for key, name in (("raw_can", "raw-can.mf4"), ("system_core", "system-core.mf4")):
         artifact = plan.get(key)
         if artifact and "sha256" in artifact:

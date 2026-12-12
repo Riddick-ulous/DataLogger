@@ -130,7 +130,7 @@ class HostClient:
         if self.native_recording is not None:
             native, self.native_recording = self.native_recording, None
             try:
-                self.closed_recording = native.close(invalidated=invalidated)
+                self.closed_recording = native.close(now_ns=self.tick, invalidated=invalidated)
             finally:
                 if self.recorder in self.acquisition.sessions:
                     self.acquisition.close(self.recorder)

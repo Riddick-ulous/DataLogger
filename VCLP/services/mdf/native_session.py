@@ -4,9 +4,9 @@ import json
 import os
 from struct import pack
 import subprocess
-from uuid import UUID
+from uuid import UUID, uuid4, uuid5
 
-from core.diagnostics.events import RECORD
+from core.diagnostics.events import CoreEvent, RECORD
 from services.calibration.journal import CalibrationEvents
 from services.mdf.native.profile_b import compile_group
 from services.mdf.native_can_session import NativeCanSession
@@ -20,6 +20,9 @@ class NativeSession:
         self.bank = bank
         self.binary = binary
         self.event_file_sha256 = None
+        self.lifecycle_sha256 = None
+        self.session_id = uuid4()
+        self.lifecycle_events = []
         self.can_result = None
         self.core = NativeCore(path, binary)
         self.core_result = None
@@ -73,6 +76,7 @@ class NativeSession:
             self.writer.wait()
             raise
         self.status = {"status": "OPEN"}
+        self._logging_transition(now, 0, 2)
         persist(path / "recording-status.json", json.dumps(self.status).encode())
 
     def _command(self, command, expected=None):
@@ -98,6 +102,8 @@ class NativeSession:
             "source": self.context, "revision_references": self.references,
             "calibration_events": self.events,
             "calibration_mdf_sha256": self.event_file_sha256,
+            "lifecycle_mdf_sha256": self.lifecycle_sha256,
+            "recording_session_id": str(self.session_id),
             "raw_can": self.can_result,
             "system_core": self.core_result,
         }, sort_keys=True).encode())
@@ -136,21 +142,31 @@ class NativeSession:
                 ready = self.pending.with_name(f"{self.pending.name}.{number}")
         return number
 
-    def _finalize_events(self):
-        # The admitted mandatory reservation bounds this control-plane batch.
-        layout = self.path / "calibration-events.tsv"
-        pending = self.path / "calibration-events.open.mf4"
+    def _logging_transition(self, now, old, new):
+        # This host recorder emits exactly two transitions. These use their
+        # own critical capacity, independently of CAL-D and the user FIFO.
+        event = CoreEvent(1, 18, 1, self.context["generation"], 0, now, len(self.lifecycle_events) + 1,
+                          UUID(hex=self.context["boot"]), self.context["domain"],
+                          self.context["node"], self.context["core"], 1, now, self.session_id,
+                          bytes(32), old, new, uuid5(UUID(hex=self.context["boot"]), "virtual-ecu-logger"))
+        self.lifecycle_events.append({"time_ns": now, "record_v1": event.encode().hex()})
+
+    def _write_events(self, name, events):
+        layout = self.path / f"{name}.tsv"
+        pending = self.path / f"{name}.open.mf4"
         persist(layout, f"f\t8\ttime\nu\t8\tCaptureNs\nb\t{RECORD.size}\tSystem.Event.RecordV1\n".encode())
         payload = bytearray()
-        for event in self.events:
+        for event in events:
             ns = event["time_ns"]
             payload.extend(pack("<dQ", ns / 1e9, ns))
             payload.extend(bytes.fromhex(event["record_v1"]))
         subprocess.run([self.binary, pending, layout], input=payload, check=True, timeout=10)
-        pending.rename(self.path / "calibration-events.mf4")
-        # Persisting the sidecar syncs the event-file rename before any
-        # measurement manifest starts referring to this artifact.
-        self.event_file_sha256 = hashlib.sha256((self.path / "calibration-events.mf4").read_bytes()).hexdigest()
+        final = self.path / f"{name}.mf4"
+        pending.rename(final)
+        return hashlib.sha256(final.read_bytes()).hexdigest()
+
+    def _finalize_events(self):
+        self.event_file_sha256 = self._write_events("calibration-events", self.events)
         self._persist_context()
 
     def sample_core(self, now):
@@ -159,10 +175,11 @@ class NativeSession:
             stats["committed_bytes"] = sum(path.stat().st_size for path in self.segments.committed.values())
             self.core.sample(now, self.bank, stats)
 
-    def close(self, *, invalidated=False):
+    def close(self, *, now_ns, invalidated=False):
         try:
             if not self.core.samples:
                 self.sample_core(self.start_ns)
+            self._logging_transition(now_ns, 2, 3)
             self.status.update(self.stats(close=True))
             if self.can is not None:
                 try:
@@ -186,11 +203,17 @@ class NativeSession:
                 self._finalize_events()
             except (OSError, subprocess.SubprocessError) as error:
                 self.status["mandatory_writer_error"] = str(error)
+            try:
+                self.lifecycle_sha256 = self._write_events("logging-events", self.lifecycle_events)
+                self._persist_context()
+            except (OSError, subprocess.SubprocessError) as error:
+                self.status["lifecycle_writer_error"] = str(error)
             if self.event_exhausted:
                 self.status["mandatory_event_reservation_exhausted"] = True
             can_failed = self.can_result and any(self.can_result.get(key) for key in ("lost", "error", "writer_exit"))
             if (can_failed or self.core.lost or rc or self.status["lost"] or invalidated or self.event_exhausted or
-                    "mandatory_writer_error" in self.status or "system_core_writer_error" in self.status):
+                    any(key in self.status for key in ("mandatory_writer_error", "system_core_writer_error",
+                                                       "lifecycle_writer_error"))):
                 self.status["status"] = "INCOMPLETE"
             else:
                 plan_hash = hashlib.sha256((self.path / "capture-plan.json").read_bytes()).hexdigest()
