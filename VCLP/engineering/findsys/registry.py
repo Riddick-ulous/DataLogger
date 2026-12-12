@@ -46,10 +46,12 @@ def virtual_device(model, node, *, firmware, generation, catalog_hash, capabilit
 
 
 class Discovery:
-    def __init__(self, *, lease_ns):
+    def __init__(self, *, lease_ns, max_devices=256):
         if type(lease_ns) is not int or lease_ns <= 0:
             raise ValueError("positive discovery lease required")
-        self.lease_ns = lease_ns
+        if type(max_devices) is not int or max_devices < 1:
+            raise ValueError("positive discovery capacity required")
+        self.lease_ns, self.max_devices = lease_ns, max_devices
         self.entries = {}
 
     def discover(self, replies, now_ns):
@@ -60,16 +62,23 @@ class Discovery:
                 del self.entries[identity]
         seen = {}
         for response in replies:
+            if response.identity not in seen and len(seen) >= self.max_devices:
+                raise ValueError("discovery response capacity exceeded")
             group = seen.setdefault(response.identity, set())
-            group.add(response)
+            if len(group) < 2:
+                group.add(response)
+        if len(self.entries.keys() | seen.keys()) > self.max_devices:
+            raise ValueError("discovery registry capacity exceeded")
         for identity, group in seen.items():
             previous = self.entries.get(identity)
-            if previous is not None and previous[0] is not None:
+            if previous is not None:
                 old = previous[0]
+                if old is None:
+                    continue
                 group = {item for item in group if item.boot != old.boot or item.generation >= old.generation}
                 if not group:
                     continue
-                group.update([old] if any(item.endpoint != old.endpoint for item in group) else [])
+                group.update([old] if any((item.endpoint, item.boot) != (old.endpoint, old.boot) for item in group) else [])
             self.entries[identity] = (next(iter(group)) if len(group) == 1 else None,
                                       now_ns + self.lease_ns)
         return tuple(self.entries)
