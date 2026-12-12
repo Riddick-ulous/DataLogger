@@ -12,7 +12,7 @@ class AppStateTest(unittest.TestCase):
             owner = StateCheckpoint(root, schema_digest="a" * 64, region_bytes=4)
             owner.commit(owner.stage(b"pre!"))
             owner.commit(owner.stage(b"good"))
-            owner.stage(b"late")
+            staged = owner.stage(b"late")
             reopened = StateCheckpoint(root, schema_digest="a" * 64, region_bytes=4)
             self.assertEqual(reopened.restore(), b"good")
             self.assertEqual(reopened.restore(previous_good=True), b"pre!")
@@ -21,3 +21,5 @@ class AppStateTest(unittest.TestCase):
             other = StateCheckpoint(root, schema_digest="b" * 64, region_bytes=4)
             with self.assertRaisesRegex(ValueError, "schema"):
                 other.restore()
+            with self.assertRaisesRegex(ValueError, "staged application state schema"):
+                other.commit(staged)

@@ -44,7 +44,7 @@ class StateCheckpoint:
         if not isinstance(payload, bytes) or len(payload) != self.size:
             raise ValueError("checkpoint differs from admitted region size")
         digest = sha256(payload).hexdigest()
-        self._store("staged", payload)
+        self._store("staged", self.schema.encode("ascii") + payload)
         return digest
 
     def _verify(self, name, digest):
@@ -56,7 +56,13 @@ class StateCheckpoint:
 
     def commit(self, digest):
         self._check_owner()
-        payload = self._verify("staged", digest)
+        with (self.root / "staged").open("rb") as stream:
+            schema = stream.read(64)
+            payload = stream.read(self.size + 1)
+        if schema != self.schema.encode("ascii"):
+            raise ValueError("incompatible staged application state schema")
+        if len(payload) != self.size or sha256(payload).hexdigest() != digest:
+            raise ValueError("staged checkpoint verification failed")
         entries = self._entries()
         # The third slot leaves both referenced snapshots untouched until
         # the pointer update has reached its durability boundary.

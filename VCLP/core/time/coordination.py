@@ -13,7 +13,8 @@ class HostTimeCoordinator:
         self.clock = clock
         self.drift_bound_ppb = drift_bound_ppb
         self.last_tick = clock.segments[-1].local_tick0
-        self.degraded_since = None
+        initial = clock.segments[-1].status
+        self.degraded_since = self.last_tick if initial.quality in {"HOLDOVER", "PARTITIONED"} else None
 
     def observe(self, tick):
         if type(tick) is not int or tick < self.last_tick:
