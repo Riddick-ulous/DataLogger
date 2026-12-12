@@ -1,5 +1,61 @@
 # Implementation status — Run 001
 
+## Platform runtime and deployment integration · 2026-12-12
+
+Verified code through `7c50fdb`. R05 remains closed. Python remains the
+default recorder. No published ABI, target transport, or acceptance gate
+changed.
+
+- **WP3.12 / SC-B01, REG-09/10, AC-3.12-01, partial host evidence.**
+  ICD-09 staging and admission now drive an allowed prelinked native
+  candidate at a serialized host scheduler boundary. The connected test
+  denied an unauthorized principal and ABI 1.3, rejected an interrupted
+  component upload, resumed it and activated a separately compiled native
+  application. Independent test readback of committed publications found
+  A/generation 3/value 43 → B/4/128 → previous-good A/5/43. The test
+  uses hash-verified fixture selector artifacts and prelinked descriptors.
+  Physical/native file loading and production authenticity/admission
+  providers remain separate.
+- **WP1.06 / AC-1.06-01, partial host evidence.** The fixture clears its
+  stable dispatch slot between scheduled releases, invokes existing
+  stop/shutdown/unload and init/start hooks, and rebinds dispatch only for
+  a successful replacement. Stale reads through prior tags are rejected.
+  The second task's committed sequence advances through replacement,
+  rollback, and injected start failure. Cross-thread quiescence, native
+  callback retirement beyond the fixture slots, and recovery from a
+  faulted application still need implementation and qualification.
+- **Recovery / WP3.12; WP1.14 follow-up.** A lost verification identity
+  leaves generation 3 as the last verified status after B is activated.
+  A recreated management service reads IN_DOUBT, rejects different
+  manifest bytes and commits generation 4 only after fresh native target
+  readback. Rollback also binds the prior verified manifest bytes. An
+  injected native start failure persists IN_DOUBT with generation 5 as
+  the last verified generation while the unaffected application still
+  publishes. This test reopens service state in-process. Management
+  process-kill, boot and physical power-cut recovery have not been tested.
+  The ICD-11 aggregate state machine and recovery from an unverified
+  faulted candidate are still open.
+- **WP4.01, partial host evidence.** Independent Engineering sessions
+  can validate, activate, roll back, re-verify and query status through
+  the same LocalDeployment service when configured. Closed sessions are
+  refused and a new session reads the verified generation. Production
+  CLI transport, stable external error encoding and native owner
+  provisioning remain open under WP4.01/4.02.
+- **Next slices.** Add recovery for the faulted local owner and aggregate
+  ICD-11 status (WP1.06/1.14), including process-interruption evidence.
+  Extend the existing single-slot peer bridge to a coherent multi-signal
+  snapshot (WP1.04/3.13/5.03). Prepare an offline ARM ELF/PIC corpus and
+  validator under WP2.10. This increment made no distributed-runtime or
+  ELF validation changes. Live target loader execution remains gated on
+  WP2.03/2.05/2.09, with ARM/AMP and physical timing still pending.
+
+Reproduce the connected test with `ctest --test-dir build/host -R
+deployment_staging --output-on-failure` after building the host targets.
+Plan, policy and structured specification checks passed. Host CTest
+passed 20/20, including 5/5 deployment cases. The MDF/XCP suite passed
+31/31 using the rebuilt pinned multi-ODT library. Engineering (2),
+Acquisition (2), and Calibration (3) regressions passed.
+
 ## R05 development closure · 2026-12-12
 
 R05 research and experimental integration is complete. Verified implementation
