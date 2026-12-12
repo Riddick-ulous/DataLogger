@@ -20,8 +20,12 @@ The CAN FIFO and physical RT/IPC contracts are unchanged.
   file from opening left two verified segments and one orphan. A fresh scan
   excluded the orphan. These are host tests.
 - Plan validator, structured specification and LP64 checks, 20 host CTests,
-  Engineering (2), Acquisition (2) and Calibration (3) passed. The MDF suite
-  and raw CAN probes were run from the host PoC environment.
+  Engineering (2), Acquisition (2) and Calibration (3) passed. All 31 MDF
+  tests passed with `/tmp/vclp-distributed-xcp-build/libxcplite.so`, including
+  UDP DAQ. The cached scoped-repro and blockers-final shared libraries
+  rejected ODT allocation in that test; use the tested distributed build.
+  CAN normal, SIGKILL and manifest-failure output is in
+  `recording-research/R05-continuous-can-linux.json`.
 
 Software completion assessment:
 
