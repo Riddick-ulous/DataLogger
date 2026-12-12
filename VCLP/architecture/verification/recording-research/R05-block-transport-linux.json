@@ -1,0 +1,203 @@
+{
+  "verified_code": "7632117de60e763436b8946c139663cd6fe25f50",
+  "scope": "Linux native Engineering Virtual ECU",
+  "runs": {
+    "wide": {
+      "256-B-normal": {
+        "status": "COMPLETE",
+        "values": 19,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 1,
+        "block_pool_bytes": 55356,
+        "system_core_samples": 1,
+        "system_core_lost": 0,
+        "system_core_missed_intervals": 0,
+        "committed_segments": 1,
+        "verified_values": 4864,
+        "file_bytes": 888565
+      },
+      "1024-A-normal": {
+        "status": "COMPLETE",
+        "values": 19,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 1,
+        "block_pool_bytes": 24812,
+        "system_core_samples": 1,
+        "system_core_lost": 0,
+        "system_core_missed_intervals": 0,
+        "committed_segments": 1,
+        "verified_values": 19456,
+        "file_bytes": 791745
+      },
+      "1024-B-normal": {
+        "status": "COMPLETE",
+        "values": 19,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 1,
+        "block_pool_bytes": 221244,
+        "system_core_samples": 1,
+        "system_core_lost": 0,
+        "system_core_missed_intervals": 0,
+        "committed_segments": 1,
+        "verified_values": 19456,
+        "file_bytes": 3556693
+      },
+      "1024-B-stall": {
+        "status": "INCOMPLETE",
+        "values": 2,
+        "lost": 17,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 2,
+        "block_pool_bytes": 110622,
+        "system_core_samples": 1,
+        "system_core_lost": 0,
+        "system_core_missed_intervals": 0,
+        "committed_segments": 0
+      },
+      "1024-B-killed": {
+        "status": "INCOMPLETE",
+        "values": 0,
+        "lost": 19,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 1,
+        "block_pool_bytes": 110622,
+        "system_core_samples": 1,
+        "system_core_lost": 0,
+        "system_core_missed_intervals": 0,
+        "committed_segments": 0
+      }
+    },
+    "combined": {
+      "status": "COMPLETE",
+      "values": 2,
+      "lost": 0,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "block_high_water": 0,
+      "block_pool_bytes": 0,
+      "lookup_diagnostics": {
+        "D3": {
+          "records": 2,
+          "lost": 0,
+          "segments": 2,
+          "manifest_sha256": "c7d68799d6c333841a5fb1682bbd49534c5d25dbdf4913819dd666421d52787a",
+          "status": "COMPLETE"
+        },
+        "D4": {
+          "records": 2,
+          "lost": 0,
+          "segments": 2,
+          "manifest_sha256": "bbafb130e5cc161a5038d8bfb9f71a42fe19f48446a40cf7786e5cb55ba7dede",
+          "status": "COMPLETE"
+        }
+      },
+      "raw_can": {
+        "records": 3,
+        "lost": 0,
+        "terminal_loss": 0,
+        "sha256": "91149c6f6856d2e5dc76063a9ad0a0803d7013794dde0ee183b49cf2a3acf7a5"
+      },
+      "system_core_samples": 1,
+      "system_core_lost": 0,
+      "system_core_missed_intervals": 0,
+      "committed_segments": 1,
+      "groups": {
+        "1": {
+          "status": "COMPLETE",
+          "values": 5,
+          "lost": 0,
+          "queue_pending_bytes": 0,
+          "queue_capacity_bytes": 4096,
+          "block_high_water": 0,
+          "block_pool_bytes": 0,
+          "missed_acquisition_intervals": 0,
+          "unavailable_acquisition_intervals": 0,
+          "last_scheduled_ns": 40000004,
+          "last_capture_attempt_ns": 40000004,
+          "max_dispatch_late_ns": 0,
+          "committed_segments": 1
+        },
+        "2": {
+          "status": "COMPLETE",
+          "values": 3,
+          "lost": 0,
+          "queue_pending_bytes": 0,
+          "queue_capacity_bytes": 4096,
+          "block_high_water": 0,
+          "block_pool_bytes": 0,
+          "missed_acquisition_intervals": 0,
+          "unavailable_acquisition_intervals": 0,
+          "last_scheduled_ns": 80000004,
+          "last_capture_attempt_ns": 80000004,
+          "max_dispatch_late_ns": 0,
+          "committed_segments": 1
+        }
+      }
+    },
+    "diagnostics": {
+      "normal": {
+        "status": "COMPLETE",
+        "values": 2,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 16384,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "lookup_diagnostics": {
+          "D3": {
+            "records": 2,
+            "lost": 0,
+            "sha256": "49dd5b8178884c5ad6acb89741b40c46f1bf7389e16e7df5fe7ce86709dc93df",
+            "status": "COMPLETE"
+          },
+          "D4": {
+            "records": 2,
+            "lost": 0,
+            "sha256": "40190330210db6e65efaf329f7b7e615103dc60593bd3f3e92d41e111e258a38",
+            "status": "COMPLETE"
+          }
+        },
+        "system_core_samples": 1,
+        "system_core_lost": 0,
+        "system_core_missed_intervals": 0,
+        "committed_segments": 1
+      },
+      "saturated": {
+        "status": "COMPLETE",
+        "values": 90,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 16384,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "lookup_diagnostics": {
+          "D4": {
+            "records": 29,
+            "lost": 61,
+            "sha256": "6bbcb8b2ad14f5b5a4bf24c007f6ac7155af1bc0c4828976b6c71be7e8b36041",
+            "status": "INCOMPLETE"
+          }
+        },
+        "system_core_samples": 1,
+        "system_core_lost": 0,
+        "system_core_missed_intervals": 0,
+        "committed_segments": 1
+      }
+    }
+  },
+  "regressions": {
+    "host": 20,
+    "mdf_xcp": 31,
+    "engineering": 2,
+    "acquisition": 2,
+    "calibration": 3
+  }
+}

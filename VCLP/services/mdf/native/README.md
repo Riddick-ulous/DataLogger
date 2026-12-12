@@ -160,3 +160,15 @@ start. It writes within the primary session as `group-N/`. Use
 the mandatory streams and final stop drains the remaining groups.
 Use `"diagnostics":[3,4]` on primary recording start to opt into either
 native lookup stream. Each has a separate bounded FIFO and MDF artifact.
+
+Use `block_count` (0–64 in this Linux host profile) to admit preallocated
+measurement transport slots. Groups wider than 64 selections default to
+32 slots. The current Engineering Catalog profile admits up to 1,024
+selected channels per group. `diagnostic_segment_rows` enables independent
+D3/D4 rotation and manifest-bound per-segment plans. The default 0 keeps
+the stop-finalized diagnostic files. Smoke tests:
+
+```sh
+python ci/check_r05_block_transport.py /tmp/vclp-r05-b
+python ci/check_r05_multi_group.py /tmp/vclp-r05-b --can-writer /tmp/vclp-r05-can
+```

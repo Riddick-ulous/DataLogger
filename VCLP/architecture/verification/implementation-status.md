@@ -1,5 +1,63 @@
 # Implementation status — Run 001
 
+## R05 bounded wide Engineering recording · 2026-12-12
+
+Tested code through `7632117`. The Engineering recorder now has a
+Linux host SPSC block pool using the same acquire/release slot ownership
+pattern as the R04 probe. One preallocated slot holds a complete record.
+The native producer publishes the slot and never waits on the FIFO or
+writer. The drain worker owns partial writes and reclaims slots only
+after the last byte transfers. The existing per-group FIFO carries
+only sequential MDF row bytes. No native pointer crosses processes,
+and the deployed SDK, IPC and wire formats are unchanged.
+
+- The actual Catalog/Acquisition Manager path verified 256 Profile B
+  channels (4,864 values) and 1,024 channels in both Profile A and
+  Profile B (19,456 values each). All 19 releases per profile were
+  read back with commit, release, revision, quality and source time.
+  The four-slot pools reused slots across wraps. Invalid depth 65
+  was rejected. The narrow FIFO-only path remains available.
+- For 1,024 Profile B channels each row was 55,311 B. A four-slot
+  pool used 221,244 payload B and reached one occupied slot during
+  the paced screening. Profile A used 6,203 B per row. The 1,024
+  Profile B case produced a 3,556,693 B file. The producer copies
+  one row into its pool slot; the worker feeds the existing pipe.
+  The producer path has no per-row allocation by design.
+  Aggregate allocator, CPU/RSS and copy profiling are outstanding.
+- A two-slot stalled-writer run preserved the first two rows and
+  explicitly counted 17 drops. Killing the writer after a partial
+  transfer counted all 19 records lost. Both runs reported INCOMPLETE
+  and published no measurement manifest. Stop performs bounded
+  draining on the control strand, not in the native producer.
+- D3/D4 now optionally rotate independently through the shared
+  NativeSegments coordinator. Their per-segment plans bind native
+  context and revision information. A connected Engineering run
+  read a previously committed D4 segment before stop and verified
+  both segments across a structured calibration edit. The same run
+  included three A/B measurement groups, CAN-FD, Core and CAL-D.
+  This test used no concurrent network XCP DAQ. Raw CAN and CAL-D
+  event MDF still finalize at stop. Custom reports, failed-release
+  diagnostics, retention and D3/D4 crash-fault qualification remain
+  open.
+
+MDF-001 remains partial: the prior user-only capacity run remains
+evidence, while 32,768 channels in the Engineering path require
+admission across bounded groups and shared writer scaling. MDF-002
+now has wide Engineering functional evidence; the combined 2 kHz
+stress profile was not run. MDF-003 adds widened A/B and actual
+online D3/D4 reading; concurrent network DAQ is outstanding.
+MDF-004 adds writer-interruption loss accounting with no corrupt
+manifest publication. Hybrid retention and physical power-off
+qualification remain open. The R04 load fixture still uses its
+own benchmark pump, so full integration onto one shared transport
+is outstanding. No ARM/AMP, WCET or physical SSD result claimed.
+Python remains the default.
+
+Plan validator, structured specification checks, 20 host CTests,
+31 MDF/XCP tests and 2 Engineering, 2 Acquisition, 3 Calibration
+tests passed. The wide, combined and diagnostic runs are recorded
+in `recording-research/R05-block-transport-linux.json`.
+
 ## R05 multi-group native acquisition and lookup diagnostics · 2026-12-12
 
 Tested code through `61dd3de`. The Engineering host now admits
