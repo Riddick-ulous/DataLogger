@@ -41,6 +41,9 @@ class NativeSession:
                         "core": 0, "task": 9, "epoch": 0, "id": 1,
                         "catalog": plan.catalog_sha256, "interval_ns": interval,
                         "objects": objects, "profile": profile}
+        self.contexts = [self.context, dict(self.context, id=2, core=1, task=10)]
+        self.source_context = (self.contexts[1] if profile == "A" and
+                               bank.catalog.resolve(handles[0])["owner"] == "Task10" else self.context)
         path.mkdir()
         self.segments = NativeSegments(path)
         self.segment_rows = segment_rows
@@ -101,8 +104,8 @@ class NativeSession:
 
     def _persist_context(self):
         persist(self.path / "capture-plan.json", json.dumps({
-            "source": self.context,
-            "contexts": [self.context, dict(self.context, id=2, core=1, task=10)], "revision_references": self.references,
+            "source": self.source_context,
+            "contexts": self.contexts, "revision_references": self.references,
             "calibration_events": self.events,
             "calibration_mdf_sha256": self.event_file_sha256,
             "lifecycle_mdf_sha256": self.lifecycle_sha256,

@@ -28,7 +28,7 @@ def run(writer, can, folder):
     def record(name, can_binary, frames, after=()):
         out = folder / name
         requests = [dict(command="record-start", path=str(out), backend="native",
-                         objects=[str(UUID(int=2))], raw_can=True),
+                         objects=[str(UUID(int=2)), str(UUID(int=17))], raw_can=True),
                     {"command": "frame"}, *frames, *after, {"command": "frame"}, {"command": "record-stop"}]
         result = subprocess.run([sys.executable, "-m", "engineering.cli", "--editable",
                                  "--journal", folder / f"{name}.journal", "--native-writer", writer,
@@ -67,6 +67,9 @@ def run(writer, can, folder):
     recorded = Mdf(str(out / segment))
     assert recorded.get_channel_data("Signal.Value1").tolist() == [5., 7.]
     assert recorded.get_channel_data("Signal.Value1.RevisionRef").tolist() == [1, 2]
+    assert recorded.get_channel_data("Signal.SlowSequence").tolist() == [1, 1]
+    assert recorded.get_channel_data("Signal.SlowSequence.Local").tolist() == [0, 1]
+    assert recorded.get_channel_data("Signal.SlowSequence.Context").tolist() == [2, 2]
     with MDF(out / "calibration-events.mf4") as mdf:
         assert len(mdf.get("System.Event.RecordV1", raw=True).samples) == 5
     with MDF(raw_path) as mdf:
