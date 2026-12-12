@@ -387,6 +387,10 @@ class HostClient:
         if cmd == "cell":
             return str(eng.stage_cell(tx, args["base"], args["object"], args["coordinates"],
                                       args["value"], now, operation=args.get("operation", "set")))
+        if cmd == "scalar":
+            return str(eng.stage_scalar(tx, args["base"], args["object"], args["value"], now))
+        if cmd == "calibration-rollback":
+            return str(eng.stage_rollback(tx, args["revision"], now))
         if cmd == "compare":
             return eng.compare(eng._own(tx, "read").target)
         if cmd == "outcome":

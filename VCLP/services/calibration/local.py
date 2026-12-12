@@ -128,6 +128,23 @@ class LocalCalibration:
         self.cell_requests[identity] = request
         return tx
 
+    def stage_scalar(self, identity, actor, base, object_id, value, now):
+        """Stage a Catalog-validated scalar replacement against an exact base."""
+        self._check_owner()
+        if not self.authorize(actor, "CELL", object_id):
+            raise PermissionError("calibration scalar access denied")
+        if self.active.identity != base:
+            raise ValueError("stale calibration base")
+        descriptor = self.catalog.resolve(self.catalog.handle(object_id))
+        if descriptor["kind"] != "parameter" or type(value) not in (int, float, bool):
+            raise ValueError("scalar edit requires a numerical Catalog parameter")
+        parameters = json.loads(self.active.serialized)["parameters"]
+        key = descriptor["object_id"]
+        if key not in parameters:
+            raise ValueError("parameter is not admitted in the active dataset")
+        parameters[key] = value
+        return self.stage(identity, actor, base, Dataset.create(self.catalog, parameters), now)
+
     def stage_rollback(self, identity, actor, previous, now):
         self._check_owner()
         if previous not in self.history:

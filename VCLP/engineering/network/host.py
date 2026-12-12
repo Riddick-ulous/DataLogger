@@ -25,7 +25,7 @@ from engineering.network.peer_domain import PEER_SOURCE, PeerDomain
 from simulation.virtual_ecu.model import VirtualECU
 
 READS = frozenset({"catalog", "status", "history", "parameter", "record-status"})
-WRITES = frozenset({"cell", "validate", "prepare", "activate", "abort", "outcome",
+WRITES = frozenset({"cell", "scalar", "calibration-rollback", "validate", "prepare", "activate", "abort", "outcome",
                     "record-start", "record-stop"})
 LIMIT = 64 * 1024
 LEASE_NS = 60_000_000_000

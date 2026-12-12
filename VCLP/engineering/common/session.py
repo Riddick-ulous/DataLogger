@@ -51,21 +51,34 @@ class EngineeringSession:
         return tuple(self.calibration.history)
 
     def stage(self, identity, base, target, time_ns):
-        self._check("stage", "calibration")
-        if identity in self.calibration.transactions and identity not in self._transactions:
-            raise PermissionError("transaction is outside this session")
+        self._check_new_transaction(identity)
         tx = self.calibration.stage(identity, self.principal, base, target, time_ns)
         self._transactions[identity] = tx
         return identity
 
     def stage_cell(self, identity, base, object_id, coordinates, value, time_ns, *, operation="set"):
-        self._check("stage", "calibration")
-        if identity in self.calibration.transactions and identity not in self._transactions:
-            raise PermissionError("transaction is outside this session")
+        self._check_new_transaction(identity)
         tx = self.calibration.stage_cell(identity, self.principal, base, object_id,
                                          coordinates, value, time_ns, operation=operation)
         self._transactions[identity] = tx
         return identity
+
+    def stage_scalar(self, identity, base, object_id, value, time_ns):
+        self._check_new_transaction(identity)
+        tx = self.calibration.stage_scalar(identity, self.principal, base, object_id, value, time_ns)
+        self._transactions[identity] = tx
+        return identity
+
+    def stage_rollback(self, identity, previous, time_ns):
+        self._check_new_transaction(identity)
+        tx = self.calibration.stage_rollback(identity, self.principal, previous, time_ns)
+        self._transactions[identity] = tx
+        return identity
+
+    def _check_new_transaction(self, identity):
+        self._check("stage", "calibration")
+        if identity in self.calibration.transactions and identity not in self._transactions:
+            raise PermissionError("transaction is outside this session")
 
     def _own(self, identity, action):
         self._check(action, "calibration")
