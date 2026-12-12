@@ -178,3 +178,9 @@ on primary recording start. The session publishes verified segments under
 `raw-can/` while recording continues. A row limit of zero retains the legacy
 stop-finalized file. Replay the combined probe with `--kill-can` or
 `--interrupt-manifest` to exercise interruption and recovery scanning.
+
+Set `"online_events":true` at native recording start to verify CAL-D and the
+logger lifecycle through separate online manifests. The event mode writes
+one bounded control-plane batch at a time, and measurement plans bind the
+event prefix used for reconstruction. The combined probe supports
+`--interrupt-events` and `--kill-events` for CAL-D failure checks.

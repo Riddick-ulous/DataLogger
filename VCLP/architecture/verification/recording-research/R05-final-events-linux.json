@@ -1,0 +1,350 @@
+{
+  "normal": {
+    "status": "COMPLETE",
+    "values": 2,
+    "lost": 0,
+    "queue_pending_bytes": 0,
+    "queue_capacity_bytes": 4096,
+    "block_high_water": 0,
+    "block_pool_bytes": 0,
+    "lookup_diagnostics": {
+      "D3": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "3d48b75d839c6d04a2887b702b8f063a752c8737177466c26ede3625a1f64374",
+        "status": "COMPLETE"
+      },
+      "D4": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "eb95908283ce3f861fb6be99f0f6781cba7c0e6ebde9e0217380b6cc384a34aa",
+        "status": "COMPLETE"
+      }
+    },
+    "raw_can": {
+      "records": 3,
+      "lost": 0,
+      "terminal_loss": 0,
+      "segments": 3,
+      "manifest_sha256": "69c2a153a03d4d480a35e3ce57ca533a121f09c8b565680f74ff6676c2f59a30"
+    },
+    "system_core_samples": 1,
+    "system_core_lost": 0,
+    "system_core_missed_intervals": 0,
+    "committed_segments": 1,
+    "groups": {
+      "1": {
+        "status": "COMPLETE",
+        "values": 5,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 40000004,
+        "last_capture_attempt_ns": 40000004,
+        "max_dispatch_late_ns": 0,
+        "committed_segments": 1
+      },
+      "2": {
+        "status": "COMPLETE",
+        "values": 3,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 80000004,
+        "last_capture_attempt_ns": 80000004,
+        "max_dispatch_late_ns": 0,
+        "committed_segments": 1
+      }
+    }
+  },
+  "kill-can": {
+    "status": "INCOMPLETE",
+    "values": 2,
+    "lost": 0,
+    "queue_pending_bytes": 0,
+    "queue_capacity_bytes": 4096,
+    "block_high_water": 0,
+    "block_pool_bytes": 0,
+    "lookup_diagnostics": {
+      "D3": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "cc258141c3b95c8894c34167a8e852ace35530a3ee53c611da58a1f3a6b9fafc",
+        "status": "COMPLETE"
+      },
+      "D4": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "e57faff58ef5059964ef488f96b03f1e0c09c77161a480eea3b9a9a508a8f44e",
+        "status": "COMPLETE"
+      }
+    },
+    "raw_can": {
+      "records": 2,
+      "lost": 1,
+      "terminal_loss": 1,
+      "segments": 2,
+      "manifest_sha256": "cc43718d34a53f982c1e07b7ebb6937eaa652663b26465f5d829f944535fa71c",
+      "writer_exit": -9
+    },
+    "system_core_samples": 1,
+    "system_core_lost": 0,
+    "system_core_missed_intervals": 0,
+    "committed_segments": 0,
+    "groups": {
+      "1": {
+        "status": "COMPLETE",
+        "values": 5,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 40000004,
+        "last_capture_attempt_ns": 40000005,
+        "max_dispatch_late_ns": 1,
+        "committed_segments": 1
+      },
+      "2": {
+        "status": "COMPLETE",
+        "values": 3,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 80000004,
+        "last_capture_attempt_ns": 80000005,
+        "max_dispatch_late_ns": 1,
+        "committed_segments": 1
+      }
+    }
+  },
+  "interrupt-manifest": {
+    "status": "INCOMPLETE",
+    "values": 2,
+    "lost": 0,
+    "queue_pending_bytes": 0,
+    "queue_capacity_bytes": 4096,
+    "block_high_water": 0,
+    "block_pool_bytes": 0,
+    "lookup_diagnostics": {
+      "D3": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "9f82f61673b1c4d0ddfccef42e1cc8ee9274fd6cfecb6e42409a5ec756b66524",
+        "status": "COMPLETE"
+      },
+      "D4": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "137661bfa9466512668eb1d071bb63cdedde63d4f57cb862cbdc87549819db00",
+        "status": "COMPLETE"
+      }
+    },
+    "raw_can": {
+      "records": 3,
+      "lost": 0,
+      "terminal_loss": 0,
+      "segments": 2,
+      "manifest_sha256": "cc43718d34a53f982c1e07b7ebb6937eaa652663b26465f5d829f944535fa71c",
+      "error": "[Errno 21] Is a directory: '/tmp/tmp06njm0cp/recording/raw-can/manifest.json.tmp'"
+    },
+    "system_core_samples": 1,
+    "system_core_lost": 0,
+    "system_core_missed_intervals": 0,
+    "committed_segments": 0,
+    "groups": {
+      "1": {
+        "status": "COMPLETE",
+        "values": 5,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 40000004,
+        "last_capture_attempt_ns": 40000004,
+        "max_dispatch_late_ns": 0,
+        "committed_segments": 1
+      },
+      "2": {
+        "status": "COMPLETE",
+        "values": 3,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 80000004,
+        "last_capture_attempt_ns": 80000004,
+        "max_dispatch_late_ns": 0,
+        "committed_segments": 1
+      }
+    }
+  },
+  "interrupt-events": {
+    "status": "INCOMPLETE",
+    "values": 2,
+    "lost": 0,
+    "queue_pending_bytes": 0,
+    "queue_capacity_bytes": 4096,
+    "block_high_water": 0,
+    "block_pool_bytes": 0,
+    "lookup_diagnostics": {
+      "D3": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "3a20f42782166668365f0c8185a389acf7518e78e07a896ff914b0c0836fa172",
+        "status": "COMPLETE"
+      },
+      "D4": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "54451533f45c009f150ffce083c1337a387832460f241d9922ba28418cc70667",
+        "status": "COMPLETE"
+      }
+    },
+    "raw_can": {
+      "records": 3,
+      "lost": 0,
+      "terminal_loss": 0,
+      "segments": 3,
+      "manifest_sha256": "69c2a153a03d4d480a35e3ce57ca533a121f09c8b565680f74ff6676c2f59a30"
+    },
+    "system_core_samples": 1,
+    "system_core_lost": 0,
+    "system_core_missed_intervals": 0,
+    "mandatory_stream_errors": {
+      "calibration-events": "[Errno 21] Is a directory: '/tmp/tmpt2ndqyl5/recording/calibration-events/manifest.json.tmp'"
+    },
+    "committed_segments": 0,
+    "groups": {
+      "1": {
+        "status": "COMPLETE",
+        "values": 5,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 40000004,
+        "last_capture_attempt_ns": 40000004,
+        "max_dispatch_late_ns": 0,
+        "committed_segments": 1
+      },
+      "2": {
+        "status": "COMPLETE",
+        "values": 3,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 80000004,
+        "last_capture_attempt_ns": 80000004,
+        "max_dispatch_late_ns": 0,
+        "committed_segments": 1
+      }
+    }
+  },
+  "kill-events": {
+    "status": "INCOMPLETE",
+    "values": 2,
+    "lost": 0,
+    "queue_pending_bytes": 0,
+    "queue_capacity_bytes": 4096,
+    "block_high_water": 0,
+    "block_pool_bytes": 0,
+    "lookup_diagnostics": {
+      "D3": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "c59c9d8fea90ea51f3bee9643ea50677777c46b8431e14cf6183fd6b6ce4a3a6",
+        "status": "COMPLETE"
+      },
+      "D4": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "8ae613fe4ee77cbc3f0408a7f569fb7949a3f207de19e09a4d40c488c1f5e57f",
+        "status": "COMPLETE"
+      }
+    },
+    "raw_can": {
+      "records": 3,
+      "lost": 0,
+      "terminal_loss": 0,
+      "segments": 3,
+      "manifest_sha256": "69c2a153a03d4d480a35e3ce57ca533a121f09c8b565680f74ff6676c2f59a30"
+    },
+    "system_core_samples": 1,
+    "system_core_lost": 0,
+    "system_core_missed_intervals": 0,
+    "mandatory_stream_errors": {
+      "calibration-events": "Command '[PosixPath('/tmp/tmp3ea6cvku/event-writer'), PosixPath('/tmp/tmp3ea6cvku/recording/calibration-events/writer-000004.open.mf4'), PosixPath('/tmp/tmp3ea6cvku/recording/calibration-events.tsv')]' died with <Signals.SIGKILL: 9>."
+    },
+    "committed_segments": 0,
+    "groups": {
+      "1": {
+        "status": "COMPLETE",
+        "values": 5,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 40000004,
+        "last_capture_attempt_ns": 40000004,
+        "max_dispatch_late_ns": 0,
+        "committed_segments": 1
+      },
+      "2": {
+        "status": "COMPLETE",
+        "values": 3,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 80000004,
+        "last_capture_attempt_ns": 80000004,
+        "max_dispatch_late_ns": 0,
+        "committed_segments": 1
+      }
+    }
+  }
+}

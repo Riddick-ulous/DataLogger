@@ -1,5 +1,50 @@
 # Implementation status — Run 001
 
+## R05 final integration increments · 2026-12-12
+
+Code verified through `86f3a64`. Python remains the default recorder.
+
+- **F1, implemented and partially verified.** Opt-in Engineering
+  `online_events` publishes CAL-D journal batches and the existing logging
+  lifecycle events via separate NativeSegments manifests. The writer holds
+  one event batch at a time. Measurement plans bind the committed event
+  manifest prefix. Immutable dataset artifacts precede activation and
+  independent readback resolved initial → edited → restored revisions.
+  Restoration committed with no subsequent measurement publication.
+  Reader probes verified open-session MDF event readback. Killing the CAL-D
+  writer or blocking its manifest temp file preserved earlier segments and
+  reported the session INCOMPLETE. The fresh scan excluded the orphan from
+  the failed manifest publication. Only the existing lifecycle event
+  producer is connected. Per-group CAL-D copies, inline control-plane
+  publication cost, precise time-based boundary anchors, and the remaining
+  event providers still need qualification or implementation.
+- **F2, outstanding software.** Current Engineering proof remains 1,024
+  channels per group. The CLI admits three additional groups and 4,099
+  Acquisition Manager slots. The native Profile B route admits 1,024
+  channels. The host bank and generated Catalog need real additional
+  outputs and aggregate producer, buffer, and writer admission. The
+  separate benchmark pump is not yet unified with Engineering.
+- **F3, build and standalone regression verified.** Rebuilt the pinned
+  XCPlite export from scratch, verified artifact SHA-256, located the
+  older one-ODT guard, and passed all 31 MDF tests including scoped UDP
+  DAQ. The combined Engineering run covered A/B, CAN-FD, Core, CAL-D,
+  D3/D4 and authorized edit/restoration. Concurrent DAQ in that same run,
+  remaining diagnostics and validity cases are outstanding.
+- **F4, outstanding software.** Shared manifest recovery was exercised.
+  Hybrid retention, trigger pinning, safe deletion and exhaustion behavior
+  remain unimplemented in the common Engineering coordinator.
+- **F5, outstanding combined qualification.** MDF-001 and MDF-002 still
+  require the full combined sustained runs and resource instrumentation.
+  MDF-003 has mixed functional host evidence and still needs simultaneous
+  XCP. MDF-004 has online and interruption evidence with trigger/retention
+  pending. None of MDF-001 through MDF-004 is closed.
+
+Plan validator, structured specification/LP64 checks, 20 host CTests,
+31 MDF/XCP tests, 2 Engineering, 2 Acquisition and 3 Calibration tests
+passed. Hardware-dependent gates include ARM/AMP, physical 500 µs timing,
+backup energy and SSD power-loss durability. The outstanding software and
+target qualification gates preclude a default-recorder approval request.
+
 ## R05 continuous raw CAN and interruption recovery · 2026-12-12
 
 Verified implementation through `4d45631`. The Engineering host now admits
