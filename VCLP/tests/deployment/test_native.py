@@ -1,7 +1,7 @@
 """Exercise ICD-09 against a live, separately compiled native owner."""
 from hashlib import sha256
 import json
-from multiprocessing import get_context
+from multiprocessing import get_all_start_methods, get_context
 import os
 from pathlib import Path
 import signal
@@ -55,7 +55,8 @@ class Owner:
         return candidate, NativePublication(int(generation), (int(bits), int(independent)))
 
 
-@unittest.skipUnless(BINARY, "native deployment owner required")
+@unittest.skipUnless(BINARY and "fork" in get_all_start_methods(),
+                     "native deployment owner and fork required")
 class NativeDeploymentTest(unittest.TestCase):
     def test_native_replace_restore_and_restart_status(self):
         for fail_recovery in (False, True):
@@ -80,6 +81,7 @@ class NativeDeploymentTest(unittest.TestCase):
 
         with TemporaryDirectory() as folder, subprocess.Popen(
                 [BINARY] + (["fail-recovery"] if fail_recovery else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as host:
+            expected_exit = 0
             try:
                 root = Path(folder)
                 staging = ComponentStaging(root / "stage", {key: len(value) for key, value in artifacts.items()})
@@ -176,6 +178,20 @@ class NativeDeploymentTest(unittest.TestCase):
                     self.assertEqual(owner.request("read"), "unavailable 10")
                     self.assertEqual(deploy.status()["state"], "IN_DOUBT")
                     self.assertEqual(deploy.status()["active_generation"], 5)
+                    host.kill()
+                    expected_exit = -signal.SIGKILL
+                    self.assertEqual(host.wait(timeout=5), expected_exit)
+                    with subprocess.Popen([BINARY], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                          text=True) as fresh:
+                        try:
+                            runtime.owner = Owner(fresh)
+                            restarted = LocalDeployment(path, **policy)
+                            with self.assertRaisesRegex(RuntimeError, "readback unavailable"):
+                                restarted.reconcile("operator", manifest(b"A", 1))
+                            self.assertEqual(restarted.status()["state"], "IN_DOUBT")
+                        finally:
+                            fresh.stdin.close()
+                            self.assertEqual(fresh.wait(timeout=5), 0)
                 else:
                     self.assertEqual(deploy.recover_failed_start("operator", manifest(b"A", 1)), first)
                     self.assertEqual(owner.request("status"), "RUNNING RUNNING")
@@ -184,4 +200,4 @@ class NativeDeploymentTest(unittest.TestCase):
                     self.assertEqual(deploy.status()["previous_good"], second)
             finally:
                 host.stdin.close()
-                self.assertEqual(host.wait(timeout=5), 0)
+                self.assertEqual(host.wait(timeout=5), expected_exit)
