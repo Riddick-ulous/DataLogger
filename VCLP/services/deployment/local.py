@@ -1,4 +1,5 @@
 """ICD-09 local deployment state with an explicit runtime admission boundary."""
+from hashlib import sha256
 import json
 import os
 
@@ -40,6 +41,19 @@ class LocalDeployment:
     def rollback(self, actor, raw):
         return self._apply(actor, raw, "rollback")
 
+    def reconcile(self, actor, raw):
+        """Resolve an interrupted commit only with a fresh target readback."""
+        manifest = DeploymentManifest.parse(raw)
+        if not self.authorize(actor, "verify", manifest.identity):
+            raise PermissionError("deployment verification denied")
+        state = self.status()
+        if (state["state"] != "IN_DOUBT" or state["target"] != manifest.identity or
+                state.get("target_manifest_sha256") != sha256(raw).hexdigest()):
+            raise ValueError("manifest is not the pending deployment")
+        if self.admit(actor, raw) != manifest:
+            raise ValueError("deployment admission changed manifest identity")
+        return self._verify_and_commit(state, manifest)
+
     def _apply(self, actor, raw, action):
         manifest = DeploymentManifest.parse(raw)
         if not self.authorize(actor, action, manifest.identity):
@@ -53,8 +67,12 @@ class LocalDeployment:
             raise ValueError("deployment admission changed manifest identity")
         # Prepare may reject before any active runtime is disturbed.
         prepared = self.runtime.prepare(manifest)
-        self._save(state | {"target": manifest.identity, "state": "IN_DOUBT"})
+        self._save(state | {"target": manifest.identity, "state": "IN_DOUBT",
+                            "target_manifest_sha256": sha256(raw).hexdigest()})
         self.runtime.activate_at_boundary(prepared)
+        return self._verify_and_commit(state, manifest)
+
+    def _verify_and_commit(self, state, manifest):
         if not self.runtime.verify(manifest):
             raise RuntimeError("deployment activation verification failed")
         committed = {"active": manifest.identity, "previous_good": state["active"],

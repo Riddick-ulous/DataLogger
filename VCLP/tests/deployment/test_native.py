@@ -19,6 +19,7 @@ BINARY = os.environ.get("VCLP_DEPLOYMENT_OWNER")
 class Owner:
     def __init__(self, process):
         self.process = process
+        self.hide_identity = False
 
     def request(self, verb, candidate="-"):
         self.process.stdin.write(f"{verb} {candidate}\n")
@@ -35,7 +36,7 @@ class Owner:
 
     def readback(self):
         candidate, generation, bits, independent = self.request("read").split()
-        return candidate, NativePublication(int(generation), (int(bits), int(independent)))
+        return ("unknown" if self.hide_identity else candidate), NativePublication(int(generation), (int(bits), int(independent)))
 
 
 @unittest.skipUnless(BINARY, "native deployment owner required")
@@ -88,17 +89,26 @@ class NativeDeploymentTest(unittest.TestCase):
                     deploy.activate("operator", manifest(b"BB"))
                 self.assertEqual(owner.readback(), ("A", NativePublication(3, (43, 3))))
                 staging.upload_chunk(by_name[b"BB"], 1, b"B")
-                second = deploy.activate("operator", manifest(b"BB"))
+                owner.hide_identity = True
+                with self.assertRaisesRegex(RuntimeError, "verification failed"):
+                    deploy.activate("operator", manifest(b"BB"))
+                deploy = LocalDeployment(path, **policy)
+                self.assertEqual(deploy.status()["state"], "IN_DOUBT")
+                self.assertEqual(deploy.status()["active_generation"], 3)
+                with self.assertRaisesRegex(ValueError, "not the pending"):
+                    deploy.reconcile("operator", manifest(b"BB") + b" ")
+                owner.hide_identity = False
+                second = deploy.reconcile("operator", manifest(b"BB"))
                 self.assertEqual(deploy.status()["previous_good"], first)
-                self.assertEqual(owner.readback(), ("B", NativePublication(4, (128, 5))))
+                self.assertEqual(owner.readback(), ("B", NativePublication(4, (128, 6))))
                 self.assertEqual(deploy.rollback("operator", manifest(b"A", 1)), first)
-                self.assertEqual(owner.readback(), ("A", NativePublication(5, (43, 7))))
+                self.assertEqual(owner.readback(), ("A", NativePublication(5, (43, 8))))
                 deploy = LocalDeployment(path, **policy)
                 self.assertEqual(deploy.status()["previous_good"], second)
                 self.assertEqual(deploy.status()["active_generation"], 5)
                 with self.assertRaisesRegex(RuntimeError, "native activation failed"):
                     deploy.activate("operator", manifest(b"fault"))
-                self.assertEqual(owner.request("read"), "unavailable 8")
+                self.assertEqual(owner.request("read"), "unavailable 9")
                 deploy = LocalDeployment(path, **policy)
                 self.assertEqual(deploy.status()["state"], "IN_DOUBT")
                 self.assertEqual(deploy.status()["active_generation"], 5)

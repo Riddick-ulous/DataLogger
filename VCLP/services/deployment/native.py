@@ -40,6 +40,7 @@ class PrelinkedDeployment:
         self.owner.activate_at_boundary(candidate)
 
     def verify(self, manifest):
+        self.verified_generation = None
         candidate = self.candidates[manifest.components[0][2][0]]
         identity, publication = self.owner.readback()
         if identity != candidate or publication.generation <= 0:
