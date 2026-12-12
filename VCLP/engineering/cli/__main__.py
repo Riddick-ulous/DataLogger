@@ -1,5 +1,6 @@
 """Local JSON-lines engineering CLI for the admitted Virtual ECU host runtime."""
 import argparse
+from contextlib import contextmanager
 from hashlib import sha256
 import json
 import os
@@ -25,7 +26,7 @@ from simulation.virtual_ecu.native_bank import NativeBank
 
 
 class HostClient:
-    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None, native_can_writer=None, tick_step_ns=1):
+    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None, native_can_writer=None, tick_step_ns=1, authorize=None):
         self.bank, self.boot = bank, boot
         self.seq = 0
         self.tick = 0
@@ -38,20 +39,21 @@ class HostClient:
         self.native_writer = native_writer
         self.native_can_writer = native_can_writer
         self.record_rows = []
-        self.authorize = lambda actor, action, _: actor == principal and (
-            editable or action.lower() in {"read", "open", "subscribe", "status"})
+        self.authorize = authorize or (lambda actor, action, _: actor == principal and (
+            editable or action.lower() in {"read", "open", "subscribe", "status"}))
         self.service = LocalCalibration(bank.catalog, dataset, bank, authorize=self.authorize,
                                         journal=self)
         self.engineering = EngineeringSession(principal, calibration=self.service,
                                               authorize=self.authorize)
         self.source = ("signal", 1)
+        self.observation = ("observation", 1)
         self.record_source = ("committed", 1)
         self.native_sources = {obj: ("native-record", obj) for obj in bank.record_outputs}
         self.active_record_sources = ()
         self.diagnostic = ("D4", 1)
         self.operating_point = ("D3", 1)
         self.trace_losses = 0
-        self.acquisition = AcquisitionManager((boot, 3), [self.source, self.record_source, self.diagnostic,
+        self.acquisition = AcquisitionManager((boot, 3), [self.source, self.observation, self.record_source, self.diagnostic,
                                                           self.operating_point, *self.native_sources.values()], self.authorize, max_slots=4099)
         self.subscription = self.acquisition.open(principal, expires_ns=(1 << 64) - 1, now_ns=0)
         self.acquisition.subscribe(self.subscription, self.source, interval_ns=0, depth=16)
@@ -77,8 +79,9 @@ class HostClient:
             raise ValueError("invalid native recording lease")
         return self.tick + lease
 
-    def start_recording(self, path, args, *, group=0):
-        self.engineering._check("record", "capture")
+    def start_recording(self, path, args, *, group=0, engineering=None):
+        eng = engineering or self.engineering
+        eng._check("record", "capture")
         if self.writer is not None or (self.native_recording is not None and not group):
             raise RuntimeError("recording already open")
         active = self.service.active
@@ -134,7 +137,7 @@ class HostClient:
             if type(segment_rows) is not int or not 0 <= segment_rows <= 1_000_000:
                 raise ValueError("invalid native segment row count")
             lease = args.get("lease_ns", (1 << 64) - 1 - self.tick)
-            token = self.acquisition.open(self.engineering.principal, expires_ns=self._recording_deadline(lease),
+            token = self.acquisition.open(eng.principal, expires_ns=self._recording_deadline(lease),
                                           now_ns=self.tick)
             try:
                 for route in routes:
@@ -161,7 +164,7 @@ class HostClient:
             raise ValueError("unknown recording backend")
         self.writer = SegmentWriter(path, {1: "Derived"}, catalog=self.bank.catalog,
                                     datasets=(active,), activation_events=True)
-        self.recorder = self.acquisition.open(self.engineering.principal, expires_ns=(1 << 64) - 1,
+        self.recorder = self.acquisition.open(eng.principal, expires_ns=(1 << 64) - 1,
                                              now_ns=self.tick)
         self.acquisition.subscribe(self.recorder, self.record_source, interval_ns=0, depth=2)
         self.encoder = CalibrationEvents(UUID(hex=self.boot), UUID(int=4), UUID(int=5),
@@ -241,7 +244,7 @@ class HostClient:
             session.sample_core(self.tick)
             session.publish_ready()
 
-    def call(self, cmd, args, *, now=None):
+    def call(self, cmd, args, *, now=None, engineering=None):
         if cmd == "advance-clock":
             if now is not None:
                 raise ValueError("logical advance is only available in SIL")
@@ -251,17 +254,17 @@ class HostClient:
             self.acquire(self.tick + delta)
             return self.tick
         self.tick = self.tick + self.tick_step_ns if now is None else max(self.tick, now)
-        eng = self.engineering
+        eng = engineering or self.engineering
         self._expire_native_recording()
         if cmd == "record-start":
-            return self.start_recording(Path(args["path"]), args)
+            return self.start_recording(Path(args["path"]), args, engineering=eng)
         if cmd == "record-add-group":
             if self.native_recording is None:
                 raise ValueError("no open native recording session")
             group = args["group"]
             if type(group) is not int or not 1 <= group <= 3 or group in self.record_groups or group in self.closed_groups:
                 raise ValueError("invalid or already used native recording group")
-            return self.start_recording(self.native_recording.path / f"group-{group}", args, group=group)
+            return self.start_recording(self.native_recording.path / f"group-{group}", args, group=group, engineering=eng)
         if cmd == "record-stop-group":
             eng._check("record", "capture")
             return self._stop_group(args["group"])
@@ -330,6 +333,8 @@ class HostClient:
                 raise RuntimeError("native drain failed")
             self.acquisition.publish((row.boot.hex(), row.generation), self.source, row.source_ns,
                                      row.bits, now_ns=self.tick)
+            self.acquisition.publish((row.boot.hex(), row.generation), self.observation, row.source_ns,
+                                     row, now_ns=self.tick)
             if self.writer is not None:
                 self.acquisition.publish((row.boot.hex(), row.generation), self.record_source,
                                          row.source_ns, row, now_ns=self.tick)
@@ -433,6 +438,37 @@ def realtime_requests(host):
             host.acquire(monotonic_ns() - origin)
 
 
+@contextmanager
+def open_host(build, journal, boot, principal, *, editable=False, authorize=None,
+              native_writer=None, native_can_writer=None, tick_step_ns=1):
+    """Own the native process independently of request and session sources."""
+    with subprocess.Popen([build / "vclp_virtual_runtime", "--calibration-trace"], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, text=True, bufsize=1) as process:
+        bank = NativeBank(process, build)
+        raw = (build / "generated_virtual_bindings.dataset.json").read_bytes()
+        initial = Dataset.load(bank.catalog, raw, sha256(raw).hexdigest())
+        bank.send(boot)
+        host = HostClient(bank, initial, boot, FileJournal(journal),
+                          principal, editable=editable, authorize=authorize,
+                          native_writer=native_writer.resolve(strict=True) if native_writer else None,
+                          native_can_writer=native_can_writer.resolve(strict=True) if native_can_writer else None,
+                          tick_step_ns=tick_step_ns)
+        try:
+            yield host
+        finally:
+            try:
+                host.stop_recording()
+                bank.send("3")
+                bank.reply()
+                process.stdin.close()
+                if process.wait(timeout=5):
+                    raise RuntimeError("native runtime exited with failure")
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", type=Path, default=Path("build/host"))
@@ -449,33 +485,17 @@ def main():
     model = VirtualECU(42)
     model.boot()
     boot = model.nodes[1].boot_id
-    with subprocess.Popen([args.build / "vclp_virtual_runtime", "--calibration-trace"], stdin=subprocess.PIPE,
-                          stdout=subprocess.PIPE, text=True, bufsize=1) as process:
-        bank = NativeBank(process, args.build)
-        raw = (args.build / "generated_virtual_bindings.dataset.json").read_bytes()
-        initial = Dataset.load(bank.catalog, raw, sha256(raw).hexdigest())
-        bank.send(boot)
-        host = HostClient(bank, initial, boot, FileJournal(args.journal),
-                          str(os.getuid()), editable=args.editable,
-                          native_writer=args.native_writer.resolve(strict=True) if args.native_writer else None,
-                          native_can_writer=args.native_can_writer.resolve(strict=True) if args.native_can_writer else None,
-                          tick_step_ns=args.tick_step_ns)
-        try:
-            requests = realtime_requests(host) if args.realtime else ((line, None) for line in sys.stdin)
-            for line, now in requests:
-                try:
-                    request = json.loads(line)
-                    result = {"result": host.call(request["command"], request, now=now)}
-                except (KeyError, TypeError, ValueError, OSError, RuntimeError) as error:
-                    result = {"error": str(error)}
-                print(json.dumps(result), flush=True)
-        finally:
-            host.stop_recording()
-            bank.send("3")
-            bank.reply()
-            process.stdin.close()
-        if process.wait(timeout=5):
-            raise SystemExit(1)
+    with open_host(args.build, args.journal, boot, str(os.getuid()), editable=args.editable,
+                   native_writer=args.native_writer, native_can_writer=args.native_can_writer,
+                   tick_step_ns=args.tick_step_ns) as host:
+        requests = realtime_requests(host) if args.realtime else ((line, None) for line in sys.stdin)
+        for line, now in requests:
+            try:
+                request = json.loads(line)
+                result = {"result": host.call(request["command"], request, now=now)}
+            except (KeyError, TypeError, ValueError, OSError, RuntimeError) as error:
+                result = {"error": str(error)}
+            print(json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,38 @@
+"""Client for the experimental loopback Engineering adapter."""
+import json
+import socket
+
+from engineering.findsys.registry import manual_endpoint
+
+
+class RemoteError(RuntimeError):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+class Client:
+    def __init__(self, endpoint, timeout=5):
+        self.socket = socket.create_connection(manual_endpoint(*endpoint), timeout)
+        self.reader = self.socket.makefile("rb")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.reader.close()
+        self.socket.close()
+
+    def call(self, command, **fields):
+        self.socket.sendall((json.dumps(dict(command=command, **fields)) + "\n").encode())
+        line = self.reader.readline(4 * 1024 * 1024 + 1)
+        if not line.endswith(b"\n"):
+            raise ConnectionError("Engineering response unavailable")
+        response = json.loads(line)
+        if error := response.get("error"):
+            raise RemoteError(error["code"], error["message"])
+        return response["result"]
+
+    def hello(self, device, key):
+        expected = {name: device[name] for name in ("identity", "boot", "generation", "catalog_hash")}
+        return self.call("hello", expected=expected, key=key)
