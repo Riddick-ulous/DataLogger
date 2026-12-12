@@ -36,6 +36,7 @@ class DesktopQtTest(unittest.TestCase):
     def test_connected_workspaces_and_offline_mdf(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtWidgets import QApplication, QMessageBox
+        from asammdf import MDF
         from engineering.sysinspect.offline import channels, display_series
         from engineering.ui.desktop_services import identity
         from engineering.ui.qt_desktop import FindSys, SysAdmin
@@ -169,7 +170,8 @@ class DesktopQtTest(unittest.TestCase):
                 app.processEvents()
                 self.assertTrue(restored.live_dock.isHidden())
 
-                inspection = SysInspect(layout=root / "inspect.ini")
+                chart_source = os.environ.get("VCLP_CLUSTER_CHART_SOURCE")
+                inspection = SysInspect(layout=root / "inspect.ini", chart_source=chart_source)
                 windows.append(inspection)
                 inspection.show()
                 recordings = sorted((root / "recordings/desktop").glob("segment_*.mf4"))
@@ -185,6 +187,17 @@ class DesktopQtTest(unittest.TestCase):
                 inspection.plot()
                 self.wait(app, lambda: bool(inspection.trace.points))
                 self.assertTrue(all(value in {5., 7.} for _, value in inspection.trace.points))
+                if chart_source:
+                    channel = inspection.channels[inspection.selector.currentIndex()]
+                    with MDF(measurement) as file:
+                        signal = file.get(group=channel.group, index=channel.index)
+                        raw = signal.samples[(signal.timestamps >= 0) & (signal.timestamps <= 60)]
+                    inspection.analyse()
+                    self.wait(app, lambda: "Average" in inspection.statistics.text())
+                    self.assertIn(f"{measurement.name} · {channel.name}", inspection.statistics.text())
+                    self.assertIn(f"Samples  {len(raw):,}", inspection.statistics.text())
+                    self.assertIn(f"Maximum  {max(raw):.6g}", inspection.statistics.text())
+                    self.assertIn(f"Average  {raw.mean():.6g}", inspection.statistics.text())
                 self.snapshot(inspection, "sysinspect")
             finally:
                 for window in windows:
