@@ -41,11 +41,13 @@ class HostClient:
                                               authorize=self.authorize)
         self.source = ("signal", 1)
         self.record_source = ("committed", 1)
+        self.native_sources = {obj: ("native-record", obj) for obj in bank.record_outputs}
+        self.active_record_sources = ()
         self.diagnostic = ("D4", 1)
         self.operating_point = ("D3", 1)
         self.trace_losses = 0
         self.acquisition = AcquisitionManager((boot, 3), [self.source, self.record_source, self.diagnostic,
-                                                          self.operating_point], self.authorize)
+                                                          self.operating_point, *self.native_sources.values()], self.authorize)
         self.subscription = self.acquisition.open(principal, expires_ns=(1 << 64) - 1, now_ns=0)
         self.acquisition.subscribe(self.subscription, self.source, interval_ns=0, depth=16)
         self.acquisition.subscribe(self.subscription, self.diagnostic, interval_ns=0, depth=16)
@@ -78,9 +80,12 @@ class HostClient:
             if self.native_writer is None:
                 raise ValueError("native backend was not configured by the host")
             selection = args["objects"]
-            if selection != [str(UUID(int=2))]:
-                raise ValueError("native backend admits the committed Virtual ECU output only")
-            handle = self.bank.catalog.handle(selection[0])
+            if (not isinstance(selection, list) or not 1 <= len(selection) <= 12 or
+                    any(not isinstance(obj, str) or obj not in self.native_sources for obj in selection) or
+                    len(set(selection)) != len(selection)):
+                raise ValueError("invalid or unadmitted native Catalog selection")
+            handles = [self.bank.catalog.handle(obj) for obj in selection]
+            routes = tuple(self.native_sources[obj] for obj in selection)
             capture_can = args.get("raw_can", False)
             if type(capture_can) is not bool or (capture_can and self.native_can_writer is None):
                 raise ValueError("native raw CAN backend was not configured by the host")
@@ -95,15 +100,17 @@ class HostClient:
             token = self.acquisition.open(self.engineering.principal, expires_ns=self._recording_deadline(lease),
                                           now_ns=self.tick)
             try:
-                self.acquisition.subscribe(token, self.record_source, interval_ns=interval, depth=1)
+                for route in routes:
+                    self.acquisition.subscribe(token, route, interval_ns=interval, depth=1)
                 if interval > (1 << 64) - 1:
                     raise ValueError("recording interval out of range")
-                self.native_recording = NativeSession(path, self.native_writer, self.bank, handle,
+                self.native_recording = NativeSession(path, self.native_writer, self.bank, handles,
                                                       active, self.boot, interval, self.tick, segment_rows, event_capacity,
                                                       self.native_can_writer if capture_can else None)
             except BaseException:
                 self.acquisition.close(token)
                 raise
+            self.active_record_sources = routes
             self.recorder = token
             return {"status": "OPEN", "backend": "native"}
         if backend != "python":
@@ -149,8 +156,9 @@ class HostClient:
     def call(self, cmd, args):
         self.tick += self.tick_step_ns
         eng = self.engineering
-        if self.native_recording and not self.acquisition.admitted(
-                self.recorder, self.record_source, (self.boot, 3), now_ns=self.tick):
+        if self.native_recording and not all(
+                self.acquisition.admitted(self.recorder, route, (self.boot, 3), now_ns=self.tick)
+                for route in self.active_record_sources):
             self.stop_recording(invalidated=True)
         if cmd == "record-start":
             return self.start_recording(Path(args["path"]), args)

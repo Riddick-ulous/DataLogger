@@ -37,6 +37,18 @@ if virtual:
                         "type": {"kind": "struct", "revision": 1, "fields": fields}})
         structured[identity] = {"max_x": 2, "max_y": 2 if kind == "map" else 0,
                                 "fixed": True, "full_copy": False}
+if virtual:
+    # Preserve the existing parameter handles and append typed native outputs.
+    kinds = ("u8", "i8", "u16", "i16", "u32", "i32", "u64", "i64", "f32", "bool", "enum32")
+    for slot, kind in enumerate(kinds, 5):
+        identity = str(UUID(int=slot + 1))
+        identities.append(identity)
+        schema = {"kind": kind}
+        if kind == "f32":
+            schema.update(allow_nan=False, allow_inf=False)
+        objects.append({"object_id": identity, "name": f"Signal.Sequence.{kind}", "kind": "signal",
+                        "owner": "Task9", "source_key": f"native:{slot}", "unit": "1",
+                        "dimension": "scalar", "capabilities": ["loggable"], "type": schema})
 catalog = Catalog(objects, {"1": "scalar"}, 3)
 artifact = json.loads(compile_task_bindings(catalog, 3, 3, "Task9",
                                          inputs=identities[:1], outputs=identities[1:] if virtual else identities,

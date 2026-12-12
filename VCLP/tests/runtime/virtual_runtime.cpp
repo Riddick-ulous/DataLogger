@@ -62,19 +62,21 @@ static void run_boot(std::string_view boot_hex, bool trace) {
     using namespace vclp::can;
     SourceIdentity source{{}, 10, 1, 0, 9};
     check(hex_bytes(boot_hex, source.boot));
-    vclp::signal_store::Store store(2);
+    vclp::signal_store::Store store(std::size(generated_bindings));
     check(store.configure(0, 1, 10) && store.configure(1, 2, 10));
+    for (unsigned slot = 5; slot < std::size(generated_bindings); ++slot)
+        check(store.configure(slot, 2, generated_bindings[slot].type));
     auto routes = std::array{make_route_0(store), make_route_1(store),
                              make_route_2(store), make_route_3(store)};
-    BatchRing ring(2, 1);
+    BatchRing ring(2, 12);
     StaticLoader loader;
     check(loader.load_initialized({generated_generation, 3, 1, 2, sizeof(vclp_api_v1_t)},
                                   vclp_get_app_v1(), generated_bindings, store, ring,
-                                  {.outputs = 1, .trace_records = trace ? 8U : 0U},
+                                  {.outputs = 12, .trace_records = trace ? 8U : 0U},
                                   source, initial_revision, {}) == VCLP_INVALID);
     check(loader.load_initialized({generated_generation, 3, 1, 2, sizeof(vclp_api_v1_t)},
                                   vclp_get_app_v1(), generated_bindings, store, ring,
-                                  {.outputs = 1, .trace_records = trace ? 8U : 0U},
+                                  {.outputs = 12, .trace_records = trace ? 8U : 0U},
                                   source, initial_revision, initial_parameters) == VCLP_OK);
     auto& app = loader.app();
     check(app.init() == VCLP_OK && app.start() == VCLP_OK);
@@ -95,7 +97,8 @@ static void run_boot(std::string_view boot_hex, bool trace) {
         const auto status = last_release = app.step(9, time, deadline_met);
         if (status == VCLP_OK) {
             const auto received = receiver.receive_commit([&](auto values, const auto& id) noexcept {
-                capture.submit(values, id);
+                for (const auto& value : values)
+                    if (value.slot == 1) capture.submit({&value, 1}, id);
 #if defined(__linux__)
                 recording.publish(values, id);
 #endif
@@ -116,12 +119,22 @@ static void run_boot(std::string_view boot_hex, bool trace) {
         if (action == 12) {
             std::string hex;
             std::uint64_t interval;
-            check(bool(std::cin >> hex >> interval));
+            unsigned count;
+            check(bool(std::cin >> hex >> interval >> count) && count > 0 && count <= 12);
+            std::array<vclp::capture::HostProfileB::Binding, 12> selection{};
+            for (unsigned i = 0; i < count; ++i) {
+                unsigned slot;
+                check(bool(std::cin >> slot) && slot < std::size(generated_bindings) &&
+                      generated_bindings[slot].writable && !generated_bindings[slot].parameter);
+                selection[i] = {static_cast<std::uint16_t>(slot), generated_bindings[slot].type};
+            }
+
             std::string path(hex.size() / 2, '\0');
             const bool valid = hex.size() <= 8192 &&
                 hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
                 path.find('\0') == std::string::npos;
-            std::cout << "record " << (valid && recording.start(path.c_str(), interval, source, generated_generation))
+            std::cout << "record " << (valid && recording.start(path.c_str(), interval, source, generated_generation,
+                                                           std::span(selection).first(count)))
                       << '\n' << std::flush;
             continue;
         }

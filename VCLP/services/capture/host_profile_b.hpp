@@ -15,11 +15,17 @@
 namespace vclp::capture {
 class HostProfileB {
 public:
+    struct Binding { std::uint16_t slot; std::uint8_t type; };
+
     ~HostProfileB() { stop(); }
 
     bool start(const char* fifo, std::uint64_t interval, runtime::SourceIdentity source,
-               std::uint32_t generation) {
-        if (fd_ >= 0) return false;
+               std::uint32_t generation, std::span<const Binding> selection) {
+        if (fd_ >= 0 || selection.empty() || selection.size() > bindings_.size()) return false;
+        for (auto item : selection)
+            if (!item.type || item.type > 12) return false;
+        std::copy(selection.begin(), selection.end(), bindings_.begin());
+        selected_ = selection.size();
         fd_ = ::open(fifo, O_NOFOLLOW | O_WRONLY | O_NONBLOCK | O_CLOEXEC);
         struct stat info{};
         if (fd_ < 0 || ::fstat(fd_, &info) || !S_ISFIFO(info.st_mode)) {
@@ -60,14 +66,13 @@ public:
         if (id.parameter_revision)
             for (std::uint32_t i = 0; i < revisions_; ++i)
                 if (references_[i] == *id.parameter_revision) { reference = i + 1; break; }
-        if (!reference || values.size() != 1 || values[0].slot != 1 ||
-            values[0].value.type != 10 || values[0].value.epoch != 0) {
+        if (!reference) {
             ++lost;
             return;
         }
         static_assert(std::endian::native == std::endian::little);
-        const auto& value = values[0].value;
-        std::array<std::byte, 74> row;
+        constexpr std::array<unsigned, 12> widths{1,1,2,2,4,4,8,8,4,8,1,4};
+        std::array<std::byte, 16 + 12 * 58> row;
         auto* cursor = row.data();
         const auto put = [&](auto field) {
             std::memcpy(cursor, &field, sizeof field);
@@ -75,18 +80,32 @@ public:
         };
         put(static_cast<double>(id.dispatch_ns) / 1e9);
         put(id.dispatch_ns);
-        put(value.bits);
-        put(std::uint32_t{1});
-        put(value.source_seq);
-        put(value.source_ns);
-        put(id.dispatch_ns);
-        put(id.commit_sequence);
-        put(id.release_sequence);
-        put(reference);
-        put(std::uint32_t{0}); // recording loss is terminal status, not source loss
-        put(value.quality);
-        put(std::uint8_t{0});
-        if (::write(fd_, row.data(), row.size()) == static_cast<ssize_t>(row.size())) ++accepted;
+        for (std::size_t i = 0; i < selected_; ++i) {
+            const auto binding = bindings_[i];
+            const auto sample = std::find_if(values.begin(), values.end(), [&](const auto& output) {
+                return output.slot == binding.slot;
+            });
+            if (sample == values.end() || sample->value.type != binding.type || sample->value.epoch != 0) {
+                ++lost;
+                return;
+            }
+            const auto& value = sample->value;
+            const auto width = widths[binding.type - 1];
+            std::memcpy(cursor, &value.bits, width);
+            cursor += width;
+            put(std::uint32_t{1});
+            put(value.source_seq);
+            put(value.source_ns);
+            put(id.dispatch_ns);
+            put(id.commit_sequence);
+            put(id.release_sequence);
+            put(reference);
+            put(std::uint32_t{0}); // recording loss is terminal status, not source loss
+            put(value.quality);
+            put(std::uint8_t{0});
+        }
+        const auto size = cursor - row.data();
+        if (::write(fd_, row.data(), size) == size) ++accepted;
         else ++lost;
     }
 
@@ -108,6 +127,8 @@ private:
     std::uint64_t interval_ = 0, next_ = 0;
     runtime::SourceIdentity source_{};
     std::uint32_t generation_ = 0;
+    std::array<Binding, 12> bindings_{};
+    std::size_t selected_ = 0;
     std::array<runtime::ParameterRevision, 32> references_{};
     std::size_t revisions_ = 0;
 };

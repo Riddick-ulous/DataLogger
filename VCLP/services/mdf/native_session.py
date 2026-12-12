@@ -16,7 +16,7 @@ from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handle, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None):
         self.bank = bank
         self.binary = binary
         self.event_file_sha256 = None
@@ -34,11 +34,13 @@ class NativeSession:
         self.event_exhausted = False
         self.encoder = CalibrationEvents(UUID(hex=boot), UUID(int=4), UUID(int=5),
                                          generation=3, domain=10, node=1, core=0)
-        plan = compile_group(bank.catalog, [handle])
+        plan = compile_group(bank.catalog, handles)
+        objects = [bank.catalog.resolve(handle)["object_id"] for handle in handles]
+        slots = " ".join(str(bank.record_outputs[identity]) for identity in objects)
         self.context = {"boot": boot, "generation": 3, "node": 1, "domain": 10,
                         "core": 0, "task": 9, "epoch": 0, "id": 1,
                         "catalog": plan.catalog_sha256, "interval_ns": interval,
-                        "object": bank.catalog.resolve(handle)["object_id"]}
+                        "objects": objects}
         path.mkdir()
         self.segments = NativeSegments(path)
         self.segment_rows = segment_rows
@@ -56,7 +58,7 @@ class NativeSession:
                     command.append(str(self.segment_rows))
                 self.writer = subprocess.Popen(command, stdin=capture)
             try:
-                self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {interval}", "record 1")
+                self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {interval} {len(handles)} {slots}", "record 1")
                 opened = True
                 self.add_dataset(active)
                 self._events([self.encoder.checkpoint(now, active.identity)])

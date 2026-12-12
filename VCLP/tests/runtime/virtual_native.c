@@ -22,7 +22,24 @@ static vclp_status_t step(vclp_ctx_t* ctx) {
     if (status != VCLP_OK) return status;
     derived = derived * gain + curve + map;
     memcpy(&value.bits, &derived, sizeof(derived));
-    return api->publish(ctx, 0x30001, &value);
+    status = api->publish(ctx, 0x30001, &value);
+    if (status != VCLP_OK) return status;
+    const uint8_t types[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12};
+    for (unsigned i = 0; i < sizeof(types); ++i) {
+        value.type = types[i];
+        value.bits = value.source_seq % 100;
+        if (value.type == 9) {
+            float sequence = (float)value.bits;
+            uint32_t bits;
+            memcpy(&bits, &sequence, sizeof(bits));
+            value.bits = bits;
+        } else if (value.type == 11) {
+            value.bits &= 1;
+        }
+        status = api->publish(ctx, 0x30005 + i, &value);
+        if (status != VCLP_OK) return status;
+    }
+    return VCLP_OK;
 }
 
 static const vclp_task_entry_t tasks[] = {{9, step}};
