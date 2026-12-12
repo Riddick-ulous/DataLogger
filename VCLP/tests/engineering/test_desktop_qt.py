@@ -10,6 +10,7 @@ import sys
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 import unittest
+from unittest.mock import patch
 
 BUILD = Path("build/host")
 QT = importlib.util.find_spec("PySide6") is not None
@@ -34,11 +35,12 @@ class DesktopQtTest(unittest.TestCase):
 
     def test_connected_workspaces_and_offline_mdf(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        from PySide6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication, QMessageBox
         from engineering.sysinspect.offline import channels, display_series
         from engineering.ui.desktop_services import identity
         from engineering.ui.qt_desktop import FindSys, SysAdmin
         from engineering.ui.qt_inspect import SysInspect
+        from test_network import NetworkEngineering
 
         app = QApplication.instance() or QApplication([])
         app.setQuitOnLastWindowClosed(False)
@@ -47,8 +49,10 @@ class DesktopQtTest(unittest.TestCase):
             credentials = {"operator": "desktop-operator-test-00000", "reader": "desktop-reader-test-000000"}
             key_file = root / "keys.json"
             key_file.write_text(json.dumps(credentials))
+            profile, raw_manifests, fixed = NetworkEngineering().deployment_profile(root)
             host = subprocess.Popen([sys.executable, "-m", "engineering.network.host",
-                                     "--root", str(root), "--credentials", str(key_file)],
+                                     "--root", str(root), "--credentials", str(key_file),
+                                     "--deployment-profile", str(profile)],
                                     stdout=subprocess.PIPE, text=True)
             windows = []
             try:
@@ -131,6 +135,32 @@ class DesktopQtTest(unittest.TestCase):
                 admin.rollback_revision.setText(initial)
                 admin.rollback_calibration()
                 self.wait(app, lambda: initial in admin.calibration_result.text())
+                def deploy(op):
+                    with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+                        admin.deploy(op)
+                    self.wait(app, lambda: not admin.pending)
+                    return json.loads(admin.deployment.toPlainText())
+
+                first, second = (root / f"manifest-{index}.json" for index in range(2))
+                for path, raw in zip((first, second), raw_manifests, strict=True):
+                    path.write_bytes(raw.encode())
+                for manifest, artifacts, generation in (
+                        (first, fixed + [b"A"], 3), (second, [b"BB"], 4)):
+                    admin.manifest.setText(str(manifest))
+                    self.assertTrue(deploy("stage"))
+                    for index, artifact in enumerate(artifacts):
+                        local = root / f"component-{index}"
+                        local.write_bytes(artifact)
+                        with patch("engineering.ui.qt_desktop.QFileDialog.getOpenFileName",
+                                   return_value=(str(local), "")):
+                            admin.upload()
+                        self.wait(app, lambda: not admin.pending)
+                        progress = json.loads(admin.deployment.toPlainText())
+                        self.assertEqual(progress["received"], len(artifact))
+                    self.assertIn("identity", deploy("validate"))
+                    self.assertEqual(deploy("activate")["status"]["active_generation"], generation)
+                admin.manifest.setText(str(first))
+                self.assertEqual(deploy("rollback")["status"]["active_generation"], 5)
                 admin.close()
                 self.wait(app, lambda: admin.closed)
                 restored = SysAdmin(address=address, layout=root / "admin.ini")
