@@ -91,3 +91,32 @@ static const vclp_app_desc_v1_t peer_app = {
 };
 
 const vclp_app_desc_v1_t* virtual_peer_group_app(void) { return &peer_app; }
+
+/* Host fixture's declared eight-byte persistent state region. */
+static uint64_t state_counter;
+
+uint64_t virtual_state_read(void) { return state_counter; }
+void virtual_state_restore(uint64_t value) { state_counter = value; }
+
+static vclp_status_t state_init(vclp_ctx_t* ctx) {
+    state_counter = 0;
+    return lifecycle(ctx);
+}
+
+static vclp_status_t state_step(vclp_ctx_t* ctx) {
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    vclp_value_t value;
+    vclp_status_t status = api->read(ctx, 0x30000, &value);
+    if (status != VCLP_OK) return status;
+    const double output = (double)++state_counter;
+    memcpy(&value.bits, &output, sizeof(output));
+    return api->publish(ctx, 0x30001, &value);
+}
+
+static const vclp_task_entry_t state_tasks[] = {{9, state_step}};
+static const vclp_app_desc_v1_t state_app = {
+    sizeof(vclp_app_desc_v1_t), 1, 1, {7}, 1, state_tasks,
+    state_init, lifecycle, lifecycle, lifecycle
+};
+
+const vclp_app_desc_v1_t* virtual_state_app(void) { return &state_app; }

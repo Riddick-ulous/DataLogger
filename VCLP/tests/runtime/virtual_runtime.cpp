@@ -62,7 +62,11 @@ static void export_batch(std::span<const Output> values, const CommitIdentity& i
 // before the process accepts the next frame.
 extern "C" const vclp_app_desc_v1_t* virtual_peer_group_app(void);
 
-static void run_boot(std::string_view boot_hex, bool trace, bool group_mode) {
+extern "C" const vclp_app_desc_v1_t* virtual_state_app(void);
+extern "C" std::uint64_t virtual_state_read(void);
+extern "C" void virtual_state_restore(std::uint64_t);
+
+static void run_boot(std::string_view boot_hex, bool trace, bool group_mode, bool state_mode) {
     using namespace vclp::can;
     SourceIdentity source{{}, 10, 1, 0, 9};
     check(hex_bytes(boot_hex, source.boot));
@@ -70,7 +74,8 @@ static void run_boot(std::string_view boot_hex, bool trace, bool group_mode) {
     check(store.configure(0, 1, 10) && store.configure(1, 2, 10));
     static_assert(peer_secondary_slot == 0x405);
     check(store.configure(peer_secondary_slot, 1, 10));
-    const auto* descriptor = group_mode ? virtual_peer_group_app() : vclp_get_app_v1();
+    const auto* descriptor = state_mode ? virtual_state_app()
+                             : (group_mode ? virtual_peer_group_app() : vclp_get_app_v1());
     for (unsigned slot = 5; slot < std::size(generated_bindings); ++slot)
         if (generated_bindings[slot].writable) check(store.configure(slot, 2, generated_bindings[slot].type));
     auto routes = std::array{make_route_0(store), make_route_1(store),
@@ -150,6 +155,21 @@ static void run_boot(std::string_view boot_hex, bool trace, bool group_mode) {
     unsigned action;
     while (std::cin >> action) {
         if (action == 3) break;
+        // The serialized host owner is outside app dispatch here. The
+        // fixture exports only the declared scalar, never app memory.
+        if (state_mode && action == 30) {
+            std::cout << "state " << virtual_state_read() << '\n' << std::flush;
+            continue;
+        }
+        if (state_mode && action == 31) {
+            std::uint64_t value;
+            check(bool(std::cin >> value));
+            check(app.stop() == VCLP_OK);
+            virtual_state_restore(value);
+            check(app.start() == VCLP_OK);
+            std::cout << "state restored\n" << std::flush;
+            continue;
+        }
         if (action == 2) {
             capture.receive(export_batch);
             std::cout << "drained\n" << std::flush;
@@ -399,6 +419,7 @@ int main(int argc, char** argv) {
     const bool trace = argc == 2 && std::string_view(argv[1]) == "--calibration-trace";
     std::string boot_hex;
     const bool group_mode = argc == 2 && std::string_view(argv[1]) == "--peer-group";
-    while (std::cin >> boot_hex) run_boot(boot_hex, trace, group_mode);
+    const bool state_mode = argc == 2 && std::string_view(argv[1]) == "--state-fixture";
+    while (std::cin >> boot_hex) run_boot(boot_hex, trace, group_mode, state_mode);
     check(std::cin.eof());
 }
