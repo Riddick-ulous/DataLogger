@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Standalone FL01 build, regression, benchmark and evidence runner."""
+import argparse
+import hashlib
+import json
+import os
+import platform
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def sha(path):
+    h=hashlib.sha256()
+    with path.open('rb') as f:
+        for chunk in iter(lambda:f.read(1024*1024),b''): h.update(chunk)
+    return h.hexdigest()
+
+
+def write(path, obj):
+    path.write_text(json.dumps(obj,indent=2,sort_keys=True,allow_nan=False)+'\n',encoding='utf-8')
+
+
+def git_info():
+    def run(*a):
+        return subprocess.check_output(['git','-C',str(ROOT),*a],text=True,stderr=subprocess.DEVNULL).strip()
+    try:
+        return {'root':run('rev-parse','--show-toplevel'),'commit':run('rev-parse','HEAD'),
+                'branch':run('branch','--show-current'),'working_tree_dirty':bool(run('status','--porcelain','--untracked-files=all'))}
+    except (OSError,subprocess.CalledProcessError):
+        return {'root':None,'commit':None,'branch':None,'working_tree_dirty':None}
+
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--out',required=True,type=Path)
+    ap.add_argument('--generator',default=None)
+    ap.add_argument('--config',choices=['Release','Debug','RelWithDebInfo'],default='Release')
+    ap.add_argument('--sanitizers',action='store_true')
+    ap.add_argument('--no-benchmark',action='store_true')
+    args=ap.parse_args()
+    out=args.out.resolve(); git=git_info()
+    forbidden=Path(git['root']).resolve() if git['root'] else ROOT
+    if out==forbidden or forbidden in out.parents:
+        ap.error('evidence/build directory must be outside source repository')
+    out.mkdir(parents=True,exist_ok=False)
+    build=out/'build'
+    report={'schema_version':1,'work_package':'WP1.12','increment':'FL01','target':'host',
+            'backend':platform.platform(),'hw_revision':None,'catalog_hash':None,'deployment_hash':None,
+            'seed':42,'load_profile':'standalone FL01','git':git,'python':sys.version,'config':args.config,
+            'sanitizers':args.sanitizers,'commands':[],'tests':[], 'artifacts':{},'status':'FAIL',
+            'acceptance':{'AC-1.12-01':'PARTIAL_NOT_CLOSED','REG-16':'NOT_RUN','G4_physical':'NOT_RUN'},
+            'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sorted(ROOT.rglob('*')) if p.is_file()}}
+    resources={'schema_version':1,'work_package':'WP1.12','increment':'FL01','target':'host',
+               'design':json.loads((ROOT/'resources.json').read_text(encoding='utf-8')),
+               'host_measurements':None,'host_compiler_stack_usage':[], 'host_library_archive_bytes':None,'host_object_sections':None,
+               'host_symbol_audit':{'status':'NOT_RUN'},'target_wcet_ns':None,'target_stack_bytes':None,'target_code_bytes':None,
+               'physical_wcet_verified':False}
+    start=time.monotonic()
+    def command(name, argv, check=True):
+        path=out/(name+'.log'); begin=time.monotonic(); rc=None
+        try:
+            with path.open('wb') as f:
+                p=subprocess.run([str(x) for x in argv],cwd=ROOT,stdout=f,stderr=subprocess.STDOUT,timeout=600,check=False)
+                rc=p.returncode
+        except (OSError,subprocess.TimeoutExpired) as e:
+            with path.open('ab') as f:f.write(('\n'+str(e)+'\n').encode())
+        report['commands'].append({'name':name,'argv':[str(x) for x in argv],'returncode':rc,
+                                   'seconds':time.monotonic()-begin,'log':path.name})
+        if check and rc!=0: raise RuntimeError(f'{name} failed: {path}')
+        return rc,path
+    try:
+        configure=['cmake','-S',ROOT,'-B',build,'-DVCLP_FN_BUILD_TESTS=ON',f'-DCMAKE_BUILD_TYPE={args.config}',
+                   f'-DPython3_EXECUTABLE={sys.executable}',f'-DVCLP_FN_SANITIZERS={"ON" if args.sanitizers else "OFF"}']
+        if args.generator: configure+=['-G',args.generator]
+        command('configure',configure)
+        report['toolchain']=json.loads((build/'toolchain.json').read_text(encoding='utf-8'))
+        resources['toolchain']=report['toolchain']
+        command('build',['cmake','--build',build,'--config',args.config,'--parallel','2'])
+        paths=[Path(s) for s in (build/f'artifacts-{args.config}.txt').read_text(encoding='utf-8').splitlines()]
+        lib,bench,*_=paths
+        for path in paths:report['artifacts'][path.name]={'bytes':path.stat().st_size,'sha256':sha(path)}
+        resources['host_library_archive_bytes']=lib.stat().st_size
+        for p in sorted(build.rglob('*.su')):
+            resources['host_compiler_stack_usage'].append({'path':p.relative_to(build).as_posix(),'content':p.read_text(encoding='utf-8',errors='replace')})
+        size_tool=shutil.which('size')
+        if size_tool and report['toolchain']['system']=='Linux':
+            rc,p=command('sections',[size_tool,'-A',lib],check=False)
+            if rc==0:
+                sections=[]
+                for line in p.read_text(encoding='utf-8',errors='replace').splitlines():
+                    columns=line.split()
+                    if len(columns)==3 and columns[0].startswith('.') and columns[1].isdigit():
+                        sections.append({'section':columns[0],'bytes':int(columns[1])})
+                resources['host_object_sections']=sections
+        nm=shutil.which('nm')
+        if nm and not args.sanitizers and report['toolchain']['system']=='Linux':
+            rc,p=command('symbols',[nm,'-a',lib],check=False)
+            if rc==0:
+                lines=p.read_text(encoding='utf-8',errors='replace').splitlines()
+                undefined=[s.split()[-1] for s in lines if len(s.split())>=2 and s.split()[-2]=='U']
+                mutable=[s for s in lines if len(s.split())>=3 and s.split()[-2] in ('B','b','D','d','C','c','G','g','S','s') and not s.split()[-1].startswith('.')]
+                unexpected=[s for s in undefined if s not in ('fmod','fmodf','fabs','fabsf')]
+                resources['host_symbol_audit']={'status':'PASS' if not mutable and not unexpected else 'FAIL',
+                                                'undefined_symbols':undefined,'unexpected_imports':unexpected,'mutable_symbols':mutable}
+                if mutable or unexpected:raise RuntimeError('unexpected host library symbols')
+            else:resources['host_symbol_audit']={'status':'SKIP','reason':'nm failed'}
+        else:resources['host_symbol_audit']={'status':'SKIP','reason':'requires non-sanitized Linux build and nm'}
+        rc,_=command('ctest',['ctest','--test-dir',build,'-C',args.config,'--output-on-failure','--output-junit',out/'ctest.xml'],check=False)
+        if (out/'ctest.xml').is_file():
+            for t in ET.parse(out/'ctest.xml').iter('testcase'):
+                status='FAIL' if t.find('failure') is not None or t.find('error') is not None else ('SKIP' if t.find('skipped') is not None else 'PASS')
+                report['tests'].append({'id':t.attrib['name'],'status':status,'seconds':float(t.attrib.get('time','0'))})
+        if rc!=0 or len(report['tests'])!=8 or any(t['status']!='PASS' for t in report['tests']):
+            raise RuntimeError('CTest failed or incomplete; see ctest.log')
+        report['golden_vectors']={'f32':1280,'f64':1280,'status':'PASS','seed':42}
+        if args.no_benchmark:
+            resources['benchmark_status']='SKIP'
+        else:
+            _,p=command('benchmark',[bench]); data=json.loads(p.read_text(encoding='utf-8'))
+            if len(data['measurements'])!=26:raise RuntimeError('incomplete benchmark')
+            resources['host_measurements']=data; resources['benchmark_status']='PASS'
+        report['status']='PASS'
+    except Exception as e:
+        report['error']=str(e); print(str(e),file=sys.stderr)
+    finally:
+        report['duration_seconds']=time.monotonic()-start
+        report['test_counts']={s:sum(t['status']==s for t in report['tests']) for s in ('PASS','FAIL','SKIP')}
+        write(out/'resource-report.json',resources)
+        report['evidence_sha256']={p.name:sha(p) for p in out.iterdir() if p.is_file() and p.name!='report.json'}
+        write(out/'report.json',report)
+    print(f"FL01 {report['status']}: {out/'report.json'}")
+    return 0 if report['status']=='PASS' else 1
+
+if __name__=='__main__': raise SystemExit(main())

@@ -1,0 +1,6 @@
+#ifndef VCLP_FUNCTIONS_H
+#define VCLP_FUNCTIONS_H
+#include "vclp/functions/types.h"
+#include "vclp/functions/math.h"
+#include "vclp/functions/signal.h"
+#endif
