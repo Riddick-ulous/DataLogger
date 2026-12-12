@@ -1,8 +1,10 @@
 """Exercise ICD-09 against a live, separately compiled native owner."""
 from hashlib import sha256
 import json
+from multiprocessing import get_context
 import os
 from pathlib import Path
+import signal
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
@@ -20,7 +22,7 @@ BINARY = os.environ.get("VCLP_DEPLOYMENT_OWNER")
 class Owner:
     def __init__(self, process):
         self.process = process
-        self.hide_identity = False
+        self.interrupt = False
 
     def request(self, verb, candidate="-"):
         self.process.stdin.write(f"{verb} {candidate}\n")
@@ -34,6 +36,8 @@ class Owner:
     def activate_at_boundary(self, candidate):
         if self.request("activate", candidate) != "ok":
             raise RuntimeError("native activation failed")
+        if self.interrupt:
+            os.kill(os.getpid(), signal.SIGKILL)
 
     def prepare_failed_start_recovery(self, candidate):
         if self.request("prepare-recovery", candidate) != "ok":
@@ -44,8 +48,11 @@ class Owner:
             raise RuntimeError("native recovery start failed")
 
     def readback(self):
-        candidate, generation, bits, independent = self.request("read").split()
-        return ("unknown" if self.hide_identity else candidate), NativePublication(int(generation), (int(bits), int(independent)))
+        fields = self.request("read").split()
+        if len(fields) != 4:
+            raise RuntimeError("native readback unavailable")
+        candidate, generation, bits, independent = fields
+        return candidate, NativePublication(int(generation), (int(bits), int(independent)))
 
 
 @unittest.skipUnless(BINARY, "native deployment owner required")
@@ -110,20 +117,43 @@ class NativeDeploymentTest(unittest.TestCase):
                     deploy.activate("operator", manifest(b"BB"))
                 self.assertEqual(owner.readback(), ("A", NativePublication(3, (43, 3))))
                 staging.upload_chunk(by_name[b"BB"], 1, b"B")
-                owner.hide_identity = True
-                with self.assertRaisesRegex(RuntimeError, "verification failed"):
+                def interrupted_update():
+                    owner.interrupt = True
                     deploy.activate("operator", manifest(b"BB"))
+
+                context = get_context("fork")
+                manager = context.Process(target=interrupted_update)
+                manager.start()
+                manager.join(5)
+                if manager.is_alive():
+                    manager.kill()
+                    manager.join()
+                    self.fail("management process did not reach activation barrier")
+                self.assertEqual(manager.exitcode, -signal.SIGKILL)
+                self.assertEqual(owner.readback(), ("B", NativePublication(4, (128, 4))))
                 deploy = LocalDeployment(path, **policy)
                 self.assertEqual(deploy.status()["state"], "IN_DOUBT")
                 self.assertEqual(deploy.status()["active_generation"], 3)
                 with self.assertRaisesRegex(ValueError, "not the pending"):
                     deploy.reconcile("operator", manifest(b"BB") + b" ")
-                owner.hide_identity = False
-                reconnected = EngineeringSession("operator", calibration=None, authorize=authorize,
-                                                  deployment_service=deploy)
-                second = reconnected.reconcile_deployment(manifest(b"BB"))
-                self.assertEqual(reconnected.deployment()["active_generation"], 4)
+                def restarted_management():
+                    service = LocalDeployment(path, **policy)
+                    session = EngineeringSession("operator", calibration=None, authorize=authorize,
+                                                 deployment_service=service)
+                    session.reconcile_deployment(manifest(b"BB"))
+
+                manager = context.Process(target=restarted_management)
+                manager.start()
+                manager.join(5)
+                if manager.is_alive():
+                    manager.kill()
+                    manager.join()
+                    self.fail("restarted management did not reconcile")
+                self.assertEqual(manager.exitcode, 0)
+                second = deploy.status()["active"]
+                self.assertEqual(deploy.status()["active_generation"], 4)
                 self.assertEqual(deploy.status()["previous_good"], first)
+                self.assertNotEqual(second, first)
                 self.assertEqual(owner.readback(), ("B", NativePublication(4, (128, 6))))
                 with self.assertRaisesRegex(ValueError, "differs from previous-good"):
                     deploy.rollback("operator", manifest(b"A", 1) + b" ")
