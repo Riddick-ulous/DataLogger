@@ -97,7 +97,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
     StoreReceiver receiver(store, ring, 2, 3, source);
     vclp::capture::CommittedQueue capture(1, 1);
 #if defined(__linux__)
-    vclp::capture::HostProfileB recording;
+    std::array<vclp::capture::HostProfileB, 4> recordings;
     vclp::capture::HostRawCan raw_recording;
 #endif
     BatchRing mirror_ring(1, 1);
@@ -108,7 +108,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
     std::array<std::uint64_t, 4> ingress_count{};
     vclp_status_t last_release = VCLP_NOT_FOUND;
 #if defined(__linux__)
-    bool periodic_capture = false;
+    std::array<bool, 4> periodic_capture{};
 #endif
     const auto release = [&](std::uint64_t time, bool deadline_met, bool allow_empty = false) {
         const auto status = last_release = app.step(9, time, deadline_met);
@@ -117,7 +117,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
                 for (const auto& value : values)
                     if (value.slot == 1) capture.submit({&value, 1}, id);
 #if defined(__linux__)
-                recording.observe(values, id);
+                for (auto& recording : recordings) recording.observe(values, id);
 #endif
             });
             check(received == VCLP_OK || (allow_empty && received == VCLP_NOT_FOUND));
@@ -126,12 +126,13 @@ static void run_boot(std::string_view boot_hex, bool trace) {
                     check(slow.invoke(virtual_slow_step, Phase::step, time) == VCLP_OK);
                     check(slow_receiver.receive_commit([&](auto values, const auto& id) noexcept {
 #if defined(__linux__)
-                        recording.observe(values, id);
+                        for (auto& recording : recordings) recording.observe(values, id);
 #endif
                     }) == VCLP_OK);
                 }
 #if defined(__linux__)
-                if (!periodic_capture) recording.sample(time);
+                for (std::size_t group = 0; group < recordings.size(); ++group)
+                    if (!periodic_capture[group]) recordings[group].sample(time);
 #endif
             }
         }
@@ -149,8 +150,8 @@ static void run_boot(std::string_view boot_hex, bool trace) {
         if (action == 12) {
             std::string hex;
             std::uint64_t interval;
-            unsigned count, fifo_bytes, coherent, periodic;
-            check(bool(std::cin >> hex >> interval >> fifo_bytes >> coherent >> periodic >> count) && count > 0 && count <= 12 && fifo_bytes >= 4096 && fifo_bytes <= 65536 &&
+            unsigned count, fifo_bytes, coherent, periodic, group;
+            check(bool(std::cin >> group >> hex >> interval >> fifo_bytes >> coherent >> periodic >> count) && group < recordings.size() && count > 0 && count <= 12 && fifo_bytes >= 4096 && fifo_bytes <= 65536 &&
                   std::has_single_bit(fifo_bytes) && coherent <= 1 && periodic <= 1 && !(coherent && periodic));
             std::array<vclp::capture::HostProfileB::Binding, 12> selection{};
             for (unsigned i = 0; i < count; ++i) {
@@ -169,17 +170,19 @@ static void run_boot(std::string_view boot_hex, bool trace) {
             const bool valid = hex.size() <= 8192 &&
                 hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
                 path.find('\0') == std::string::npos;
-            periodic_capture = periodic != 0;
-            std::cout << "record " << (valid && recording.start(path.c_str(), interval, source, slow_source, generated_generation,
+            periodic_capture[group] = periodic != 0;
+            std::cout << "record " << (valid && recordings[group].start(path.c_str(), interval, source, slow_source, generated_generation,
                                                            std::span(selection).first(count), fifo_bytes, coherent != 0))
                       << '\n' << std::flush;
             continue;
         }
         if (action == 21) {
             std::uint64_t time;
-            check(bool(std::cin >> time));
+            unsigned group;
+            check(bool(std::cin >> group >> time) && group < recordings.size());
+            auto& recording = recordings[group];
             const auto prior = recording.accepted + recording.lost;
-            if (periodic_capture) recording.sample(time);
+            if (periodic_capture[group]) recording.sample(time);
             std::cout << "record sampled " << (recording.accepted + recording.lost != prior) << '\n' << std::flush;
             continue;
         }
@@ -200,16 +203,20 @@ static void run_boot(std::string_view boot_hex, bool trace) {
             continue;
         }
         if (action == 13 || action == 14) {
+            unsigned group;
+            check(bool(std::cin >> group) && group < recordings.size());
+            auto& recording = recordings[group];
             if (action == 14) recording.stop();
             std::cout << "record " << recording.accepted << ' ' << recording.lost
                       << ' ' << recording.pending_bytes() << ' ' << recording.pipe_bytes << '\n' << std::flush;
             continue;
         }
         if (action == 15) {
+            unsigned group;
             std::string hex;
             ParameterRevision revision{};
-            check(bool(std::cin >> hex));
-            std::cout << "record " << (hex_bytes(hex, revision) && recording.revision(revision))
+            check(bool(std::cin >> group >> hex) && group < recordings.size());
+            std::cout << "record " << (hex_bytes(hex, revision) && recordings[group].revision(revision))
                       << '\n' << std::flush;
             continue;
         }

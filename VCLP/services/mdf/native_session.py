@@ -16,20 +16,23 @@ from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0):
         self.bank = bank
+        self.group = group
+        self.fifo_bytes = fifo_bytes
         self.binary = binary
         self.event_file_sha256 = None
         self.lifecycle_sha256 = None
         self.session_id = uuid4()
         self.lifecycle_events = []
         self.can_result = None
-        self.core = NativeCore(path, binary)
+        self.core = NativeCore(path, binary) if group == 0 else None
         self.core_result = None
         self.start_ns = now
         self.period_ns = interval if periodic else 0
         self.next_sample_ns = now + phase_ns
         self.missed_samples = 0
+        self.max_dispatch_late_ns = 0
         self.unavailable_samples = 0
         self.last_schedule_ns = None
         self.last_capture_ns = None
@@ -41,6 +44,8 @@ class NativeSession:
         self.encoder = CalibrationEvents(UUID(hex=boot), UUID(int=4), UUID(int=5),
                                          generation=3, domain=10, node=1, core=0)
         plan = compile_group(bank.catalog, handles, profile=profile)
+        if plan.record_bytes > min(fifo_bytes, 4096):
+            raise ValueError("native recording row exceeds atomic FIFO write capacity")
         objects = [bank.catalog.resolve(handle)["object_id"] for handle in handles]
         slots = " ".join(str(bank.record_outputs[identity]) for identity in objects)
         self.context = {"boot": boot, "generation": 3, "node": 1, "domain": 10,
@@ -88,11 +93,13 @@ class NativeSession:
             self.writer.wait()
             raise
         self.status = {"status": "OPEN"}
-        self._logging_transition(now, 0, 2)
+        if self.core:
+            self._logging_transition(now, 0, 2)
         persist(path / "recording-status.json", json.dumps(self.status).encode())
 
     def _command(self, command, expected=None):
-        self.bank.send(command)
+        action, _, args = command.partition(" ")
+        self.bank.send(f"{action} {self.group} {args}".rstrip())
         reply = self.bank.reply()
         if not reply.startswith("record ") or (expected is not None and reply != expected):
             raise RuntimeError(f"native recording control rejected: {reply}")
@@ -189,6 +196,7 @@ class NativeSession:
         self.missed_samples += skipped
         self.last_schedule_ns = self.next_sample_ns + skipped * self.period_ns
         self.last_capture_ns = now
+        self.max_dispatch_late_ns = max(self.max_dispatch_late_ns, now - self.last_schedule_ns)
         self.next_sample_ns = self.last_schedule_ns + self.period_ns
         outcome = self._command(f"21 {now}")
         if outcome == ["sampled", "0"]:
@@ -197,22 +205,24 @@ class NativeSession:
             raise RuntimeError("native periodic sampling failed")
 
     def sample_core(self, now):
-        if now >= self.core.next_ns:
+        if self.core and now >= self.core.next_ns:
             stats = self.stats()
             stats["committed_bytes"] = sum(path.stat().st_size for path in self.segments.committed.values())
             self.core.sample(now, self.bank, stats)
 
     def close(self, *, now_ns, invalidated=False):
         try:
-            if not self.core.samples:
-                self.sample_core(self.start_ns)
-            self._logging_transition(now_ns, 2, 3)
+            if self.core:
+                if not self.core.samples:
+                    self.sample_core(self.start_ns)
+                self._logging_transition(now_ns, 2, 3)
             self.status.update(self.stats(close=True))
             if self.period_ns:
                 self.status.update(missed_acquisition_intervals=self.missed_samples,
                                    unavailable_acquisition_intervals=self.unavailable_samples,
                                    last_scheduled_ns=self.last_schedule_ns,
-                                   last_capture_attempt_ns=self.last_capture_ns)
+                                   last_capture_attempt_ns=self.last_capture_ns,
+                                   max_dispatch_late_ns=self.max_dispatch_late_ns)
             if self.can is not None:
                 try:
                     self.can_result = self.can.close()
@@ -225,26 +235,27 @@ class NativeSession:
                 self.writer.kill()
                 self.writer.wait()
                 raise
-            try:
-                self.core_result = self.core.finalize()
-                self.status["system_core_samples"] = self.core.samples
-                self.status["system_core_lost"] = self.core.lost
-                self.status["system_core_missed_intervals"] = self.core.missed_intervals
-            except (OSError, subprocess.SubprocessError) as error:
-                self.status["system_core_writer_error"] = str(error)
-            try:
-                self._finalize_events()
-            except (OSError, subprocess.SubprocessError) as error:
-                self.status["mandatory_writer_error"] = str(error)
-            try:
-                self.lifecycle_sha256 = self._write_events("logging-events", self.lifecycle_events)
-                self._persist_context()
-            except (OSError, subprocess.SubprocessError) as error:
-                self.status["lifecycle_writer_error"] = str(error)
+            if self.core:
+                try:
+                    self.core_result = self.core.finalize()
+                    self.status["system_core_samples"] = self.core.samples
+                    self.status["system_core_lost"] = self.core.lost
+                    self.status["system_core_missed_intervals"] = self.core.missed_intervals
+                except (OSError, subprocess.SubprocessError) as error:
+                    self.status["system_core_writer_error"] = str(error)
+                try:
+                    self._finalize_events()
+                except (OSError, subprocess.SubprocessError) as error:
+                    self.status["mandatory_writer_error"] = str(error)
+                try:
+                    self.lifecycle_sha256 = self._write_events("logging-events", self.lifecycle_events)
+                    self._persist_context()
+                except (OSError, subprocess.SubprocessError) as error:
+                    self.status["lifecycle_writer_error"] = str(error)
             if self.event_exhausted:
                 self.status["mandatory_event_reservation_exhausted"] = True
             can_failed = self.can_result and any(self.can_result.get(key) for key in ("lost", "error", "writer_exit"))
-            if (can_failed or self.core.lost or rc or self.status["lost"] or invalidated or self.event_exhausted or
+            if (can_failed or (self.core and self.core.lost) or rc or self.status["lost"] or invalidated or self.event_exhausted or
                     any(key in self.status for key in ("mandatory_writer_error", "system_core_writer_error",
                                                        "lifecycle_writer_error"))):
                 self.status["status"] = "INCOMPLETE"
@@ -267,7 +278,8 @@ class NativeSession:
             self.status["committed_segments"] = len(self.segments.committed)
             return self.status
         finally:
-            self.core.abort()
+            if self.core:
+                self.core.abort()
             if self.writer.poll() is None:
                 self.writer.kill()
                 self.writer.wait()

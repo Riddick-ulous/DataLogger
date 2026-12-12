@@ -17,6 +17,7 @@ from services.calibration.journal import CalibrationEvents, FileJournal
 from services.calibration.local import LocalCalibration
 from services.mdf.committed import Observation
 from services.mdf.native_session import NativeSession
+from services.mdf.native_segments import persist
 from services.mdf.segment_writer import SegmentWriter, Window
 from services.measurement.acquisition import AcquisitionManager
 from simulation.virtual_ecu.model import VirtualECU
@@ -32,6 +33,8 @@ class HostClient:
         self.journal = journal
         self.writer = self.recorder = self.encoder = None
         self.closed_recording = self.native_recording = None
+        self.record_groups = {}
+        self.closed_groups = {}
         self.native_writer = native_writer
         self.native_can_writer = native_can_writer
         self.record_rows = []
@@ -62,6 +65,8 @@ class HostClient:
         self.journal(entry)
         if self.native_recording is not None and entry.phase in {"ACTIVATE", "COMMIT", "ROLLBACK"}:
             self.native_recording.transition(entry)
+            for session, _, _ in self.record_groups.values():
+                session.transition(entry)
         if self.writer is not None and entry.phase in {"ACTIVATE", "COMMIT"}:
             self.flush_recording()
             if not self.writer.submit(Window(events=self.encoder.transition(entry), end_ns=entry.time_ns)):
@@ -72,12 +77,12 @@ class HostClient:
             raise ValueError("invalid native recording lease")
         return self.tick + lease
 
-    def start_recording(self, path, args):
+    def start_recording(self, path, args, *, group=0):
         self.engineering._check("record", "capture")
-        if self.writer is not None or self.native_recording is not None:
+        if self.writer is not None or (self.native_recording is not None and not group):
             raise RuntimeError("recording already open")
         active = self.service.active
-        backend = args.get("backend", "python")
+        backend = "native" if group else args.get("backend", "python")
         if backend == "native":
             if self.native_writer is None:
                 raise ValueError("native backend was not configured by the host")
@@ -89,6 +94,8 @@ class HostClient:
             handles = [self.bank.catalog.handle(obj) for obj in selection]
             routes = tuple(self.native_sources[obj] for obj in selection)
             capture_can = args.get("raw_can", False)
+            if group and capture_can:
+                raise ValueError("raw CAN is owned by the recording session")
             if type(capture_can) is not bool or (capture_can and self.native_can_writer is None):
                 raise ValueError("native raw CAN backend was not configured by the host")
             fifo_bytes = args.get("fifo_bytes", 4096)
@@ -116,12 +123,17 @@ class HostClient:
                     self.acquisition.subscribe(token, route, interval_ns=interval, depth=1)
                 if interval > (1 << 64) - 1:
                     raise ValueError("recording interval out of range")
-                self.native_recording = NativeSession(path, self.native_writer, self.bank, handles,
+                session = NativeSession(path, self.native_writer, self.bank, handles,
                                                       active, self.boot, interval, self.tick, segment_rows, event_capacity,
-                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase)
+                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase, group=group)
             except BaseException:
                 self.acquisition.close(token)
                 raise
+            if group:
+                self.record_groups[group] = session, token, routes
+                return {"status": "OPEN", "backend": "native", "group": group}
+            self.native_recording = session
+            self.closed_groups = {}
             self.active_record_sources = routes
             self.recorder = token
             return {"status": "OPEN", "backend": "native"}
@@ -145,15 +157,40 @@ class HostClient:
             self.record_rows.clear()
             self.writer.submit(Window(rows, end_ns=rows[-1].dispatch_ns))
 
+    def _stop_group(self, group, *, invalidated=False):
+        session, token, _ = self.record_groups.pop(group)
+        try:
+            status = session.close(now_ns=self.tick, invalidated=invalidated)
+        finally:
+            if token in self.acquisition.sessions:
+                self.acquisition.close(token)
+            self.closed_groups[group] = session.status
+        return status
+
+    def _active_recordings(self):
+        if self.native_recording is not None:
+            yield self.native_recording
+        for session, _, _ in self.record_groups.values():
+            yield session
+
     def stop_recording(self, *, invalidated=False):
         if self.native_recording is not None:
             native, self.native_recording = self.native_recording, None
+            for group in tuple(self.record_groups):
+                try:
+                    self._stop_group(group, invalidated=invalidated)
+                except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+                    self.closed_groups[group] = {"status": "INCOMPLETE", "error": str(error)}
+            if self.closed_groups:
+                persist(native.path / "group-status.json", json.dumps(self.closed_groups).encode())
             try:
                 self.closed_recording = native.close(now_ns=self.tick, invalidated=invalidated)
             finally:
                 if self.recorder in self.acquisition.sessions:
                     self.acquisition.close(self.recorder)
                 self.recorder = None
+            if self.closed_groups:
+                self.closed_recording = dict(self.closed_recording, groups=self.closed_groups)
             return self.closed_recording
         if self.writer is None:
             return self.closed_recording or {"status": "IDLE"}
@@ -171,13 +208,18 @@ class HostClient:
                 for route in self.active_record_sources):
             self.stop_recording(invalidated=True)
 
+        for group, (_, token, routes) in tuple(self.record_groups.items()):
+            if not all(self.acquisition.admitted(token, route, (self.boot, 3), now_ns=self.tick)
+                       for route in routes):
+                self._stop_group(group, invalidated=True)
+
     def acquire(self, now):
         self.tick = max(now, self.tick)
         self._expire_native_recording()
-        if self.native_recording:
-            self.native_recording.sample_periodic(self.tick)
-            self.native_recording.sample_core(self.tick)
-            self.native_recording.publish_ready()
+        for session in self._active_recordings():
+            session.sample_periodic(self.tick)
+            session.sample_core(self.tick)
+            session.publish_ready()
 
     def call(self, cmd, args, *, now=None):
         if cmd == "advance-clock":
@@ -193,6 +235,16 @@ class HostClient:
         self._expire_native_recording()
         if cmd == "record-start":
             return self.start_recording(Path(args["path"]), args)
+        if cmd == "record-add-group":
+            if self.native_recording is None:
+                raise ValueError("no open native recording session")
+            group = args["group"]
+            if type(group) is not int or not 1 <= group <= 3 or group in self.record_groups or group in self.closed_groups:
+                raise ValueError("invalid or already used native recording group")
+            return self.start_recording(self.native_recording.path / f"group-{group}", args, group=group)
+        if cmd == "record-stop-group":
+            eng._check("record", "capture")
+            return self._stop_group(args["group"])
         if cmd == "record-stop":
             eng._check("record", "capture")
             return self.stop_recording()
@@ -206,9 +258,11 @@ class HostClient:
         if cmd == "record-status":
             eng._check("read", "recording")
             if self.native_recording:
-                self.native_recording.publish_ready()
+                for session in self._active_recordings():
+                    session.publish_ready()
                 return {"status": "INCOMPLETE" if self.native_recording.event_exhausted else "OPEN",
                         "backend": "native",
+                        "groups": {group: session.stats() for group, (session, _, _) in self.record_groups.items()},
                         "committed_segments": len(self.native_recording.segments.committed),
                         **self.native_recording.stats()}
             return ({"status": "OPEN", "committed_segments": self.writer.segments} if self.writer
@@ -313,8 +367,10 @@ class HostClient:
         if cmd in {"validate", "prepare", "activate", "abort"}:
             if cmd == "activate" and self.native_recording:
                 target = eng._own(tx, "activate").target
-                self.native_recording.reserve_activation()
-                self.native_recording.add_dataset(target)
+                for session in self._active_recordings():
+                    session.reserve_activation()
+                for session in self._active_recordings():
+                    session.add_dataset(target)
             if cmd == "activate" and self.writer:
                 self.writer.register_dataset(eng._own(tx, "activate").target)
             method = "activate_at_boundary" if cmd == "activate" else cmd
@@ -332,8 +388,9 @@ def realtime_requests(host):
         deadline = None
         if session := host.native_recording:
             deadline = session.core.next_ns
-            if session.period_ns:
-                deadline = min(deadline, session.next_sample_ns)
+            for group in host._active_recordings():
+                if group.period_ns:
+                    deadline = min(deadline, group.next_sample_ns)
         timeout = None if deadline is None else max(0, deadline - (monotonic_ns() - origin)) / 1e9
         ready, _, _ = select([fd], [], [], timeout)
         if ready:
