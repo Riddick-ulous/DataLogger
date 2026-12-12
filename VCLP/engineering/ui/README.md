@@ -106,3 +106,50 @@ and compares full-resolution analysis against an independent MDF query.
 - [SysAdmin with independent native displays](../../architecture/verification/desktop/sysadmin.png)
 - [SysAdmin DBC Manager](../../architecture/verification/desktop/sysadmin-dbc.png)
 - [SysInspect with multiple MDF traces](../../architecture/verification/desktop/sysinspect.png)
+
+## Verified sessions and Local/Live
+
+Open a recording directory with **Browse sessions** or pass it to SysInspect.
+
+```sh
+python -m engineering.ui sysinspect --mdf /path/to/recordings/session-name
+```
+
+The browser shows capture status and verification errors. Open **Session
+events and revisions** for the session identity, gaps, Core events and
+checksum-verified historical dataset references. The reader groups committed
+tracks by recorded provenance, and keeps unknown or incompatible clocks
+separate. A single MDF file can still be opened directly.
+
+For the host live profile, run the loopback Virtual ECU described above.
+Provide the following fields in a local JSON file. The credentials file has
+the same format as the host's credential file.
+
+```json
+{
+  "credentials": "/path/to/keys.json",
+  "objects": ["00000000-0000-0000-0000-000000000002"],
+  "interval_ns": 0,
+  "group": "239.42.10.13",
+  "interface": "127.0.0.1",
+  "port": 7501
+}
+```
+
+```sh
+python -m engineering.ui sysinspect --endpoint 127.0.0.1:7500 \
+  --mdf /path/to/recordings/session-name --live-profile /path/to/live.json
+```
+
+Use **T** or the source selector to switch the global view. Select one channel
+and **Pin selected display** to keep an independent Local or Live view when
+the global source changes. **Release display** closes the pin and releases
+the live profile if it was the last live binding. Additional listeners on
+the isolated LAN can use the JSON from **Live stream descriptor** with
+`engineering.sysinspect.relay.Receiver(descriptor, group=..., port=...,
+interface=...)`. Its counters distinguish missing multicast datagrams from
+source delivery drops. An ECU profile admits one active host telemetry
+stream. A restarted relay publishes a new descriptor.
+
+- [Verified session and range analysis](../../architecture/verification/desktop/sysinspect-session.png)
+- [Live SysInspect trace](../../architecture/verification/desktop/sysinspect-live.png)

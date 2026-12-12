@@ -46,3 +46,29 @@ management with SIL stepping and makes no real-time scheduling claim.
 Production LAN discovery, identity provisioning and transport security
 remain separate. Target state region capture and hardware storage
 durability are outside the host checkpoint proof.
+
+## Historical session download
+
+An authorized Engineering client can list recordings with `session-list`,
+then use `engineering.sysinspect.download.download` on a closed entry.
+The downloader verifies SHA-256, resumes identical partial files by byte
+offset and publishes the local manifest after the artifacts. The server
+resolves paths from the verified session and serves file work outside the
+native owner loop. The open recording continues during the transfer.
+
+```python
+import json
+from pathlib import Path
+from engineering.network.client import Client
+from engineering.sysinspect.download import download
+
+with Client(("127.0.0.1", 7500)) as client:
+    device = client.call("identify")
+    client.hello(device, json.loads(Path("/path/to/keys.json").read_text())["reader"])
+    closed = next(row for row in client.call("session-list") if row["status"] == "COMPLETE")
+    download(client, closed, Path("/path/to/local-session"))
+```
+
+This host slice serves manifest segments, referenced Catalog and dataset
+artifacts, and committed per-segment plans. Native nested stream and media
+bundles remain separate work.

@@ -1,5 +1,48 @@
 # Implementation status — Run 001
 
+## Session Library, Acquisition Manager and Local/Live · 2026-12-13
+
+- **WP3.09 / WP4.09, partial connected host evidence.** SysInspect scans and
+  verifies existing manifests, exposes incomplete or corrupt segments and
+  reads committed tracks across compatible segments. Exact duplicate
+  timestamps, UInt64 values, record identities and quality flags survived
+  independent MDF readback. Boot, domain, epoch, generation and producer
+  context partition the tracks. The default host Python recorder seeds a
+  session UUID and persists the Catalog artifact. Old manifests use an ID
+  derived from their first committed digest. Core events and verified
+  calibration dataset revisions are inspectable. Persistent run counters,
+  richer lap/media metadata and complete native nested bundle indexing remain open.
+- **WP3.10 / WP4.08, experimental host transport.** The authoritative
+  Acquisition Manager admitted one upstream connection per canonicalized
+  active profile. One in-process relay emitted IPv4 multicast with TTL 1.
+  Actual 1, 2 and 16 receiver configurations matched packets within each
+  batch. In the final screening run the relay forwarded three observations
+  for each configuration. One upstream response per batch carried 1,329,
+  1,338 and 1,338 bytes respectively. Multicast payload totals were 1,326,
+  1,335 and 1,335 bytes, independent of receiver count. Host tests exercised duplicate attach rejection, stale HELLO,
+  lease expiry, receiver sequence gaps, source drops and relay replacement.
+  Physical LAN behavior and sustained vehicle transport qualification remain open.
+- **WP4.10, connected desktop.** The global Local/Live selection and T
+  shortcut change the explicit source. Pinned Local or Live tracks retain
+  their source across the transition, and the final obsolete live binding
+  releases the upstream lease. Linked windows check recorded context.
+  Multi-Y overlays and persistence of pinned source bindings remain open.
+- **Resumable download.** The authorized loopback client resumed an MDF
+  artifact at byte 33, recovered verified Catalog and historical dataset
+  artifacts and reopened the session while a new recording remained OPEN.
+  Historical media and native nested-stream downloads remain open.
+- **Resource screening.** Four host MDF segments with 65,536 exact UInt64
+  records occupied 5,916,320 bytes. Verified index construction took 35 ms
+  and a full-resolution query took 373 ms. The relay uses a 1,200-byte
+  datagram budget, 16 admitted queued observations per source and a
+  4,096-observation desktop live window per channel. These are host observations
+  and configured bounds, not target qualification.
+- **Verification.** Plan, policy and structured calibration specifications
+  passed. Host CTest passed 20 tests. Engineering offscreen passed 25, MDF
+  including XCP 31, Calibration 4, Measurement 2. See the
+  [desktop README and screenshots](../../engineering/ui/README.md)
+  and [host transfer instructions](../../engineering/network/README.md).
+
 ## Common Engineering components and workspace migration · 2026-12-12
 
 The owner authorized direct integration of first-party DataLogger and
