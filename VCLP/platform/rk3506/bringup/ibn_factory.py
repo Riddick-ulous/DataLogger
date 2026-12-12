@@ -22,6 +22,10 @@ class AdbNotReady(RuntimeError):
     """A visible transport is not yet ready for shell commands."""
 
 
+def progress(message):
+    print(message, flush=True)
+
+
 def require(ok, message):
     if not ok:
         raise RuntimeError(message)
@@ -98,7 +102,8 @@ def save_json(path, obj):
 def capture(adb, t, folder):
     folder.mkdir()
     commands = {"uname": "uname -a", "os-release": "cat /etc/os-release", "cpuinfo": "cat /proc/cpuinfo", "meminfo": "cat /proc/meminfo", "iomem": "cat /proc/iomem", "interrupts": "cat /proc/interrupts", "cmdline": "cat /proc/cmdline", "partitions": "fdisk -l /dev/mmcblk0", "dmesg": "dmesg", "factory-device-tree.dts": "dtc -I fs -O dts /proc/device-tree", "network": "ip addr; ip route", "eth0-device": "readlink -f /sys/class/net/eth0/device", "eth1-device": "readlink -f /sys/class/net/eth1/device", "emmc-cid-hash": "cat /sys/block/mmcblk0/device/cid | sha256sum"}
-    for key, command in commands.items():
+    for i, (key, command) in enumerate(commands.items(), 1):
+        progress(f"  Capture {i}/{len(commands)}: {key}")
         data = shell(adb, t, command)
         require(data.strip(), f"Empty capture: {key}")
         (folder / (key if key.endswith('.dts') else key + '.txt')).write_bytes(data)
@@ -139,6 +144,7 @@ def stage_candidate(rows, role):
 def wait_stage(adb, role, timeout=BOOT_WAIT_SECONDS):
     deadline = time.monotonic() + timeout
     last = None
+    next_update = 0
     print(f"Waiting up to {timeout}s for RT-{role} USB/ADB enumeration...", flush=True)
     while True:
         remaining = deadline - time.monotonic()
@@ -153,9 +159,11 @@ def wait_stage(adb, role, timeout=BOOT_WAIT_SECONDS):
                 return rows, candidate
         except (AdbNotReady, subprocess.TimeoutExpired) as exc:
             state = str(exc)
-        if state != last:
-            print(f"  {state}; waiting...", flush=True)
+        elapsed = int(timeout - remaining)
+        if state != last or elapsed >= next_update:
+            progress(f"  {state}; waiting... ({elapsed}/{timeout}s)")
             last = state
+            next_update = elapsed + 10
         time.sleep(min(1, max(0, deadline - time.monotonic())))
 
 
@@ -168,6 +176,7 @@ def provision(adb, role, identities, registry, folder, index, configure_pc):
         a = match_role(adb, "A", identities)
         require(any(s == name("A") and tr == a for s, tr in rows),
                 "RT-A transport changed during enumeration; retry safely")
+    progress(f"[RT-{role}] Verify physical identity and ETH1 carrier")
     h = cid(adb, t)
     require(h not in [v for k, v in identities.items() if k != role], "CID already enrolled for other role")
     require(role not in identities or identities[role] == h, "Enrolled CID mismatch; inspect physical board")
@@ -176,8 +185,10 @@ def provision(adb, role, identities, registry, folder, index, configure_pc):
         require(input(f"Enroll physically labeled SN#00 RT-{role}, CID hash suffix {h[-12:]}? Type ENROLL: ") == "ENROLL", "Cancelled")
         identities[role] = h
         save_json(registry, identities)
+    progress(f"[RT-{role}] Capture factory baseline")
     capture(adb, t, folder / role)
     ip, _ = NODES[role]
+    progress(f"[RT-{role}] Configure ETH1 {ip}/24 and check TCP/22")
     shell(adb, t, f"ip addr replace {ip}/24 dev eth1 && ip link set eth1 up")
     with socket.create_connection((ip, 22), timeout=5, source_address=(PC, 0)):
         pass
@@ -185,36 +196,63 @@ def provision(adb, role, identities, registry, folder, index, configure_pc):
     cmd = f'''set -e; test "$(cat /sys/block/mmcblk0/device/cid | sha256sum | cut -d ' ' -f 1)" = '{h}'; G={GADGET}; test -f "$G/strings/0x409/serialnumber"; U=$(cat "$G/UDC"); test "$U" = ff740000.usb; if [ "$(cat "$G/strings/0x409/serialnumber")" != '{name(role)}' ]; then echo '' > "$G/UDC"; echo '{name(role)}' > "$G/strings/0x409/serialnumber"; if [ -z "$(cat "$G/UDC")" ]; then echo "$U" > "$G/UDC"; fi; fi; test "$(cat "$G/strings/0x409/serialnumber")" = '{name(role)}'; test "$(cat "$G/UDC")" = "$U"'''
     print(f"SSH to {ip}: authenticate interactively; normal SSH host-key checks apply.")
     require(subprocess.run(["ssh", "-t", f"root@{ip}", cmd]).returncode == 0, "USB rename failed; inspect Ethernet SSH")
+    progress(f"[RT-{role}] Verify USB re-enumeration as {name(role)}")
     wait_role(adb, role, identities)
+    progress(f"[RT-{role}] PASS: identity, baseline, Ethernet SSH, USB name")
     save_json(folder / f"{role}-provision.json", {"usb_name": name(role), "bulk_ip": ip, "ssh_cid_verified": True, "adb_cid_verified": True})
 
 
 def tests(adb, identities, folder):
     require(input("Connect ETH0 directly A to B (both ETH1 stay on switch). Type TEST: ") == "TEST", "Cancelled")
+    progress("[TEST] Configure direct RT link")
     for role, (ip, rt) in NODES.items():
+        progress(f"  RT-{role}: verify identity, configure ETH0 {rt}/30")
         t = match_role(adb, role, identities)
         shell(adb, t, f"ip addr replace {rt}/30 dev eth0 && ip link set eth0 up")
+    total = 14
+    completed = 0
+    def start(label):
+        progress(f"[{completed + 1}/{total}] {label} ...")
+        return time.monotonic()
+
+    def passed(started, detail):
+        nonlocal completed
+        completed += 1
+        progress(f"  PASS: {detail} ({time.monotonic() - started:.2f}s)")
+
     for role, (ip, rt) in NODES.items():
         t = match_role(adb, role, identities)
         for iface in ("eth0", "eth1"):
+            started = start(f"RT-{role} {iface} link")
             data = shell(adb, t, f"cat /sys/class/net/{iface}/carrier /sys/class/net/{iface}/speed /sys/class/net/{iface}/duplex")
             (folder / f"{role}-{iface}-link.txt").write_bytes(data)
             require(data.split() == [b"1", b"100", b"full"], f"{role} {iface} link not 100/full")
+            passed(started, "100 Mbit/s full duplex")
+        started = start(f"RT-{role} IPv4 and routes")
         data = shell(adb, t, "ip -4 addr; ip route")
         (folder / f"{role}-network-final.txt").write_bytes(data)
         require(f"{ip}/24".encode() in data and f"{rt}/30".encode() in data, "Missing node IP")
         require(not re.search(rb"^default\b", data, re.M), "Unexpected default route on RT node")
+        passed(started, "expected addresses, no default route")
+        started = start(f"PC -> RT-{role} TCP/22")
         with socket.create_connection((ip, 22), timeout=5, source_address=(PC, 0)):
             pass
         (folder / f"PC-{role}-tcp22.txt").write_text("PASS\n", encoding="utf-8")
+        passed(started, "TCP connected")
+        started = start(f"PC -> RT-{role} ICMP (4 probes)")
         data = run(["ping", "-4", "-n", "4", "-w", "1000", ip])
         (folder / f"PC-{role}-ping.txt").write_bytes(data)
         require(len(re.findall(rb"TTL\s*=", data, re.I)) == 4, f"PC ping incomplete: {role}")
+        passed(started, "4/4 replies")
         peer = NODES["B" if role == "A" else "A"]
         for iface, target in (("eth0", peer[1]), ("eth1", peer[0])):
+            started = start(f"RT-{role} {iface} -> {target} ICMP (10 probes)")
             data = shell(adb, t, f"ping -I {iface} -c 10 {target}")
             (folder / f"{role}-{iface}-ping.txt").write_bytes(data)
             require(re.search(rb"10 packets transmitted, 10 (?:packets )?received, 0% packet loss", data), f"Loss: {role} {iface}")
+            rtt = next((line for line in data.decode(errors="replace").splitlines() if "min/avg/max" in line), "")
+            passed(started, "10/10 replies; " + rtt if rtt else "10/10 replies")
+    progress(f"[TEST] PASS: {completed}/{total} checks")
 
 
 def main():
@@ -276,6 +314,9 @@ def main():
     folder = args.output / dt.datetime.now(dt.timezone.utc).strftime("run-%Y%m%dT%H%M%S-%fZ")
     folder.mkdir()
     status = {"assembly": "SN#00", "scope": "factory Linux functional only", "status": "FAIL", "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    started = time.monotonic()
+    progress(f"[IBN] SN#00: {'test-only' if args.test_only else 'full commissioning'}")
+    progress(f"[IBN] Evidence directory: {folder}")
     try:
         if not args.test_only:
             for role in NODES:
@@ -288,6 +329,8 @@ def main():
         status["error"] = str(exc) or type(exc).__name__
         raise
     finally:
+        status["elapsed_seconds"] = round(time.monotonic() - started, 3)
+        progress(f"[IBN] Writing report and SHA-256 manifest ({status['status']}, {status['elapsed_seconds']:.1f}s)")
         save_json(folder / "result.json", status)
         hashes = {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(folder.rglob("*")) if p.is_file() and p.name != "SHA256.json"}
         save_json(folder / "SHA256.json", hashes)
