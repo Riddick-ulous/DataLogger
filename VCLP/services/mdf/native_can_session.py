@@ -14,6 +14,7 @@ class NativeCanSession:
         self.pending = path / "raw-can.open.mf4"
         self.segments = None
         self.segment_rows = segment_rows
+        self.publication_error = None
         if segment_rows:
             root = path / "raw-can"
             root.mkdir()
@@ -39,13 +40,20 @@ class NativeCanSession:
             fifo.unlink()
 
     def publish_ready(self, context):
-        if self.segments is None:
+        if self.segments is None or self.publication_error is not None:
             return
         plan = json.dumps(context, sort_keys=True).encode()
         number = len(self.segments.committed)
-        while self.segments.publish(number, self.pending.with_name(f"{self.pending.name}.{number}"),
-                                    segment_plan=plan):
-            number += 1
+        try:
+            while self.segments.publish(number, self.pending.with_name(f"{self.pending.name}.{number}"),
+                                        segment_plan=plan):
+                number += 1
+        except (OSError, ValueError) as error:
+            self.publication_error = str(error)
+
+    def failed(self):
+        rc = self.writer.poll()
+        return self.publication_error is not None or rc is not None and rc != 0
 
     def close(self, context):
         try:
@@ -63,7 +71,9 @@ class NativeCanSession:
                     result["manifest_sha256"] = hashlib.sha256(
                         (self.segments.root / "manifest.json").read_bytes()).hexdigest()
                 expected = (result["records"] + self.segment_rows - 1) // self.segment_rows
-                if count != expected:
+                if self.publication_error is not None:
+                    result["error"] = self.publication_error
+                elif count != expected:
                     result["error"] = "native CAN segment count differs from accepted rows"
             if rc:
                 result["writer_exit"] = rc

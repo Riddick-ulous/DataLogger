@@ -277,7 +277,9 @@ class HostClient:
             if self.native_recording:
                 for session in self._active_recordings():
                     session.publish_ready()
-                return {"status": "INCOMPLETE" if self.native_recording.event_exhausted else "OPEN",
+                primary = self.native_recording
+                failed = primary.event_exhausted or (primary.can and primary.can.failed())
+                return {"status": "INCOMPLETE" if failed else "OPEN",
                         "backend": "native",
                         "groups": {group: session.stats() for group, (session, _, _) in self.record_groups.items()},
                         "committed_segments": len(self.native_recording.segments.committed),

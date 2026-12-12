@@ -2,6 +2,9 @@
 import argparse
 import hashlib
 import json
+import os
+from shlex import quote
+import signal
 from pathlib import Path
 import subprocess
 import sys
@@ -11,15 +14,23 @@ from uuid import UUID
 
 from mdfreader import Mdf
 
+from services.mdf.session_probe import scan_probe_session
+
 ROOT = Path(__file__).resolve().parents[1]
 SIGNAL = str(UUID(int=2))
 SLOW = str(UUID(int=17))
 
 
-def run(binary, folder, can_writer=None):
+def run(binary, folder, can_writer=None, *, kill_can=False):
     root = folder / "recording"
     command = [sys.executable, "-m", "engineering.cli", "--editable",
                "--native-writer", binary, "--journal", folder / "journal"]
+    if kill_can:
+        pid_file = folder / "can.pid"
+        wrapper = folder / "can-writer"
+        wrapper.write_text(f'#!/bin/sh\necho $$ > {quote(str(pid_file))}\nexec {quote(str(can_writer))} "$@"\n')
+        wrapper.chmod(0o700)
+        can_writer = wrapper
     if can_writer:
         command.extend(["--native-can-writer", can_writer])
     with subprocess.Popen(command,
@@ -54,25 +65,37 @@ def run(binary, folder, can_writer=None):
         call("advance-clock", delta_ns=9_999_996 - int(bool(can_writer)))
         assert (root / "D4" / "manifest.json").is_file()
         assert Mdf(str(root / "D4/segment_000000.mf4")).get_channel_data("Result").tolist() == [0.]
-        call("frame")
-        call("advance-clock", delta_ns=0)
-        assert call("record-stop-group", group=1)["values"] == 5
         if can_writer:
             deadline = monotonic() + 2
             online = root / "raw-can/segment_000001.mf4"
             while not online.is_file():
                 assert monotonic() < deadline, "CAN segment did not publish online"
-                call("record-status")
+                call("advance-clock", delta_ns=0)
                 sleep(.01)
             can = Mdf(str(online))
             assert can.get_channel_data("CAN_DataFrame.ID").tolist() == [291]
             assert bytes(can.get_channel_data("CAN_DataFrame.DataBytes")[0]) == bytes(range(64))
+            if kill_can:
+                os.kill(int(pid_file.read_text()), signal.SIGKILL)
+                while call("record-status")["status"] != "INCOMPLETE":
+                    assert monotonic() < deadline, "CAN interruption not reported"
+                    sleep(.01)
+        call("frame")
+        call("advance-clock", delta_ns=0)
+        assert call("record-stop-group", group=1)["values"] == 5
         # The stop command advances one ns. Group 2 runs without group 1.
         call("advance-clock", delta_ns=39_999_999)
         assert call("measure")["samples"]
         status = call("record-stop")
         host.stdin.close()
         assert host.wait(timeout=5) == 0
+    if kill_can:
+        assert status["status"] == "INCOMPLETE" and status["raw_can"]["writer_exit"] == -signal.SIGKILL
+        assert status["raw_can"]["terminal_loss"] == status["raw_can"]["lost"] == 1
+        assert status["groups"]["2"]["status"] == "COMPLETE"
+        assert scan_probe_session(root / "raw-can")["complete"] == [
+            "segment_000000.mf4", "segment_000001.mf4"]
+        return status
     assert status["status"] == "COMPLETE" and status["groups"]["2"]["values"] == 3, status
     primary = Mdf(str(root / "segment_000000.mf4"))
     assert primary.get_channel_data("Commit").tolist() == [1, 2]
@@ -103,6 +126,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("--can-writer", type=Path)
+    parser.add_argument("--kill-can", action="store_true")
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        print(json.dumps(run(args.binary.resolve(strict=True), Path(directory), args.can_writer), indent=2))
+        print(json.dumps(run(args.binary.resolve(strict=True), Path(directory), args.can_writer, kill_can=args.kill_can), indent=2))
