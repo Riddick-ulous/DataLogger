@@ -35,6 +35,17 @@ class LocalDeployment:
         finally:
             os.close(directory)
 
+    def validate(self, actor, raw):
+        manifest = DeploymentManifest.parse(raw)
+        if not self.authorize(actor, "validate", manifest.identity):
+            raise PermissionError("deployment validation denied")
+        return self._admitted(actor, raw, manifest).identity
+
+    def _admitted(self, actor, raw, manifest):
+        if self.admit(actor, raw) != manifest:
+            raise ValueError("deployment admission changed manifest identity")
+        return manifest
+
     def activate(self, actor, raw):
         return self._apply(actor, raw, "activate")
 
@@ -50,8 +61,7 @@ class LocalDeployment:
         if (state["state"] != "IN_DOUBT" or state["target"] != manifest.identity or
                 state.get("target_manifest_sha256") != sha256(raw).hexdigest()):
             raise ValueError("manifest is not the pending deployment")
-        if self.admit(actor, raw) != manifest:
-            raise ValueError("deployment admission changed manifest identity")
+        self._admitted(actor, raw, manifest)
         return self._verify_and_commit(state, manifest)
 
     def _apply(self, actor, raw, action):
@@ -63,8 +73,7 @@ class LocalDeployment:
             raise RuntimeError("deployment requires reconciliation")
         if action == "rollback" and manifest.identity != state["previous_good"]:
             raise ValueError("rollback target differs from previous-good")
-        if self.admit(actor, raw) != manifest:
-            raise ValueError("deployment admission changed manifest identity")
+        self._admitted(actor, raw, manifest)
         # Prepare may reject before any active runtime is disturbed.
         prepared = self.runtime.prepare(manifest)
         self._save(state | {"target": manifest.identity, "state": "IN_DOUBT",

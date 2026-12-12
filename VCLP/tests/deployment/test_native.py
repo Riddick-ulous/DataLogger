@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from uuid import UUID
 
+from engineering.common.session import EngineeringSession
 from services.deployment.local import LocalDeployment
 from services.deployment.manifest import admit_deployment
 from services.deployment.native import NativePublication, PrelinkedDeployment
@@ -79,7 +80,14 @@ class NativeDeploymentTest(unittest.TestCase):
                                   verify_bundle=lambda *_: True, admit_resources=lambda *_: True))
                 path = root / "state.json"
                 deploy = LocalDeployment(path, **policy)
-                first = deploy.activate("operator", manifest(b"A", 1))
+                engineering = EngineeringSession("operator", calibration=None, authorize=authorize,
+                                                 deployment_service=deploy)
+                self.assertEqual(engineering.deployment()["state"], "IDLE")
+                first = engineering.validate_deployment(manifest(b"A", 1))
+                self.assertEqual(engineering.activate_deployment(manifest(b"A", 1)), first)
+                engineering.close()
+                with self.assertRaises(PermissionError):
+                    engineering.deployment()
                 self.assertEqual(owner.readback(), ("A", NativePublication(3, (43, 2))))
                 with self.assertRaises(PermissionError):
                     deploy.activate("viewer", manifest(b"BB"))
@@ -98,7 +106,10 @@ class NativeDeploymentTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "not the pending"):
                     deploy.reconcile("operator", manifest(b"BB") + b" ")
                 owner.hide_identity = False
-                second = deploy.reconcile("operator", manifest(b"BB"))
+                reconnected = EngineeringSession("operator", calibration=None, authorize=authorize,
+                                                  deployment_service=deploy)
+                second = reconnected.reconcile_deployment(manifest(b"BB"))
+                self.assertEqual(reconnected.deployment()["active_generation"], 4)
                 self.assertEqual(deploy.status()["previous_good"], first)
                 self.assertEqual(owner.readback(), ("B", NativePublication(4, (128, 6))))
                 self.assertEqual(deploy.rollback("operator", manifest(b"A", 1)), first)

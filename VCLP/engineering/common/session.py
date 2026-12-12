@@ -8,13 +8,14 @@ class EngineeringSession:
     """Host dispatch-owner session with an admitted principal and read policy."""
 
     def __init__(self, principal, *, calibration, authorize, measurement=None,
-                 recording_status=None, deployment_status=None):
+                 recording_status=None, deployment_status=None, deployment_service=None):
         self.principal = principal
         self.calibration = calibration
         self.authorize = authorize
         self.measurement = measurement
         self.recording_status = recording_status
         self.deployment_status = deployment_status
+        self.deployment_service = deployment_service
         self.closed = False
         self._transactions = {}
 
@@ -102,6 +103,28 @@ class EngineeringSession:
 
     def deployment(self):
         self._check("read", "deployment")
+        if self.deployment_service is not None:
+            return self.deployment_service.status()
         if self.deployment_status is None:
             raise LookupError("deployment status unavailable")
         return self.deployment_status()
+
+
+    def validate_deployment(self, manifest):
+        return self._deploy("validate", manifest)
+
+    def activate_deployment(self, manifest):
+        return self._deploy("activate", manifest)
+
+    def rollback_deployment(self, manifest):
+        return self._deploy("rollback", manifest)
+
+    def reconcile_deployment(self, manifest):
+        return self._deploy("verify", manifest)
+
+    def _deploy(self, action, manifest):
+        self._check(action, "deployment")
+        if self.deployment_service is None:
+            raise LookupError("deployment service unavailable")
+        operation = "reconcile" if action == "verify" else action
+        return getattr(self.deployment_service, operation)(self.principal, manifest)
