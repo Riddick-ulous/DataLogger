@@ -25,11 +25,11 @@ def run(writer, can, folder):
                      payload=payload.hex())
                 for bus, (dlc, flags, payload) in enumerate(zip([0, 8, 15, 15], [0, 2, 12, 31], vectors))]
 
-    def record(name, can_binary, frames):
+    def record(name, can_binary, frames, after=()):
         out = folder / name
         requests = [dict(command="record-start", path=str(out), backend="native",
                          objects=[str(UUID(int=2))], raw_can=True),
-                    {"command": "frame"}, *frames, {"command": "frame"}, {"command": "record-stop"}]
+                    {"command": "frame"}, *frames, *after, {"command": "frame"}, {"command": "record-stop"}]
         result = subprocess.run([sys.executable, "-m", "engineering.cli", "--editable",
                                  "--journal", folder / f"{name}.journal", "--native-writer", writer,
                                  "--native-can-writer", can_binary],
@@ -39,7 +39,12 @@ def run(writer, can, folder):
         assert all("result" in response for response in responses), responses[-6:]
         return out, responses[-1]["result"]
 
-    out, status = record("normal", can, stimulus)
+    initial = hashlib.sha256((ROOT / "build/host/generated_virtual_bindings.dataset.json").read_bytes()).hexdigest()
+    tx = str(UUID(int=8462))
+    changes = [dict(command="cell", tx=tx, base=initial, object=str(UUID(int=5)),
+                    coordinates=[1, 1], value=8.),
+               dict(command="prepare", tx=tx), dict(command="activate", tx=tx)]
+    out, status = record("normal", can, stimulus, changes)
     assert status["status"] == "COMPLETE" and status["raw_can"]["records"] == 6, status
     plan = json.loads((out / "capture-plan.json").read_bytes())
     from core.diagnostics.core_samples import core_samples
@@ -59,7 +64,11 @@ def run(writer, can, folder):
     raw_path = out / "raw-can.mf4"
     assert hashlib.sha256(raw_path.read_bytes()).hexdigest() == plan["raw_can"]["sha256"]
     segment, = scan_probe_session(out)["complete"]
-    assert Mdf(str(out / segment)).get_channel_data("Signal.Value1").tolist() == [5., 5.]
+    recorded = Mdf(str(out / segment))
+    assert recorded.get_channel_data("Signal.Value1").tolist() == [5., 7.]
+    assert recorded.get_channel_data("Signal.Value1.RevisionRef").tolist() == [1, 2]
+    with MDF(out / "calibration-events.mf4") as mdf:
+        assert len(mdf.get("System.Event.RecordV1", raw=True).samples) == 5
     with MDF(raw_path) as mdf:
         for name, expected in {
             "BusChannel": [0, 0, 1, 2, 3, 0], "ID": [0x321, 289, 290, 291, 292, 0x321],
@@ -70,7 +79,7 @@ def run(writer, can, folder):
             assert mdf.get("CAN_DataFrame." + name, raw=name != "DataLength").samples.tolist() == expected, name
         payload = mdf.get("CAN_DataFrame.DataBytes", raw=True).samples
         assert [bytes(row[:length]) for row, length in zip(payload[1:-1], lengths, strict=True)] == vectors
-        for name, expected in {"SourceNs": list(range(2, 8)), "ReceiveNs": list(range(2, 8)),
+        for name, expected in {"SourceNs": [*range(2, 7), 10], "ReceiveNs": [*range(2, 7), 10],
                                "Sequence": list(range(1, 7)), "Epoch": [0] * 6, "Quality": [1] * 6, "LostBefore": [0] * 6}.items():
             assert mdf.get(name).samples.tolist() == expected, name
         for name, offset in (("Boot0", 0), ("Boot8", 8)):
@@ -88,6 +97,7 @@ def run(writer, can, folder):
     with MDF(out / "raw-can.mf4") as mdf:
         assert mdf.get("Sequence").samples.tolist() == list(range(1, records + 1))
     return {"normal": status, "saturated": saturated, "core_channels_verified": len(profiles),
+            "verified_calibrated_values": [5, 7],
             "authoritative_core_providers_verified": 6}
 
 

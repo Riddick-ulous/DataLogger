@@ -1,0 +1,1945 @@
+{
+  "profile_sha256": "39960c8c2985dab9d23d80138e66916180637b96b2176b92050110877208ffd4",
+  "sampling": "At a due frame on the Virtual ECU logical clock; no synthesized backfill.",
+  "event_schema": {
+    "version": 1,
+    "bytes": 144,
+    "encoding": "little_endian",
+    "fields": [
+      [
+        0,
+        "version",
+        "u8"
+      ],
+      [
+        1,
+        "quality",
+        "u8"
+      ],
+      [
+        2,
+        "kind",
+        "u16"
+      ],
+      [
+        4,
+        "flags",
+        "u16"
+      ],
+      [
+        6,
+        "detail",
+        "u16"
+      ],
+      [
+        8,
+        "configuration_generation",
+        "u32"
+      ],
+      [
+        12,
+        "epoch",
+        "u32"
+      ],
+      [
+        16,
+        "source_ns",
+        "u64"
+      ],
+      [
+        24,
+        "sequence",
+        "u64"
+      ],
+      [
+        32,
+        "boot_uuid",
+        "bytes16"
+      ],
+      [
+        48,
+        "domain",
+        "u16"
+      ],
+      [
+        50,
+        "node",
+        "u8"
+      ],
+      [
+        51,
+        "core",
+        "u8"
+      ],
+      [
+        52,
+        "count",
+        "u32"
+      ],
+      [
+        56,
+        "last_source_ns",
+        "u64"
+      ],
+      [
+        64,
+        "subject_uuid",
+        "bytes16"
+      ],
+      [
+        80,
+        "artifact_sha256",
+        "bytes32"
+      ],
+      [
+        112,
+        "argument0",
+        "u64"
+      ],
+      [
+        120,
+        "argument1",
+        "u64"
+      ],
+      [
+        128,
+        "producer_uuid",
+        "bytes16"
+      ]
+    ]
+  },
+  "approved_reservations": {
+    "ordinary": 256,
+    "critical": 32,
+    "recovery": 16,
+    "writer_bytes_per_s": 80000
+  },
+  "channels": [
+    {
+      "name": "System.Node.0.State",
+      "uuid": "9ab1f7cb-fb34-5d09-98ad-da6d913a0692",
+      "producer": "Node health service, local ICD-11 lifecycle state",
+      "rate_hz": 1,
+      "capability": "3 nodes",
+      "source": "ICD-11, GAP09",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "SYS"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Node.1.State",
+      "uuid": "6c2171d4-215a-5e79-8370-e46375940ca7",
+      "producer": "Node health service, local ICD-11 lifecycle state",
+      "rate_hz": 1,
+      "capability": "3 nodes",
+      "source": "ICD-11, GAP09",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "SYS"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Node.2.State",
+      "uuid": "26083f96-317e-5df1-b8f5-5a18456fec31",
+      "producer": "Node health service, local ICD-11 lifecycle state",
+      "rate_hz": 1,
+      "capability": "3 nodes",
+      "source": "ICD-11, GAP09",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "SYS"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Node.0.CpuBusy",
+      "uuid": "c6ee07bf-928e-5347-99bf-35d4bfae4290",
+      "producer": "Node health, total busy core-time / available core-time over last second",
+      "rate_hz": 1,
+      "capability": "3 nodes, scheduler/OS counters",
+      "source": "GA-001, AR45",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "ppm",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Node.1.CpuBusy",
+      "uuid": "6413f61b-7557-5e83-bac7-85ec468f636a",
+      "producer": "Node health, total busy core-time / available core-time over last second",
+      "rate_hz": 1,
+      "capability": "3 nodes, scheduler/OS counters",
+      "source": "GA-001, AR45",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "ppm",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Node.2.CpuBusy",
+      "uuid": "edc5cd80-c481-5a7c-9d59-a37f634d0cb1",
+      "producer": "Node health, total busy core-time / available core-time over last second",
+      "rate_hz": 1,
+      "capability": "3 nodes, scheduler/OS counters",
+      "source": "GA-001, AR45",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "ppm",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Node.0.RamUsed",
+      "uuid": "52a821cb-6179-5567-9144-e604f1d07a07",
+      "producer": "Node health, physical used bytes in admitted memory region at observation",
+      "rate_hz": 1,
+      "capability": "3 nodes, memory inventory",
+      "source": "GA-001, AR45",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "B",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Node.1.RamUsed",
+      "uuid": "7f07e4af-4485-5abe-9b8c-1cd9de886402",
+      "producer": "Node health, physical used bytes in admitted memory region at observation",
+      "rate_hz": 1,
+      "capability": "3 nodes, memory inventory",
+      "source": "GA-001, AR45",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "B",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Node.2.RamUsed",
+      "uuid": "4e093b46-37a1-5c45-9f59-a833a10de91b",
+      "producer": "Node health, physical used bytes in admitted memory region at observation",
+      "rate_hz": 1,
+      "capability": "3 nodes, memory inventory",
+      "source": "GA-001, AR45",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "B",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Core.0.DeadlineMiss",
+      "uuid": "ff15612a-c538-5e8f-b29b-0e3718e47948",
+      "producer": "User scheduler, cumulative misses incl. skipped releases since boot",
+      "rate_hz": 1,
+      "capability": "4 user cores",
+      "source": "ICD-02/11, AR23/45",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Core.1.DeadlineMiss",
+      "uuid": "d050b97d-6f13-53d8-bd54-2b71d7940ebe",
+      "producer": "User scheduler, cumulative misses incl. skipped releases since boot",
+      "rate_hz": 1,
+      "capability": "4 user cores",
+      "source": "ICD-02/11, AR23/45",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Core.2.DeadlineMiss",
+      "uuid": "90c7d0c9-733f-56e3-95cc-3e1574d3fc32",
+      "producer": "User scheduler, cumulative misses incl. skipped releases since boot",
+      "rate_hz": 1,
+      "capability": "4 user cores",
+      "source": "ICD-02/11, AR23/45",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Core.3.DeadlineMiss",
+      "uuid": "d3ebe99b-f28e-5bb3-80e5-60eb172311f7",
+      "producer": "User scheduler, cumulative misses incl. skipped releases since boot",
+      "rate_hz": 1,
+      "capability": "4 user cores",
+      "source": "ICD-02/11, AR23/45",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.0.HighWater",
+      "uuid": "aeed5184-4190-502e-88a0-33959daa2376",
+      "producer": "Reporting system core, lifetime peak occupied entries since ring reset",
+      "rate_hz": 1,
+      "capability": "8 signal/event directions, ICD-03",
+      "source": "GA-001, ICD-03/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "entries",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.1.HighWater",
+      "uuid": "41112bdd-fbaa-56d4-ac42-d6c54bfcfaff",
+      "producer": "Reporting system core, lifetime peak occupied entries since ring reset",
+      "rate_hz": 1,
+      "capability": "8 signal/event directions, ICD-03",
+      "source": "GA-001, ICD-03/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "entries",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.2.HighWater",
+      "uuid": "06417fdf-15b0-5608-bce5-51557a4c4aac",
+      "producer": "Reporting system core, lifetime peak occupied entries since ring reset",
+      "rate_hz": 1,
+      "capability": "8 signal/event directions, ICD-03",
+      "source": "GA-001, ICD-03/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "entries",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.3.HighWater",
+      "uuid": "9b79bece-9fc5-54ce-ad16-d5e0b91e10c5",
+      "producer": "Reporting system core, lifetime peak occupied entries since ring reset",
+      "rate_hz": 1,
+      "capability": "8 signal/event directions, ICD-03",
+      "source": "GA-001, ICD-03/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "entries",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.4.HighWater",
+      "uuid": "bd1d7b73-4a67-551d-8c0c-500a7c78fb61",
+      "producer": "Reporting system core, lifetime peak occupied entries since ring reset",
+      "rate_hz": 1,
+      "capability": "8 signal/event directions, ICD-03",
+      "source": "GA-001, ICD-03/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "entries",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.5.HighWater",
+      "uuid": "18258b31-5aea-5656-b823-b3ea8c564de6",
+      "producer": "Reporting system core, lifetime peak occupied entries since ring reset",
+      "rate_hz": 1,
+      "capability": "8 signal/event directions, ICD-03",
+      "source": "GA-001, ICD-03/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "entries",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.6.HighWater",
+      "uuid": "97269629-978b-5452-883c-2d95b0b9602b",
+      "producer": "Reporting system core, lifetime peak occupied entries since ring reset",
+      "rate_hz": 1,
+      "capability": "8 signal/event directions, ICD-03",
+      "source": "GA-001, ICD-03/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "entries",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.7.HighWater",
+      "uuid": "9131be95-f348-5341-a620-f51e3b09a1c5",
+      "producer": "Reporting system core, lifetime peak occupied entries since ring reset",
+      "rate_hz": 1,
+      "capability": "8 signal/event directions, ICD-03",
+      "source": "GA-001, ICD-03/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "entries",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.0.Dropped",
+      "uuid": "b086bc80-1d9c-5f87-9333-60672ff42719",
+      "producer": "Reporting system core copies owner counter, cumulative rejected records since ring reset",
+      "rate_hz": 1,
+      "capability": "same 8 queues",
+      "source": "ICD-03/11, GAP09",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.1.Dropped",
+      "uuid": "765bb4b3-1791-57f2-8fa1-237319e8fafd",
+      "producer": "Reporting system core copies owner counter, cumulative rejected records since ring reset",
+      "rate_hz": 1,
+      "capability": "same 8 queues",
+      "source": "ICD-03/11, GAP09",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.2.Dropped",
+      "uuid": "02a93f38-48f2-5264-9b1b-deb70689e5f8",
+      "producer": "Reporting system core copies owner counter, cumulative rejected records since ring reset",
+      "rate_hz": 1,
+      "capability": "same 8 queues",
+      "source": "ICD-03/11, GAP09",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.3.Dropped",
+      "uuid": "49e25874-217b-5230-9d11-463d3e870b0d",
+      "producer": "Reporting system core copies owner counter, cumulative rejected records since ring reset",
+      "rate_hz": 1,
+      "capability": "same 8 queues",
+      "source": "ICD-03/11, GAP09",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.4.Dropped",
+      "uuid": "5494cb0a-926b-5cf4-a15e-e2422ec6db82",
+      "producer": "Reporting system core copies owner counter, cumulative rejected records since ring reset",
+      "rate_hz": 1,
+      "capability": "same 8 queues",
+      "source": "ICD-03/11, GAP09",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.5.Dropped",
+      "uuid": "f4a0a187-3cb1-5547-b15c-22857d8c130e",
+      "producer": "Reporting system core copies owner counter, cumulative rejected records since ring reset",
+      "rate_hz": 1,
+      "capability": "same 8 queues",
+      "source": "ICD-03/11, GAP09",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.6.Dropped",
+      "uuid": "f9f1c98d-b5f1-5491-a3fb-9c7c0e26f4d5",
+      "producer": "Reporting system core copies owner counter, cumulative rejected records since ring reset",
+      "rate_hz": 1,
+      "capability": "same 8 queues",
+      "source": "ICD-03/11, GAP09",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Ipc.7.Dropped",
+      "uuid": "7ee08896-b18c-532e-9db4-fb8250398eec",
+      "producer": "Reporting system core copies owner counter, cumulative rejected records since ring reset",
+      "rate_hz": 1,
+      "capability": "same 8 queues",
+      "source": "ICD-03/11, GAP09",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.0.Load",
+      "uuid": "80ee64dc-bee2-5df5-99f5-5dc41e4dcea0",
+      "producer": "CAN driver occupancy, fraction of observed busy time in last second",
+      "rate_hz": 1,
+      "capability": "4 buses, supported occupancy observation",
+      "source": "GA-001, AR03/40",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "ppm",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.1.Load",
+      "uuid": "25684a88-3804-5b2a-9b31-67ed571c0f0d",
+      "producer": "CAN driver occupancy, fraction of observed busy time in last second",
+      "rate_hz": 1,
+      "capability": "4 buses, supported occupancy observation",
+      "source": "GA-001, AR03/40",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "ppm",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.2.Load",
+      "uuid": "468bfbb2-ad20-503f-a8ee-065c771c5a53",
+      "producer": "CAN driver occupancy, fraction of observed busy time in last second",
+      "rate_hz": 1,
+      "capability": "4 buses, supported occupancy observation",
+      "source": "GA-001, AR03/40",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "ppm",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.3.Load",
+      "uuid": "f0ed8035-79ce-57da-ad6f-82d306202450",
+      "producer": "CAN driver occupancy, fraction of observed busy time in last second",
+      "rate_hz": 1,
+      "capability": "4 buses, supported occupancy observation",
+      "source": "GA-001, AR03/40",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "ppm",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.0.Rx",
+      "uuid": "aca646d4-86e6-581d-a516-56a88884dbc6",
+      "producer": "CAN driver, valid completed RX frames since boot",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ARCH GAP09 draft",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": "Virtual ECU accepted RX ingress counter",
+      "host_availability": "valid in connected profile",
+      "target_availability": "requires target provider and verification",
+      "evidence": "R05-generalized-linux.json"
+    },
+    {
+      "name": "System.Can.1.Rx",
+      "uuid": "f0657bcb-7ae9-53e6-863c-5626497b7b19",
+      "producer": "CAN driver, valid completed RX frames since boot",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ARCH GAP09 draft",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": "Virtual ECU accepted RX ingress counter",
+      "host_availability": "valid in connected profile",
+      "target_availability": "requires target provider and verification",
+      "evidence": "R05-generalized-linux.json"
+    },
+    {
+      "name": "System.Can.2.Rx",
+      "uuid": "c54240cb-0421-539f-a81f-ef3f4c9a74b6",
+      "producer": "CAN driver, valid completed RX frames since boot",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ARCH GAP09 draft",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": "Virtual ECU accepted RX ingress counter",
+      "host_availability": "valid in connected profile",
+      "target_availability": "requires target provider and verification",
+      "evidence": "R05-generalized-linux.json"
+    },
+    {
+      "name": "System.Can.3.Rx",
+      "uuid": "9a7bf8dd-315a-5d88-b95d-9e3cf77d61a2",
+      "producer": "CAN driver, valid completed RX frames since boot",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ARCH GAP09 draft",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": "Virtual ECU accepted RX ingress counter",
+      "host_availability": "valid in connected profile",
+      "target_availability": "requires target provider and verification",
+      "evidence": "R05-generalized-linux.json"
+    },
+    {
+      "name": "System.Can.0.Tx",
+      "uuid": "a9f0d03c-464c-5d9d-b000-20a82ae4d68e",
+      "producer": "CAN driver, confirmed TX frames since boot",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ARCH GAP09 draft",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.1.Tx",
+      "uuid": "3f78a310-3dbd-503d-9119-33816c4ca230",
+      "producer": "CAN driver, confirmed TX frames since boot",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ARCH GAP09 draft",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.2.Tx",
+      "uuid": "78837526-9ea2-5b81-960b-bf6ecba09563",
+      "producer": "CAN driver, confirmed TX frames since boot",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ARCH GAP09 draft",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.3.Tx",
+      "uuid": "5c6166cc-a9c4-5ebc-94a9-5a013661e2b5",
+      "producer": "CAN driver, confirmed TX frames since boot",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ARCH GAP09 draft",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.0.Errors",
+      "uuid": "02711a16-cd00-5af5-bef5-beb2fcc3cbe2",
+      "producer": "CAN driver, controller error indications since boot",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "GA-001, ICD-11",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.1.Errors",
+      "uuid": "85c027c4-da94-5c07-810c-0c9e60a6e4f0",
+      "producer": "CAN driver, controller error indications since boot",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "GA-001, ICD-11",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.2.Errors",
+      "uuid": "05fbbdfc-c29c-5f6d-8478-ed79add56750",
+      "producer": "CAN driver, controller error indications since boot",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "GA-001, ICD-11",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.3.Errors",
+      "uuid": "5d6c3b50-3eb0-58da-a507-932825755876",
+      "producer": "CAN driver, controller error indications since boot",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "GA-001, ICD-11",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.0.Drops",
+      "uuid": "539b6333-ba9e-589e-8655-f3d821e7ce56",
+      "producer": "CAN driver, explicitly counted rejected or lost frames since boot; mark GAP if exact count unknown",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ICD-05/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.1.Drops",
+      "uuid": "48ee75e3-621d-53fb-a059-6a3c5178a5f7",
+      "producer": "CAN driver, explicitly counted rejected or lost frames since boot; mark GAP if exact count unknown",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ICD-05/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.2.Drops",
+      "uuid": "8d1ef027-3eba-5715-a399-e13d92c7c7e5",
+      "producer": "CAN driver, explicitly counted rejected or lost frames since boot; mark GAP if exact count unknown",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ICD-05/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.3.Drops",
+      "uuid": "381d4034-388b-5284-8a53-24f9656b1037",
+      "producer": "CAN driver, explicitly counted rejected or lost frames since boot; mark GAP if exact count unknown",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ICD-05/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.0.State",
+      "uuid": "49073618-11b6-51d6-8f94-27bc12d2a358",
+      "producer": "CAN driver, ISO controller state",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ICD-05/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "CAN"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.1.State",
+      "uuid": "e737c21b-cac2-50d9-b8bf-e9ca2a1964d6",
+      "producer": "CAN driver, ISO controller state",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ICD-05/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "CAN"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.2.State",
+      "uuid": "397d0c52-1dde-5ffd-badd-771b4e655a5b",
+      "producer": "CAN driver, ISO controller state",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ICD-05/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "CAN"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Can.3.State",
+      "uuid": "fa5dccde-9556-523e-8e46-598e0a5528f4",
+      "producer": "CAN driver, ISO controller state",
+      "rate_hz": 1,
+      "capability": "4 buses",
+      "source": "ICD-05/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "CAN"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Time.0.State",
+      "uuid": "63e79a8c-2169-5d91-b510-6bc0d837e46e",
+      "producer": "Time service, local sync/holdover state",
+      "rate_hz": 1,
+      "capability": "3 nodes, local clock",
+      "source": "ICD-06/11, GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "TIME"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Time.1.State",
+      "uuid": "b8869d8f-4641-574c-a186-3bafae6eb4ed",
+      "producer": "Time service, local sync/holdover state",
+      "rate_hz": 1,
+      "capability": "3 nodes, local clock",
+      "source": "ICD-06/11, GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "TIME"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Time.2.State",
+      "uuid": "219f1919-a436-5109-907d-4e5ac9e0f463",
+      "producer": "Time service, local sync/holdover state",
+      "rate_hz": 1,
+      "capability": "3 nodes, local clock",
+      "source": "ICD-06/11, GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "TIME"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Time.0.Uncertainty",
+      "uuid": "3eca0f2c-2202-5776-a5eb-56070ffe6e93",
+      "producer": "Time service, current declared upper error estimate",
+      "rate_hz": 1,
+      "capability": "3 nodes, valid mapping estimate",
+      "source": "ICD-06/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "ns",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Time.1.Uncertainty",
+      "uuid": "f3d6e024-6f49-524a-9c02-28071fb33ff3",
+      "producer": "Time service, current declared upper error estimate",
+      "rate_hz": 1,
+      "capability": "3 nodes, valid mapping estimate",
+      "source": "ICD-06/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "ns",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Time.2.Uncertainty",
+      "uuid": "d45746d2-461f-5883-9631-335e6b6a0bfd",
+      "producer": "Time service, current declared upper error estimate",
+      "rate_hz": 1,
+      "capability": "3 nodes, valid mapping estimate",
+      "source": "ICD-06/11",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "ns",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Time.0.Epoch",
+      "uuid": "4f0656d2-61dc-57c4-b9f2-e3438b2de53f",
+      "producer": "Time service, local epoch ID in current time domain",
+      "rate_hz": 1,
+      "capability": "3 nodes",
+      "source": "ICD-06, GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Time.1.Epoch",
+      "uuid": "255e85bc-658e-5545-ab4d-202017554363",
+      "producer": "Time service, local epoch ID in current time domain",
+      "rate_hz": 1,
+      "capability": "3 nodes",
+      "source": "ICD-06, GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Time.2.Epoch",
+      "uuid": "f5d0f042-1fd9-588b-87a5-53c62ff45a13",
+      "producer": "Time service, local epoch ID in current time domain",
+      "rate_hz": 1,
+      "capability": "3 nodes",
+      "source": "ICD-06, GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Logging.State",
+      "uuid": "d2d864c8-d7bd-55b6-8972-83c1071dfa53",
+      "producer": "Logger, lifecycle status",
+      "rate_hz": 1,
+      "capability": "Linux capture/writer",
+      "source": "GAP04, GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "LOG"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Logging.SessionId",
+      "uuid": "bccb711b-3cc1-5a58-9f0d-448beb0f67d8",
+      "producer": "Logger, RFC UUID byte order, invalid when no session",
+      "rate_hz": 1,
+      "capability": "Linux capture/writer",
+      "source": "GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "array",
+        "dimensions": [
+          16
+        ],
+        "element": {
+          "kind": "u8"
+        }
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Logging.Armed",
+      "uuid": "280ad0c0-4498-59b1-bd73-e5c103d81ee6",
+      "producer": "Logger, trigger engine armed",
+      "rate_hz": 1,
+      "capability": "Linux logger",
+      "source": "GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "bool"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Logging.Triggered",
+      "uuid": "f84768bd-980d-597f-8901-2d1abf713e21",
+      "producer": "Logger, active protected capture window",
+      "rate_hz": 1,
+      "capability": "Linux logger",
+      "source": "GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "bool"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Logging.PendingBytes",
+      "uuid": "17e5a8d7-2c3b-5d86-a5fd-0e59304e54a6",
+      "producer": "Logger, bytes queued for persistence",
+      "rate_hz": 1,
+      "capability": "Linux logger",
+      "source": "GA-001, ICD-08",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "B",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Logging.Dropped",
+      "uuid": "7cfe8090-8a90-5b70-8c1f-dcd8bd59ccfe",
+      "producer": "Logger, positive number of rejected observations since session start",
+      "rate_hz": 1,
+      "capability": "Linux logger",
+      "source": "GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": "Native user FIFO rejected observations",
+      "host_availability": "valid in connected profile",
+      "target_availability": "requires target provider and verification",
+      "evidence": "R05-generalized-linux.json"
+    },
+    {
+      "name": "System.Logging.Committed",
+      "uuid": "84a11ded-e3f8-5613-8461-191bafcb113f",
+      "producer": "Logger, confirmed finalized segment bytes this session",
+      "rate_hz": 1,
+      "capability": "Linux logger",
+      "source": "GA-001, ICD-08",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "B",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": "Committed native measurement segment files",
+      "host_availability": "valid in connected profile",
+      "target_availability": "requires target provider and verification",
+      "evidence": "R05-generalized-linux.json"
+    },
+    {
+      "name": "System.Logging.FreeSpace",
+      "uuid": "1a8a7a00-cd3e-5c1b-93e8-e54938c57bba",
+      "producer": "Logger, available bytes for session volume",
+      "rate_hz": 1,
+      "capability": "Linux storage status",
+      "source": "GA-001, ICD-08",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "B",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Logging.OldestRetained",
+      "uuid": "6de8dabf-7cda-533c-90a1-e513d92e38de",
+      "producer": "Logger, timestamp in session clock as a value, invalid if empty",
+      "rate_hz": 1,
+      "capability": "Linux logger + session time mapping",
+      "source": "GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "u64"
+      },
+      "unit": "ns",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Logging.ConfigGeneration",
+      "uuid": "dbe0092b-a590-5fbb-9cb1-b80c378aea93",
+      "producer": "Logger, active capture configuration generation",
+      "rate_hz": 1,
+      "capability": "Linux logger",
+      "source": "GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "count",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Storage.State",
+      "uuid": "18cc0002-140a-507b-b049-147c16081849",
+      "producer": "Storage owner, state of logging volume",
+      "rate_hz": 1,
+      "capability": "storage adapter",
+      "source": "ICD-08/11, GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "SSD"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Power.Supply",
+      "uuid": "a86a8ca3-f7d8-5ed9-988d-2425634c02a5",
+      "producer": "Power service, supply selection and health",
+      "rate_hz": 1,
+      "capability": "main supply/backup status",
+      "source": "ICD-11, GA-001",
+      "priority": "P1",
+      "type": {
+        "kind": "u8",
+        "enumeration": "POWER"
+      },
+      "unit": "1",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Power.InputVoltage",
+      "uuid": "ba304b14-927b-576f-aa78-62c43d6279a1",
+      "producer": "Power service, main feed observation",
+      "rate_hz": 1,
+      "capability": "sense channel if fitted",
+      "source": "GA-001 supply",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "mV",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    },
+    {
+      "name": "System.Power.BackupSoC",
+      "uuid": "88b8b742-cc4f-500a-a576-206322bf4a90",
+      "producer": "Power service, reported usable charge fraction",
+      "rate_hz": 1,
+      "capability": "fuel gauge if fitted",
+      "source": "ICD-11 battery",
+      "priority": "P1",
+      "type": {
+        "kind": "u32"
+      },
+      "unit": "ppm",
+      "timestamp": "producer_monotonic_ns",
+      "stale_after_ns": 2000000000,
+      "unavailable_quality": 0,
+      "retention": "session_R",
+      "host_provider": null,
+      "host_availability": "unavailable in connected profile; VALID cleared",
+      "target_availability": "requires target provider and verification",
+      "evidence": null
+    }
+  ],
+  "events": [
+    {
+      "code": 1,
+      "name": "System.Event.BootReset",
+      "uuid": "6467c38a-4067-553b-84ff-cd3f93136d7b",
+      "producer": "Node lifecycle / node",
+      "payload": "reset reason / local boot counter",
+      "priority": "P0",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 2,
+      "name": "System.Event.Watchdog",
+      "uuid": "08185347-562f-534a-8fc3-b9f0299cd6f7",
+      "producer": "Watchdog / node or app",
+      "payload": "transition / cause code",
+      "priority": "P0",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 3,
+      "name": "System.Event.DeadlineMiss",
+      "uuid": "69e12305-4c54-55b8-b2aa-25f2c2eb6270",
+      "producer": "Scheduler / task",
+      "payload": "max lateness ns / release ID (last)",
+      "priority": "P1",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 4,
+      "name": "System.Event.CanError",
+      "uuid": "5db6d5eb-8cd2-5b36-815c-59e892b94259",
+      "producer": "CAN driver / native bus",
+      "payload": "controller error code / controller status",
+      "priority": "P1",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 5,
+      "name": "System.Event.CanDrop",
+      "uuid": "21eebdda-2519-57f5-95b4-cb319a534d29",
+      "producer": "CAN driver / native bus",
+      "payload": "first / last affected raw sequence when flag bit 5 is set",
+      "priority": "P1",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 6,
+      "name": "System.Event.CanState",
+      "uuid": "47e5e7f7-cd43-538b-a125-057282991d16",
+      "producer": "CAN driver / native bus",
+      "payload": "old / new CAN code including bus-off",
+      "priority": "P0",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 7,
+      "name": "System.Event.BufferFault",
+      "uuid": "4b0fed1f-0767-5941-90cf-1ae50c005559",
+      "producer": "Queue or storage owner / queue or volume",
+      "payload": "peak entries or pending B as declared / rejection reason",
+      "priority": "P0",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 8,
+      "name": "System.Event.StorageState",
+      "uuid": "55dbae70-158a-57dc-96ea-55341ab30af6",
+      "producer": "Storage / volume",
+      "payload": "old / new SSD code",
+      "priority": "P0",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 9,
+      "name": "System.Event.TimeMaster",
+      "uuid": "49a3ceaa-8f05-5f8f-863d-acead3cb7e54",
+      "producer": "Time service / time domain",
+      "payload": "old / new manifest master ID",
+      "priority": "P0",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 10,
+      "name": "System.Event.TimeQuality",
+      "uuid": "548899b4-9133-5df0-9e52-4d2495340fd5",
+      "producer": "Time service / time domain",
+      "payload": "old / new TIME code",
+      "priority": "P0",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 11,
+      "name": "System.Event.Power",
+      "uuid": "ad8bbccc-0c7a-5584-bbf6-9608e8cebb7f",
+      "producer": "Power service / supply",
+      "payload": "old / new POWER code",
+      "priority": "P0",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 12,
+      "name": "System.Event.AppLifecycle",
+      "uuid": "d0f2cb31-e082-5c32-b5b1-cba53e724a7f",
+      "producer": "Runtime / app",
+      "payload": "old / new lifecycle state",
+      "priority": "P1",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 13,
+      "name": "System.Event.Calibration",
+      "uuid": "747d1a20-b92a-5e99-a2a1-3f922f7bb7ac",
+      "producer": "Calibration engine / tx ID",
+      "payload": "phase / outcome, artifact hash required",
+      "priority": "P0",
+      "host_provider": "Calibration transaction journal",
+      "host_status": "partial host verification",
+      "host_admission": "separate CAL-D reservation"
+    },
+    {
+      "code": 14,
+      "name": "System.Event.Deployment",
+      "uuid": "d60c925b-9500-51c9-a77b-a96f727d3489",
+      "producer": "Deployment / tx ID",
+      "payload": "phase / outcome, artifact hash required",
+      "priority": "P0",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 15,
+      "name": "System.Event.Manifest",
+      "uuid": "f46469f7-5471-5a82-b7f1-b3cc62c31067",
+      "producer": "Logger / session",
+      "payload": "schema revision / checkpoint sequence, artifact hash required",
+      "priority": "P0",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 16,
+      "name": "System.Event.Dataset",
+      "uuid": "31fc0c9d-0b08-5110-aff5-2336f3519a64",
+      "producer": "Dataset service / dataset group",
+      "payload": "schema revision / checkpoint sequence, artifact hash required",
+      "priority": "P0",
+      "host_provider": "Calibration revision checkpoints",
+      "host_status": "partial host verification",
+      "host_admission": "separate CAL-D reservation"
+    },
+    {
+      "code": 17,
+      "name": "System.Event.IpcFault",
+      "uuid": "f95e4139-98bb-534b-bb90-0625303c10c5",
+      "producer": "System core / ring",
+      "payload": "reason code / last known queue sequence",
+      "priority": "P1",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    },
+    {
+      "code": 18,
+      "name": "System.Event.LoggingState",
+      "uuid": "849b3eb1-cc7c-50c1-819a-1a7979cc7b09",
+      "producer": "Logger / session",
+      "payload": "old / new LOG code",
+      "priority": "P0",
+      "host_provider": "Native recorder admission and drain",
+      "host_status": "partial host verification",
+      "host_admission": "two dedicated critical records per session"
+    },
+    {
+      "code": 19,
+      "name": "System.Event.LogGap",
+      "uuid": "1fe82815-f6fd-5e1e-a72e-423220944cbb",
+      "producer": "Logger / affected producer or channel",
+      "payload": "count of missing observations if known / reason",
+      "priority": "P0 reserved",
+      "host_provider": null,
+      "host_status": "unverified",
+      "host_admission": null
+    }
+  ]
+}
