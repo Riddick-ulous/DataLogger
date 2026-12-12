@@ -2,6 +2,10 @@
 
 ## Engineering desktop reuse · 2026-12-12
 
+Verified implementation `aca6c18` and assessment snapshot `4586863` on
+`vclp-development`, including the concurrent RK3506 work through `c995d74`.
+WP4.09 and WP4.10 retain partial host evidence and remain open.
+
 The [source and feature assessment](engineering-reuse-assessment.md) pins
 DataLogger `main`, `MCU_Sim` and relevant history, and ClusterManager `main`
 and `phase2-modular-management`. It records the checked source scope,
