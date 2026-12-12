@@ -1,4 +1,5 @@
 """Connected offscreen Qt workflow using the real Virtual ECU and MDF output."""
+from hashlib import sha256
 import importlib.util
 import json
 import os
@@ -34,7 +35,7 @@ class DesktopQtTest(unittest.TestCase):
     def test_connected_workspaces_and_offline_mdf(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtWidgets import QApplication
-        from engineering.sysinspect.offline import channels
+        from engineering.sysinspect.offline import channels, display_series
         from engineering.ui.desktop_services import identity
         from engineering.ui.qt_desktop import FindSys, SysAdmin
         from engineering.ui.qt_inspect import SysInspect
@@ -91,7 +92,8 @@ class DesktopQtTest(unittest.TestCase):
                 self.wait(app, lambda: "7 " in admin.value.text())
                 choose("Signal.Value1")
                 admin.record_dock.raise_()
-                app.processEvents()
+                admin.refresh_status()
+                self.wait(app, lambda: "Logging  OPEN" in admin.summary.text())
                 self.snapshot(admin, "sysadmin")
 
                 reader = SysAdmin(address=address, layout=root / "reader.ini")
@@ -112,6 +114,23 @@ class DesktopQtTest(unittest.TestCase):
                 self.assertEqual(admin.record_state.text(), "OPEN")
                 admin.record_stop()
                 self.wait(app, lambda: admin.record_state.text() == "COMPLETE")
+                choose("Parameter.Gain")
+                admin.cell_value.setText("3")
+                admin.apply_cell()
+                self.wait(app, lambda: not admin.pending)
+                admin.inspect_parameter()
+                self.wait(app, lambda: admin.parameter.toPlainText().strip() == "3.0")
+                choose("curve")
+                admin.coordinates.setText("1")
+                admin.cell_value.setText("5")
+                admin.apply_cell()
+                self.wait(app, lambda: not admin.pending)
+                admin.inspect_parameter()
+                self.wait(app, lambda: "5.0" in admin.parameter.toPlainText())
+                initial = sha256((BUILD / "generated_virtual_bindings.dataset.json").read_bytes()).hexdigest()
+                admin.rollback_revision.setText(initial)
+                admin.rollback_calibration()
+                self.wait(app, lambda: initial in admin.calibration_result.text())
                 admin.close()
                 self.wait(app, lambda: admin.closed)
                 restored = SysAdmin(address=address, layout=root / "admin.ini")
@@ -124,7 +143,13 @@ class DesktopQtTest(unittest.TestCase):
                 windows.append(inspection)
                 inspection.show()
                 recordings = sorted((root / "recordings/desktop").glob("segment_*.mf4"))
-                measurement = next(path for path in recordings if any(item.name == "Derived" for item in channels(path)))
+                samples = {}
+                for path in recordings:
+                    for item in channels(path):
+                        if item.name == "Derived":
+                            samples[path] = display_series(path, item, 0, 60)[1]
+                self.assertEqual({value for points in samples.values() for _, value in points}, {5., 7.})
+                measurement = max(samples, key=lambda path: len(samples[path]))
                 inspection.open_recording(measurement)
                 self.wait(app, lambda: inspection.path is not None)
                 inspection.plot()

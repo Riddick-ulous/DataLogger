@@ -112,12 +112,16 @@ class DesktopServices:
             self.live = None
             client.__exit__()
 
-    def apply_cell(self, device, key, object_id, coordinates, value):
+    def apply_calibration(self, device, key, *, kind, object_id=None, coordinates=(), value=None, revision=None):
         tx = str(uuid4())
         with self.connect(device, key) as client:
-            revision = client.call("status")["active_revision"]
-            client.call("cell", tx=tx, base=revision, object=object_id,
-                        coordinates=coordinates, value=value)
+            base = client.call("status")["active_revision"]
+            if kind == "rollback":
+                client.call("calibration-rollback", tx=tx, revision=revision)
+            elif kind == "parameter":
+                client.call("scalar", tx=tx, base=base, object=object_id, value=value)
+            else:
+                client.call("cell", tx=tx, base=base, object=object_id, coordinates=coordinates, value=value)
             client.call("prepare", tx=tx)
             outcome = client.call("activate", tx=tx)
             return outcome, client.call("status")["active_revision"]
@@ -126,14 +130,14 @@ class DesktopServices:
         with self.connect(device, key) as client:
             if operation == "status":
                 return client.call("deploy-status")
-            raw = Path(manifest_path).read_text(encoding="utf-8")
+            raw = Path(manifest_path).read_bytes().decode("utf-8")
             params = {"manifest": raw}
             if operation in {"activate", "rollback"}:
                 params["expected_generation"] = client.call("deploy-status").get("active_generation", 0)
             return client.call("deploy-" + operation, **params)
 
     def upload(self, device, key, manifest_path, artifact):
-        raw = Path(manifest_path).read_text(encoding="utf-8")
+        raw = Path(manifest_path).read_bytes().decode("utf-8")
         with self.connect(device, key) as client, Path(artifact).open("rb") as source:
             digest = file_digest(source, "sha256").hexdigest()
             progress = client.call("deploy-stage", manifest=raw)[digest]

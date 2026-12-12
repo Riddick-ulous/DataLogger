@@ -1,5 +1,7 @@
 """Offline SysInspect workspace for verified-reader MDF channel queries."""
 
+from pathlib import Path
+
 from PySide6.QtWidgets import QComboBox, QFileDialog, QLabel, QLineEdit
 
 from engineering.sysinspect.offline import channels, display_series
@@ -18,9 +20,10 @@ class SysInspect(Shell):
         self.end = QLineEdit("60")
         self.trace = Trace()
         self.setCentralWidget(panel(heading("SysInspect"), self.description, self.trace))
-        self.dock("Session browser", panel(button("Open MDF…", self.choose), QLabel("Channel"),
+        browser = self.dock("Session browser", panel(button("Open MDF…", self.choose), QLabel("Channel"),
                                            self.selector, QLabel("Start / end (s)"), self.start, self.end,
                                            button("Display range", self.plot)))
+        browser.setMinimumWidth(225)
         self.restore_workspace()
 
     def choose(self):
@@ -29,6 +32,7 @@ class SysInspect(Shell):
             self.open_recording(path)
 
     def open_recording(self, path):
+        path = Path(path)
         def loaded(rows):
             self.path, self.channels = path, rows
             self.selector.clear()
@@ -36,7 +40,7 @@ class SysInspect(Shell):
                 self.selector.addItem(f"{item.name}  ·  group {item.group}:{item.index}")
             derived = next((index for index, item in enumerate(rows) if item.name == "Derived"), 0)
             self.selector.setCurrentIndex(derived if rows else -1)
-            self.description.setText(f"{path} · {len(rows)} channels")
+            self.description.setText(f"{path.name} · {len(rows)} channels")
             self.trace.series([], "")
         self.submit(lambda: channels(path), loaded)
 

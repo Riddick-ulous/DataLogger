@@ -6,8 +6,8 @@ import sys
 from time import monotonic_ns
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QProcess, QSortFilterProxyModel, Qt, QTimer
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QFormLayout, QHBoxLayout,
-                               QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
+from PySide6.QtWidgets import (QAbstractItemView, QFileDialog, QHBoxLayout,
+                               QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy,
                                QTableView, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from engineering.ui.desktop_services import DesktopServices, endpoint, identity
@@ -18,7 +18,9 @@ def panel(*widgets):
     view = QWidget()
     layout = QVBoxLayout(view)
     for widget in widgets:
-        layout.addWidget(widget)
+        if isinstance(widget, QLabel) and not isinstance(widget, Trace):
+            widget.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        layout.addWidget(widget, 1 if isinstance(widget, Trace) else 0)
     return view
 
 
@@ -163,7 +165,7 @@ class SysAdmin(Shell):
         self.summary = QLabel("No connected device")
         self.summary.setWordWrap(True)
         self.setCentralWidget(panel(heading("SysAdmin"), self.endpoint_input, self.key,
-                                    button("Connect", self.connect_device), self.connection,
+                                    button("Connect", self.connect_device), button("Disconnect", self.disconnect_device), self.connection,
                                     button("Refresh system status", self.refresh_status),
                                     self.summary))
         self.model = CatalogModel()
@@ -187,9 +189,10 @@ class SysAdmin(Shell):
         self.trace = Trace()
         self.value = QLabel("No subscription")
         self.provenance = QLabel()
+        self.age = QLabel()
         self.provenance.setWordWrap(True)
         self.live_dock = self.dock("Live Measurement", panel(button("Subscribe to selected signal", self.start_live),
-                                                             self.value, self.provenance, self.trace),
+                                                             self.value, self.age, self.provenance, self.trace),
                                    Qt.BottomDockWidgetArea)
         self.live_dock.visibilityChanged.connect(self.display_visibility)
         self.recording_name = QLineEdit("engineering-session")
@@ -232,6 +235,7 @@ class SysAdmin(Shell):
             self.connecting = False
             self.device, (rows, status) = result
             self.credential = key
+            self.key.clear()
             self.model.reset(rows)
             self.catalog.setColumnWidth(0, 230)
             self.connection.setText(f"{self.device.firmware} · Catalog generation {self.device.generation}")
@@ -247,6 +251,18 @@ class SysAdmin(Shell):
             self.report(error)
 
         self.submit(work, connected, failed)
+
+    def disconnect_device(self):
+        if self.connecting:
+            self.report(ValueError("Connection request is still in progress"))
+            return
+        self.stop_live()
+        self.device = None
+        self.credential = ""
+        self.model.reset([])
+        self.connection.setText("Disconnected")
+        self.summary.setText("No connected device")
+        self.properties.clear()
 
     def request(self, command, done, **fields):
         device, key = self.device, self.credential
@@ -310,6 +326,7 @@ class SysAdmin(Shell):
         self.points.clear()
         self.value.setText("No subscription")
         self.provenance.clear()
+        self.age.clear()
         self.trace.series([], self.trace.unit)
 
     def display_visibility(self, visible):
@@ -343,7 +360,7 @@ class SysAdmin(Shell):
             self.trace.series(self.points, self.trace.unit)
             if self.sample_time is not None:
                 elapsed = (monotonic_ns() - self.sample_time) / 1e6
-                self.value.setToolTip(f"{elapsed:.0f} ms since last sample received locally")
+                self.age.setText(f"{elapsed:.0f} ms since local receipt")
                 if elapsed > 1000:
                     self.value.setText("No recent samples")
             if dropped:
@@ -373,11 +390,15 @@ class SysAdmin(Shell):
         self.calibration_result = QLabel("Select a Catalog parameter, curve or map")
         self.coordinates = QLineEdit("1,1")
         self.cell_value = QLineEdit()
-        self.cell_value.setPlaceholderText("New map-cell value")
+        self.cell_value.setPlaceholderText("New numerical value")
+        self.rollback_revision = QLineEdit()
+        self.rollback_revision.setPlaceholderText("Previously active dataset revision")
         return self.dock("Calibration", panel(button("Inspect selected parameter", self.inspect_parameter),
-                                              self.parameter, QLabel("Map cell coordinates (row,column)"),
+                                              self.parameter, QLabel("Curve index or map row,column"),
                                               self.coordinates, self.cell_value,
-                                              button("Prepare and apply map cell", self.apply_cell),
+                                              button("Prepare and apply selected value", self.apply_cell),
+                                              self.rollback_revision,
+                                              button("Apply previous revision", self.rollback_calibration),
                                               self.calibration_result))
 
     def inspect_parameter(self):
@@ -386,19 +407,32 @@ class SysAdmin(Shell):
 
     def apply_cell(self):
         row, device, key = self.selection(), self.device, self.credential
-        if not device or not row or row["kind"] != "map":
-            self.report(ValueError("Select a map. This adapter exposes map-cell edits."))
+        if not device or not row or row["kind"] not in {"parameter", "curve", "map"}:
+            self.report(ValueError("Select an admitted scalar, curve or map"))
             return
         try:
-            coordinates = [int(value) for value in self.coordinates.text().split(",")]
-            value = float(self.cell_value.text())
-            if len(coordinates) != 2:
-                raise ValueError("Enter two coordinates")
+            kind = row["kind"]
+            coordinates = [] if kind == "parameter" else [int(i) for i in self.coordinates.text().split(",")]
+            value = json.loads(self.cell_value.text())
+            if len(coordinates) != {"parameter": 0, "curve": 1, "map": 2}[kind]:
+                raise ValueError("Enter the coordinates for the selected calibration object")
         except ValueError as error:
             self.report(error)
             return
-        self.submit(lambda: self.service.apply_cell(device, key, row["object_id"], coordinates, value),
-                    lambda result: self.calibration_result.setText(f"{result[0]} · Revision {result[1][:16]}"))
+        self.submit(lambda: self.service.apply_calibration(device, key, kind=kind, object_id=row["object_id"],
+                                                           coordinates=coordinates, value=value),
+                    self.calibration_outcome)
+
+    def rollback_calibration(self):
+        device, key, revision = self.device, self.credential, self.rollback_revision.text().strip()
+        if not device or not revision:
+            self.report(ValueError("Connect and enter a previously active revision"))
+            return
+        self.submit(lambda: self.service.apply_calibration(device, key, kind="rollback", revision=revision),
+                    self.calibration_outcome)
+
+    def calibration_outcome(self, result):
+        self.calibration_result.setText(f"{result[0]} · Revision {result[1]}")
 
     def make_deployment(self):
         self.manifest = QLineEdit()
