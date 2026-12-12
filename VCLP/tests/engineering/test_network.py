@@ -10,6 +10,7 @@ import unittest
 from uuid import UUID
 
 from engineering.network.client import Client, RemoteError
+from engineering.ui.connection import ConnectionView
 from engineering.network.discovery import probe
 from engineering.findsys.registry import Device, Discovery
 
@@ -151,11 +152,12 @@ class NetworkEngineering(unittest.TestCase):
                 measured = self.samples(reconnected)[-1]
                 self.assertGreater(measured["commit"], first["commit"] + 1)
                 self.assertEqual(measured["bits"], 0x401c000000000000)
-                status = reconnected.call("system-status")
-                self.assertEqual(status["health"]["logging"], "OPEN")
-                self.assertEqual(status["health"]["deployment"], "COMMITTED")
+                status = ConnectionView.refresh(reconnected, device)
+                self.assertTrue(status.connected)
+                self.assertEqual(status.health["logging"], "OPEN")
+                self.assertEqual(status.health["deployment"], "COMMITTED")
                 self.assertEqual(reconnected.call("deploy-status")["active_generation"], 5)
-                self.assertEqual(status["health"]["time"]["quality"], "LOCKED")
+                self.assertEqual(status.health["time"]["quality"], "LOCKED")
                 self.assertEqual(reconnected.call("record-stop")["status"], "COMPLETE")
             recorded = [value for part in sorted((root / "recordings/run").glob("segment_*.mf4"))
                         for data in [Mdf(str(part))] if "Derived" in data

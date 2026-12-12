@@ -24,8 +24,7 @@ from engineering.network.discovery import DiscoveryEndpoint
 from engineering.network.peer_domain import PEER_SOURCE, PeerDomain
 from simulation.virtual_ecu.model import VirtualECU
 
-READS = frozenset({"catalog", "status", "history", "parameter", "record-status",
-                   "active-cell", "operating-point"})
+READS = frozenset({"catalog", "status", "history", "parameter", "record-status"})
 WRITES = frozenset({"cell", "validate", "prepare", "activate", "abort", "outcome",
                     "record-start", "record-stop"})
 LIMIT = 64 * 1024
@@ -133,6 +132,8 @@ class HostService:
                 try:
                     request = json.loads(line)
                     command = request["command"]
+                    if not isinstance(command, str):
+                        raise ValueError("Engineering command must be a string")
                     if command == "identify":
                         result = identify(self.device)
                     elif command == "hello" and session is None:
@@ -204,8 +205,6 @@ class HostService:
             session._check("read", "measurement")
             rows, drops = host.acquisition.drain(token, source, now_ns=host.tick)
             return {"samples": [row for _, row in rows], "dropped": drops}
-        if command in {"active-cell", "operating-point"}:
-            raise ValueError("remote diagnostic subscription unavailable")
         if command not in READS | WRITES:
             raise ValueError("unsupported Engineering command")
         if "time_ns" in request:

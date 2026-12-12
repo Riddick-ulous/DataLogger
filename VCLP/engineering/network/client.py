@@ -13,7 +13,10 @@ class RemoteError(RuntimeError):
 
 class Client:
     def __init__(self, endpoint, timeout=5):
-        self.socket = socket.create_connection(manual_endpoint(*endpoint), timeout)
+        address = manual_endpoint(*endpoint)
+        if address[0] != "127.0.0.1":
+            raise ValueError("experimental Engineering client requires IPv4 loopback")
+        self.socket = socket.create_connection(address, timeout)
         self.reader = self.socket.makefile("rb")
 
     def __enter__(self):
