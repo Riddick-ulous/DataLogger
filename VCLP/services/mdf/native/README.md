@@ -152,3 +152,11 @@ acquisition and Core sampling from the host monotonic clock even when
 standard input is idle. For deterministic SIL use `advance-clock` with
 `delta_ns`. A zero advance samples after any preceding same-time
 publication. The backend reports missed intervals and does not backfill.
+
+Use `record-add-group` with `group` 1–3, a Catalog `objects` selection
+and the same profile/interval/phase/FIFO/rotation parameters as recording
+start. It writes within the primary session as `group-N/`. Use
+`record-stop-group` to drain just that group. The primary session owns
+the mandatory streams and final stop drains the remaining groups.
+Use `"diagnostics":[3,4]` on primary recording start to opt into either
+native lookup stream. Each has a separate bounded FIFO and MDF artifact.

@@ -1,5 +1,66 @@
 # Implementation status — Run 001
 
+## R05 multi-group native acquisition and lookup diagnostics · 2026-12-12
+
+Tested code through `61dd3de`. The Engineering host now admits
+one primary and up to three additional measurement groups. Native
+groups share the actual commit observers and Acquisition Manager,
+while each has its own Catalog selection, lease, profile, period,
+phase, native FIFO, writer, rotation and accounting. Group zero
+owns mandatory streams. Python remains the default.
+
+- **Connected multi-group evidence:** One session concurrently ran
+  a release-driven Profile A group and 100 Hz and 25 Hz Profile B
+  groups with overlapping selections from two task origins. The
+  100 Hz group stopped independently after five rows; the 25 Hz
+  group continued to its third row. Independent readback verified
+  source times, commits, held state, and the 5→7 change after an
+  authorized map edit. The same run admitted CAN-FD, Core V1 and
+  both native lookup streams. Concurrent network DAQ was outside
+  this combined run.
+- **Scalable host admission:** The real Virtual ECU Catalog now has
+  65 committed outputs, including 64 primary-task outputs and the
+  slower origin. One 64-channel group recorded 19 releases and
+  all 1,216 values were independently checked. The display lost
+  three queued measurements and recording lost none. The MDF was
+  221,941 B. The local host profile admits bounded group count,
+  per-group channel count, configurable FIFO size and atomic row
+  width. It retains the existing writer block size. The 256 and
+  1,024 options need a larger atomic transport/admitted block-queue
+  design, especially for the exact Profile B layout. No new
+  32,768-channel or 2.048M sustained qualification was run.
+- **Native D3/D4:** Source-event-only lookup records are captured
+  from successful native commit callbacks, with separate 4 KiB
+  FIFOs. D3 holds input/output, lookup identity and revision. D4
+  adds interpolation weights and bounds. Each records commit,
+  release, dispatch time and outcome, with fixed boot/task context
+  carried in the manifest-bound plan. Disabled streams produced no
+  recording artifact. D3-only and D4-only admission were exercised.
+  A delayed D4 writer retained 29 of 90 records and explicitly
+  lost 61, while all 90 user measurements and all five mandatory
+  CAL-D events were retained. Standalone diagnostic MDF files
+  finalize at stop. Custom app reports, failed-release capture,
+  overlapping revisions and simultaneous independent XCP remain
+  unverified. Diagnostic loss is scoped to the optional stream.
+- **Timing and resources:** Session close reports maximum dispatch
+  lateness against the latest eligible periodic slot. Logical
+  acquisition and bounded FIFO widths were exercised; no new
+  allocation, throughput, copy or component CPU/RSS profile ran.
+  Prior idle Core evidence remains valid. No new physical or
+  target ARM/AMP, WCET, CAN or storage qualification was performed.
+- **Open semantics:** General stale/fallback handling and actual
+  boot/epoch transitions, online rotation of raw/diagnostic events,
+  trigger retention and all 60-second physical guarantees remain
+  outstanding. MDF-001 and MDF-002 retain partial prior user-only
+  evidence. MDF-003 adds real combined multi-group and D3/D4 host
+  readback; MDF-004 retains prior partial recovery evidence.
+  Python default switching remains separately approval-gated.
+
+Plan validator, structured specification checks, 20 host CTests,
+31 MDF/XCP tests and 2 Engineering, 2 Acquisition, 3 Calibration
+tests passed. New runs and commands are in
+`recording-research/R05-multi-group-linux.json`.
+
 ## R05 independent acquisition and idle Core scheduling · 2026-12-12
 
 Tested code through `a7b2d76`. The Engineering CLI now offers an
