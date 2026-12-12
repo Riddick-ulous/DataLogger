@@ -51,12 +51,12 @@ locally reconstructed, 45/45 manifest revisions verified; Ubuntu 22.04.5
 and both vendor compilers exercised. U-Boot and kernel factory builds and
 three separate native non-SMP A7 RT-Thread builds succeeded. Private ELF
 segments and entry points checked; Linux RPMsg reservation remains. Factory
-RootFS/packaging reported complete by operator (rkImageMaker and build_firmware success); full logs and archived artifact hashes pending. Passive UART boot captures
+RootFS/packaging success verified in uploaded top-level build logs; local independent factory archive verification reports 6/6 source-copy and 12/12 manifest SHA256 checks OK. Actual binary contents and boot untested. Passive UART boot captures
 available. Source review confirms Linux-free U-Boot dispatch and AMP GIC
 mechanisms, but the vendor RTOS configuration requires Linux-independent
 startup, shared-memory mapping, global resource ownership and handoff work.
 
-Current P0 gates: verify/archive factory reference, verify physical WSL
+Current P0 gates: verify physical WSL
 storage, original eMMC backup and recovery path, separate AMP build and
 minimal Linux-free startup. No target AMP execution, flash, CAN or formal
 acceptance PASS claimed. The WP statuses above remain open/partial.
