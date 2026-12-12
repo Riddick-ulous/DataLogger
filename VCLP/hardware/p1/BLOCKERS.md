@@ -25,3 +25,16 @@ HW/AMP acceptance. No flash, recovery, CAN electrical tests, target firmware,
 combined-load qualification or vehicle runs have been performed. The four
 exclusive User cores, 500 µs CAN requirement and logging independence remain
 acceptance requirements. No work package is closed by this report.
+
+## IBN-03 SDK acquisition — P0 blocker (2026-12-12)
+
+Official Drive SDK download hit quota; operator has initiated a folder ZIP
+attempt. No verified SDK archive has been received yet. Guide refers to
+250815, Drive listing shows 202610 plus checksum; do not assume equivalence.
+See [Lyra wiki engineering notes](../../docs/hardware/LUCKFOX_LYRA_WIKI.md).
+Vendor documents mixed Linux/RT-Thread and Linux/M0 modes, not AR06's three
+independent A7 RT-Thread instances. Exact archive, manifest, compiler and
+Linux-free source feasibility are critical-path evidence. No persistent
+factory-Linux provisioning planned; only necessary backup/recovery/diagnostic
+work proceeds in parallel. WSL2 x86_64 is available; actual distro/build
+compatibility unverified. Keep formal test statuses unchanged.
