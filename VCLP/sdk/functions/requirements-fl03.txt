@@ -1,0 +1,3 @@
+# Host reference tests only; no native dependency.
+numpy==2.3.5
+scipy==1.17.0

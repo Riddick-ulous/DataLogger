@@ -5,4 +5,5 @@
 #include "vclp/functions/signal.h"
 #include "vclp/functions/statistics.h"
 #include "vclp/functions/events.h"
+#include "vclp/functions/filters.h"
 #endif

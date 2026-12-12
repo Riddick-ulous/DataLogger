@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone FL01 + FL02 build, regression, benchmark and evidence runner."""
+"""Standalone FL01 + FL02 + FL03 build, regression, benchmark and evidence runner."""
 import argparse
 import hashlib
 import json
@@ -56,19 +56,20 @@ def main():
         ap.error('evidence/build directory must be outside source repository')
     out.mkdir(parents=True,exist_ok=False)
     build=out/'build'
-    report={'schema_version':1,'work_package':'WP1.12','increment':'FL02','library_version':'0.2.0','target':'host',
+    report={'schema_version':1,'work_package':'WP1.12','increment':'FL03','library_version':'0.3.0','target':'host',
             'backend':platform.platform(),'hw_revision':None,'catalog_hash':None,'deployment_hash':None,
-            'seed':42,'load_profile':'standalone FL01 + FL02','git':git,'python':sys.version,'config':args.config,
+            'seed':42,'load_profile':'standalone FL01 + FL02 + FL03','git':git,'python':sys.version,'config':args.config,
             'sanitizers':args.sanitizers,'commands':[],'tests':[], 'artifacts':{},'status':'FAIL',
             'acceptance':{'AC-1.12-01':'PARTIAL_NOT_CLOSED','REG-16':'NOT_RUN','G4_physical':'NOT_RUN'},
             'source_sha256':{}}
     sources=[p for p in sorted(ROOT.rglob('*')) if p.is_file() and not any(x in ('evidence','__pycache__') for x in p.relative_to(ROOT).parts)]
     report['source_sha256']={p.relative_to(ROOT).as_posix():sha(p) for p in sources}
     report['source_git_blob_sha1']={p.relative_to(ROOT).as_posix():blob_sha1(p) for p in sources}
-    resources={'schema_version':1,'work_package':'WP1.12','increment':'FL02','library_version':'0.2.0','target':'host',
+    resources={'schema_version':1,'work_package':'WP1.12','increment':'FL03','library_version':'0.3.0','target':'host',
                'design':json.loads((ROOT/'resources.json').read_text(encoding='utf-8')),
                'fl02_design':json.loads((ROOT/'resources-fl02.json').read_text(encoding='utf-8')),
-               'host_measurements':None,'fl02_host_measurements':None,'host_compiler_stack_usage':[], 'host_library_archive_bytes':None,'host_object_sections':None,
+               'fl03_design':json.loads((ROOT/'resources-fl03.json').read_text(encoding='utf-8')),
+               'host_measurements':None,'fl02_host_measurements':None,'fl03_host_measurements':None,'host_compiler_stack_usage':[], 'host_library_archive_bytes':None,'host_object_sections':None,
                'host_symbol_audit':{'status':'NOT_RUN'},'target_wcet_ns':None,'target_stack_bytes':None,'target_code_bytes':None,
                'physical_wcet_verified':False}
     start=time.monotonic()
@@ -102,11 +103,12 @@ def main():
         if size_tool and report['toolchain']['system']=='Linux':
             rc,p=command('sections',[size_tool,'-A',lib],check=False)
             if rc==0:
-                sections=[]
+                sections=[]; object_name=None
                 for line in p.read_text(encoding='utf-8',errors='replace').splitlines():
                     columns=line.split()
+                    if ' (ex ' in line: object_name=line.split(' (ex ',1)[0].strip()
                     if len(columns)==3 and columns[0].startswith('.') and columns[1].isdigit():
-                        sections.append({'section':columns[0],'bytes':int(columns[1])})
+                        sections.append({'object':object_name,'section':columns[0],'bytes':int(columns[1])})
                 resources['host_object_sections']=sections
                 resources['host_object_section_totals']={name:sum(s['bytes'] for s in sections if s['section']==name) for name in sorted({s['section'] for s in sections})}
         nm=shutil.which('nm')
@@ -116,14 +118,14 @@ def main():
                 lines=p.read_text(encoding='utf-8',errors='replace').splitlines()
                 undefined=[s.split()[-1] for s in lines if len(s.split())>=2 and s.split()[-2]=='U']
                 mutable=[s for s in lines if len(s.split())>=3 and s.split()[-2] in ('B','b','D','d','C','c','G','g','S','s') and not s.split()[-1].startswith('.')]
-                unexpected=[s for s in undefined if s not in ('fmod','fmodf','fabs','fabsf','sqrt','sqrtf','ilogb','scalbn','memcpy','memset','memmove')]
+                unexpected=[s for s in undefined if s not in ('fmod','fmodf','fabs','fabsf','sqrt','sqrtf','ilogb','scalbn','memcpy','memset','memmove','exp','expm1','sin','cos','sincos')]
                 resources['host_symbol_audit']={'status':'PASS' if not mutable and not unexpected else 'FAIL',
                                                 'undefined_symbols':undefined,'unexpected_imports':unexpected,'mutable_symbols':mutable}
                 if mutable or unexpected:raise RuntimeError('unexpected host library symbols')
             else:resources['host_symbol_audit']={'status':'SKIP','reason':'nm failed'}
         else:resources['host_symbol_audit']={'status':'SKIP','reason':'requires non-sanitized Linux build and nm'}
         rc,_=command('ctest',['ctest','--test-dir',build,'-C',args.config,'--output-on-failure','--output-junit',out/'ctest.xml'],check=False)
-        oracle={}
+        oracle={}; oracle3={}
         if (out/'ctest.xml').is_file():
             for t in ET.parse(out/'ctest.xml').iter('testcase'):
                 status='FAIL' if t.find('failure') is not None or t.find('error') is not None else ('SKIP' if t.find('skipped') is not None else 'PASS')
@@ -132,13 +134,20 @@ def main():
                     profile=t.attrib['name'].rsplit('.',1)[1]
                     m=re.search(r'(f32|f64): (\d+) exact batch running rows, (\d+) independent window rows; seed 42',t.findtext('system-out',''))
                     if m and m[1]==profile: oracle[profile]={'running':int(m[2]),'window':int(m[3])}
+                if t.attrib['name'] in ('FL03.reference.f32','FL03.reference.f64'):
+                    profile=t.attrib['name'].rsplit('.',1)[1]
+                    m=re.search(r'(f32|f64): (\d+) independent cases, (\d+) output rows, (\d+) frequency points; NumPy ([^;]+); SciPy ([^;]+); seed 42',t.findtext('system-out',''))
+                    if m and m[1]==profile: oracle3[profile]={'cases':int(m[2]),'output_rows':int(m[3]),'frequency_points':int(m[4]),'numpy':m[5],'scipy':m[6]}
         expected={'FL01.unit.'+x for x in ('math','errors','hysteresis','extremes')} | {'FL01.reference.'+x for x in ('f32','f64','reproducibility')} | {'FL01.standalone.cpp'}
         expected |= {'FL02.unit.'+x for x in ('running','windows','events','limits')} | {'FL02.reference.f32','FL02.reference.f64','FL02.standalone.cpp'}
+        expected |= {'FL03.unit.'+x for x in ('scalar','iir','fir','long')} | {'FL03.reference.f32','FL03.reference.f64','FL03.standalone.cpp'}
         if rc!=0 or len(report['tests'])!=len(expected) or {t['id'] for t in report['tests']}!=expected or any(t['status']!='PASS' for t in report['tests']):
             raise RuntimeError('CTest failed or incomplete; see ctest.log')
         report['golden_vectors']={'f32':1280,'f64':1280,'status':'PASS','seed':42}
         if oracle!={'f32':{'running':1848,'window':7141},'f64':{'running':2106,'window':7742}}:raise RuntimeError('FL02 reference row counts missing or incomplete')
         report['fl02_oracle_rows']={**oracle,'status':'PASS','seed':42}
+        if set(oracle3)!={'f32','f64'} or any((r['cases'],r['output_rows'],r['frequency_points'])!=(252,969624,213327) for r in oracle3.values()):raise RuntimeError('FL03 reference counts missing or incomplete')
+        report['fl03_oracle_rows']={**oracle3,'status':'PASS','seed':42}
         if args.no_benchmark:
             resources['benchmark_status']='SKIP'
         else:
@@ -147,18 +156,21 @@ def main():
             resources['host_measurements']=data
             _,p=command('benchmark_fl02',[paths[5]]); fl02=json.loads(p.read_text(encoding='utf-8'))
             if len(fl02['measurements'])!=40:raise RuntimeError('incomplete FL02 benchmark')
-            resources['fl02_host_measurements']=fl02; resources['benchmark_status']='PASS'
+            resources['fl02_host_measurements']=fl02
+            _,p=command('benchmark_fl03',[paths[9]]); fl03=json.loads(p.read_text(encoding='utf-8'))
+            if len(fl03['measurements'])!=88:raise RuntimeError('incomplete FL03 benchmark')
+            resources['fl03_host_measurements']=fl03; resources['benchmark_status']='PASS'
         report['status']='PASS'
     except Exception as e:
         report['error']=str(e); print(str(e),file=sys.stderr)
     finally:
         report['duration_seconds']=time.monotonic()-start
         report['test_counts']={s:sum(t['status']==s for t in report['tests']) for s in ('PASS','FAIL','SKIP')}
-        report['test_counts_by_increment']={inc:{s:sum(t['status']==s and t['id'].startswith(inc+'.') for t in report['tests']) for s in ('PASS','FAIL','SKIP')} for inc in ('FL01','FL02')}
+        report['test_counts_by_increment']={inc:{s:sum(t['status']==s and t['id'].startswith(inc+'.') for t in report['tests']) for s in ('PASS','FAIL','SKIP')} for inc in ('FL01','FL02','FL03')}
         write(out/'resource-report.json',resources)
         report['evidence_sha256']={p.name:sha(p) for p in out.iterdir() if p.is_file() and p.name!='report.json'}
         write(out/'report.json',report)
-    print(f"FL01 + FL02 {report['status']}: {out/'report.json'}")
+    print(f"FL01 + FL02 + FL03 {report['status']}: {out/'report.json'}")
     return 0 if report['status']=='PASS' else 1
 
 if __name__=='__main__': raise SystemExit(main())
