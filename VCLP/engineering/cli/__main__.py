@@ -109,7 +109,7 @@ class HostClient:
                     raise ValueError("recording interval out of range")
                 self.native_recording = NativeSession(path, self.native_writer, self.bank, handles,
                                                       active, self.boot, interval, self.tick, segment_rows, event_capacity,
-                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes)
+                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"))
             except BaseException:
                 self.acquisition.close(token)
                 raise

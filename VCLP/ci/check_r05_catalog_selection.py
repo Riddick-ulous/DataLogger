@@ -14,14 +14,15 @@ sys.path.insert(0, str(ROOT))
 from services.mdf.session_probe import scan_probe_session
 
 
-def run(binary, folder, *, mixed=False):
+def run(binary, folder, *, mixed=False, profile="B"):
     folder.mkdir()
     target = folder / "recording"
     selection = [str(UUID(int=n)) for n in (16, 2, *range(6, 16))]
     if mixed:
         selection = [str(UUID(int=n)) for n in (17, 2, 10)]
-    start = dict(command="record-start", backend="native", path=str(target), objects=selection, fifo_bytes=16384)
-    requests = [dict(start, objects=[selection[0]] * 2), dict(start, objects=[str(UUID(int=3))]),
+    start = dict(command="record-start", backend="native", path=str(target), objects=selection, fifo_bytes=16384, profile=profile)
+    invalid = dict(start, objects=[str(UUID(int=2)), str(UUID(int=17))], profile="A")
+    requests = [dict(start, objects=[selection[0]] * 2), invalid,
                 start, *[{"command": "frame"}] * 19, {"command": "measure"}, {"command": "record-stop"}]
     result = subprocess.run([sys.executable, "-m", "engineering.cli", "--editable",
                              "--journal", folder / "journal", "--native-writer", binary],
@@ -46,10 +47,13 @@ def run(binary, folder, *, mixed=False):
         representation = "i" if kind == "enum32" else "u" if kind == "bool" else kind[0]
         assert (raw.dtype.kind, raw.dtype.itemsize) == (representation, width)
         for field in ("Commit", "Release", "SourceSeq"):
-            assert data.get_channel_data(f"{channel}.{field}").tolist() == list(range(1, 20))
-        for field, expected in (("RevisionRef", 1), ("Context", 1), ("Quality", 1), ("Local", 0)):
+            assert data.get_channel_data(f"{channel}.{field}" if profile == "B" else field).tolist() == list(range(1, 20))
+        for field, expected in (("Quality", 1), ("Local", 0)):
             assert data.get_channel_data(f"{channel}.{field}").tolist() == [expected] * 19
-        assert data.get_channel_data(channel + ".SourceNs").tolist() == list(range(4, 23))
+        assert data.get_channel_data(channel + ".SourceNs" if profile == "B" else "SourceNs").tolist() == list(range(4, 23))
+        assert data.get_channel_data(channel + ".RevisionRef" if profile == "B" else "RevisionRef").tolist() == [1] * 19
+        if profile == "B":
+            assert data.get_channel_data(channel + ".Context").tolist() == [1] * 19
     if mixed:
         name = "Signal.SlowSequence"
         assert data.get_channel_data(name).tolist() == [i if i % 2 else i - 1 for i in range(1, 20)]
@@ -72,4 +76,5 @@ if __name__ == "__main__":
     with TemporaryDirectory() as directory:
         binary = args.binary.resolve(strict=True)
         print(json.dumps({"all_scalar_types": run(binary, Path(directory) / "all"),
-                          "two_origins": run(binary, Path(directory) / "mixed", mixed=True)}, indent=2))
+                          "two_origins": run(binary, Path(directory) / "mixed", mixed=True),
+                          "coherent": run(binary, Path(directory) / "coherent", profile="A")}, indent=2))

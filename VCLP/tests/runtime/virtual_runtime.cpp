@@ -146,9 +146,9 @@ static void run_boot(std::string_view boot_hex, bool trace) {
         if (action == 12) {
             std::string hex;
             std::uint64_t interval;
-            unsigned count, fifo_bytes;
-            check(bool(std::cin >> hex >> interval >> fifo_bytes >> count) && count > 0 && count <= 12 && fifo_bytes >= 4096 && fifo_bytes <= 65536 &&
-                  std::has_single_bit(fifo_bytes));
+            unsigned count, fifo_bytes, coherent;
+            check(bool(std::cin >> hex >> interval >> fifo_bytes >> coherent >> count) && count > 0 && count <= 12 && fifo_bytes >= 4096 && fifo_bytes <= 65536 &&
+                  std::has_single_bit(fifo_bytes) && coherent <= 1);
             std::array<vclp::capture::HostProfileB::Binding, 12> selection{};
             for (unsigned i = 0; i < count; ++i) {
                 unsigned slot;
@@ -167,7 +167,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
                 hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
                 path.find('\0') == std::string::npos;
             std::cout << "record " << (valid && recording.start(path.c_str(), interval, source, slow_source, generated_generation,
-                                                           std::span(selection).first(count), fifo_bytes))
+                                                           std::span(selection).first(count), fifo_bytes, coherent != 0))
                       << '\n' << std::flush;
             continue;
         }

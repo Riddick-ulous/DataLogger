@@ -20,12 +20,13 @@ public:
     ~HostProfileB() { stop(); }
 
     bool start(const char* fifo, std::uint64_t interval, runtime::SourceIdentity source, runtime::SourceIdentity slow_source,
-               std::uint32_t generation, std::span<const Binding> selection, unsigned fifo_bytes) {
+               std::uint32_t generation, std::span<const Binding> selection, unsigned fifo_bytes, bool coherent) {
         if (fd_ >= 0 || selection.empty() || selection.size() > bindings_.size()) return false;
         for (auto item : selection)
             if (!item.type || item.type > 12) return false;
         std::copy(selection.begin(), selection.end(), bindings_.begin());
         selected_ = selection.size();
+        coherent_ = coherent;
         fd_ = ::open(fifo, O_NOFOLLOW | O_WRONLY | O_NONBLOCK | O_CLOEXEC);
         struct stat info{};
         if (fd_ < 0 || ::fstat(fd_, &info) || !S_ISFIFO(info.st_mode)) {
@@ -87,6 +88,21 @@ public:
         if (fd_ < 0 || time < next_) return;
         for (std::size_t i = 0; i < selected_; ++i)
             if (!snapshots_[i].valid) return;
+        const auto& first = snapshots_[0];
+        if (coherent_) {
+            if (first.id.dispatch_ns != time) return;
+            for (std::size_t i = 1; i < selected_; ++i) {
+                const auto& current = snapshots_[i];
+                if (current.id.source != first.id.source || current.id.commit_sequence != first.id.commit_sequence ||
+                    current.id.release_sequence != first.id.release_sequence ||
+                    current.id.dispatch_ns != first.id.dispatch_ns ||
+                    current.value.source_ns != first.value.source_ns ||
+                    current.value.source_seq != first.value.source_seq || current.revision != first.revision) {
+                    ++lost;
+                    return;
+                }
+            }
+        }
         next_ = time + std::min(interval_, UINT64_MAX - time);
         static_assert(std::endian::native == std::endian::little);
         constexpr std::array<unsigned, 12> widths{1,1,2,2,4,4,8,8,4,8,1,4};
@@ -98,6 +114,15 @@ public:
         };
         put(static_cast<double>(time) / 1e9);
         put(time);
+        if (coherent_) {
+            put(first.id.dispatch_ns);
+            put(first.value.source_ns);
+            put(first.id.commit_sequence);
+            put(first.id.release_sequence);
+            put(first.value.source_seq);
+            put(std::uint32_t{0});
+            put(first.revision);
+        }
         for (std::size_t i = 0; i < selected_; ++i) {
             const auto binding = bindings_[i];
             const auto& snapshot = snapshots_[i];
@@ -106,14 +131,16 @@ public:
             const auto width = widths[binding.type - 1];
             std::memcpy(cursor, &value.bits, width);
             cursor += width;
-            put(std::uint32_t{binding.context});
-            put(value.source_seq);
-            put(value.source_ns);
-            put(id.dispatch_ns);
-            put(id.commit_sequence);
-            put(id.release_sequence);
-            put(snapshot.revision);
-            put(std::uint32_t{0});
+            if (!coherent_) {
+                put(std::uint32_t{binding.context});
+                put(value.source_seq);
+                put(value.source_ns);
+                put(id.dispatch_ns);
+                put(id.commit_sequence);
+                put(id.release_sequence);
+                put(snapshot.revision);
+                put(std::uint32_t{0});
+            }
             put(value.quality);
             put(std::uint8_t(id.dispatch_ns != time));
         }
@@ -149,6 +176,7 @@ private:
     std::uint32_t generation_ = 0;
     std::array<Binding, 12> bindings_{};
     std::size_t selected_ = 0;
+    bool coherent_ = false;
     std::array<runtime::ParameterRevision, 32> references_{};
     std::size_t revisions_ = 0;
 };
