@@ -10,6 +10,15 @@ class NativePeerInput:
         self.commit = 0
         self.current = None
 
+    def readmit(self, receiver):
+        if (receiver.slot_types != self.receiver.slot_types or
+                receiver.identity[:3] != self.receiver.identity[:3] or
+                receiver.identity[3] <= self.receiver.identity[3]):
+            raise ValueError("incompatible native peer replacement")
+        self.receiver = receiver
+        self.session = None
+        self.current = None
+
     def command(self, model):
         current = self.receiver.current
         if current is None:

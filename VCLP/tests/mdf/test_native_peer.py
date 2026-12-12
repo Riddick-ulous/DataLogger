@@ -8,9 +8,11 @@ import mdfreader
 
 from core.wire.recovery import RecoveringReceiver
 from services.mdf.committed import Observation
+from services.measurement.acquisition import AcquisitionManager
 from services.mdf.segment_writer import SegmentWriter, Window
 from simulation.virtual_ecu.model import VirtualECU
 from simulation.virtual_ecu.native_peer import NativePeerInput
+from simulation.virtual_ecu.peer_measurement import PeerMeasurements
 from simulation.virtual_ecu.peer_recovery import RecoveryLink, VirtualWirePeer
 
 FIXTURE = Path(__file__).resolve().parents[2] / "build/host/vclp_virtual_runtime"
@@ -35,44 +37,104 @@ class NativePeer(unittest.TestCase):
         ecu.boot()
         peer = VirtualWirePeer(1, 2, 1, 3, "catalog", "deployment", slots, record(2.0))
         receiver = RecoveringReceiver(2, 3, 1, 3, "catalog", "deployment", slots)
-        ecu.attach_recovery_link(RecoveryLink(ecu, peer, receiver))
+        link = RecoveryLink(ecu, peer, receiver)
+        ecu.attach_recovery_link(link)
         bridge = NativePeerInput(receiver, peer)
-        commands = [ecu.nodes[2].boot_id]
+        incarnation = (ecu.nodes[2].boot_id, 3)
+        source = ("peer-group", 0)
+        acquisition = AcquisitionManager(incarnation, [source], lambda *_: True)
+        view = PeerMeasurements(acquisition, source, incarnation)
+        display = acquisition.open("display", expires_ns=100, now_ns=0)
+        engineering = acquisition.open("engineering", expires_ns=100, now_ns=0)
+        acquisition.subscribe(display, source, interval_ns=100, depth=1)
+        acquisition.subscribe(engineering, source, interval_ns=0, depth=4)
+        lines, observed = [], []
+
+        def send(command):
+            process.stdin.write(command + "\n")
+            process.stdin.flush()
 
         def tick(time):
             ecu.run_until(time)
-            commands.extend((bridge.command(ecu), "2"))
+            command = bridge.command(ecu)
+            send(command)
+            status = process.stdout.readline().strip()
+            self.assertEqual(status, "peer 0")
+            lines.append(status)
+            view.acknowledge(bridge, command, status, time)
+            samples, drops = acquisition.drain(engineering, source, now_ns=time)
+            self.assertEqual(drops, 0)
+            observed.extend(samples)
+            if time == 4:
+                invalid, = acquisition.drain(display, source, now_ns=time)[0]
+                self.assertIsNone(invalid[0])
+                self.assertFalse(invalid[1].valid)
+                self.assertEqual(invalid[1].values, ())
+            send("2")
+            line = process.stdout.readline().strip()
+            if line.startswith("data "):
+                lines.append(line)
+                line = process.stdout.readline().strip()
+            self.assertEqual(line, "drained")
 
-        tick(1)
-        tick(2)
-        peer.publish(ecu, record(4.0))
-        tick(3)
-        ecu.schedule_fault(4, 1, "link_down", 2)
-        tick(4)
-        peer.publish(ecu, record(7.0))
-        ecu.schedule_fault(5, 1, "link_up", 2)
-        tick(7)
-        peer.publish(ecu, record(99.0), delay_ns=6)
-        peer.records = record(9.0)
-        ecu.schedule_fault(8, 1, "reboot")
-        tick(8)
-        tick(13)
-        commands.append("3")
-        process = subprocess.run([FIXTURE] + (["--peer-group"] if group else []), input="\n".join(commands) + "\n",
-                                encoding="utf-8", capture_output=True, timeout=5)
-        self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
-        lines = process.stdout.splitlines()
+        process = subprocess.Popen([FIXTURE] + (["--peer-group"] if group else []),
+                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        try:
+            send(ecu.nodes[2].boot_id)
+            tick(1)
+            tick(2)
+            peer.publish(ecu, record(4.0))
+            tick(3)
+            ecu.schedule_fault(4, 1, "link_down", 2)
+            tick(4)
+            peer.publish(ecu, record(7.0))
+            ecu.schedule_fault(5, 1, "link_up", 2)
+            tick(7)
+            peer.publish(ecu, record(99.0), delay_ns=6)
+            peer.records = record(9.0)
+            ecu.schedule_fault(8, 1, "reboot")
+            tick(8)
+            tick(13)
+            peer.publish(ecu, record(99.0), delay_ns=6)
+            peer.generation = 4
+            peer.deployment_hash = "replacement"
+            peer.records = record(10.0)
+            replacement = RecoveringReceiver(2, 3, 1, 4, "catalog", "replacement", slots)
+            link.readmit(replacement)
+            bridge.readmit(replacement)
+            tick(14)
+            tick(17)
+            admitted = replacement.current
+            ecu.run_until(20)
+            self.assertIs(replacement.current, admitted)
+            send("3")
+            process.stdin.close()
+            self.assertEqual(process.wait(timeout=5), 0)
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=5)
+            process.stdin.close()
+            process.stdout.close()
+        self.assertEqual([item.valid for _, item in observed], [False, True, True, False, True, False, True, False, True])
+        valid = [(ns, item) for ns, item in observed if item.valid]
+        self.assertEqual([ns for ns, _ in valid], [1, 2, 6, 9, 14])
+        self.assertEqual([item.mirror_commit for _, item in valid], [1, 2, 3, 4, 5])
+        self.assertEqual([item.sequence for _, item in valid], [0xffffffff, 0, 1, 2, 3])
+        self.assertEqual([item.generation for _, item in valid], [3, 3, 3, 3, 4])
+        self.assertNotEqual(valid[0][1].boot, valid[-1][1].boot)
+        self.assertTrue(all(len(item.values) == len(slots) and item.node == 2 for _, item in valid))
         self.assertEqual([line for line in lines if line.startswith("peer ")],
-                         ["peer 0"] * 7)
+                         ["peer 0"] * 9)
         rows = tuple(Observation.from_native_line(line[5:]) for line in lines if line.startswith("data "))
-        self.assertEqual([row.dispatch_ns for row in rows], [2, 3, 7, 13])
-        self.assertEqual([row.source_seq for row in rows], [0xffffffff, 0, 1, 2])
-        expected = [8., 16., 28., 36.] if group else [5., 9., 15., 19.]
+        self.assertEqual([row.dispatch_ns for row in rows], [2, 3, 7, 13, 17])
+        self.assertEqual([row.source_seq for row in rows], [0xffffffff, 0, 1, 2, 3])
+        expected = [8., 16., 28., 36., 40.] if group else [5., 9., 15., 19., 21.]
         self.assertEqual([unpack("<d", row.bits.to_bytes(8, "little"))[0] for row in rows],
                          expected)
-        self.assertEqual([row.generation for row in rows], [3] * 4)
-        self.assertEqual([(row.source_ns, row.commit) for row in rows], [(1, 1), (2, 2), (6, 3), (9, 4)])
-        self.assertEqual([row.quality for row in rows], [17, 1, 17, 17])
+        self.assertEqual([row.generation for row in rows], [3] * 5)
+        self.assertEqual([(row.source_ns, row.commit) for row in rows], [(1, 1), (2, 2), (6, 3), (9, 4), (14, 5)])
+        self.assertEqual([row.quality for row in rows], [17, 1, 17, 17, 17])
         self.assertTrue(any(event.get("outcome") == "stale_boot" for event in ecu.trace))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "recording"

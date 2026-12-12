@@ -70,6 +70,16 @@ class AcquisitionManager:
                 delivery.queue.append((source_ns, value))
         return True
 
+    def invalidate_source(self, source):
+        """Discard queued samples at a source boundary, preserving local leases."""
+        self._owner()
+        if source not in self.sources:
+            raise ValueError("unadmitted measurement source")
+        for token in self.routes.get(source, ()):
+            delivery = self.sessions[token][2][source]
+            delivery.queue.clear()
+            delivery.next_ns = 0
+
     def drain(self, token, source, *, now_ns):
         self._owner()
         self.expire(now_ns)

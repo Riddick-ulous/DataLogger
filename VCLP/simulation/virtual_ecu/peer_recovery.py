@@ -65,6 +65,17 @@ class RecoveryLink:
         self.receiver.invalidate()
         self._pending = None
 
+    def readmit(self, receiver):
+        """Install explicitly authorized replacement identity for this host route."""
+        old, new = self.receiver.identity, receiver.identity
+        if (new[:3] != old[:3] or new[3] <= old[3]
+                or receiver.slot_types != self.receiver.slot_types
+                or receiver.current is not None or receiver.session is not None):
+            raise ValueError("incompatible peer replacement admission")
+        self.invalidate()
+        self.receiver = receiver
+        self.request()
+
     def deliver(self, source, payload, boot):
         if source == self.peer.destination:
             if not payload.startswith(_REQUEST):
