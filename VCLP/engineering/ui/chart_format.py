@@ -6,6 +6,8 @@ Source revision f3cbf1a75549f68ec392381976df2f613d8dfae4.
 from dataclasses import dataclass
 from fractions import Fraction
 
+from engineering.ui.time_window import parse_number
+
 
 @dataclass(frozen=True, slots=True)
 class Axis:
@@ -15,7 +17,7 @@ class Axis:
 
     @classmethod
     def parse(cls, lower, upper, reference):
-        values = [Fraction(field.strip()) if field.strip() else None for field in (lower, upper, reference)]
+        values = [parse_number(field) if field.strip() else None for field in (lower, upper, reference)]
         axis = cls(*values)
         if axis.lower is None and axis.upper is None:
             return axis

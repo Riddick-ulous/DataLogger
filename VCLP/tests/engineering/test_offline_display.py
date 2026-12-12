@@ -49,3 +49,32 @@ class OfflineDisplayTest(unittest.TestCase):
             window = TimeWindow(large, large + 1)
             self.assertEqual(analyse_range(path, [channel], window)[channel]['average'], large + 1)
             self.assertEqual(inspect_cursor(path, [channel], window, large)[channel].record, 1)
+
+    def test_exact_vclp_dispatch_companions_quality_and_capture_gaps(self):
+        from dataclasses import replace
+        from fractions import Fraction
+        from math import isnan
+
+        from engineering.sysinspect.offline import analyse_range, channels, display_series, range_samples
+        from engineering.ui.time_window import TimeWindow
+        from services.mdf.committed import Observation, write_committed
+
+        with TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'committed.mf4'
+            large = 2 ** 63
+            baseline = Observation(bytes(16), 1, 1, 1, 9, 1, 1, large, 3, 0, 1, large, large, 1, 0, 1, 7)
+            rows = [baseline, replace(baseline, commit=2, dispatch_ns=large + 1, quality=0),
+                    replace(baseline, commit=3, dispatch_ns=large + 2, dropped_before=2, bits=large + 2)]
+            write_committed(path, rows, {1: 'Derived'})
+            by_name = {channel.name: channel for channel in channels(path)}
+            channel = by_name['Derived']
+            lower, upper = Fraction(large, 10**9), Fraction(large + 2, 10**9)
+            exact = list(range_samples(path, channel, lower, upper))
+            self.assertEqual([(point.value, point.break_before) for point in exact],
+                             [(large, False), (None, False), (large + 2, True)])
+            metadata = list(range_samples(path, by_name['Derived.SourceNs'], lower, upper))
+            self.assertEqual([point.stamp for point in metadata], [point.stamp for point in exact])
+            statistics = analyse_range(path, [channel], TimeWindow(lower, upper))[channel]
+            self.assertEqual((statistics['count'], statistics['missing'], statistics['average']), (2, 1, large + 1))
+            self.assertTrue(any(stamp == upper and isnan(value)
+                                for stamp, value in display_series(path, channel, lower, upper)[1]))

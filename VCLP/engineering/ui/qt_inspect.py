@@ -13,6 +13,9 @@ from engineering.ui.qt_shell import Shell, Trace, heading
 from engineering.ui.time_window import TimeWindow, format_number
 
 
+TRACE_LIMIT = 16
+
+
 def channel_label(channel):
     return f'{channel.name}  ·  {channel.group}:{channel.index}'
 
@@ -33,6 +36,7 @@ class SysInspect(Shell):
         self.end = QLineEdit('60')
         self.linked = QCheckBox('Link trace time windows')
         self.linked.setChecked(True)
+        self.linked.toggled.connect(self.synchronize)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.setCentralWidget(panel(heading('SysInspect'), self.description, self.scroll))
@@ -119,8 +123,8 @@ class SysInspect(Shell):
     def plot(self):
         if not self.path or not (selected := self.selected()):
             return
-        if len(selected) > 16:
-            self.report(ValueError('Choose up to 16 traces per workspace view'))
+        if len(selected) > TRACE_LIMIT:
+            self.report(ValueError(f'Choose up to {TRACE_LIMIT} traces per workspace view'))
             return
         try:
             window = self.window()
@@ -139,7 +143,11 @@ class SysInspect(Shell):
             if replace:
                 axes = {channel: view.axis for channel, view in self.views.items()}
                 self.views = {channel: self.make_trace(channel, axes.get(channel)) for channel in selected}
-                tracks = [panel(QLabel(channel_label(channel)), trace) for channel, trace in self.views.items()]
+                tracks = []
+                for channel, trace in self.views.items():
+                    caption = QLabel(channel_label(channel))
+                    caption.setTextFormat(Qt.TextFormat.PlainText)
+                    tracks.append(panel(caption, trace))
                 self.scroll.setWidget(panel(*tracks))
                 self.axis_target.clear()
                 for channel in selected:
@@ -163,6 +171,12 @@ class SysInspect(Shell):
         selected = tuple(self.views) if self.linked.isChecked() else (channel,)
         self.render(selected, window)
 
+    def synchronize(self, linked):
+        if linked and self.views:
+            reference = next(iter(self.views.values())).window
+            if any(view.window != reference for view in self.views.values()):
+                self.render(tuple(self.views), reference)
+
     def read_axis(self):
         channel = self.axis_target.currentData()
         if channel in self.views:
@@ -184,6 +198,9 @@ class SysInspect(Shell):
 
     def analyse(self):
         if not self.path or not (selected := self.selected()):
+            return
+        if len(selected) > TRACE_LIMIT:
+            self.report(ValueError(f'Analyse up to {TRACE_LIMIT} channels at a time'))
             return
         try:
             self.analyse_selection(None, self.window(), selected)

@@ -1,4 +1,5 @@
 """Shared Qt Widgets shell for the experimental Engineering applications."""
+from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 
@@ -58,10 +59,10 @@ class Shell(QMainWindow):
         self.pending = set()
         self.closing = False
         self.closed = False
-        menu = self.menuBar().addMenu('Workspace')
-        menu.addAction('Save named profile…', self.save_profile_dialog)
-        menu.addAction('Load profile…', self.load_profile_dialog)
-        menu.addAction('Import legacy dock layout…', self.import_layout_dialog)
+        self.workspace_menu = self.menuBar().addMenu('Workspace')
+        self.workspace_menu.addAction('Save named profile…', self.save_profile_dialog)
+        self.workspace_menu.addAction('Load profile…', self.load_profile_dialog)
+        self.workspace_menu.addAction('Import legacy dock layout…', self.import_layout_dialog)
 
     def dock(self, name, widget, area=Qt.RightDockWidgetArea, *, key=None):
         dock = QDockWidget(name, self)
@@ -265,18 +266,27 @@ class Trace(QLabel):
             left, right = min(x for x, _ in points), max(x for x, _ in points)
         minimum, maximum = self.axis.bounds([y for _, y in points])
 
+        def display_fraction(value):
+            # The painter clips to the viewport. Keep outliers within its
+            # coordinate range, including extreme finite Binary64 values.
+            return float(max(-1000, min(1000, value)))
+
+        x_origin, x_span = Fraction(left), Fraction(right) - Fraction(left) or 1
+
         def x_pixel(x):
-            return bounds.left() + float((Fraction(x) - Fraction(left)) /
-                                         (Fraction(right) - Fraction(left) or 1)) * bounds.width()
+            return bounds.left() + display_fraction((Fraction(x) - x_origin) / x_span) * bounds.width()
 
         def y_pixel(y):
-            return bounds.bottom() - float((Fraction(y) - minimum) / (maximum - minimum)) * bounds.height()
+            return bounds.bottom() - display_fraction((Fraction(y) - minimum) / (maximum - minimum)) * bounds.height()
 
         for line in range(5):
             y = bounds.top() + bounds.height() * line / 4
             painter.setPen(QColor("#7286a1"))
             value = maximum - (maximum - minimum) * Fraction(line, 4)
-            painter.drawText(QRectF(3, y - 10, 90, 20), Qt.AlignRight | Qt.AlignVCenter, format_number(value)[:19])
+            label = format_number(value)
+            if len(label) > 13:
+                label = f'≈{Decimal(value.numerator) / Decimal(value.denominator):.5g}'
+            painter.drawText(QRectF(3, y - 10, 90, 20), Qt.AlignRight | Qt.AlignVCenter, label)
             painter.setPen(QColor("#293d56"))
             painter.drawLine(QPointF(bounds.left(), y), QPointF(bounds.right(), y))
         painter.save()

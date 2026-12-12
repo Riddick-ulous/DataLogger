@@ -5,7 +5,7 @@ at f3cbf1a75549f68ec392381976df2f613d8dfae4 under the owner's reuse approval.
 """
 
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from math import isfinite
 
@@ -22,11 +22,30 @@ def format_number(value):
     return str(value)
 
 
+def parse_number(value):
+    value = value.strip()
+    if not value or len(value) > 128:
+        raise ValueError('Enter a bounded numerical value')
+    if '/' in value:
+        try:
+            return Fraction(value)
+        except ZeroDivisionError as error:
+            raise ValueError('Numerical denominator must be nonzero') from error
+    try:
+        decimal = Decimal(value)
+    except InvalidOperation as error:
+        raise ValueError('Enter a valid numerical value') from error
+    if not decimal.is_finite() or abs(decimal.as_tuple().exponent) > 4096:
+        raise ValueError('Numerical value exceeds the display range')
+    return Fraction(decimal)
+
+
 @dataclass(frozen=True, slots=True)
 class Point:
     stamp: int | float | Fraction
     value: int | float | Fraction | None
     record: int | None = None
+    break_before: bool = False
 
     def __post_init__(self):
         if not finite(self.stamp):
@@ -46,7 +65,7 @@ class TimeWindow:
 
     @classmethod
     def parse(cls, lower, upper):
-        return cls(Fraction(lower.strip()), Fraction(upper.strip()))
+        return cls(parse_number(lower), parse_number(upper))
 
     def stamp(self, position):
         # Pixel coordinates are approximate. Window endpoints and their
