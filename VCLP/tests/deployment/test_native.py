@@ -1,0 +1,107 @@
+"""Exercise ICD-09 against a live, separately compiled native owner."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+from uuid import UUID
+
+from services.deployment.local import LocalDeployment
+from services.deployment.manifest import admit_deployment
+from services.deployment.native import NativePublication, PrelinkedDeployment
+from services.deployment.staging import ComponentStaging
+
+BINARY = os.environ.get("VCLP_DEPLOYMENT_OWNER")
+
+
+class Owner:
+    def __init__(self, process):
+        self.process = process
+
+    def request(self, verb, candidate="-"):
+        self.process.stdin.write(f"{verb} {candidate}\n")
+        self.process.stdin.flush()
+        return self.process.stdout.readline().strip()
+
+    def prepare(self, candidate):
+        if self.request("prepare", candidate) != "ok":
+            raise ValueError("native prepare rejected")
+
+    def activate_at_boundary(self, candidate):
+        if self.request("activate", candidate) != "ok":
+            raise RuntimeError("native activation failed")
+
+    def readback(self):
+        candidate, generation, bits, independent = self.request("read").split()
+        return candidate, NativePublication(int(generation), (int(bits), int(independent)))
+
+
+@unittest.skipUnless(BINARY, "native deployment owner required")
+class NativeDeploymentTest(unittest.TestCase):
+    def test_native_replace_restore_and_restart_status(self):
+        artifacts = {sha256(value).hexdigest(): value
+                     for value in (b"A", b"BB", b"fault", b"firmware", b"dataset", b"logging", b"resources")}
+        by_name = {value: digest for digest, value in artifacts.items()}
+        fixed = tuple(by_name[name] for name in (b"firmware", b"dataset", b"logging", b"resources"))
+
+        def manifest(app, minor=2):
+            ref = lambda digest: "sha256:" + digest
+            return json.dumps(dict(
+                deployment_id=ref(sha256(b"deployment:" + app).hexdigest()),
+                project_id=str(UUID(int=1)), variant_id=str(UUID(int=2)),
+                catalog_hash=ref(fixed[0]), hardware_profile="VCLP-HOST",
+                components={"RT_A": {"firmware": ref(fixed[0]), "apps": [ref(by_name[app])]}},
+                dataset=ref(fixed[1]), logging=ref(fixed[2]), resources=ref(fixed[3]),
+                abi={"major": 1, "minor": minor})).encode()
+
+        with TemporaryDirectory() as folder, subprocess.Popen(
+                [BINARY], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as host:
+            try:
+                root = Path(folder)
+                staging = ComponentStaging(root / "stage", {key: len(value) for key, value in artifacts.items()})
+                for key, value in artifacts.items():
+                    if value != b"BB":
+                        staging.upload_chunk(key, 0, value)
+                staging.upload_chunk(by_name[b"BB"], 0, b"B")
+                owner = Owner(host)
+                runtime = PrelinkedDeployment(owner, target="RT_A", fixed_components=fixed,
+                                               candidates={by_name[name]: name.decode()[0] if name != b"fault" else "fault"
+                                                           for name in (b"A", b"BB", b"fault")})
+                authorize = lambda actor, *_: actor == "operator"
+                policy = dict(authorize=authorize, runtime=runtime,
+                              read_generation=lambda: runtime.verified_generation,
+                              admit=lambda actor, raw: admit_deployment(
+                                  raw, actor=actor, authorize=authorize, hardware="VCLP-HOST",
+                                  catalog=fixed[0], abi=(1, 2), staging=staging,
+                                  verify_bundle=lambda *_: True, admit_resources=lambda *_: True))
+                path = root / "state.json"
+                deploy = LocalDeployment(path, **policy)
+                first = deploy.activate("operator", manifest(b"A", 1))
+                self.assertEqual(owner.readback(), ("A", NativePublication(3, (43, 2))))
+                with self.assertRaises(PermissionError):
+                    deploy.activate("viewer", manifest(b"BB"))
+                with self.assertRaisesRegex(ValueError, "incompatible"):
+                    deploy.activate("operator", manifest(b"BB", 3))
+                with self.assertRaisesRegex(ValueError, "incomplete"):
+                    deploy.activate("operator", manifest(b"BB"))
+                self.assertEqual(owner.readback(), ("A", NativePublication(3, (43, 3))))
+                staging.upload_chunk(by_name[b"BB"], 1, b"B")
+                second = deploy.activate("operator", manifest(b"BB"))
+                self.assertEqual(deploy.status()["previous_good"], first)
+                self.assertEqual(owner.readback(), ("B", NativePublication(4, (128, 5))))
+                self.assertEqual(deploy.rollback("operator", manifest(b"A", 1)), first)
+                self.assertEqual(owner.readback(), ("A", NativePublication(5, (43, 7))))
+                deploy = LocalDeployment(path, **policy)
+                self.assertEqual(deploy.status()["previous_good"], second)
+                self.assertEqual(deploy.status()["active_generation"], 5)
+                with self.assertRaisesRegex(RuntimeError, "native activation failed"):
+                    deploy.activate("operator", manifest(b"fault"))
+                self.assertEqual(owner.request("read"), "unavailable 8")
+                deploy = LocalDeployment(path, **policy)
+                self.assertEqual(deploy.status()["state"], "IN_DOUBT")
+                self.assertEqual(deploy.status()["active_generation"], 5)
+            finally:
+                host.stdin.close()
+                self.assertEqual(host.wait(timeout=5), 0)

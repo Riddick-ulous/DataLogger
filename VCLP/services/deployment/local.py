@@ -12,8 +12,9 @@ class LocalDeployment:
     change. The last verified deployment remains available for readback.
     """
 
-    def __init__(self, path, *, authorize, admit, runtime):
+    def __init__(self, path, *, authorize, admit, runtime, read_generation=None):
         self.path, self.authorize, self.admit, self.runtime = path, authorize, admit, runtime
+        self.read_generation = read_generation
         if not path.exists():
             self._save({"active": None, "previous_good": None, "target": None, "state": "IDLE"})
 
@@ -56,6 +57,12 @@ class LocalDeployment:
         self.runtime.activate_at_boundary(prepared)
         if not self.runtime.verify(manifest):
             raise RuntimeError("deployment activation verification failed")
-        self._save({"active": manifest.identity, "previous_good": state["active"],
-                    "target": None, "state": "COMMITTED"})
+        committed = {"active": manifest.identity, "previous_good": state["active"],
+                     "target": None, "state": "COMMITTED"}
+        if self.read_generation is not None:
+            generation = self.read_generation()
+            if type(generation) is not int or generation <= state.get("active_generation", 0):
+                raise RuntimeError("deployment generation readback failed")
+            committed["active_generation"] = generation
+        self._save(committed)
         return manifest.identity

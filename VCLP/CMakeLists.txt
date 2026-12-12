@@ -138,3 +138,11 @@ add_executable(vclp_virtual_runtime core/runtime/host.cpp tests/runtime/virtual_
   tests/runtime/virtual_native.c "${CMAKE_CURRENT_BINARY_DIR}/generated_virtual_bindings.hpp")
 target_include_directories(vclp_virtual_runtime PRIVATE . contracts/abi "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_features(vclp_virtual_runtime PRIVATE c_std_11 cxx_std_20)
+
+add_executable(vclp_native_deployment_owner core/runtime/host.cpp
+  tests/deployment/native_apps.c tests/deployment/native_owner.cpp
+  "${CMAKE_CURRENT_BINARY_DIR}/generated_runtime_bindings.hpp")
+target_include_directories(vclp_native_deployment_owner PRIVATE . contracts/abi "${CMAKE_CURRENT_BINARY_DIR}")
+target_compile_features(vclp_native_deployment_owner PRIVATE c_std_11 cxx_std_20)
+set_tests_properties(deployment_staging PROPERTIES
+  ENVIRONMENT "VCLP_DEPLOYMENT_OWNER=$<TARGET_FILE:vclp_native_deployment_owner>")
