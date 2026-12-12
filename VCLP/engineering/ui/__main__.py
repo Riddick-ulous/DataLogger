@@ -12,7 +12,8 @@ def main():
     parser.add_argument("--expected", type=json.loads)
     parser.add_argument("--workspace", type=Path)
     parser.add_argument("--profile", type=Path, help="Named JSON workspace profile")
-    parser.add_argument("--mdf", type=Path)
+    parser.add_argument("--mdf", type=Path, help="MDF file or verified session directory")
+    parser.add_argument("--live-profile", type=Path, help="SysInspect telemetry settings and credential file")
     args = parser.parse_args()
     try:
         from PySide6.QtWidgets import QApplication
@@ -28,6 +29,12 @@ def main():
         window = SysAdmin(address=args.endpoint, expected=args.expected, layout=args.workspace)
     else:
         window = SysInspect(layout=args.workspace)
+        if args.live_profile:
+            from engineering.ui.desktop_services import endpoint
+            profile = json.loads(args.live_profile.read_text())
+            credential = json.loads(Path(profile.pop('credentials')).read_text())['reader']
+            objects = profile.pop('objects')
+            window.configure_live(endpoint(args.endpoint), credential, objects, **profile)
         if args.mdf:
             window.open_recording(args.mdf)
     window.show()

@@ -1,12 +1,18 @@
-"""Offline SysInspect workspace for verified-reader MDF channel queries."""
+"""SysInspect workspace for verified MDF and explicitly selected live sources."""
 
+import json
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QLabel, QLineEdit,
+from services.session.library import discover
+from engineering.sysinspect.session_recording import SessionRecording, clock_identity
+
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QShortcut
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDockWidget, QFileDialog, QInputDialog, QLabel, QLineEdit,
                                QListWidget, QPlainTextEdit, QScrollArea)
 
 from engineering.sysinspect.offline import analyse_range, channels, display_series, inspect_cursor
+from engineering.sysinspect.sources import LiveRecording
 from engineering.ui.chart_format import Axis
 from engineering.ui.qt_desktop import button, panel
 from engineering.ui.qt_shell import Shell, Trace, heading
@@ -24,14 +30,26 @@ class SysInspect(Shell):
     def __init__(self, *, layout=None):
         super().__init__('SysInspect', layout=layout)
         self.path = None
+        self.local_path = None
+        self.live = None
+        self.live_config = None
+        self.mode = 'Local'
         self.open_generation = 0
         self.busy = False
         self.channels = []
         self.views = {}
+        self.pins = {}
         self.description = QLabel('Open an MDF recording')
         self.description.setTextFormat(Qt.TextFormat.PlainText)
         self.selector = QListWidget()
         self.selector.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.source_mode = QComboBox()
+        self.source_mode.addItems(['Local', 'Live'])
+        self.source_mode.currentTextChanged.connect(self.switch_source)
+        QShortcut('T', self, activated=lambda: self.source_mode.setCurrentIndex(1 - self.source_mode.currentIndex()))
+        self.timer = QTimer(self, interval=125)
+        self.timer.timeout.connect(self.poll_live)
+        self.timer.start()
         self.start = QLineEdit('0')
         self.end = QLineEdit('60')
         self.linked = QCheckBox('Link trace time windows')
@@ -40,15 +58,16 @@ class SysInspect(Shell):
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.setCentralWidget(panel(heading('SysInspect'), self.description, self.scroll))
-        browser = self.dock('Session browser', panel(button('Open MDF…', self.choose), QLabel('Channels'),
+        browser = self.dock('Session browser', panel(button('Open MDF…', self.choose), button('Browse sessions…', self.browse_sessions), self.source_mode, QLabel('Channels'),
                             self.selector, QLabel('Start / end (s)'), self.start, self.end, self.linked,
-                            button('Display selection', self.plot)), Qt.DockWidgetArea.LeftDockWidgetArea)
+                            button('Display selection', self.plot), button('Pin selected display', self.pin_selected), button('Live stream descriptor', self.live_descriptor)), Qt.DockWidgetArea.LeftDockWidgetArea)
         browser.setMinimumWidth(230)
         self.statistics = QPlainTextEdit()
         self.statistics.setReadOnly(True)
         self.cursor_values = QPlainTextEdit()
         self.cursor_values.setReadOnly(True)
-        self.dock('Analysis', panel(button('Analyse full resolution', self.analyse), QLabel('Range statistics'),
+        self.dock('Analysis', panel(button('Analyse full resolution', self.analyse),
+                                   button('Session events and revisions', self.session_history), QLabel('Range statistics'),
                                    self.statistics, QLabel('Observed cursor samples'), self.cursor_values))
         self.axis_target = QComboBox()
         self.y_min, self.y_max, self.y_reference = QLineEdit(), QLineEdit(), QLineEdit()
@@ -65,8 +84,146 @@ class SysInspect(Shell):
         if path:
             self.open_recording(path)
 
+    def browse_sessions(self):
+        path = QFileDialog.getExistingDirectory(self, 'Choose session library')
+        if not path:
+            return
+
+        def show(entries):
+            choices = {f"{entry.name} · {session.status if session else error}": (entry, session)
+                       for entry, session, error in entries}
+            if not choices:
+                self.statusBar().showMessage('No session directories found')
+                return
+            selected, ok = QInputDialog.getItem(self, 'Session library', 'Session', list(choices), editable=False)
+            if ok:
+                entry, session = choices[selected]
+                if session is None:
+                    self.report(ValueError(selected))
+                else:
+                    self.open_recording(entry)
+
+        self.submit(lambda: tuple(discover(path)), show)
+
+    def configure_live(self, address, key, objects, **options):
+        self.live_config = (address, key, objects, options)
+
+    def cleanup(self):
+        if self.live is not None:
+            self.live.close()
+            self.live = None
+
+    def poll_live(self):
+        live = self.live
+        if live is None or self.path is None or self.busy or self.closing:
+            return
+        selected = {channel: trace.window for channel, trace in self.views.items()} if self.path is live else {}
+        pins = [(trace, channel, trace.window) for trace, (source, channel, _) in self.pins.items() if source is live]
+
+        def work():
+            live.poll()
+            return [(channel, display_series(live, channel, window.lower, window.upper), window)
+                    for channel, window in selected.items()], [
+                        (trace, display_series(live, channel, window.lower, window.upper), window)
+                        for trace, channel, window in pins]
+
+        def redraw(result):
+            current, pinned = result
+            for channel, (unit, points), window in current:
+                if channel in self.views:
+                    self.views[channel].series(points, unit, window)
+            for trace, (unit, points), window in pinned:
+                if trace in self.pins:
+                    trace.series(points, unit, window)
+
+        self.query(work, redraw, fail_closed=True)
+
+    def live_descriptor(self):
+        if self.live is None:
+            self.report(ValueError('Start a live profile to obtain its descriptor'))
+            return
+        self.statistics.setPlainText(json.dumps(self.live.relay.descriptor, indent=2))
+
+    def session_history(self):
+        if not isinstance(self.path, SessionRecording):
+            self.report(ValueError('Open a verified session to inspect its history'))
+            return
+        from itertools import islice
+        from core.diagnostics.events import RECORD
+        source = self.path
+
+        def work():
+            lines = [f'{source.name} · {source.session.identity}']
+            if source.session.metadata:
+                lines.append(json.dumps(source.session.metadata, indent=2))
+            if source.unavailable:
+                lines.append(f'{len(source.unavailable)} channels withheld because segment timing is ambiguous')
+            for reason, entries in source.session.scan.items():
+                if reason != 'complete' and entries:
+                    lines.append(f'{reason}: {len(entries)}')
+            for segment, name, payload in islice(source.event_records(), 128):
+                _, _, kind, _, _, generation, epoch, first, sequence, _, domain, *_ = RECORD.unpack(payload)
+                lines.append(f'{segment} · {name} · event {kind}/{sequence} · {first} ns · gen {generation} · domain {domain}/{epoch}')
+            for segment, _, _, _, _, _, _, first, _, digest, dataset in islice(source.dataset_revisions(), 128):
+                lines.append(f"{segment} · {first} ns · dataset {digest} · Catalog {dataset['catalog_sha256']}")
+            return '\n'.join(lines)
+
+        self.query(work, self.statistics.setPlainText)
+
+    def pin_selected(self):
+        selected = self.selected() if self.path is not None else []
+        if len(selected) != 1 or len(self.pins) >= 8:
+            self.report(ValueError('Select one channel to pin, with up to eight pinned displays'))
+            return
+        source, channel = self.path, selected[0]
+        try:
+            window = self.window()
+        except ValueError as error:
+            self.report(error)
+            return
+        trace = Trace()
+        trace.window = window
+        dock = self.dock(f'{self.mode} · {channel.name}', panel(trace, button('Release display', lambda: self.release_pin(trace))))
+        dock.setFeatures(dock.features() & ~QDockWidget.DockWidgetFeature.DockWidgetClosable)
+        self.pins[trace] = (source, channel, dock)
+        trace.windowChanged.connect(lambda span: self.render_pin(trace, span))
+        self.render_pin(trace, window)
+        dock.show()
+
+    def render_pin(self, trace, window):
+        source, channel, _ = self.pins[trace]
+
+        def draw(series):
+            if trace in self.pins:
+                unit, points = series
+                trace.series(points, unit, window)
+
+        self.submit(lambda: display_series(source, channel, window.lower, window.upper), draw)
+
+    def release_pin(self, trace):
+        source, _, dock = self.pins.pop(trace)
+        self.removeDockWidget(dock)
+        dock.deleteLater()
+        if source is self.live and self.mode != 'Live' and not any(item[0] is source for item in self.pins.values()):
+            self.submit(self.cleanup)
+
+    def switch_source(self, mode):
+        self.mode = mode
+        if mode == 'Local':
+            self.load_source(self.local_path)
+        else:
+            self.load_source(None)
+
     def open_recording(self, path):
-        path = Path(path)
+        self.local_path = Path(path)
+        if self.mode == 'Live':
+            self.source_mode.setCurrentText('Local')
+        else:
+            self.load_source(self.local_path)
+
+    def load_source(self, path):
+        mode, configuration = self.mode, self.live_config
+        keep_live = any(isinstance(item[0], LiveRecording) for item in self.pins.values())
         self.open_generation += 1
         generation = self.open_generation
         self.path = None
@@ -77,15 +234,16 @@ class SysInspect(Shell):
         self.statistics.clear()
         self.cursor_values.clear()
 
-        def loaded(rows):
+        def loaded(result):
+            source, rows = result
             if generation != self.open_generation:
                 return
-            self.path, self.channels = path, rows
+            self.path, self.channels = source, rows
             self.selector.addItems([channel_label(item) for item in rows])
             derived = next((index for index, item in enumerate(rows) if item.name == 'Derived'), 0)
             if rows:
                 self.selector.setCurrentRow(derived)
-            self.description.setText(f'{path.name} · {len(rows)} channels')
+            self.description.setText(f"{source.name if source else mode + ' source unavailable'} · {len(rows)} channels")
             self.scroll.setWidget(panel(QLabel('Select channels and display a time range')))
 
         def failed(error):
@@ -93,7 +251,23 @@ class SysInspect(Shell):
                 self.scroll.setWidget(panel(QLabel('Recording unavailable')))
                 self.report(error)
 
-        self.submit(lambda: channels(path), loaded, failed)
+        def load():
+            if mode == 'Live' and self.live is not None:
+                return self.live, channels(self.live)
+            if mode == 'Local' and not keep_live:
+                self.cleanup()
+            if mode == 'Live':
+                if configuration is None:
+                    return None, []
+                address, key, objects, options = configuration
+                self.live = LiveRecording(address, key, objects, **options)
+                return self.live, channels(self.live)
+            if path is None:
+                return None, []
+            source = SessionRecording(path) if path.is_dir() else path
+            return source, channels(source)
+
+        self.submit(load, loaded, failed)
 
     def selected(self):
         return [self.channels[index.row()] for index in self.selector.selectedIndexes()]
@@ -101,7 +275,7 @@ class SysInspect(Shell):
     def window(self):
         return TimeWindow.parse(self.start.text(), self.end.text())
 
-    def query(self, work, show):
+    def query(self, work, show, *, fail_closed=False):
         if self.busy:
             self.statusBar().showMessage('MDF query in progress')
             return
@@ -116,6 +290,17 @@ class SysInspect(Shell):
         def failed(error):
             self.busy = False
             if generation == self.open_generation:
+                if fail_closed:
+                    if self.mode == 'Live':
+                        self.path = None
+                        self.views.clear()
+                        self.selector.clear()
+                        self.axis_target.clear()
+                        self.scroll.setWidget(panel(QLabel('Live source unavailable')))
+                    for trace, (source, _, _) in self.pins.items():
+                        if isinstance(source, LiveRecording):
+                            trace.series([], '', trace.window)
+                    self.submit(self.cleanup)
                 self.report(error)
 
         self.submit(work, done, failed)
@@ -135,9 +320,11 @@ class SysInspect(Shell):
 
     def render(self, selected, window, *, replace=False):
         path = self.path
+        windows = {channel: window if window is not None else self.views[channel].window for channel in selected}
 
         def work():
-            return {channel: display_series(path, channel, window.lower, window.upper) for channel in selected}
+            return {channel: display_series(path, channel, span.lower, span.upper)
+                    for channel, span in windows.items()}
 
         def draw(series):
             if replace:
@@ -153,7 +340,7 @@ class SysInspect(Shell):
                 for channel in selected:
                     self.axis_target.addItem(channel_label(channel), channel)
             for channel, (unit, points) in series.items():
-                self.views[channel].series(points, unit, window)
+                self.views[channel].series(points, unit, windows[channel])
 
         self.query(work, draw)
 
@@ -167,15 +354,26 @@ class SysInspect(Shell):
         trace.rangeSelected.connect(lambda window: self.analyse_selection(channel, window))
         return trace
 
+    def linked_channels(self, channel):
+        if not self.linked.isChecked():
+            return (channel,)
+        if isinstance(self.path, Path):
+            return tuple(self.views)
+        clock = self.path.clock if isinstance(self.path, LiveRecording) else clock_identity
+        return tuple(candidate for candidate in self.views if candidate == channel or (
+            clock(channel) is not None and clock(candidate) == clock(channel)))
+
     def change_window(self, channel, window):
-        selected = tuple(self.views) if self.linked.isChecked() else (channel,)
+        selected = self.linked_channels(channel)
         self.render(selected, window)
 
     def synchronize(self, linked):
         if linked and self.views:
-            reference = next(iter(self.views.values())).window
-            if any(view.window != reference for view in self.views.values()):
-                self.render(tuple(self.views), reference)
+            channel = next(iter(self.views))
+            selected = self.linked_channels(channel)
+            reference = self.views[channel].window
+            if any(self.views[item].window != reference for item in selected):
+                self.render(selected, reference)
 
     def read_axis(self):
         channel = self.axis_target.currentData()
@@ -210,7 +408,7 @@ class SysInspect(Shell):
     def analyse_selection(self, channel, window, selected=None):
         path = self.path
         if selected is None:
-            selected = tuple(self.views) if self.linked.isChecked() else (channel,)
+            selected = self.linked_channels(channel)
 
         def display(results):
             lines = [f'{path.name}  ·  {format_number(window.lower)}–{format_number(window.upper)} s']
@@ -226,7 +424,7 @@ class SysInspect(Shell):
     def cursor(self, channel, stamp):
         path = self.path
         window = self.views[channel].window
-        selected = tuple(self.views) if self.linked.isChecked() else (channel,)
+        selected = self.linked_channels(channel)
 
         def display(results):
             lines = [f'Cursor  {format_number(stamp)} s']
@@ -235,7 +433,8 @@ class SysInspect(Shell):
                     lines.append(f'{channel_label(item)}  ·  No observed sample')
                 else:
                     value = 'Invalid source sample' if point.value is None else format_number(point.value)
-                    lines.append(f'{channel_label(item)}  ·  {value} @ {format_number(point.stamp)} s  ·  record {point.record}')
+                    lines.append(f'{channel_label(item)}  ·  {value} @ {format_number(point.stamp)} s  ·  record {point.record}'
+                                 + (f' · quality 0x{point.quality:02x}' if point.quality is not None else ''))
                 self.views[item].cursor = stamp
                 self.views[item].update()
             self.cursor_values.setPlainText('\n'.join(lines))

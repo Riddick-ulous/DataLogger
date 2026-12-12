@@ -294,6 +294,44 @@ class DesktopQtTest(unittest.TestCase):
                 inspection.analyse()
                 self.wait(app, lambda: not inspection.busy)
                 self.snapshot(inspection, "sysinspect")
+                from contextlib import closing
+                import socket
+                from engineering.sysinspect.session_recording import SessionRecording
+                from engineering.sysinspect.sources import LiveRecording
+
+                inspection.open_recording(root / 'recordings/desktop')
+                self.wait(app, lambda: isinstance(inspection.path, SessionRecording))
+                from fractions import Fraction
+                captured = [part[3] for part in inspection.path.parts[inspection.selected()[0]]]
+                inspection.start.setText(format_number(Fraction(min(part[0] for part in captured), 10**9)))
+                inspection.end.setText(format_number(Fraction(max(part[1] for part in captured), 10**9)))
+                inspection.plot()
+                self.wait(app, lambda: bool(inspection.views))
+                inspection.analyse()
+                self.wait(app, lambda: 'Average' in inspection.statistics.toPlainText())
+                self.snapshot(inspection, 'sysinspect-session')
+                with closing(socket.socket(socket.AF_INET, socket.SOCK_DGRAM)) as probe:
+                    probe.bind(('127.0.0.1', 0))
+                    port = probe.getsockname()[1]
+                inspection.configure_live(tuple(device['endpoint']), credentials['reader'], [object_id],
+                                          group='239.42.10.14', port=port, interface='127.0.0.1')
+                inspection.source_mode.setCurrentText('Live')
+                self.wait(app, lambda: isinstance(inspection.path, LiveRecording))
+                self.wait(app, lambda: len(inspection.path.rows[object_id]) >= 2)
+                live_points = inspection.path.rows[object_id]
+                inspection.start.setText(format_number(live_points[0].stamp))
+                inspection.end.setText(format_number(live_points[-1].stamp + Fraction(1, 4)))
+                inspection.plot()
+                self.wait(app, lambda: bool(inspection.views))
+                self.snapshot(inspection, 'sysinspect-live')
+                inspection.pin_selected()
+                pinned, = inspection.pins
+                self.wait(app, lambda: bool(pinned.points))
+                inspection.source_mode.setCurrentText('Local')
+                self.wait(app, lambda: isinstance(inspection.path, SessionRecording))
+                self.assertIsNotNone(inspection.live)
+                inspection.release_pin(pinned)
+                self.wait(app, lambda: inspection.live is None)
             finally:
                 for window in windows:
                     window.close()
