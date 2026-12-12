@@ -52,7 +52,7 @@ def run(writer, can, folder):
     for channel, descriptor in zip(profiles, core_plan["channels"], strict=True):
         assert descriptor == {"name": channel.name, "uuid": channel.uuid,
                               "unit": channel.unit, "type": channel.kind}
-        present = channel.name in {"System.Logging.Dropped", *(f"System.Can.{i}.Rx" for i in range(4))}
+        present = channel.name in {"System.Logging.Dropped", "System.Logging.Committed", *(f"System.Can.{i}.Rx" for i in range(4))}
         assert core_data.get_channel_data(channel.name + ".Quality").tolist() == [int(present)]
         assert core_data.get_channel_data(channel.name + ".SourceNs").tolist() == [2 if present else 0]
     assert core_data.get_channel_data("System.Can.0.Rx").tolist() == [1]
@@ -88,7 +88,7 @@ def run(writer, can, folder):
     with MDF(out / "raw-can.mf4") as mdf:
         assert mdf.get("Sequence").samples.tolist() == list(range(1, records + 1))
     return {"normal": status, "saturated": saturated, "core_channels_verified": len(profiles),
-            "authoritative_core_providers_verified": 5}
+            "authoritative_core_providers_verified": 6}
 
 
 if __name__ == "__main__":

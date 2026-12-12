@@ -21,7 +21,7 @@ class NativeSession:
         self.binary = binary
         self.event_file_sha256 = None
         self.can_result = None
-        self.core = NativeCore()
+        self.core = NativeCore(path, binary)
         self.core_result = None
         self.start_ns = now
         self.path = path
@@ -155,7 +155,9 @@ class NativeSession:
 
     def sample_core(self, now):
         if now >= self.core.next_ns:
-            self.core.sample(now, self.bank, self.stats())
+            stats = self.stats()
+            stats["committed_bytes"] = sum(path.stat().st_size for path in self.segments.committed.values())
+            self.core.sample(now, self.bank, stats)
 
     def close(self, *, invalidated=False):
         try:
@@ -175,7 +177,7 @@ class NativeSession:
                 self.writer.wait()
                 raise
             try:
-                self.core_result = self.core.finalize(self.path, self.binary)
+                self.core_result = self.core.finalize()
                 self.status["system_core_samples"] = self.core.samples
                 self.status["system_core_lost"] = self.core.lost
             except (OSError, subprocess.SubprocessError) as error:
@@ -209,6 +211,7 @@ class NativeSession:
             self.status["committed_segments"] = len(self.segments.committed)
             return self.status
         finally:
+            self.core.abort()
             if self.writer.poll() is None:
                 self.writer.kill()
                 self.writer.wait()

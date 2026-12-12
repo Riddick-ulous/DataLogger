@@ -38,6 +38,16 @@ def resolve_calibration(root, segment, catalog):
             with path.open("rb") as stream:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != artifact["sha256"]:
                     raise ValueError(f"unverified native {key} MDF")
+    for item in (plan.get("system_core") or {}).get("segments", []):
+        name = item["name"]
+        if not re.fullmatch(r"system-core(?:-[0-9]{6})?\.mf4", name):
+            raise ValueError("invalid native System Core artifact name")
+        path = root / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("missing native System Core segment")
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != item["sha256"]:
+                raise ValueError("unverified native System Core segment")
     references = {}
     revisions = plan["revision_references"]
     if len(revisions) > 32 or set(revisions.values()) != set(range(1, len(revisions) + 1)):

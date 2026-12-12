@@ -22,10 +22,11 @@ from simulation.virtual_ecu.native_bank import NativeBank
 
 
 class HostClient:
-    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None, native_can_writer=None):
+    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None, native_can_writer=None, tick_step_ns=1):
         self.bank, self.boot = bank, boot
         self.seq = 0
         self.tick = 0
+        self.tick_step_ns = tick_step_ns
         self.journal = journal
         self.writer = self.recorder = self.encoder = None
         self.closed_recording = self.native_recording = None
@@ -146,7 +147,7 @@ class HostClient:
         return status
 
     def call(self, cmd, args):
-        self.tick += 1
+        self.tick += self.tick_step_ns
         eng = self.engineering
         if self.native_recording and not self.acquisition.admitted(
                 self.recorder, self.record_source, (self.boot, 3), now_ns=self.tick):
@@ -290,7 +291,11 @@ def main():
     parser.add_argument("--editable", action="store_true", help="enable calibration for this local host operator")
     parser.add_argument("--native-writer", type=Path)
     parser.add_argument("--native-can-writer", type=Path)
+    parser.add_argument("--tick-step-ns", type=int, default=1,
+                        help="Virtual ECU logical time advanced by each CLI command")
     args = parser.parse_args()
+    if not 1 <= args.tick_step_ns <= 1_000_000_000:
+        parser.error("tick step must be between 1 ns and 1 s")
     model = VirtualECU(42)
     model.boot()
     boot = model.nodes[1].boot_id
@@ -303,7 +308,8 @@ def main():
         host = HostClient(bank, initial, boot, FileJournal(args.journal),
                           str(os.getuid()), editable=args.editable,
                           native_writer=args.native_writer.resolve(strict=True) if args.native_writer else None,
-                          native_can_writer=args.native_can_writer.resolve(strict=True) if args.native_can_writer else None)
+                          native_can_writer=args.native_can_writer.resolve(strict=True) if args.native_can_writer else None,
+                          tick_step_ns=args.tick_step_ns)
         try:
             for line in sys.stdin:
                 try:
