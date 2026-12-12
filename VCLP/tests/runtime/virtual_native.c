@@ -65,3 +65,29 @@ vclp_status_t virtual_slow_step(vclp_ctx_t* ctx) {
     value.bits = value.source_seq;
     return api->publish(ctx, 0x30010, &value);
 }
+
+
+static vclp_status_t peer_group_step(vclp_ctx_t* ctx) {
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    vclp_value_t left, right;
+    const vclp_status_t first = api->read(ctx, 0x30000, &left);
+    const vclp_status_t second = api->read(ctx, 0x30405, &right);
+    if (first == VCLP_STALE && second == VCLP_STALE) return VCLP_OK;
+    if (first != VCLP_OK || second != VCLP_OK || left.source_seq != right.source_seq ||
+        left.epoch != right.epoch || right.source_ns != left.source_ns + 1)
+        return VCLP_FAULT;
+    double sum, rhs;
+    memcpy(&sum, &left.bits, sizeof(sum));
+    memcpy(&rhs, &right.bits, sizeof(rhs));
+    sum += rhs;
+    memcpy(&left.bits, &sum, sizeof(sum));
+    return api->publish(ctx, 0x30001, &left);
+}
+
+static const vclp_task_entry_t peer_tasks[] = {{9, peer_group_step}};
+static const vclp_app_desc_v1_t peer_app = {
+    sizeof(vclp_app_desc_v1_t), 1, 1, {1}, 1, peer_tasks,
+    lifecycle, lifecycle, lifecycle, lifecycle
+};
+
+const vclp_app_desc_v1_t* virtual_peer_group_app(void) { return &peer_app; }

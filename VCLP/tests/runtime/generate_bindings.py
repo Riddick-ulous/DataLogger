@@ -62,9 +62,16 @@ if virtual:
         objects.append({"object_id": identity, "name": f"Signal.Sequence.Offset{offset}", "kind": "signal",
                         "owner": "Task9", "source_key": f"native:{slot}", "unit": "1",
                         "dimension": "scalar", "capabilities": ["loggable"], "type": {"kind": "u32"}})
+peer_input = str(UUID(int=1030))
+if virtual:
+    objects.append({"object_id": peer_input, "name": "Signal.PeerSecondary", "kind": "signal",
+                    "owner": "Peer", "source_key": "peer:secondary", "unit": "1",
+                    "dimension": "scalar", "capabilities": [],
+                    "type": {"kind": "f64", "allow_nan": False, "allow_inf": False}})
 catalog = Catalog(objects, {"1": "scalar"}, 3)
 artifact = json.loads(compile_task_bindings(catalog, 3, 3, "Task9",
-                                         inputs=identities[:1], outputs=identities[1:] if virtual else identities,
+                                         inputs=identities[:1] + ([peer_input] if virtual else []),
+                                         outputs=identities[1:] if virtual else identities,
                                          parameters=(gain, curve, table) if virtual else (), structured=structured))
 if virtual:
     slow_artifact = json.loads(compile_task_bindings(catalog, 3, 3, "Task10",
@@ -129,6 +136,7 @@ if virtual:
             if entry["writable"]:
                 generated.write(f"inline constexpr vclp::runtime::Binding slow_output"
                                 f"{{{entry['token']}, {entry['type']}, false, true}};\n")
+        generated.write(f"inline constexpr unsigned peer_secondary_slot = {catalog.handle(peer_input).index};\n")
         generated.write(f"inline constexpr vclp::runtime::ParameterRevision initial_revision{{{revision}}};\n")
         parameters = [f"{{0x30002, 10, {bits}ULL}}"]
         for index, identity in enumerate((curve, table), 3):

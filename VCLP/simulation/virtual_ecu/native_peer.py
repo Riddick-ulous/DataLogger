@@ -1,8 +1,9 @@
 """Translate admitted virtual peer snapshots to the native host fixture."""
 class NativePeerInput:
     def __init__(self, receiver, peer):
-        if receiver.slot_types != {0: 10}:
-            raise ValueError("native peer fixture requires its single admitted f64 input")
+        if receiver.slot_types not in ({0: 10}, {0: 10, 1029: 10}):
+            raise ValueError("native peer fixture requires its admitted f64 inputs")
+        self.slots = tuple(sorted(receiver.slot_types))
         self.receiver = receiver
         self.peer = peer
         self.session = None
@@ -14,7 +15,9 @@ class NativePeerInput:
         if current is None:
             self.session = None
             return f"5 {model.now_ns}"
-        header, ((_, quality, _, offset, bits),) = current
+        header, records = current
+        ordered = {record[0]: record for record in records}
+        _, quality, _, offset, bits = ordered[0]
         node = model.nodes[self.peer.source]
         boot = node.boot_id
         if int(boot[:16], 16) != header.boot:
@@ -27,5 +30,9 @@ class NativePeerInput:
         self.current = current
         self.session = self.receiver.receiver
         self.commit += 1
-        return (f"4 {model.now_ns} {int(baseline)} {boot} {header.source} {self.commit} "
+        command = (f"4 {model.now_ns} {int(baseline)} {boot} {header.source} {self.commit} "
                 f"{header.sequence} {header.epoch} {header.base_time_ns + offset} {quality} {bits}")
+        for slot in self.slots[1:]:
+            _, flags, _, offset, bits = ordered[slot]
+            command += f" {header.base_time_ns + offset} {flags} {bits}"
+        return command

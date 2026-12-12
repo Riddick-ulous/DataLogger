@@ -60,12 +60,17 @@ static void export_batch(std::span<const Output> values, const CommitIdentity& i
 
 // A boot boundary resets the native context and rebinds the admitted source
 // before the process accepts the next frame.
-static void run_boot(std::string_view boot_hex, bool trace) {
+extern "C" const vclp_app_desc_v1_t* virtual_peer_group_app(void);
+
+static void run_boot(std::string_view boot_hex, bool trace, bool group_mode) {
     using namespace vclp::can;
     SourceIdentity source{{}, 10, 1, 0, 9};
     check(hex_bytes(boot_hex, source.boot));
     vclp::signal_store::Store store(std::max(std::size(generated_bindings), std::size_t((slow_output.token & 0xFFFF) + 1)));
     check(store.configure(0, 1, 10) && store.configure(1, 2, 10));
+    static_assert(peer_secondary_slot == 0x405);
+    check(store.configure(peer_secondary_slot, 1, 10));
+    const auto* descriptor = group_mode ? virtual_peer_group_app() : vclp_get_app_v1();
     for (unsigned slot = 5; slot < std::size(generated_bindings); ++slot)
         if (generated_bindings[slot].writable) check(store.configure(slot, 2, generated_bindings[slot].type));
     auto routes = std::array{make_route_0(store), make_route_1(store),
@@ -73,11 +78,11 @@ static void run_boot(std::string_view boot_hex, bool trace) {
     BatchRing ring(2, 1024);
     StaticLoader loader;
     check(loader.load_initialized({generated_generation, 3, 1, 2, sizeof(vclp_api_v1_t)},
-                                  vclp_get_app_v1(), generated_bindings, store, ring,
+                                  descriptor, generated_bindings, store, ring,
                                   {.outputs = 1024, .attempts = 1024, .trace_records = trace ? 8U : 0U},
                                   source, initial_revision, {}) == VCLP_INVALID);
     check(loader.load_initialized({generated_generation, 3, 1, 2, sizeof(vclp_api_v1_t)},
-                                  vclp_get_app_v1(), generated_bindings, store, ring,
+                                  descriptor, generated_bindings, store, ring,
                                   {.outputs = 1024, .attempts = 1024, .trace_records = trace ? 8U : 0U},
                                   source, initial_revision, initial_parameters) == VCLP_OK);
     auto& app = loader.app();
@@ -102,7 +107,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
     std::array<vclp::capture::HostLookupCapture, 2> lookup_recorders;
     vclp::capture::HostRawCan raw_recording;
 #endif
-    BatchRing mirror_ring(1, 1);
+    BatchRing mirror_ring(1, 2);
     StoreReceiver mirror(store, mirror_ring, 1, generated_generation);
     SourceIdentity mirror_source{};
     bool mirror_valid = false;
@@ -305,22 +310,31 @@ static void run_boot(std::string_view boot_hex, bool trace) {
                 unsigned baseline, quality, node;
                 std::string peer_boot;
                 std::uint64_t commit;
-                Output sample{0, {.type = 10, .generation = generated_generation}};
-                auto& v = sample.value;
+                const std::uint16_t group[] = {0, peer_secondary_slot};
+                std::array<Output, 2> samples{};
+                auto& v = samples[0].value;
+                v.type = 10;
+                v.generation = generated_generation;
                 check(bool(std::cin >> baseline >> peer_boot >> node >> commit >> v.source_seq
                                     >> v.epoch >> v.source_ns >> quality >> v.bits));
                 check(node > 0 && node <= 255 && quality <= 127 && baseline <= 1);
                 SourceIdentity peer{.time_domain = 9, .node = static_cast<std::uint8_t>(node)};
                 check(hex_bytes(peer_boot, peer.boot));
                 v.quality = quality;
+                if (group_mode) {
+                    samples[1] = {peer_secondary_slot, v};
+                    auto& other = samples[1].value;
+                    check(bool(std::cin >> other.source_ns >> quality >> other.bits) && quality <= 127);
+                    other.quality = quality;
+                }
+                const std::size_t count = group_mode ? 2 : 1;
                 if (baseline) {
-                    const std::uint16_t group[] = {0};
-                    check(mirror.install_snapshot(peer, commit, group, {&sample, 1}));
+                    check(mirror.install_snapshot(peer, commit, {group, count}, {samples.data(), count}));
                     mirror_source = peer;
                     mirror_valid = true;
                 } else {
                     check(mirror_valid && peer == mirror_source);
-                    check(mirror_ring.submit({&sample, 1}, {.source = peer,
+                    check(mirror_ring.submit({samples.data(), count}, {.source = peer,
                           .commit_sequence = commit, .generation = generated_generation}));
                     check(mirror.receive([](auto) noexcept {}) == VCLP_OK);
                 }
@@ -328,7 +342,9 @@ static void run_boot(std::string_view boot_hex, bool trace) {
                 const vclp::signal_store::Store::Update invalid{0, 1, {
                     0, 0, 0, 0, 0, generated_generation,
                     vclp::signal_store::kQualitySourceReset, 10}};
-                check(store.publish_batch({&invalid, 1}));
+                const vclp::signal_store::Store::Update group[] = {
+                    invalid, {peer_secondary_slot, 1, invalid.value}};
+                check(store.publish_batch({group, group_mode ? 2U : 1U}));
                 mirror_valid = false;
             }
             const auto status = release(dispatch_ns, true, true);
@@ -382,6 +398,7 @@ int main(int argc, char** argv) {
 #endif
     const bool trace = argc == 2 && std::string_view(argv[1]) == "--calibration-trace";
     std::string boot_hex;
-    while (std::cin >> boot_hex) run_boot(boot_hex, trace);
+    const bool group_mode = argc == 2 && std::string_view(argv[1]) == "--peer-group";
+    while (std::cin >> boot_hex) run_boot(boot_hex, trace, group_mode);
     check(std::cin.eof());
 }

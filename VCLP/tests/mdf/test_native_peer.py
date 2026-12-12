@@ -19,13 +19,22 @@ FIXTURE = Path(__file__).resolve().parents[2] / "build/host/vclp_virtual_runtime
 @unittest.skipUnless(FIXTURE.is_file(), "build the native host fixture first")
 class NativePeer(unittest.TestCase):
     def test_native_task_and_recording_follow_resnapshot(self):
+        for group in (False, True):
+            with self.subTest(group=group):
+                self.exercise(group)
+
+    def exercise(self, group):
         def record(value):
-            return ((0, 1, 10, 0, int.from_bytes(pack("<d", value), "little")),)
+            first = (0, 1, 10, 0, int.from_bytes(pack("<d", value), "little"))
+            second = (1029, 1, 10, 1, int.from_bytes(pack("<d", 3 * value), "little"))
+            return (second, first) if group else (first,)
+
+        slots = {0: 10, 1029: 10} if group else {0: 10}
 
         ecu = VirtualECU(42)
         ecu.boot()
-        peer = VirtualWirePeer(1, 2, 1, 3, "catalog", "deployment", {0: 10}, record(2.0))
-        receiver = RecoveringReceiver(2, 3, 1, 3, "catalog", "deployment", {0: 10})
+        peer = VirtualWirePeer(1, 2, 1, 3, "catalog", "deployment", slots, record(2.0))
+        receiver = RecoveringReceiver(2, 3, 1, 3, "catalog", "deployment", slots)
         ecu.attach_recovery_link(RecoveryLink(ecu, peer, receiver))
         bridge = NativePeerInput(receiver, peer)
         commands = [ecu.nodes[2].boot_id]
@@ -49,7 +58,7 @@ class NativePeer(unittest.TestCase):
         tick(8)
         tick(13)
         commands.append("3")
-        process = subprocess.run([FIXTURE], input="\n".join(commands) + "\n",
+        process = subprocess.run([FIXTURE] + (["--peer-group"] if group else []), input="\n".join(commands) + "\n",
                                 encoding="utf-8", capture_output=True, timeout=5)
         self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
         lines = process.stdout.splitlines()
@@ -58,8 +67,12 @@ class NativePeer(unittest.TestCase):
         rows = tuple(Observation.from_native_line(line[5:]) for line in lines if line.startswith("data "))
         self.assertEqual([row.dispatch_ns for row in rows], [2, 3, 7, 13])
         self.assertEqual([row.source_seq for row in rows], [0xffffffff, 0, 1, 2])
+        expected = [8., 16., 28., 36.] if group else [5., 9., 15., 19.]
         self.assertEqual([unpack("<d", row.bits.to_bytes(8, "little"))[0] for row in rows],
-                         [5.0, 9.0, 15.0, 19.0])
+                         expected)
+        self.assertEqual([row.generation for row in rows], [3] * 4)
+        self.assertEqual([(row.source_ns, row.commit) for row in rows], [(1, 1), (2, 2), (6, 3), (9, 4)])
+        self.assertEqual([row.quality for row in rows], [17, 1, 17, 17])
         self.assertTrue(any(event.get("outcome") == "stale_boot" for event in ecu.trace))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "recording"
@@ -70,4 +83,4 @@ class NativePeer(unittest.TestCase):
                 report = writer.close()
             self.assertEqual(report["status"], "COMPLETE")
             recording = mdfreader.Mdf(str(root / "segment_000000.mf4"))
-            self.assertEqual(recording.get_channel_data("Derived").tolist(), [5., 9., 15., 19.])
+            self.assertEqual(recording.get_channel_data("Derived").tolist(), expected)
