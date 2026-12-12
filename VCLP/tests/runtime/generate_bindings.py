@@ -54,6 +54,14 @@ if virtual:
     objects.append({"object_id": slow, "name": "Signal.SlowSequence", "kind": "signal",
                     "owner": "Task10", "source_key": "native:16", "unit": "1", "dimension": "scalar",
                     "capabilities": ["loggable"], "type": {"kind": "u32"}})
+if virtual:
+    for offset in range(52):
+        slot = 17 + offset
+        identity = str(UUID(int=slot + 1))
+        identities.append(identity)
+        objects.append({"object_id": identity, "name": f"Signal.Sequence.Offset{offset}", "kind": "signal",
+                        "owner": "Task9", "source_key": f"native:{slot}", "unit": "1",
+                        "dimension": "scalar", "capabilities": ["loggable"], "type": {"kind": "u32"}})
 catalog = Catalog(objects, {"1": "scalar"}, 3)
 artifact = json.loads(compile_task_bindings(catalog, 3, 3, "Task9",
                                          inputs=identities[:1], outputs=identities[1:] if virtual else identities,
@@ -71,6 +79,9 @@ for item in artifact["bindings"]:
         fields.extend(str(layout[key]).lower() for key in ("kind", "max_x", "max_y", "full_copy", "fixed"))
     if item["object_id"] == table:
         fields.append("1")  # map lookup instance for this host fixture
+    slot = item["token"] & 0xFFFF
+    while len(rows) < slot:
+        rows.append("    {},")
     rows.append("    {" + ", ".join(fields) + "},")
 Path(sys.argv[1]).write_text(
     "#pragma once\n#include \"core/runtime/host.hpp\"\n"

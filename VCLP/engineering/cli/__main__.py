@@ -87,7 +87,7 @@ class HostClient:
             if self.native_writer is None:
                 raise ValueError("native backend was not configured by the host")
             selection = args["objects"]
-            if (not isinstance(selection, list) or not 1 <= len(selection) <= 12 or
+            if (not isinstance(selection, list) or not 1 <= len(selection) <= 64 or
                     any(not isinstance(obj, str) or obj not in self.native_sources for obj in selection) or
                     len(set(selection)) != len(selection)):
                 raise ValueError("invalid or unadmitted native Catalog selection")

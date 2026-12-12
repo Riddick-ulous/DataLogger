@@ -39,6 +39,12 @@ static vclp_status_t step(vclp_ctx_t* ctx) {
         status = api->publish(ctx, 0x30005 + i, &value);
         if (status != VCLP_OK) return status;
     }
+    value.type = 5;
+    for (unsigned offset = 0; offset < 52; ++offset) {
+        value.bits = (uint32_t)(value.source_seq + offset);
+        status = api->publish(ctx, 0x30011 + offset, &value);
+        if (status != VCLP_OK) return status;
+    }
     return VCLP_OK;
 }
 

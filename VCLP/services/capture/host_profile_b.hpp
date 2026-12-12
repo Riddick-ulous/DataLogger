@@ -15,6 +15,7 @@
 namespace vclp::capture {
 class HostProfileB {
 public:
+    static constexpr unsigned max_channels = 64;
     struct Binding { std::uint16_t slot; std::uint8_t type, context; };
 
     ~HostProfileB() { stop(); }
@@ -106,7 +107,7 @@ public:
         next_ = time + std::min(interval_, UINT64_MAX - time);
         static_assert(std::endian::native == std::endian::little);
         constexpr std::array<unsigned, 12> widths{1,1,2,2,4,4,8,8,4,8,1,4};
-        std::array<std::byte, 16 + 12 * 58> row;
+        std::array<std::byte, 60 + max_channels * 58> row;
         auto* cursor = row.data();
         const auto put = [&](auto field) {
             std::memcpy(cursor, &field, sizeof field);
@@ -172,9 +173,9 @@ private:
         bool valid;
     };
     runtime::SourceIdentity source_{}, slow_source_{};
-    std::array<Snapshot, 12> snapshots_{};
+    std::array<Snapshot, max_channels> snapshots_{};
     std::uint32_t generation_ = 0;
-    std::array<Binding, 12> bindings_{};
+    std::array<Binding, max_channels> bindings_{};
     std::size_t selected_ = 0;
     bool coherent_ = false;
     std::array<runtime::ParameterRevision, 32> references_{};

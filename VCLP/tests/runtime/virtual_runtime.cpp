@@ -64,21 +64,21 @@ static void run_boot(std::string_view boot_hex, bool trace) {
     using namespace vclp::can;
     SourceIdentity source{{}, 10, 1, 0, 9};
     check(hex_bytes(boot_hex, source.boot));
-    vclp::signal_store::Store store((slow_output.token & 0xFFFF) + 1);
+    vclp::signal_store::Store store(std::max(std::size(generated_bindings), std::size_t((slow_output.token & 0xFFFF) + 1)));
     check(store.configure(0, 1, 10) && store.configure(1, 2, 10));
     for (unsigned slot = 5; slot < std::size(generated_bindings); ++slot)
-        check(store.configure(slot, 2, generated_bindings[slot].type));
+        if (generated_bindings[slot].writable) check(store.configure(slot, 2, generated_bindings[slot].type));
     auto routes = std::array{make_route_0(store), make_route_1(store),
                              make_route_2(store), make_route_3(store)};
-    BatchRing ring(2, 12);
+    BatchRing ring(2, 64);
     StaticLoader loader;
     check(loader.load_initialized({generated_generation, 3, 1, 2, sizeof(vclp_api_v1_t)},
                                   vclp_get_app_v1(), generated_bindings, store, ring,
-                                  {.outputs = 12, .trace_records = trace ? 8U : 0U},
+                                  {.outputs = 64, .trace_records = trace ? 8U : 0U},
                                   source, initial_revision, {}) == VCLP_INVALID);
     check(loader.load_initialized({generated_generation, 3, 1, 2, sizeof(vclp_api_v1_t)},
                                   vclp_get_app_v1(), generated_bindings, store, ring,
-                                  {.outputs = 12, .trace_records = trace ? 8U : 0U},
+                                  {.outputs = 64, .trace_records = trace ? 8U : 0U},
                                   source, initial_revision, initial_parameters) == VCLP_OK);
     auto& app = loader.app();
     check(app.init() == VCLP_OK && app.start() == VCLP_OK);
@@ -155,9 +155,9 @@ static void run_boot(std::string_view boot_hex, bool trace) {
             std::string hex;
             std::uint64_t interval;
             unsigned count, fifo_bytes, coherent, periodic, group;
-            check(bool(std::cin >> group >> hex >> interval >> fifo_bytes >> coherent >> periodic >> count) && group < recordings.size() && count > 0 && count <= 12 && fifo_bytes >= 4096 && fifo_bytes <= 65536 &&
+            check(bool(std::cin >> group >> hex >> interval >> fifo_bytes >> coherent >> periodic >> count) && group < recordings.size() && count > 0 && count <= vclp::capture::HostProfileB::max_channels && fifo_bytes >= 4096 && fifo_bytes <= 65536 &&
                   std::has_single_bit(fifo_bytes) && coherent <= 1 && periodic <= 1 && !(coherent && periodic));
-            std::array<vclp::capture::HostProfileB::Binding, 12> selection{};
+            std::array<vclp::capture::HostProfileB::Binding, vclp::capture::HostProfileB::max_channels> selection{};
             for (unsigned i = 0; i < count; ++i) {
                 unsigned slot;
                 check(bool(std::cin >> slot));
