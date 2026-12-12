@@ -2,6 +2,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import select
+import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -145,6 +146,17 @@ class NetworkEngineering(unittest.TestCase):
                 control.call("prepare", tx=tx)
                 self.assertEqual(control.call("activate", tx=tx), "APPLIED")
                 sleep(.1)
+            with subprocess.Popen([sys.executable, "-m", "engineering.network", "--port",
+                                   str(device["endpoint"][1]), "--credentials", str(root / "keys.json")],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as client:
+                try:
+                    client.stdin.write('{"command":"system-status"}\n')
+                    client.stdin.flush()
+                    self.assertTrue(select.select([client.stdout], [], [], 5)[0])
+                    self.assertEqual(json.loads(client.stdout.readline())["result"]["health"]["logging"], "OPEN")
+                finally:
+                    client.kill()
+                    self.assertEqual(client.wait(timeout=5), -signal.SIGKILL)
             sleep(.08)
             with Client(device["endpoint"]) as reconnected:
                 reconnected.hello(device, KEYS["operator"])
