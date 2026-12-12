@@ -1,5 +1,6 @@
 """Verify simultaneous independently paced Engineering recording groups."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -14,17 +15,21 @@ SIGNAL = str(UUID(int=2))
 SLOW = str(UUID(int=17))
 
 
-def run(binary, folder):
+def run(binary, folder, can_writer=None):
     root = folder / "recording"
-    with subprocess.Popen([sys.executable, "-m", "engineering.cli", "--editable",
-                           "--native-writer", binary, "--journal", folder / "journal"],
+    command = [sys.executable, "-m", "engineering.cli", "--editable",
+               "--native-writer", binary, "--journal", folder / "journal"]
+    if can_writer:
+        command.extend(["--native-can-writer", can_writer])
+    with subprocess.Popen(command,
                           cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as host:
         def call(command, **fields):
             host.stdin.write(json.dumps(dict(command=command, **fields)) + "\n")
             host.stdin.flush()
             return json.loads(host.stdout.readline())["result"]
 
-        call("record-start", path=str(root), backend="native", profile="A", objects=[SIGNAL])
+        call("record-start", path=str(root), backend="native", profile="A", objects=[SIGNAL],
+             diagnostics=[3, 4], raw_can=bool(can_writer))
         call("record-add-group", group=1, objects=[SIGNAL, SLOW], periodic=True,
              interval_ns=10_000_000, phase_ns=2)
         call("record-add-group", group=2, objects=[SLOW, SIGNAL], periodic=True,
@@ -33,7 +38,14 @@ def run(binary, folder):
         call("advance-clock", delta_ns=0)
         for _ in range(3):
             call("advance-clock", delta_ns=10_000_000)
-        call("advance-clock", delta_ns=9_999_999)
+        initial = hashlib.sha256((ROOT / "build/host/generated_virtual_bindings.dataset.json").read_bytes()).hexdigest()
+        tx = str(UUID(int=4205))
+        call("cell", tx=tx, base=initial, object=str(UUID(int=5)), coordinates=[1, 1], value=8.)
+        call("prepare", tx=tx)
+        call("activate", tx=tx)
+        if can_writer:
+            call("can-frame", bus=3, id=291, dlc=15, flags=12, payload=bytes(range(64)).hex())
+        call("advance-clock", delta_ns=9_999_996 - int(bool(can_writer)))
         call("frame")
         call("advance-clock", delta_ns=0)
         assert call("record-stop-group", group=1)["values"] == 5
@@ -52,18 +64,25 @@ def run(binary, folder):
     assert second.get_channel_data("CaptureNs").tolist() == [4 + 40_000_000 * i for i in range(3)]
     for reader, releases in ((first, [1, 1, 1, 1, 2]), (second, [1, 2, 2])):
         assert reader.get_channel_data("Signal.Value1.Commit").tolist() == releases
-        assert reader.get_channel_data("Signal.Value1").tolist() == [5.] * len(releases)
+        assert reader.get_channel_data("Signal.Value1").tolist() == [5. if r == 1 else 7. for r in releases]
         assert reader.get_channel_data("Signal.SlowSequence").tolist() == [1] * len(releases)
         assert reader.get_channel_data("Signal.SlowSequence.Commit").tolist() == [1] * len(releases)
         assert reader.get_channel_data("Signal.SlowSequence.Context").tolist() == [2] * len(releases)
         assert reader.get_channel_data("Signal.SlowSequence.SourceNs").tolist() == [4] * len(releases)
         assert reader.get_channel_data("Signal.SlowSequence.Local").tolist() == [0] + [1] * (len(releases) - 1)
+    assert all(item["records"] == 2 and item["lost"] == 0 for item in status["lookup_diagnostics"].values())
+    for name in ("D3", "D4"):
+        lookup = Mdf(str(root / f"{name}.mf4"))
+        assert lookup.get_channel_data("Result").tolist() == [0., 2.]
+    if can_writer:
+        assert status["raw_can"]["records"] == 3 and status["raw_can"]["lost"] == 0
     return status
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
+    parser.add_argument("--can-writer", type=Path)
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        print(json.dumps(run(args.binary.resolve(strict=True), Path(directory)), indent=2))
+        print(json.dumps(run(args.binary.resolve(strict=True), Path(directory), args.can_writer), indent=2))
