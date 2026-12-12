@@ -1,11 +1,15 @@
 # Handbücher, SDKs und Beispielprojekte
 
-Stand: 06.12.2026. Diese Links sind Einstiegspunkte, **keine gepinnten oder
+Stand: 12.12.2026. Diese Links sind Einstiegspunkte, **keine gepinnten oder
 validierten BSP-Abhängigkeiten**. Vor Übernahme in VCLP Commit, Lizenz,
 Toolchain und Boardrevision prüfen. Beispielcode für ein Entwicklungsboard
 ist nicht automatisch auf dem Core-Modul oder dem VCLP-Carrier lauffähig.
 
 ## Core3506 / RK3506B
+
+Die vertiefte, quellenbezogene [Luckfox-Lyra-Wiki-Auswertung](LUCKFOX_LYRA_WIKI.md)
+enthält die AMP-Referenz, konkrete Board-Konfigurationsnamen, Build-/Recovery-
+Hinweise und offene Nachweise für SN#00. Sie ersetzt keinen BSP-Audit.
 
 | Thema | Link | Nutzen |
 | --- | --- | --- |
