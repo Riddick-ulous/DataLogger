@@ -3,6 +3,8 @@ import argparse
 from hashlib import sha256
 import json
 import os
+from select import select
+from time import monotonic_ns
 from struct import unpack
 from pathlib import Path
 import subprocess
@@ -93,6 +95,13 @@ class HostClient:
             if type(fifo_bytes) is not int or fifo_bytes not in (4096, 8192, 16384, 32768, 65536):
                 raise ValueError("invalid native measurement FIFO size")
             interval = args.get("interval_ns", 0)
+            periodic = args.get("periodic", False)
+            phase = args.get("phase_ns", 0)
+            if (type(periodic) is not bool or type(phase) is not int or
+                    periodic and (args.get("profile", "B") != "B" or type(interval) is not int or
+                                  not 1_000_000 <= interval <= 10**12 or not 0 <= phase < interval) or
+                    not periodic and phase):
+                raise ValueError("invalid native periodic schedule")
             event_capacity = args.get("event_capacity", 256)
             if type(event_capacity) is not int or not 1 <= event_capacity <= 256:
                 raise ValueError("invalid native calibration event capacity")
@@ -109,7 +118,7 @@ class HostClient:
                     raise ValueError("recording interval out of range")
                 self.native_recording = NativeSession(path, self.native_writer, self.bank, handles,
                                                       active, self.boot, interval, self.tick, segment_rows, event_capacity,
-                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"))
+                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase)
             except BaseException:
                 self.acquisition.close(token)
                 raise
@@ -156,13 +165,32 @@ class HostClient:
         self.closed_recording = status
         return status
 
-    def call(self, cmd, args):
-        self.tick += self.tick_step_ns
-        eng = self.engineering
+    def _expire_native_recording(self):
         if self.native_recording and not all(
                 self.acquisition.admitted(self.recorder, route, (self.boot, 3), now_ns=self.tick)
                 for route in self.active_record_sources):
             self.stop_recording(invalidated=True)
+
+    def acquire(self, now):
+        self.tick = max(now, self.tick)
+        self._expire_native_recording()
+        if self.native_recording:
+            self.native_recording.sample_periodic(self.tick)
+            self.native_recording.sample_core(self.tick)
+            self.native_recording.publish_ready()
+
+    def call(self, cmd, args, *, now=None):
+        if cmd == "advance-clock":
+            if now is not None:
+                raise ValueError("logical advance is only available in SIL")
+            delta = args["delta_ns"]
+            if type(delta) is not int or not 0 <= delta <= 10**12:
+                raise ValueError("invalid logical advance")
+            self.acquire(self.tick + delta)
+            return self.tick
+        self.tick = self.tick + self.tick_step_ns if now is None else max(self.tick, now)
+        eng = self.engineering
+        self._expire_native_recording()
         if cmd == "record-start":
             return self.start_recording(Path(args["path"]), args)
         if cmd == "record-stop":
@@ -295,6 +323,37 @@ class HostClient:
         raise ValueError("unknown engineering command")
 
 
+def realtime_requests(host):
+    """Keep clock and command dispatch on the existing Engineering owner strand."""
+    origin = monotonic_ns()
+    pending = bytearray()
+    fd = sys.stdin.fileno()
+    while True:
+        deadline = None
+        if session := host.native_recording:
+            deadline = session.core.next_ns
+            if session.period_ns:
+                deadline = min(deadline, session.next_sample_ns)
+        timeout = None if deadline is None else max(0, deadline - (monotonic_ns() - origin)) / 1e9
+        ready, _, _ = select([fd], [], [], timeout)
+        if ready:
+            data = os.read(fd, 4096)
+            if not data:
+                if pending:
+                    yield bytes(pending), monotonic_ns() - origin
+                return
+            pending.extend(data)
+            while (end := pending.find(b"\n")) >= 0:
+                line = bytes(pending[:end])
+                del pending[:end + 1]
+                yield line, monotonic_ns() - origin
+                host.acquire(monotonic_ns() - origin)
+            if len(pending) > 1024 * 1024:
+                raise ValueError("engineering request exceeds host admission")
+        else:
+            host.acquire(monotonic_ns() - origin)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", type=Path, default=Path("build/host"))
@@ -304,6 +363,7 @@ def main():
     parser.add_argument("--native-can-writer", type=Path)
     parser.add_argument("--tick-step-ns", type=int, default=1,
                         help="Virtual ECU logical time advanced by each CLI command")
+    parser.add_argument("--realtime", action="store_true", help="use the host monotonic clock")
     args = parser.parse_args()
     if not 1 <= args.tick_step_ns <= 1_000_000_000:
         parser.error("tick step must be between 1 ns and 1 s")
@@ -322,10 +382,11 @@ def main():
                           native_can_writer=args.native_can_writer.resolve(strict=True) if args.native_can_writer else None,
                           tick_step_ns=args.tick_step_ns)
         try:
-            for line in sys.stdin:
+            requests = realtime_requests(host) if args.realtime else ((line, None) for line in sys.stdin)
+            for line, now in requests:
                 try:
                     request = json.loads(line)
-                    result = {"result": host.call(request["command"], request)}
+                    result = {"result": host.call(request["command"], request, now=now)}
                 except (KeyError, TypeError, ValueError, OSError, RuntimeError) as error:
                     result = {"error": str(error)}
                 print(json.dumps(result), flush=True)

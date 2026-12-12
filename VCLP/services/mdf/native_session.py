@@ -16,7 +16,7 @@ from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B"):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0):
         self.bank = bank
         self.binary = binary
         self.event_file_sha256 = None
@@ -27,6 +27,12 @@ class NativeSession:
         self.core = NativeCore(path, binary)
         self.core_result = None
         self.start_ns = now
+        self.period_ns = interval if periodic else 0
+        self.next_sample_ns = now + phase_ns
+        self.missed_samples = 0
+        self.unavailable_samples = 0
+        self.last_schedule_ns = None
+        self.last_capture_ns = None
         self.path = path
         self.references = {}
         self.events = []
@@ -40,7 +46,8 @@ class NativeSession:
         self.context = {"boot": boot, "generation": 3, "node": 1, "domain": 10,
                         "core": 0, "task": 9, "epoch": 0, "id": 1,
                         "catalog": plan.catalog_sha256, "interval_ns": interval,
-                        "objects": objects, "profile": profile}
+                        "objects": objects, "profile": profile,
+                        "capture_phase_ns": self.next_sample_ns if periodic else None}
         self.contexts = [self.context, dict(self.context, id=2, core=1, task=10)]
         self.source_context = (self.contexts[1] if profile == "A" and
                                bank.catalog.resolve(handles[0])["owner"] == "Task10" else self.context)
@@ -61,7 +68,7 @@ class NativeSession:
                     command.append(str(self.segment_rows))
                 self.writer = subprocess.Popen(command, stdin=capture)
             try:
-                self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {interval} {fifo_bytes} {int(profile == 'A')} {len(handles)} {slots}", "record 1")
+                self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {0 if periodic else interval} {fifo_bytes} {int(profile == 'A')} {int(periodic)} {len(handles)} {slots}", "record 1")
                 opened = True
                 self.add_dataset(active)
                 self._events([self.encoder.checkpoint(now, active.identity)])
@@ -175,6 +182,20 @@ class NativeSession:
         self.event_file_sha256 = self._write_events("calibration-events", self.events)
         self._persist_context()
 
+    def sample_periodic(self, now):
+        if not self.period_ns or now < self.next_sample_ns:
+            return
+        skipped = (now - self.next_sample_ns) // self.period_ns
+        self.missed_samples += skipped
+        self.last_schedule_ns = self.next_sample_ns + skipped * self.period_ns
+        self.last_capture_ns = now
+        self.next_sample_ns = self.last_schedule_ns + self.period_ns
+        outcome = self._command(f"21 {now}")
+        if outcome == ["sampled", "0"]:
+            self.unavailable_samples += 1
+        elif outcome != ["sampled", "1"]:
+            raise RuntimeError("native periodic sampling failed")
+
     def sample_core(self, now):
         if now >= self.core.next_ns:
             stats = self.stats()
@@ -187,6 +208,11 @@ class NativeSession:
                 self.sample_core(self.start_ns)
             self._logging_transition(now_ns, 2, 3)
             self.status.update(self.stats(close=True))
+            if self.period_ns:
+                self.status.update(missed_acquisition_intervals=self.missed_samples,
+                                   unavailable_acquisition_intervals=self.unavailable_samples,
+                                   last_scheduled_ns=self.last_schedule_ns,
+                                   last_capture_attempt_ns=self.last_capture_ns)
             if self.can is not None:
                 try:
                     self.can_result = self.can.close()

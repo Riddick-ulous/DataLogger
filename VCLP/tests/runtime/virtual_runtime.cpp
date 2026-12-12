@@ -107,6 +107,9 @@ static void run_boot(std::string_view boot_hex, bool trace) {
     bool use_can = false, use_peer = false;
     std::array<std::uint64_t, 4> ingress_count{};
     vclp_status_t last_release = VCLP_NOT_FOUND;
+#if defined(__linux__)
+    bool periodic_capture = false;
+#endif
     const auto release = [&](std::uint64_t time, bool deadline_met, bool allow_empty = false) {
         const auto status = last_release = app.step(9, time, deadline_met);
         if (status == VCLP_OK) {
@@ -128,7 +131,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
                     }) == VCLP_OK);
                 }
 #if defined(__linux__)
-                recording.sample(time);
+                if (!periodic_capture) recording.sample(time);
 #endif
             }
         }
@@ -146,9 +149,9 @@ static void run_boot(std::string_view boot_hex, bool trace) {
         if (action == 12) {
             std::string hex;
             std::uint64_t interval;
-            unsigned count, fifo_bytes, coherent;
-            check(bool(std::cin >> hex >> interval >> fifo_bytes >> coherent >> count) && count > 0 && count <= 12 && fifo_bytes >= 4096 && fifo_bytes <= 65536 &&
-                  std::has_single_bit(fifo_bytes) && coherent <= 1);
+            unsigned count, fifo_bytes, coherent, periodic;
+            check(bool(std::cin >> hex >> interval >> fifo_bytes >> coherent >> periodic >> count) && count > 0 && count <= 12 && fifo_bytes >= 4096 && fifo_bytes <= 65536 &&
+                  std::has_single_bit(fifo_bytes) && coherent <= 1 && periodic <= 1 && !(coherent && periodic));
             std::array<vclp::capture::HostProfileB::Binding, 12> selection{};
             for (unsigned i = 0; i < count; ++i) {
                 unsigned slot;
@@ -166,9 +169,18 @@ static void run_boot(std::string_view boot_hex, bool trace) {
             const bool valid = hex.size() <= 8192 &&
                 hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
                 path.find('\0') == std::string::npos;
+            periodic_capture = periodic != 0;
             std::cout << "record " << (valid && recording.start(path.c_str(), interval, source, slow_source, generated_generation,
                                                            std::span(selection).first(count), fifo_bytes, coherent != 0))
                       << '\n' << std::flush;
+            continue;
+        }
+        if (action == 21) {
+            std::uint64_t time;
+            check(bool(std::cin >> time));
+            const auto prior = recording.accepted + recording.lost;
+            if (periodic_capture) recording.sample(time);
+            std::cout << "record sampled " << (recording.accepted + recording.lost != prior) << '\n' << std::flush;
             continue;
         }
         if (action == 17) {
