@@ -21,7 +21,7 @@ SIGNAL = str(UUID(int=2))
 SLOW = str(UUID(int=17))
 
 
-def run(binary, folder, can_writer=None, *, kill_can=False):
+def run(binary, folder, can_writer=None, *, kill_can=False, interrupt_manifest=False):
     root = folder / "recording"
     command = [sys.executable, "-m", "engineering.cli", "--editable",
                "--native-writer", binary, "--journal", folder / "journal"]
@@ -80,6 +80,8 @@ def run(binary, folder, can_writer=None, *, kill_can=False):
                 while call("record-status")["status"] != "INCOMPLETE":
                     assert monotonic() < deadline, "CAN interruption not reported"
                     sleep(.01)
+        if interrupt_manifest:
+            (root / "raw-can/manifest.json.tmp").mkdir()
         call("frame")
         call("advance-clock", delta_ns=0)
         assert call("record-stop-group", group=1)["values"] == 5
@@ -89,6 +91,13 @@ def run(binary, folder, can_writer=None, *, kill_can=False):
         status = call("record-stop")
         host.stdin.close()
         assert host.wait(timeout=5) == 0
+    if interrupt_manifest:
+        assert status["status"] == "INCOMPLETE" and status["raw_can"]["error"]
+        assert status["groups"]["2"]["status"] == "COMPLETE"
+        recovery = scan_probe_session(root / "raw-can")
+        assert recovery["complete"] == ["segment_000000.mf4", "segment_000001.mf4"]
+        assert recovery["orphan"] == ["segment_000002.mf4"]
+        return status
     if kill_can:
         assert status["status"] == "INCOMPLETE" and status["raw_can"]["writer_exit"] == -signal.SIGKILL
         assert status["raw_can"]["terminal_loss"] == status["raw_can"]["lost"] == 1
@@ -126,7 +135,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("--can-writer", type=Path)
-    parser.add_argument("--kill-can", action="store_true")
+    faults = parser.add_mutually_exclusive_group()
+    faults.add_argument("--kill-can", action="store_true")
+    faults.add_argument("--interrupt-manifest", action="store_true")
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        print(json.dumps(run(args.binary.resolve(strict=True), Path(directory), args.can_writer, kill_can=args.kill_can), indent=2))
+        print(json.dumps(run(args.binary.resolve(strict=True), Path(directory), args.can_writer, kill_can=args.kill_can,
+                             interrupt_manifest=args.interrupt_manifest), indent=2))
