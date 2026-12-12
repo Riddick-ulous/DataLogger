@@ -55,7 +55,7 @@ if virtual:
                     "owner": "Task10", "source_key": "native:16", "unit": "1", "dimension": "scalar",
                     "capabilities": ["loggable"], "type": {"kind": "u32"}})
 if virtual:
-    for offset in range(52):
+    for offset in range(1012):
         slot = 17 + offset
         identity = str(UUID(int=slot + 1))
         identities.append(identity)

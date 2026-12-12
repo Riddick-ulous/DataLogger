@@ -4,6 +4,8 @@
 // commit, with a bounded kernel queue and no waiting in the receiver.
 #if defined(__linux__)
 #include "core/runtime/host.hpp"
+#include "services/capture/host_record_blocks.hpp"
+#include <memory>
 #include <bit>
 #include <cerrno>
 #include <cstring>
@@ -15,16 +17,20 @@
 namespace vclp::capture {
 class HostProfileB {
 public:
-    static constexpr unsigned max_channels = 64;
+    static constexpr unsigned max_channels = 1024;
     struct Binding { std::uint16_t slot; std::uint8_t type, context; };
 
     ~HostProfileB() { stop(); }
 
     bool start(const char* fifo, std::uint64_t interval, runtime::SourceIdentity source, runtime::SourceIdentity slow_source,
-               std::uint32_t generation, std::span<const Binding> selection, unsigned fifo_bytes, bool coherent) {
+               std::uint32_t generation, std::span<const Binding> selection, unsigned fifo_bytes, bool coherent, unsigned block_count) {
         if (fd_ >= 0 || selection.empty() || selection.size() > bindings_.size()) return false;
-        for (auto item : selection)
-            if (!item.type || item.type > 12) return false;
+        std::size_t row_bytes = coherent ? 60 : 16;
+        for (auto item : selection) {
+            if (!item.type || item.type > widths.size()) return false;
+            row_bytes += widths[item.type - 1] + (coherent ? 2 : 50);
+        }
+        if ((!block_count && row_bytes > 4096) || block_count > 64 || row_bytes > 65536) return false;
         std::copy(selection.begin(), selection.end(), bindings_.begin());
         selected_ = selection.size();
         coherent_ = coherent;
@@ -46,6 +52,19 @@ public:
         interval_ = interval;
         next_ = accepted = lost = 0;
         revisions_ = 0;
+        invalidated_ = false;
+        block_high_water = 0;
+        block_bytes = 0;
+        if (block_count) {
+            try {
+                blocks_ = std::make_unique<HostRecordBlocks>();
+                blocks_->start(fd_, row_bytes, block_count);
+                block_bytes = row_bytes * block_count;
+            } catch (...) {
+                stop();
+                return false;
+            }
+        }
         return true;
     }
 
@@ -58,11 +77,11 @@ public:
     }
 
     void observe(std::span<const runtime::Output> values, const runtime::CommitIdentity& id) noexcept {
-        if (fd_ < 0) return;
+        if (fd_ < 0 || invalidated_) return;
         const unsigned context = id.source == source_ ? 1 : id.source == slow_source_ ? 2 : 0;
         if (!context || id.generation != generation_) {
             ++lost;
-            stop();
+            invalidated_ = true;
             return;
         }
         std::uint32_t reference = 0;
@@ -86,7 +105,7 @@ public:
     }
 
     void sample(std::uint64_t time) noexcept {
-        if (fd_ < 0 || time < next_) return;
+        if (fd_ < 0 || invalidated_ || time < next_) return;
         for (std::size_t i = 0; i < selected_; ++i)
             if (!snapshots_[i].valid) return;
         const auto& first = snapshots_[0];
@@ -106,7 +125,6 @@ public:
         }
         next_ = time + std::min(interval_, UINT64_MAX - time);
         static_assert(std::endian::native == std::endian::little);
-        constexpr std::array<unsigned, 12> widths{1,1,2,2,4,4,8,8,4,8,1,4};
         std::array<std::byte, 60 + max_channels * 58> row;
         auto* cursor = row.data();
         const auto put = [&](auto field) {
@@ -146,11 +164,21 @@ public:
             put(std::uint8_t(id.dispatch_ns != time));
         }
         const auto size = cursor - row.data();
-        if (::write(fd_, row.data(), size) == size) ++accepted;
+        const bool queued = blocks_ ? blocks_->submit(std::span(row).first(size))
+                                    : ::write(fd_, row.data(), size) == size;
+        if (queued) ++accepted;
         else ++lost;
     }
 
     void stop() noexcept {
+        if (blocks_) {
+            blocks_->drain();
+            const auto undone = blocks_->abandoned();
+            lost += undone;
+            accepted -= undone;
+            block_high_water = blocks_->high_water;
+            blocks_.reset();
+        }
         if (fd_ >= 0) ::close(fd_);
         fd_ = -1;
     }
@@ -162,8 +190,14 @@ public:
 
     std::uint64_t accepted = 0, lost = 0;
     int pipe_bytes = 0;
+    unsigned block_high_water = 0;
+    std::size_t block_bytes = 0;
+    unsigned pool_peak() const noexcept { return blocks_ ? blocks_->high_water : block_high_water; }
 
 private:
+    static constexpr std::array<unsigned, 12> widths{1,1,2,2,4,4,8,8,4,8,1,4};
+    std::unique_ptr<HostRecordBlocks> blocks_;
+    bool invalidated_ = false;
     int fd_ = -1;
     std::uint64_t interval_ = 0, next_ = 0;
     struct Snapshot {

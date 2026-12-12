@@ -70,15 +70,15 @@ static void run_boot(std::string_view boot_hex, bool trace) {
         if (generated_bindings[slot].writable) check(store.configure(slot, 2, generated_bindings[slot].type));
     auto routes = std::array{make_route_0(store), make_route_1(store),
                              make_route_2(store), make_route_3(store)};
-    BatchRing ring(2, 64);
+    BatchRing ring(2, 1024);
     StaticLoader loader;
     check(loader.load_initialized({generated_generation, 3, 1, 2, sizeof(vclp_api_v1_t)},
                                   vclp_get_app_v1(), generated_bindings, store, ring,
-                                  {.outputs = 64, .trace_records = trace ? 8U : 0U},
+                                  {.outputs = 1024, .attempts = 1024, .trace_records = trace ? 8U : 0U},
                                   source, initial_revision, {}) == VCLP_INVALID);
     check(loader.load_initialized({generated_generation, 3, 1, 2, sizeof(vclp_api_v1_t)},
                                   vclp_get_app_v1(), generated_bindings, store, ring,
-                                  {.outputs = 64, .trace_records = trace ? 8U : 0U},
+                                  {.outputs = 1024, .attempts = 1024, .trace_records = trace ? 8U : 0U},
                                   source, initial_revision, initial_parameters) == VCLP_OK);
     auto& app = loader.app();
     check(app.init() == VCLP_OK && app.start() == VCLP_OK);
@@ -154,8 +154,8 @@ static void run_boot(std::string_view boot_hex, bool trace) {
         if (action == 12) {
             std::string hex;
             std::uint64_t interval;
-            unsigned count, fifo_bytes, coherent, periodic, group;
-            check(bool(std::cin >> group >> hex >> interval >> fifo_bytes >> coherent >> periodic >> count) && group < recordings.size() && count > 0 && count <= vclp::capture::HostProfileB::max_channels && fifo_bytes >= 4096 && fifo_bytes <= 65536 &&
+            unsigned count, fifo_bytes, coherent, periodic, group, block_count;
+            check(bool(std::cin >> group >> hex >> interval >> fifo_bytes >> coherent >> periodic >> block_count >> count) && group < recordings.size() && count > 0 && count <= vclp::capture::HostProfileB::max_channels && fifo_bytes >= 4096 && fifo_bytes <= 65536 &&
                   std::has_single_bit(fifo_bytes) && coherent <= 1 && periodic <= 1 && !(coherent && periodic));
             std::array<vclp::capture::HostProfileB::Binding, vclp::capture::HostProfileB::max_channels> selection{};
             for (unsigned i = 0; i < count; ++i) {
@@ -176,7 +176,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
                 path.find('\0') == std::string::npos;
             periodic_capture[group] = periodic != 0;
             std::cout << "record " << (valid && recordings[group].start(path.c_str(), interval, source, slow_source, generated_generation,
-                                                           std::span(selection).first(count), fifo_bytes, coherent != 0))
+                                                           std::span(selection).first(count), fifo_bytes, coherent != 0, block_count))
                       << '\n' << std::flush;
             continue;
         }
@@ -232,7 +232,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
             auto& recording = recordings[group];
             if (action == 14) recording.stop();
             std::cout << "record " << recording.accepted << ' ' << recording.lost
-                      << ' ' << recording.pending_bytes() << ' ' << recording.pipe_bytes << '\n' << std::flush;
+                      << ' ' << recording.pending_bytes() << ' ' << recording.pipe_bytes << ' ' << recording.pool_peak() << ' ' << recording.block_bytes << '\n' << std::flush;
             continue;
         }
         if (action == 15) {

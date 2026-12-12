@@ -17,7 +17,7 @@ from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=()):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0):
         self.bank = bank
         self.group = group
         self.fifo_bytes = fifo_bytes
@@ -47,7 +47,7 @@ class NativeSession:
         self.encoder = CalibrationEvents(UUID(hex=boot), UUID(int=4), UUID(int=5),
                                          generation=3, domain=10, node=1, core=0)
         plan = compile_group(bank.catalog, handles, profile=profile)
-        if plan.record_bytes > min(fifo_bytes, 4096):
+        if not block_count and plan.record_bytes > min(fifo_bytes, 4096):
             raise ValueError("native recording row exceeds atomic FIFO write capacity")
         objects = [bank.catalog.resolve(handle)["object_id"] for handle in handles]
         slots = " ".join(str(bank.record_outputs[identity]) for identity in objects)
@@ -76,7 +76,7 @@ class NativeSession:
                     command.append(str(self.segment_rows))
                 self.writer = subprocess.Popen(command, stdin=capture)
             try:
-                self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {0 if periodic else interval} {fifo_bytes} {int(profile == 'A')} {int(periodic)} {len(handles)} {slots}", "record 1")
+                self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {0 if periodic else interval} {fifo_bytes} {int(profile == 'A')} {int(periodic)} {block_count} {len(handles)} {slots}", "record 1")
                 opened = True
                 self.add_dataset(active)
                 self._events([self.encoder.checkpoint(now, active.identity)])
@@ -154,8 +154,9 @@ class NativeSession:
         self._events(self.encoder.transition(entry))
 
     def stats(self, close=False):
-        accepted, lost, pending, capacity = map(int, self._command("14" if close else "13"))
-        return {"values": accepted, "lost": lost, "queue_pending_bytes": pending, "queue_capacity_bytes": capacity}
+        accepted, lost, pending, capacity, peak, pool_bytes = map(int, self._command("14" if close else "13"))
+        return {"values": accepted, "lost": lost, "queue_pending_bytes": pending, "queue_capacity_bytes": capacity,
+                "block_high_water": peak, "block_pool_bytes": pool_bytes}
 
     def publish_ready(self):
         if not self.segment_rows:

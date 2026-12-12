@@ -52,7 +52,7 @@ class HostClient:
         self.operating_point = ("D3", 1)
         self.trace_losses = 0
         self.acquisition = AcquisitionManager((boot, 3), [self.source, self.record_source, self.diagnostic,
-                                                          self.operating_point, *self.native_sources.values()], self.authorize)
+                                                          self.operating_point, *self.native_sources.values()], self.authorize, max_slots=4099)
         self.subscription = self.acquisition.open(principal, expires_ns=(1 << 64) - 1, now_ns=0)
         self.acquisition.subscribe(self.subscription, self.source, interval_ns=0, depth=16)
         self.acquisition.subscribe(self.subscription, self.diagnostic, interval_ns=0, depth=16)
@@ -87,7 +87,7 @@ class HostClient:
             if self.native_writer is None:
                 raise ValueError("native backend was not configured by the host")
             selection = args["objects"]
-            if (not isinstance(selection, list) or not 1 <= len(selection) <= 64 or
+            if (not isinstance(selection, list) or not 1 <= len(selection) <= 1024 or
                     any(not isinstance(obj, str) or obj not in self.native_sources for obj in selection) or
                     len(set(selection)) != len(selection)):
                 raise ValueError("invalid or unadmitted native Catalog selection")
@@ -106,6 +106,9 @@ class HostClient:
             fifo_bytes = args.get("fifo_bytes", 4096)
             if type(fifo_bytes) is not int or fifo_bytes not in (4096, 8192, 16384, 32768, 65536):
                 raise ValueError("invalid native measurement FIFO size")
+            block_count = args.get("block_count", 32 if len(selection) > 64 else 0)
+            if type(block_count) is not int or not 0 <= block_count <= 64:
+                raise ValueError("invalid native block pool depth")
             interval = args.get("interval_ns", 0)
             periodic = args.get("periodic", False)
             phase = args.get("phase_ns", 0)
@@ -130,7 +133,7 @@ class HostClient:
                     raise ValueError("recording interval out of range")
                 session = NativeSession(path, self.native_writer, self.bank, handles,
                                                       active, self.boot, interval, self.tick, segment_rows, event_capacity,
-                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase, group=group, diagnostics=diagnostics)
+                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase, group=group, diagnostics=diagnostics, block_count=block_count)
             except BaseException:
                 self.acquisition.close(token)
                 raise
