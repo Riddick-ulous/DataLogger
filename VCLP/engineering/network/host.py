@@ -56,9 +56,6 @@ class HostService:
         self.frames = 0
         self.fault = None
         self.origin = monotonic_ns()
-        self.observation_ids = {row['object_id']: host.observation for row in
-                                json.loads(host.bank.catalog.export())['objects']
-                                if row['name'] == 'Signal.Value1' and 'measurable' in row['capabilities']}
 
     def authorize(self, role, action, resource):
         if role not in self.credentials:
@@ -200,9 +197,9 @@ class HostService:
                     raise ValueError("choose a measurement UUID or a peer source")
                 source = PEER_SOURCE
             elif object_id is not None:
-                if "source" in request or not isinstance(object_id, str) or object_id not in self.observation_ids:
+                if "source" in request or not isinstance(object_id, str) or object_id not in host.measurement_ids:
                     raise ValueError("unadmitted Catalog measurement source")
-                source = self.observation_ids[object_id]
+                source = host.measurement_ids[object_id]
             elif source_name == "Signal.Value1":
                 source = host.observation
             else:

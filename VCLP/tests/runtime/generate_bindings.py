@@ -48,12 +48,12 @@ if virtual:
             schema.update(allow_nan=False, allow_inf=False)
         objects.append({"object_id": identity, "name": f"Signal.Sequence.{kind}", "kind": "signal",
                         "owner": "Task9", "source_key": f"native:{slot}", "unit": "1",
-                        "dimension": "scalar", "capabilities": ["loggable"], "type": schema})
+                        "dimension": "scalar", "capabilities": ["loggable", "measurable"], "type": schema})
 slow = str(UUID(int=17))
 if virtual:
     objects.append({"object_id": slow, "name": "Signal.SlowSequence", "kind": "signal",
                     "owner": "Task10", "source_key": "native:16", "unit": "1", "dimension": "scalar",
-                    "capabilities": ["loggable"], "type": {"kind": "u32"}})
+                    "capabilities": ["loggable", "measurable"], "type": {"kind": "u32"}})
 if virtual:
     for offset in range(1012):
         slot = 17 + offset

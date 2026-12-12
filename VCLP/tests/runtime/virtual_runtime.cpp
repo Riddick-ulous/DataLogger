@@ -8,6 +8,7 @@
 #include "services/capture/host_raw_can.hpp"
 #include <csignal>
 
+#include <algorithm>
 #include <charconv>
 #include <cstdlib>
 #include <iomanip>
@@ -107,6 +108,19 @@ static void run_boot(std::string_view boot_hex, bool trace, bool group_mode, boo
     unsigned release_count = 0;
     StoreReceiver receiver(store, ring, 2, 3, source);
     vclp::capture::CommittedQueue capture(1, 1);
+    constexpr std::size_t measurement_limit = 128;
+    std::array<unsigned, measurement_limit> measurement_slots{};
+    std::array<Output, measurement_limit> measurement_values{};
+    std::size_t measurement_count = 0;
+    vclp::capture::CommittedQueue measurements(2, measurement_limit);
+    const auto observe_measurements = [&](std::span<const Output> values, const CommitIdentity& id) noexcept {
+        if (measurement_count == 0) return;
+        const auto slots = std::span(measurement_slots).first(measurement_count);
+        std::size_t count = 0;
+        for (const auto& value : values)
+            if (std::binary_search(slots.begin(), slots.end(), value.slot)) measurement_values[count++] = value;
+        if (count != 0) measurements.submit(std::span(measurement_values).first(count), id);
+    };
 #if defined(__linux__)
     std::array<vclp::capture::HostProfileB, 4> recordings;
     std::array<vclp::capture::HostLookupCapture, 2> lookup_recorders;
@@ -128,6 +142,7 @@ static void run_boot(std::string_view boot_hex, bool trace, bool group_mode, boo
             const auto received = receiver.receive_commit([&](auto values, const auto& id) noexcept {
                 for (const auto& value : values)
                     if (value.slot == 1) capture.submit({&value, 1}, id);
+                observe_measurements(values, id);
 #if defined(__linux__)
                 for (auto& recording : recordings) recording.observe(values, id);
                 lookup_recorders[0].publish(loader.lookup_observations(), id, status, false);
@@ -139,6 +154,7 @@ static void run_boot(std::string_view boot_hex, bool trace, bool group_mode, boo
                 if (release_count++ % 2 == 0) {
                     check(slow.invoke(virtual_slow_step, Phase::step, time) == VCLP_OK);
                     check(slow_receiver.receive_commit([&](auto values, const auto& id) noexcept {
+                        observe_measurements(values, id);
 #if defined(__linux__)
                         for (auto& recording : recordings) recording.observe(values, id);
 #endif
@@ -173,6 +189,24 @@ static void run_boot(std::string_view boot_hex, bool trace, bool group_mode, boo
         if (action == 2) {
             capture.receive(export_batch);
             std::cout << "drained\n" << std::flush;
+            continue;
+        }
+        if (action == 32) {
+            // Host-only, owner-serialized selector for the existing Store receiver.
+            check(bool(std::cin >> measurement_count) && measurement_count <= measurement_limit);
+            for (std::size_t i = 0; i < measurement_count; ++i) {
+                unsigned slot;
+                check(bool(std::cin >> slot) && (slot == slow_slot ||
+                      (slot < std::size(generated_bindings) && generated_bindings[slot].writable)) &&
+                      (i == 0 || slot > measurement_slots[i - 1]));
+                measurement_slots[i] = slot;
+            }
+            std::cout << "measurement selected\n" << std::flush;
+            continue;
+        }
+        if (action == 33) {
+            while (measurements.receive(export_batch)) {}
+            std::cout << "measurement drained\n" << std::flush;
             continue;
         }
 #if defined(__linux__)

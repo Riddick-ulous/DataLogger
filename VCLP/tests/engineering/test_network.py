@@ -85,6 +85,47 @@ class NetworkEngineering(unittest.TestCase):
             sleep(.025)
         self.fail(f"peer did not reach {expected}")
 
+    def test_catalog_uuid_delivery_uses_two_native_origins_and_original_types(self):
+        from engineering.ui.desktop_services import DesktopServices
+
+        with TemporaryDirectory() as folder:
+            _, device = self.start(Path(folder))
+            with Client(device['endpoint']) as client, Client(device['endpoint']) as other:
+                for session in (client, other):
+                    session.hello(device, KEYS['reader'])
+                catalog = {row['name']: row['object_id'] for row in client.call('catalog')}
+                main = catalog['Signal.Value1']
+                slow = catalog['Signal.SlowSequence']
+                sequence = {name.split('.')[-1]: identity for name, identity in catalog.items()
+                            if name.startswith('Signal.Sequence.') and not name.startswith('Signal.Sequence.Offset')}
+                self.assertEqual(len(sequence), 11)
+                for identity in (main, slow, *sequence.values()):
+                    client.call('subscribe', object_id=identity)
+                other.call('subscribe', object_id=slow, interval_ns=20_000_000)
+                with self.assertRaises(RemoteError) as rejected:
+                    client.call('subscribe', object_id=catalog['Signal.Value0'])
+                self.assertEqual(rejected.exception.code, 'INVALID_REQUEST')
+
+                def observations(session, identity):
+                    expires = monotonic() + 3
+                    while monotonic() < expires:
+                        if rows := session.call('measure', object_id=identity)['samples']:
+                            return rows
+                        sleep(.025)
+                    self.fail(f'No native observations for {identity}')
+
+                self.assertEqual({(row['core'], row['task']) for row in observations(client, main)}, {(0, 9)})
+                for row in observations(client, slow) + observations(other, slow):
+                    self.assertEqual((row['core'], row['task'], row['bits']), (1, 10, row['source_seq']))
+                for kind, identity in sequence.items():
+                    for row in observations(client, identity):
+                        value, _ = DesktopServices.decode_sample(row)
+                        expected = row['source_seq'] % 100
+                        if kind == 'bool':
+                            expected &= 1
+                        self.assertEqual((row['core'], value), (0, expected))
+                        self.assertEqual(row['boot'], UUID(device['boot']).hex)
+
     def test_remote_calibration_recording_and_reconnect(self):
         from mdfreader import Mdf
 

@@ -47,6 +47,20 @@ class HostClient:
                                               authorize=self.authorize)
         self.source = ("signal", 1)
         self.observation = ("observation", 1)
+        self.measurement_ids = {}
+        self.measurement_routes = {}
+        self.measurement_selection = ()
+        for obj, slot in bank.record_outputs.items():
+            entry = bank.catalog.resolve(bank.catalog.handle(obj))
+            if "measurable" not in entry["capabilities"]:
+                continue
+            if slot == 1:
+                self.measurement_ids[obj] = self.observation
+            else:
+                self.measurement_routes[slot] = ("native-measurement", slot)
+                self.measurement_ids[obj] = self.measurement_routes[slot]
+        if len(self.measurement_routes) > 128:
+            raise ValueError("measurement Catalog exceeds the host selector capacity")
         self.record_source = ("committed", 1)
         self.native_sources = {obj: ("native-record", obj) for obj in bank.record_outputs}
         self.active_record_sources = ()
@@ -54,7 +68,8 @@ class HostClient:
         self.operating_point = ("D3", 1)
         self.trace_losses = 0
         self.acquisition = AcquisitionManager((boot, 3), [self.source, self.observation, self.record_source, self.diagnostic,
-                                                          self.operating_point, *self.native_sources.values(), *extra_sources], self.authorize, max_slots=4099)
+                                                          self.operating_point, *self.native_sources.values(),
+                                                          *self.measurement_routes.values(), *extra_sources], self.authorize, max_slots=4099)
         self.subscription = self.acquisition.open(principal, expires_ns=(1 << 64) - 1, now_ns=0)
         self.acquisition.subscribe(self.subscription, self.source, interval_ns=0, depth=16)
         self.acquisition.subscribe(self.subscription, self.diagnostic, interval_ns=0, depth=16)
@@ -62,6 +77,32 @@ class HostClient:
 
     def recovered_requests(self):
         return self.journal.recovered_requests()
+
+    def select_measurement_exports(self):
+        selection = tuple(sorted(slot for slot, route in self.measurement_routes.items()
+                                 if self.acquisition.routes.get(route)))
+        if selection != self.measurement_selection:
+            self.bank.send(' '.join(map(str, (32, len(selection), *selection))))
+            if self.bank.reply() != 'measurement selected':
+                raise RuntimeError('Native measurement selection rejected')
+            self.measurement_selection = selection
+
+    def publish_measurement_exports(self):
+        if not self.measurement_selection:
+            return
+        self.bank.send('33')
+        for _ in range(2 * len(self.measurement_selection) + 1):
+            line = self.bank.reply()
+            if line == 'measurement drained':
+                return
+            if not line.startswith('data '):
+                raise RuntimeError('Native measurement export unavailable')
+            row = Observation.from_native_line(line[5:])
+            route = self.measurement_routes.get(row.slot)
+            if route is None or row.slot not in self.measurement_selection:
+                raise RuntimeError('Unexpected native measurement slot')
+            self.acquisition.publish((row.boot.hex(), row.generation), route, row.source_ns, row, now_ns=self.tick)
+        raise RuntimeError('Native measurement transfer exceeds its admitted selection')
 
     def __call__(self, entry):
         self.journal(entry)
@@ -320,6 +361,7 @@ class HostClient:
                 self.native_recording.sample_core(self.tick)
             return int(answer[1])
         if cmd == "frame":
+            self.select_measurement_exports()
             self.seq += 1
             self.bank.send(f"1 0 {self.seq} 0 {self.tick} {self.tick} 1 {self.boot} 0204000000000000")
             if self.bank.reply() != "rx 0":
@@ -335,6 +377,7 @@ class HostClient:
                                      row.bits, now_ns=self.tick)
             self.acquisition.publish((row.boot.hex(), row.generation), self.observation, row.source_ns,
                                      row, now_ns=self.tick)
+            self.publish_measurement_exports()
             if self.writer is not None:
                 self.acquisition.publish((row.boot.hex(), row.generation), self.record_source,
                                          row.source_ns, row, now_ns=self.tick)
