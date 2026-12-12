@@ -229,6 +229,7 @@ class NativeSession:
                 self.core_result = self.core.finalize()
                 self.status["system_core_samples"] = self.core.samples
                 self.status["system_core_lost"] = self.core.lost
+                self.status["system_core_missed_intervals"] = self.core.missed_intervals
             except (OSError, subprocess.SubprocessError) as error:
                 self.status["system_core_writer_error"] = str(error)
             try:

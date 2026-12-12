@@ -19,11 +19,14 @@ class NativeCore:
         self.channels = None
         self.next_ns = 0
         self.samples = 0
+        self.missed_intervals = 0
         self.lost = 0
 
     def sample(self, now, bank, recorder_stats):
         if now < self.next_ns:
             return
+        if self.next_ns:
+            self.missed_intervals += (now - self.next_ns) // 1_000_000_000
         self.next_ns = (now // 1_000_000_000 + 1) * 1_000_000_000
         bank.send("20")
         tag, *rx = bank.reply().split()
@@ -89,7 +92,8 @@ class NativeCore:
         if rc or self.failure or not self.segments:
             raise OSError(self.failure or "System Core writer did not finalize")
         return {"sha256": self.segments[0]["sha256"], "segments": self.segments,
-                "channels": self.channels, "samples": self.samples, "lost": self.lost}
+                "channels": self.channels, "samples": self.samples, "lost": self.lost,
+                "missed_intervals": self.missed_intervals}
 
     def abort(self):
         if self.writer is not None and self.writer.poll() is None:

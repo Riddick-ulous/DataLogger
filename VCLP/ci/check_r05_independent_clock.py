@@ -98,7 +98,7 @@ def idle_core(binary, root):
     out = root / "idle"
     requests = [dict(command="record-start", backend="native", path=str(out), objects=[str(UUID(int=2))]),
                 *[dict(command="advance-clock", delta_ns=10**9) for _ in range(65)],
-                dict(command="record-stop")]
+                dict(command="advance-clock", delta_ns=3 * 10**9), dict(command="record-stop")]
     result = subprocess.run([sys.executable, "-m", "engineering.cli", "--editable",
                              "--native-writer", binary, "--journal", root / "idle.journal"],
                             cwd=ROOT, text=True, input="\n".join(map(json.dumps, requests)),
@@ -106,12 +106,13 @@ def idle_core(binary, root):
     responses = [json.loads(line) for line in result.stdout.splitlines()]
     assert all("result" in reply for reply in responses), responses[-4:]
     status = responses[-1]["result"]
-    assert status["status"] == "COMPLETE" and status["system_core_samples"] == 65 and status["values"] == 0, status
+    assert status["status"] == "COMPLETE" and status["system_core_samples"] == 66 and status["values"] == 0, status
     first = Mdf(str(out / "system-core.mf4"))
     second = Mdf(str(out / "system-core-000001.mf4"))
     stamps = first.get_channel_data("CaptureNs").tolist() + second.get_channel_data("CaptureNs").tolist()
-    assert stamps == [i * 10**9 + 1 for i in range(1, 66)]
-    return {"samples": len(stamps), "segments": 2, "user_releases": 0}
+    assert stamps == [i * 10**9 + 1 for i in range(1, 66)] + [68 * 10**9 + 1]
+    assert status["system_core_missed_intervals"] == 2
+    return {"samples": len(stamps), "segments": 2, "user_releases": 0, "missed_intervals": 2}
 
 
 if __name__ == "__main__":
