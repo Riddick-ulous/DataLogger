@@ -204,7 +204,9 @@ class HostClient:
         if backend != "python":
             raise ValueError("unknown recording backend")
         self.writer = SegmentWriter(path, {1: "Derived"}, catalog=self.bank.catalog,
-                                    datasets=(active,), activation_events=True)
+                                    datasets=(active,), activation_events=True,
+                                    session_context={'boot': self.boot, 'catalog_generation': self.acquisition.incarnation[1],
+                                                     'started_ns': self.tick})
         self.recorder = self.acquisition.open(eng.principal, expires_ns=(1 << 64) - 1,
                                              now_ns=self.tick)
         self.acquisition.subscribe(self.recorder, self.record_source, interval_ns=0, depth=2)

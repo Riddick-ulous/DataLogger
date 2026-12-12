@@ -53,13 +53,17 @@ class SessionNetworkTest(unittest.TestCase):
                     receivers = [listeners.enter_context(closing(Receiver(relay.descriptor, **settings)))
                                  for _ in range(count)]
                     sleep(.075)
-                    before = relay.samples_sent
+                    before, previous_bytes = relay.samples_sent, relay.bytes_sent
+                    prior_vehicle = relay.client.received_bytes
                     relay.pump()
                     sent = relay.samples_sent - before
                     self.assertGreater(sent, 0)
                     batch = [[receiver.receive() for _ in range(sent)] for receiver in receivers]
                     self.assertTrue(all(rows == batch[0] for rows in batch))
                     first_packets.extend(batch[0])
+                    print(f'{count} receivers, one vehicle stream, {sent} samples, '
+                          f'{relay.client.received_bytes - prior_vehicle} vehicle response bytes, '
+                          f'{relay.bytes_sent - previous_bytes} multicast payload bytes')
             self.assertTrue(all(identity == objects[0] and row['quality'] & 1 for identity, row in first_packets))
             with closing(Receiver(relay.descriptor, **settings)) as receiver:
                 relay.send(objects[0], first_packets[0][1], 0)
@@ -70,12 +74,25 @@ class SessionNetworkTest(unittest.TestCase):
                 self.assertEqual((receiver.gaps, receiver.source_loss), (1, 2))
             download(control, history, target)
             self.assertFalse(partial.exists())
-            self.assertEqual(str(SessionRecording(target).session.identity), history['identity'])
+            recording = SessionRecording(target)
+            received = recording.session
+            revisions = list(recording.dataset_revisions())
+            self.assertTrue(revisions)
+            self.assertTrue(all(revision[-1]['catalog_sha256'] == device['catalog_hash'] for revision in revisions))
+            self.assertEqual(str(received.identity), history['identity'])
+            self.assertEqual(received.manifest['catalog_sha256'], device['catalog_hash'])
+            self.assertTrue((target / f"catalog-{device['catalog_hash']}.json").is_file())
             self.assertEqual(control.call('record-status')['status'], 'OPEN')
             relay.close()
             sleep(.05)
-            with closing(Relay(device, KEYS['reader'], objects, **settings)) as replacement:
+            with (closing(Relay(device, KEYS['reader'], objects, **settings)) as replacement,
+                  closing(Receiver(relay.descriptor, **settings)) as stale,
+                  closing(Receiver(replacement.descriptor, **settings)) as rejoined):
                 self.assertNotEqual(relay.descriptor['stream'], replacement.descriptor['stream'])
+                replacement.send(objects[0], first_packets[0][1], 0)
+                self.assertIsNotNone(rejoined.receive()[1])
+                with self.assertRaises(TimeoutError):
+                    stale.receive(timeout=.05)
             control.call('record-stop')
 
     def test_expired_profile_can_be_readmitted_and_hello_rejects_old_generation(self):

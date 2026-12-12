@@ -5,13 +5,14 @@ import os
 from time import perf_counter
 from queue import Full, Queue
 from threading import Thread
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from core.datasets.revision import Dataset
 from core.diagnostics.events import CoreEvent
 
 from services.mdf.committed import write_committed
-from services.mdf.session_probe import _sync_directory, commit_segment, scan_probe_session
+from services.mdf.native_segments import persist
+from services.mdf.session_probe import _sync_directory, commit_segment, publish_manifest, scan_probe_session
 
 
 @dataclass(frozen=True)
@@ -27,7 +28,7 @@ class Window:
 
 class SegmentWriter:
     """Single submitter and one writer worker. Only finalization can wait."""
-    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None, activation_events=False, anchor_groups=8, group_channels=1, profile=False, dataset_limit=256):
+    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None, activation_events=False, anchor_groups=8, group_channels=1, profile=False, dataset_limit=256, session_context=None):
         if depth < 1 or window_limit < 1 or anchor_groups < 1 or dataset_limit < 1:
             raise ValueError("invalid Capture bounds")
         self.catalog, self.dataset_limit = catalog, dataset_limit
@@ -49,6 +50,12 @@ class SegmentWriter:
         self.last_boundary_ns = 0
         root.mkdir(parents=True, exist_ok=False)
         self.root = root
+        if session_context is not None:
+            manifest = {'schema_version': 1, 'session_id': str(uuid4()), 'segments': [], 'context': session_context}
+            if catalog is not None:
+                persist(root / f'catalog-{catalog.sha256}.json', catalog.export())
+                manifest['catalog_sha256'] = catalog.sha256
+            publish_manifest(root, manifest)
         self.names = dict(names)
         self.limit = window_limit
         self.stage_hook = stage_hook

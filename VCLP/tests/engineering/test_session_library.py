@@ -34,6 +34,7 @@ class SessionLibraryTest(unittest.TestCase):
             self.assertEqual(analyse_range(session, [combined], window)[combined]['count'], 3)
             self.assertEqual(len(list(range_samples(session, separated, 0, 1))), 1)
             self.assertTrue(points[-1].break_before)
+            self.assertEqual([point.quality for point in points], [1, 1, 1])
             two.write_bytes(b'corrupt')
             corrupt = SessionRecording(root)
             self.assertEqual(corrupt.session.identity, session.session.identity)

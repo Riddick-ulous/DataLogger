@@ -4,7 +4,7 @@ from base64 import b64encode
 from hashlib import file_digest
 import re
 
-from services.session.library import discover, open_session
+from services.session.library import discover, open_session, verified_file
 
 
 CHUNK = 64 * 1024
@@ -16,6 +16,8 @@ def _files(session):
             yield session.root / entry['name'], entry['sha256']
             if 'plan_sha256' in entry:
                 yield (session.root / entry['name']).with_suffix('.plan.json'), entry['plan_sha256']
+    if isinstance(digest := session.manifest.get('catalog_sha256'), str) and re.fullmatch(r'[a-f0-9]{64}', digest):
+        yield session.root / f'catalog-{digest}.json', digest
     for path in sorted(session.root.glob('dataset-*.json')):
         if match := re.fullmatch(r'dataset-([0-9a-f]{64})\.json', path.name):
             yield path, match[1]
@@ -45,8 +47,7 @@ def transfer(root, command, request, snapshot):
     if command == 'session-files':
         manifest = []
         for path, digest in _files(session):
-            if path.is_symlink() or not path.is_file():
-                raise ValueError(f'Missing or unsafe session artifact: {path.name}')
+            verified_file(path, digest)
             manifest.append({'name': path.name, 'sha256': digest, 'size': path.stat().st_size})
         snapshot.update(session=session, files={item['name']: item['sha256'] for item in manifest})
         return manifest

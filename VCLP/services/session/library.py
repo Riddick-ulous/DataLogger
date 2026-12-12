@@ -53,6 +53,11 @@ class Session:
             return 'COMPLETE'
         return 'INCOMPLETE'
 
+    @property
+    def metadata(self):
+        names = ('title', 'track', 'driver', 'lap', 'context', 'catalog_sha256', 'deployment_generation', 'run_counter')
+        return {name: self.manifest[name] for name in names if name in self.manifest}
+
     def segment(self, entry):
         if entry['name'] not in self.scan['complete']:
             raise ValueError('Segment was not verified in this snapshot')
@@ -73,11 +78,21 @@ def open_session(root):
     entries = manifest['segments']
     ordinals = sorted(int(entry['name'][8:14]) for entry in entries)
     scan['sequence_gaps'] = [(left, right) for left, right in zip(ordinals, ordinals[1:]) if right != left + 1]
-    if not entries:
+    if 'session_id' in manifest:
+        identity = UUID(manifest['session_id'])
+    elif entries:
+        first = min(entries, key=lambda entry: entry['name'])
+        identity = uuid5(NAMESPACE_URL, f"vclp:legacy-mdf:{first['sha256']}")
+    else:
         raise ValueError('No committed session identity available')
-    first = min(entries, key=lambda entry: entry['name'])
-    identity = UUID(manifest['session_id']) if 'session_id' in manifest else uuid5(
-        NAMESPACE_URL, f"vclp:legacy-mdf:{first['sha256']}")
+    if 'catalog_sha256' in manifest:
+        digest = manifest['catalog_sha256']
+        try:
+            if not isinstance(digest, str) or not _DIGEST.fullmatch(digest):
+                raise ValueError('Invalid Catalog reference')
+            verified_file(root / f'catalog-{digest}.json', digest)
+        except (ValueError, OSError) as error:
+            scan['catalog_error'] = [str(error)]
     try:
         report = read_object(root / 'capture_status.json')
     except FileNotFoundError:

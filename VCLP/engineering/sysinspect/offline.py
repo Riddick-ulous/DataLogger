@@ -20,7 +20,7 @@ class Channel:
 
 
 def channels(path):
-    if not hasattr(path, "__fspath__") and not isinstance(path, str):
+    if hasattr(path, "observations"):
         return list(path.parts)
     from asammdf import MDF
     with MDF(path, process_bus_logging=False) as file:
@@ -142,12 +142,13 @@ def _observations(path, channel, window):
                 if not window.lower <= stamp <= window.upper:
                     continue
                 value = values[index].item()
+                quality_flags = int(flags[index]) if flags is not None else None
                 if (not finite(value) or invalid is not None and invalid[index]
-                        or flags is not None and not int(flags[index]) & 1):
+                        or quality_flags is not None and not quality_flags & 1):
                     value = None
                 else:
                     value = _scaled(int(value) if isinstance(value, bool) else value, conversion)
-                yield Point(stamp, value, offset + index, losses is not None and bool(losses[index])), unit
+                yield Point(stamp, value, offset + index, losses is not None and bool(losses[index]), quality_flags), unit
 
 
 def range_samples(path, channel, start, end):

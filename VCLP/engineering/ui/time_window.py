@@ -46,6 +46,7 @@ class Point:
     value: int | float | Fraction | None
     record: int | None = None
     break_before: bool = False
+    quality: int | None = None
 
     def __post_init__(self):
         if not finite(self.stamp):

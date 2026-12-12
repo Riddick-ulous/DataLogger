@@ -18,6 +18,7 @@ class Client:
             raise ValueError("experimental Engineering client requires IPv4 loopback")
         self.socket = socket.create_connection(address, timeout)
         self.reader = self.socket.makefile("rb")
+        self.received_bytes = 0
 
     def __enter__(self):
         return self
@@ -29,6 +30,7 @@ class Client:
     def call(self, command, **fields):
         self.socket.sendall((json.dumps(dict(command=command, **fields)) + "\n").encode())
         line = self.reader.readline(4 * 1024 * 1024 + 1)
+        self.received_bytes += len(line)
         if not line.endswith(b"\n"):
             raise ConnectionError("Engineering response unavailable")
         response = json.loads(line)

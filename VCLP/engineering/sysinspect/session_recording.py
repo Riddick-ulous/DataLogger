@@ -66,6 +66,8 @@ class SessionRecording:
         self.parts = {}
         self.unavailable = []
         indexed = {}
+        if 'catalog_error' in self.session.scan:
+            raise ValueError('Session Catalog is unavailable or corrupted')
         for entry in sorted(self.session.manifest['segments'], key=lambda row: row['name']):
             if entry['name'] not in self.session.scan['complete']:
                 continue
