@@ -101,15 +101,27 @@ public:
     // calls at a quiescent dispatch boundary with the old ring drained.
     // Once hooks begin, a failure is reported for deployment reconciliation.
     vclp_status_t replace_at_boundary(StaticLoader& candidate) noexcept {
+        return transition_at_boundary(candidate, false);
+    }
+
+    vclp_status_t recover_failed_start_at_boundary(StaticLoader& candidate) noexcept {
+        return transition_at_boundary(candidate, true);
+    }
+
+private:
+    vclp_status_t transition_at_boundary(StaticLoader& candidate, bool recovery) noexcept {
         if (!app_ || !candidate.app_ || !candidate.last_generation_ ||
-            app_->state() != lifecycle::State::running ||
+            app_->state() != (recovery ? lifecycle::State::fault : lifecycle::State::running) ||
             candidate.app_->state() != lifecycle::State::loaded ||
             *candidate.last_generation_ <= *last_generation_ ||
             (retired_ & candidate.retired_).any())
             return VCLP_INCOMPAT;
 
-        if (auto status = app_->stop(); status != VCLP_OK) return status;
-        if (auto status = app_->shutdown(); status != VCLP_OK) return status;
+        if (!recovery) {
+            if (auto status = app_->stop(); status != VCLP_OK) return status;
+        }
+        const auto shutdown = recovery ? app_->shutdown_after_failed_start() : app_->shutdown();
+        if (shutdown != VCLP_OK) return shutdown;
         if (auto status = unload(); status != VCLP_OK) return status;
         context_ = std::move(candidate.context_);
         app_ = std::move(candidate.app_);
@@ -119,6 +131,7 @@ public:
         return app_->start();
     }
 
+public:
     vclp_status_t unload() noexcept {
         if (!app_) return VCLP_NOT_FOUND;
         const auto status = app_->unload();

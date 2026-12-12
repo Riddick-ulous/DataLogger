@@ -35,6 +35,14 @@ class Owner:
         if self.request("activate", candidate) != "ok":
             raise RuntimeError("native activation failed")
 
+    def prepare_failed_start_recovery(self, candidate):
+        if self.request("prepare-recovery", candidate) != "ok":
+            raise RuntimeError("native recovery prepare rejected")
+
+    def recover_failed_start_at_boundary(self, candidate):
+        if self.request("recover", candidate) != "ok":
+            raise RuntimeError("native recovery start failed")
+
     def readback(self):
         candidate, generation, bits, independent = self.request("read").split()
         return ("unknown" if self.hide_identity else candidate), NativePublication(int(generation), (int(bits), int(independent)))
@@ -43,6 +51,11 @@ class Owner:
 @unittest.skipUnless(BINARY, "native deployment owner required")
 class NativeDeploymentTest(unittest.TestCase):
     def test_native_replace_restore_and_restart_status(self):
+        for fail_recovery in (False, True):
+            with self.subTest(fail_recovery=fail_recovery):
+                self.exercise(fail_recovery)
+
+    def exercise(self, fail_recovery):
         artifacts = {sha256(value).hexdigest(): value
                      for value in (b"A", b"BB", b"fault", b"firmware", b"dataset", b"logging", b"resources")}
         by_name = {value: digest for digest, value in artifacts.items()}
@@ -59,7 +72,7 @@ class NativeDeploymentTest(unittest.TestCase):
                 abi={"major": 1, "minor": minor})).encode()
 
         with TemporaryDirectory() as folder, subprocess.Popen(
-                [BINARY], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as host:
+                [BINARY] + (["fail-recovery"] if fail_recovery else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as host:
             try:
                 root = Path(folder)
                 staging = ComponentStaging(root / "stage", {key: len(value) for key, value in artifacts.items()})
@@ -125,6 +138,20 @@ class NativeDeploymentTest(unittest.TestCase):
                 deploy = LocalDeployment(path, **policy)
                 self.assertEqual(deploy.status()["state"], "IN_DOUBT")
                 self.assertEqual(deploy.status()["active_generation"], 5)
+                self.assertEqual(owner.request("status"), "FAULT DEGRADED")
+                if fail_recovery:
+                    with self.assertRaisesRegex(RuntimeError, "recovery start failed"):
+                        deploy.recover_failed_start("operator", manifest(b"A", 1))
+                    self.assertEqual(owner.request("status"), "FAULT DEGRADED")
+                    self.assertEqual(owner.request("read"), "unavailable 10")
+                    self.assertEqual(deploy.status()["state"], "IN_DOUBT")
+                    self.assertEqual(deploy.status()["active_generation"], 5)
+                else:
+                    self.assertEqual(deploy.recover_failed_start("operator", manifest(b"A", 1)), first)
+                    self.assertEqual(owner.request("status"), "RUNNING RUNNING")
+                    self.assertEqual(owner.readback(), ("A", NativePublication(7, (43, 11))))
+                    self.assertEqual(deploy.status()["active_generation"], 7)
+                    self.assertEqual(deploy.status()["previous_good"], second)
             finally:
                 host.stdin.close()
                 self.assertEqual(host.wait(timeout=5), 0)

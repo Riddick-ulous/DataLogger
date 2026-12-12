@@ -64,6 +64,14 @@ public:
         if (state_ != State::ready) return VCLP_INVALID;
         return invoke(descriptor_->shutdown, State::shutdown, HookPhase::shutdown);
     }
+    // Called by the control owner at a quiescent dispatch boundary.
+    // A failed start follows successful init, so shutdown owns cleanup.
+    vclp_status_t shutdown_after_failed_start() noexcept {
+        if (state_ != State::fault || fault_phase_ != HookPhase::start)
+            return VCLP_INVALID;
+        return invoke(descriptor_->shutdown, State::shutdown, HookPhase::shutdown);
+    }
+
     vclp_status_t unload() noexcept {
         if (state_ != State::shutdown) return VCLP_BUSY;
         descriptor_ = nullptr;
@@ -81,13 +89,16 @@ private:
                               : hook(context_);
         } catch (...) { status = VCLP_FAULT; }
         if (status == VCLP_OK) state_ = next;
-        else if (!adapter_ || phase != HookPhase::step || (status != VCLP_TIMEOUT && status != VCLP_NO_RESOURCE))
+        else if (!adapter_ || phase != HookPhase::step || (status != VCLP_TIMEOUT && status != VCLP_NO_RESOURCE)) {
             state_ = State::fault;
+            fault_phase_ = phase;
+        }
         return status;
     }
     const vclp_app_desc_v1_t* descriptor_;
     vclp_ctx_t* context_;
     InvokeHook adapter_;
+    HookPhase fault_phase_ = HookPhase::init;
     State state_ = State::loaded;
 };
 } // namespace vclp::lifecycle

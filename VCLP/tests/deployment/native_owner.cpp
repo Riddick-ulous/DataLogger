@@ -9,11 +9,11 @@
 
 extern "C" const vclp_app_desc_v1_t* deployment_app(unsigned);
 
-int main() {
+int main(int argc, char**) {
     using namespace vclp::runtime;
     vclp::signal_store::Store store(2);
     if (!store.configure(0, 1, 5) || !store.configure(1, 1, 5)) return 1;
-    BatchRing rings[]{ {2, 2}, {2, 2}, {2, 2}, {2, 2} };
+    BatchRing rings[]{ {2, 2}, {2, 2}, {2, 2}, {2, 2}, {2, 2} };
     BatchRing unaffected_ring(2, 2);
     StaticLoader active, unaffected;
     std::unique_ptr<StaticLoader> candidate;
@@ -33,12 +33,16 @@ int main() {
     for (unsigned index = 0; index < 2; ++index)
         scheduler.add({9 + index, static_cast<std::uint8_t>(index), 1, 100, 0, 100, 1, nullptr,
                        reinterpret_cast<vclp_ctx_t*>(&dispatch_slots[index]), nullptr, dispatch});
+    bool recovering = false;
     unsigned current = 0, prepared = 0, generation = 2;
     std::uint64_t time = 0;
     for (std::string verb, name; std::cin >> verb >> name;) {
-        if (verb == "prepare") {
+        if (verb == "prepare" || verb == "prepare-recovery") {
             const unsigned next = generation + 1;
-            const bool allowed = (next == 3 && name == "A") || (next == 4 && name == "B") ||
+            const bool recovery = verb == "prepare-recovery";
+            const bool allowed = recovery
+                ? next == 7 && name == "A" && active.app().state() == vclp::lifecycle::State::fault
+                : (next == 3 && name == "A") || (next == 4 && name == "B") ||
                                  (next == 5 && name == "A") || (next == 6 && name == "fault");
             if (!allowed || prepared) {
                 std::cout << "rejected" << std::endl;
@@ -48,18 +52,27 @@ int main() {
             for (auto& binding : bindings) binding.token += (next - 3) << 16;
             candidate = std::make_unique<StaticLoader>();
             auto& target = generation == 2 ? active : *candidate;
-            if (target.load({next, static_cast<std::uint16_t>(next)}, deployment_app(next - 3), bindings,
-                            store, rings[next - 3], {.outputs = 2}, source)) prepared = next;
+            if (target.load({next, static_cast<std::uint16_t>(next)}, deployment_app(next == 7 && argc > 1 ? 5 : next - 3), bindings,
+                            store, rings[next - 3], {.outputs = 2}, source)) {
+                prepared = next;
+                recovering = recovery;
+            }
             std::cout << (prepared ? "ok" : "rejected") << std::endl;
-        } else if (verb == "activate" && prepared) {
+        } else if (prepared && verb == (recovering ? "recover" : "activate")) {
             dispatch_slots[0] = nullptr;
             const auto code = generation == 2
                 ? (active.app().init() == VCLP_OK ? active.app().start() : VCLP_FAULT)
-                : active.replace_at_boundary(*candidate);
+                : (recovering ? active.recover_failed_start_at_boundary(*candidate)
+                              : active.replace_at_boundary(*candidate));
             generation = std::exchange(prepared, 0);
             current = code == VCLP_OK ? generation : 0;
             if (current) dispatch_slots[0] = &active.app();
             std::cout << (current ? "ok" : "fault") << std::endl;
+        } else if (verb == "status") {
+            const char* local = current ? "RUNNING" : (generation == 2 ? "READY" : "FAULT");
+            if (prepared) local = recovering ? "RECOVERY" : "UPDATE";
+            std::cout << local << ' ' << (current || generation == 2 ? "RUNNING" : "DEGRADED")
+                      << std::endl;
         } else if (verb == "read") {
             const auto& releases = scheduler.run_until(time);
             time += 100;

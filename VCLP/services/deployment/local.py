@@ -52,6 +52,24 @@ class LocalDeployment:
     def rollback(self, actor, raw):
         return self._apply(actor, raw, "rollback")
 
+    def recover_failed_start(self, actor, raw):
+        """Restore the exact last verified manifest after a confirmed start fault."""
+        manifest = DeploymentManifest.parse(raw)
+        digest = sha256(raw).hexdigest()
+        if not self.authorize(actor, "rollback", manifest.identity):
+            raise PermissionError("deployment recovery denied")
+        state = self.status()
+        if (state["state"] != "IN_DOUBT" or state["active"] != manifest.identity or
+                state.get("active_manifest_sha256") != digest or self.read_generation is None):
+            raise ValueError("recovery requires the last verified manifest")
+        self._admitted(actor, raw, manifest)
+        prepared = self.runtime.prepare_failed_start_recovery(manifest)
+        pending = state | {"target": manifest.identity, "target_manifest_sha256": digest,
+                           "recovering": True}
+        self._save(pending)
+        self.runtime.recover_failed_start_at_boundary(prepared)
+        return self._verify_and_commit(pending, manifest, digest)
+
     def reconcile(self, actor, raw):
         """Resolve an interrupted commit only with a fresh target readback."""
         manifest = DeploymentManifest.parse(raw)
@@ -89,7 +107,11 @@ class LocalDeployment:
         committed = {"active": manifest.identity, "previous_good": state["active"],
                      "target": None, "state": "COMMITTED",
                      "active_manifest_sha256": digest}
-        if "active_manifest_sha256" in state:
+        if state.get("recovering"):
+            committed["previous_good"] = state["previous_good"]
+            if "previous_good_manifest_sha256" in state:
+                committed["previous_good_manifest_sha256"] = state["previous_good_manifest_sha256"]
+        elif "active_manifest_sha256" in state:
             committed["previous_good_manifest_sha256"] = state["active_manifest_sha256"]
         if self.read_generation is not None:
             generation = self.read_generation()

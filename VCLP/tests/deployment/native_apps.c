@@ -20,19 +20,22 @@ static vclp_status_t publish(vclp_ctx_t* ctx, uint32_t generation, uint64_t bits
 static vclp_status_t initial(vclp_ctx_t* ctx) { return publish(ctx, 3, 43); }
 static vclp_status_t replacement(vclp_ctx_t* ctx) { return publish(ctx, 4, 128); }
 static vclp_status_t restored(vclp_ctx_t* ctx) { return publish(ctx, 5, 43); }
+static vclp_status_t recovered(vclp_ctx_t* ctx) { return publish(ctx, 7, 43); }
 static vclp_status_t fail_start(vclp_ctx_t* ctx) {
     (void)ctx;
     return VCLP_FAULT;
 }
 
 static const vclp_task_entry_t tasks[] = {
-    {9, initial}, {9, replacement}, {9, restored}, {9, replacement}
+    {9, initial}, {9, replacement}, {9, restored}, {9, replacement}, {9, recovered}
 };
 static const vclp_app_desc_v1_t apps[] = {
     {sizeof(vclp_app_desc_v1_t), 1, 1, {1}, 1, tasks, lifecycle_ok, lifecycle_ok, lifecycle_ok, lifecycle_ok},
     {sizeof(vclp_app_desc_v1_t), 1, 2, {2}, 1, tasks + 1, lifecycle_ok, lifecycle_ok, lifecycle_ok, lifecycle_ok},
     {sizeof(vclp_app_desc_v1_t), 1, 1, {1}, 1, tasks + 2, lifecycle_ok, lifecycle_ok, lifecycle_ok, lifecycle_ok},
-    {sizeof(vclp_app_desc_v1_t), 1, 2, {3}, 1, tasks + 3, lifecycle_ok, fail_start, lifecycle_ok, lifecycle_ok}
+    {sizeof(vclp_app_desc_v1_t), 1, 2, {3}, 1, tasks + 3, lifecycle_ok, fail_start, lifecycle_ok, lifecycle_ok},
+    {sizeof(vclp_app_desc_v1_t), 1, 1, {1}, 1, tasks + 4, lifecycle_ok, lifecycle_ok, lifecycle_ok, lifecycle_ok},
+    {sizeof(vclp_app_desc_v1_t), 1, 1, {1}, 1, tasks + 4, lifecycle_ok, fail_start, lifecycle_ok, lifecycle_ok}
 };
 
 const vclp_app_desc_v1_t* deployment_app(unsigned index) { return apps + index; }
