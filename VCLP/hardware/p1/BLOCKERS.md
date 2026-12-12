@@ -26,7 +26,7 @@ combined-load qualification or vehicle runs have been performed. The four
 exclusive User cores, 500 µs CAN requirement and logging independence remain
 acceptance requirements. No work package is closed by this report.
 
-## IBN-03 SDK acquisition — P0 blocker (2026-12-12)
+## IBN-03 SDK acquisition — historical blocker (2026-12-12, resolved below)
 
 Official Drive SDK download hit quota; operator has initiated a folder ZIP
 attempt. No verified SDK archive has been received yet. Guide refers to
@@ -38,3 +38,25 @@ Linux-free source feasibility are critical-path evidence. No persistent
 factory-Linux provisioning planned; only necessary backup/recovery/diagnostic
 work proceeds in parallel. WSL2 x86_64 is available; actual distro/build
 compatibility unverified. Keep formal test statuses unchanged.
+
+## Current IBN-03/04 status — 2026-12-12
+
+See the [living RK3506 engineering register](RK3506-IBN03-04-REGISTER.md)
+for stable finding/issue IDs, evidence index, build provenance, decisions,
+source audit and next execution gates. Read it before further BSP work and
+update it after each material audit/build/test.
+
+SDK acquisition blocker RESOLVED: archive checksum verified, SDK 202610
+locally reconstructed, 45/45 manifest revisions verified; Ubuntu 22.04.5
+and both vendor compilers exercised. U-Boot and kernel factory builds and
+three separate native non-SMP A7 RT-Thread builds succeeded. Private ELF
+segments and entry points checked; Linux RPMsg reservation remains. Factory
+RootFS/packaging still running at last report. Passive UART boot captures
+available. Source review confirms Linux-free U-Boot dispatch and AMP GIC
+mechanisms, but the vendor RTOS configuration requires Linux-independent
+startup, shared-memory mapping, global resource ownership and handoff work.
+
+Current P0 gates: finish/archive factory reference, verify physical WSL
+storage, original eMMC backup and recovery path, separate AMP build and
+minimal Linux-free startup. No target AMP execution, flash, CAN or formal
+acceptance PASS claimed. The WP statuses above remain open/partial.
