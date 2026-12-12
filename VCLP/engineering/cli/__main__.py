@@ -93,6 +93,11 @@ class HostClient:
                 raise ValueError("invalid or unadmitted native Catalog selection")
             handles = [self.bank.catalog.handle(obj) for obj in selection]
             routes = tuple(self.native_sources[obj] for obj in selection)
+            diagnostics = args.get("diagnostics", [])
+            if (not isinstance(diagnostics, list) or any(type(kind) is not int or kind not in (3, 4)
+                                                         for kind in diagnostics) or
+                    len(set(diagnostics)) != len(diagnostics) or group and diagnostics):
+                raise ValueError("invalid native lookup diagnostics admission")
             capture_can = args.get("raw_can", False)
             if group and capture_can:
                 raise ValueError("raw CAN is owned by the recording session")
@@ -125,7 +130,7 @@ class HostClient:
                     raise ValueError("recording interval out of range")
                 session = NativeSession(path, self.native_writer, self.bank, handles,
                                                       active, self.boot, interval, self.tick, segment_rows, event_capacity,
-                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase, group=group)
+                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase, group=group, diagnostics=diagnostics)
             except BaseException:
                 self.acquisition.close(token)
                 raise

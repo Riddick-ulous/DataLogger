@@ -4,6 +4,7 @@
 #include "generated_virtual_bindings.hpp"
 #include "services/capture/committed.hpp"
 #include "services/capture/host_profile_b.hpp"
+#include "services/capture/host_lookup_capture.hpp"
 #include "services/capture/host_raw_can.hpp"
 #include <csignal>
 
@@ -98,6 +99,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
     vclp::capture::CommittedQueue capture(1, 1);
 #if defined(__linux__)
     std::array<vclp::capture::HostProfileB, 4> recordings;
+    std::array<vclp::capture::HostLookupCapture, 2> lookup_recorders;
     vclp::capture::HostRawCan raw_recording;
 #endif
     BatchRing mirror_ring(1, 1);
@@ -118,6 +120,8 @@ static void run_boot(std::string_view boot_hex, bool trace) {
                     if (value.slot == 1) capture.submit({&value, 1}, id);
 #if defined(__linux__)
                 for (auto& recording : recordings) recording.observe(values, id);
+                lookup_recorders[0].publish(loader.lookup_observations(), id, status, false);
+                lookup_recorders[1].publish(loader.lookup_observations(), id, status, true);
 #endif
             });
             check(received == VCLP_OK || (allow_empty && received == VCLP_NOT_FOUND));
@@ -184,6 +188,26 @@ static void run_boot(std::string_view boot_hex, bool trace) {
             const auto prior = recording.accepted + recording.lost;
             if (periodic_capture[group]) recording.sample(time);
             std::cout << "record sampled " << (recording.accepted + recording.lost != prior) << '\n' << std::flush;
+            continue;
+        }
+        if (action == 22 || action == 23) {
+            unsigned kind;
+            check(bool(std::cin >> kind) && (kind == 3 || kind == 4));
+            auto& diagnostic = lookup_recorders[kind - 3];
+            if (action == 22) {
+                std::string hex;
+                check(bool(std::cin >> hex));
+                std::string path(hex.size() / 2, '\0');
+                const bool valid = trace && hex.size() <= 8192 &&
+                    hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
+                    path.find('\0') == std::string::npos;
+                std::cout << "diagnostic " << (valid && diagnostic.start(path.c_str()))
+                          << '\n' << std::flush;
+            } else {
+                diagnostic.stop();
+                std::cout << "diagnostic " << diagnostic.accepted << ' ' << diagnostic.lost
+                          << '\n' << std::flush;
+            }
             continue;
         }
         if (action == 17) {

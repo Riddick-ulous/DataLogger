@@ -50,6 +50,16 @@ def resolve_calibration(root, segment, catalog):
         with path.open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != item["sha256"]:
                 raise ValueError("unverified native System Core segment")
+    for kind, diagnostic in plan.get("lookup_diagnostics", {}).items():
+        if kind not in {"D3", "D4"}:
+            raise ValueError("invalid native lookup artifact name")
+        if "sha256" in diagnostic:
+            path = root / f"{kind}.mf4"
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("missing native lookup MDF")
+            with path.open("rb") as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != diagnostic["sha256"]:
+                    raise ValueError("unverified native lookup MDF")
     references = {}
     revisions = plan["revision_references"]
     if len(revisions) > 32 or set(revisions.values()) != set(range(1, len(revisions) + 1)):

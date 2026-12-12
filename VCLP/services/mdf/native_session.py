@@ -11,12 +11,13 @@ from services.calibration.journal import CalibrationEvents
 from services.mdf.native.profile_b import compile_group
 from services.mdf.native_can_session import NativeCanSession
 from services.mdf.native_core import NativeCore
+from services.mdf.native_diagnostics import NativeDiagnostic
 from services.mdf.native_segments import NativeSegments, persist
 from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=()):
         self.bank = bank
         self.group = group
         self.fifo_bytes = fifo_bytes
@@ -26,6 +27,8 @@ class NativeSession:
         self.session_id = uuid4()
         self.lifecycle_events = []
         self.can_result = None
+        self.diagnostic_results = {}
+        self.diagnostics = {}
         self.core = NativeCore(path, binary) if group == 0 else None
         self.core_result = None
         self.start_ns = now
@@ -86,8 +89,13 @@ class NativeSession:
             finally:
                 fifo.unlink()
         try:
+            self.can = None
+            for kind in diagnostics:
+                self.diagnostics[kind] = NativeDiagnostic(path, binary, bank, kind)
             self.can = NativeCanSession(path, can_writer, bank) if can_writer else None
         except BaseException:
+            for endpoint in self.diagnostics.values():
+                endpoint.close()
             self._command("14")
             self.writer.kill()
             self.writer.wait()
@@ -126,6 +134,7 @@ class NativeSession:
             "recording_session_id": str(self.session_id),
             "raw_can": self.can_result,
             "system_core": self.core_result,
+            "lookup_diagnostics": self.diagnostic_results,
         }, sort_keys=True).encode())
 
     def _events(self, observations):
@@ -223,6 +232,13 @@ class NativeSession:
                                    last_scheduled_ns=self.last_schedule_ns,
                                    last_capture_attempt_ns=self.last_capture_ns,
                                    max_dispatch_late_ns=self.max_dispatch_late_ns)
+            for kind, diagnostic in self.diagnostics.items():
+                try:
+                    self.diagnostic_results[f"D{kind}"] = diagnostic.close()
+                except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+                    self.diagnostic_results[f"D{kind}"] = {"error": str(error)}
+            if self.diagnostics:
+                self.status["lookup_diagnostics"] = self.diagnostic_results
             if self.can is not None:
                 try:
                     self.can_result = self.can.close()
@@ -278,6 +294,8 @@ class NativeSession:
             self.status["committed_segments"] = len(self.segments.committed)
             return self.status
         finally:
+            for diagnostic in self.diagnostics.values():
+                diagnostic.abort()
             if self.core:
                 self.core.abort()
             if self.writer.poll() is None:
