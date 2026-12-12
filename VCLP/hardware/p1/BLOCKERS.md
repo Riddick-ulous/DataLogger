@@ -56,7 +56,13 @@ available. Source review confirms Linux-free U-Boot dispatch and AMP GIC
 mechanisms, but the vendor RTOS configuration requires Linux-independent
 startup, shared-memory mapping, global resource ownership and handoff work.
 
-Current P0 gates: verify physical WSL
-storage, original eMMC backup and recovery path, separate AMP build and
-minimal Linux-free startup. No target AMP execution, flash, CAN or formal
+RT-A backup acquisition and structural validation PASS: SSH export of full
+user area and both boot partitions, triple matching user-area SHA256, stable
+write/discard/flush counters, both GPT CRCs and ext4 geometry verified. The
+RockUSB factory read path substitutes 0xCC beyond 32 MiB and cannot be used
+for a full backup. Bidirectional UART and factory reboot proven. Backup is
+post-boot factory state; RPMB and actual restoration are outside this result.
+
+Current P0 gates: verify physical WSL storage, exact-board MaskROM entry
+and recovery/restore path, separate AMP build and minimal Linux-free startup. No target AMP execution, flash, CAN or formal
 acceptance PASS claimed. The WP statuses above remain open/partial.
