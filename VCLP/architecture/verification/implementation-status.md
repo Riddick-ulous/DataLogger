@@ -1,5 +1,54 @@
 # Implementation status — Run 001
 
+## Engineering desktop foundation · 2026-12-12
+
+Verified implementation through `0514cf1`. AR31/33/42/43 and ICD-12 specify
+the separate tools and their shared services. No approved toolkit decision
+was found. PySide6 Essentials 6.8.3 is the experimental Qt Widgets candidate.
+The [desktop procedure and comparison](../../engineering/ui/README.md)
+document the recommendation and the open redistribution, Windows,
+multi-monitor and performance gates.
+
+- **WP4.03/4.04, functional host evidence.** Separate FindSys, SysAdmin and
+  SysInspect launches use a common dock shell, local workspace persistence,
+  worker-thread requests and structured errors. Qt found the running
+  Virtual ECU by UDP and supplied its observed incarnation for SysAdmin
+  HELLO. Manual endpoints and duplicate/stale/incompatible handling reuse
+  the common discovery and connection logic. Offscreen tests restored dock
+  visibility. Multi-monitor behavior and production Windows packaging
+  remain unverified.
+- **WP4.05, connected host evidence.** A searchable Catalog and properties
+  view, authoritative system status and Core diagnostics, and one admitted
+  f64 live signal with source/quality/sequence and local receipt age use the
+  existing backend. The test read 5 → 7 while recording, rejected a reader
+  write, hid the measurement dock, and verified the recording continued.
+  Larger catalogs, multiple selectable signals, linked displays and load
+  qualification remain open.
+- **WP4.06/4.07, partial host evidence.** The desktop exercised scalar gain,
+  curve-cell and map-cell edits with readback, and restored the original
+  calibration revision through the authorized transaction service. The
+  deployment UI staged and uploaded real admitted host selector artifacts,
+  validated bundles, activated generations 3 and 4 and restored previous-good
+  in generation 5. Production artifact deployment, graphical curve/map
+  editors, active-cell overlays, workspace templates and broader approval
+  policy remain open.
+- **WP4.09/4.10, partial offline evidence.** SysInspect enumerates channels
+  in an actual recorded MDF segment and plots selected numerical ranges.
+  Bounded reader chunks keep extrema per display bucket, preserving invalid
+  breaks. A separate test checks range bounds, extrema and unchanged
+  full-resolution samples. Multi-file indexing, live relay (WP4.08),
+  analysis, export and multi-channel graphs remain open.
+
+Verified with plan, policy and structured specification checks. Host CTest
+20/20, MDF/XCP 31/31 (pinned multi-ODT library), Engineering 8/8 including the
+connected PySide6 offscreen and offline-decimation tests, Acquisition 2/2,
+Calibration 4/4 and App State 2/2 passed. Offscreen Qt screenshots show
+[FindSys discovery](desktop/findsys.png), [SysAdmin live and recording](desktop/sysadmin.png)
+and [SysInspect MDF readback](desktop/sysinspect.png). The Qt wheel was
+installed on shared memory for this test after the workspace volume ran
+out of room during the first install. This evidence is Linux host only.
+R05 remains closed and Python remains the recorder default.
+
 ## Networked Virtual ECU and common Engineering services · 2026-12-12
 
 Verified implementation through `9575812`. R05 remains closed. The existing
