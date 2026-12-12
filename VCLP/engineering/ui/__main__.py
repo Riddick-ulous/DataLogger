@@ -12,7 +12,6 @@ def main():
     parser.add_argument("--expected", type=json.loads)
     parser.add_argument("--workspace", type=Path)
     parser.add_argument("--mdf", type=Path)
-    parser.add_argument("--cluster-chart-source", type=Path, help="Local pinned chart-analysis checkout for SysInspect")
     args = parser.parse_args()
     try:
         from PySide6.QtWidgets import QApplication
@@ -27,7 +26,7 @@ def main():
     elif args.application == "sysadmin":
         window = SysAdmin(address=args.endpoint, expected=args.expected, layout=args.workspace)
     else:
-        window = SysInspect(layout=args.workspace, chart_source=args.cluster_chart_source)
+        window = SysInspect(layout=args.workspace)
         if args.mdf:
             window.open_recording(args.mdf)
     window.show()

@@ -1,5 +1,8 @@
 """Shared Qt Widgets shell for the experimental Engineering applications."""
-from math import isfinite
+from fractions import Fraction
+
+from engineering.ui.chart_format import Axis
+from engineering.ui.time_window import TimeWindow, finite, format_number
 
 from PySide6.QtCore import QObject, QPointF, QRectF, QRunnable, QSettings, Qt, QThreadPool, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
@@ -114,53 +117,125 @@ def heading(text):
 
 
 class Trace(QLabel):
+    """One trace and Y axis. Synchronize multiple views through windowChanged."""
+
+    windowChanged = Signal(object)
+    cursorRequested = Signal(object)
+    rangeSelected = Signal(object)
+
     def __init__(self):
         super().__init__()
-        self.setMinimumHeight(190)
+        self.setMinimumHeight(155)
         self.points = ()
         self.unit = ""
+        self.window = None
+        self.axis = Axis()
+        self.cursor = None
+        self.drag = None
 
-    def series(self, points, unit):
-        self.points, self.unit = tuple(points), unit
+    def series(self, points, unit, window=None):
+        self.points, self.unit, self.window = tuple(points), unit, window
+        self.cursor = None
         self.update()
+
+    def plot_bounds(self):
+        return QRectF(self.rect()).adjusted(99, 14, -20, -32)
+
+    def _position(self, event):
+        bounds = self.plot_bounds()
+        fraction = (event.position().x() - bounds.left()) / max(1, bounds.width())
+        return Fraction(max(0., min(1., fraction))).limit_denominator(1_000_000)
+
+    def wheelEvent(self, event):
+        if self.window is None or not event.angleDelta().y():
+            super().wheelEvent(event)
+            return
+        scale = Fraction(4, 5) if event.angleDelta().y() > 0 else Fraction(5, 4)
+        self.windowChanged.emit(self.window.zoom(self._position(event), scale))
+        event.accept()
+
+    def mousePressEvent(self, event):
+        if self.window is not None and self.plot_bounds().contains(event.position()):
+            self.drag = self._position(event)
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self.drag is None or self.window is None:
+            super().mouseReleaseEvent(event)
+            return
+        start, end = self.drag, self._position(event)
+        self.drag = None
+        if event.button() == Qt.MouseButton.RightButton:
+            self.windowChanged.emit(self.window.pan(start - end))
+        elif event.button() == Qt.MouseButton.LeftButton:
+            if abs(end - start) > Fraction(1, 100):
+                self.rangeSelected.emit(TimeWindow(self.window.stamp(min(start, end)),
+                                                   self.window.stamp(max(start, end))))
+            else:
+                self.cursor = self.window.stamp(end)
+                self.cursorRequested.emit(self.cursor)
+                self.update()
 
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.fillRect(self.rect(), QColor("#121f30"))
-        bounds = QRectF(self.rect()).adjusted(66, 22, -20, -35)
+        bounds = self.plot_bounds()
         if bounds.width() < 5 or bounds.height() < 5:
             return
-        points = [(x, y) for x, y in self.points if isfinite(x) and isfinite(y)]
+        points = [(x, y) for x, y in self.points if finite(x) and finite(y)]
         painter.setPen(QColor("#aebfd6"))
         if not points:
-            painter.drawText(bounds, Qt.AlignCenter, "No samples in this display")
+            painter.drawText(bounds, Qt.AlignCenter, "No valid samples in this range")
             return
-        left, right = min(x for x, _ in points), max(x for x, _ in points)
-        minimum, maximum = min(y for _, y in points), max(y for _, y in points)
-        if minimum == maximum:
-            minimum, maximum = minimum - .5, maximum + .5
+        if self.window:
+            left, right = self.window.lower, self.window.upper
+        else:
+            left, right = min(x for x, _ in points), max(x for x, _ in points)
+        minimum, maximum = self.axis.bounds([y for _, y in points])
+
+        def x_pixel(x):
+            return bounds.left() + float((Fraction(x) - Fraction(left)) /
+                                         (Fraction(right) - Fraction(left) or 1)) * bounds.width()
+
+        def y_pixel(y):
+            return bounds.bottom() - float((Fraction(y) - minimum) / (maximum - minimum)) * bounds.height()
+
         for line in range(5):
             y = bounds.top() + bounds.height() * line / 4
             painter.setPen(QColor("#7286a1"))
-            value = maximum - (maximum - minimum) * line / 4
-            painter.drawText(QRectF(3, y - 10, 57, 20), Qt.AlignRight | Qt.AlignVCenter, f"{value:.4g}")
-            painter.setPen(QPen(QColor("#293d56")))
+            value = maximum - (maximum - minimum) * Fraction(line, 4)
+            painter.drawText(QRectF(3, y - 10, 90, 20), Qt.AlignRight | Qt.AlignVCenter, format_number(value)[:19])
+            painter.setPen(QColor("#293d56"))
             painter.drawLine(QPointF(bounds.left(), y), QPointF(bounds.right(), y))
-        painter.setPen(QPen(QColor("#67e5c4"), 2))
-        def plot_point(x, y):
-            return QPointF(bounds.left() + (x - left) / (right - left or 1) * bounds.width(),
-                           bounds.bottom() - (y - minimum) / (maximum - minimum) * bounds.height())
+        painter.save()
+        painter.setClipRect(bounds)
+        if self.axis.reference is not None:
+            y = y_pixel(self.axis.reference)
+            painter.setPen(QColor("#dbad6c"))
+            painter.drawLine(QPointF(bounds.left(), y), QPointF(bounds.right(), y))
+        painter.setPen(QColor("#67e5c4"))
         segment = []
         for x, y in self.points:
-            if isfinite(x) and isfinite(y):
-                segment.append(plot_point(x, y))
+            if finite(x) and finite(y):
+                segment.append(QPointF(x_pixel(x), y_pixel(y)))
             elif segment:
-                painter.drawPolyline(QPolygonF(segment))
+                self.draw_segment(painter, segment)
                 segment.clear()
         if segment:
-            painter.drawPolyline(QPolygonF(segment))
-            painter.drawEllipse(segment[-1], 3, 3)
+            self.draw_segment(painter, segment)
+        if self.cursor is not None:
+            x = x_pixel(self.cursor)
+            painter.setPen(QColor("#aebfd6"))
+            painter.drawLine(QPointF(x, bounds.top()), QPointF(x, bounds.bottom()))
+        painter.restore()
         painter.setPen(QColor("#aebfd6"))
-        painter.drawText(QRectF(bounds.left(), bounds.bottom() + 10, bounds.width(), 18),
-                         Qt.AlignCenter, f"{left:.3f}–{right:.3f} s  ·  {self.unit or 'unitless'}")
+        painter.drawText(QRectF(bounds.left(), bounds.bottom() + 6, bounds.width(), 18), Qt.AlignCenter,
+                         f"{format_number(left)}–{format_number(right)} s  ·  {self.unit or 'unitless'}")
+
+    @staticmethod
+    def draw_segment(painter, segment):
+        if len(segment) > 1:
+            painter.drawPolyline(QPolygonF(segment))
+        else:
+            painter.drawEllipse(segment[0], 2, 2)

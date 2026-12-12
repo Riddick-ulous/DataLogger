@@ -170,8 +170,7 @@ class DesktopQtTest(unittest.TestCase):
                 app.processEvents()
                 self.assertTrue(restored.live_dock.isHidden())
 
-                chart_source = os.environ.get("VCLP_CLUSTER_CHART_SOURCE")
-                inspection = SysInspect(layout=root / "inspect.ini", chart_source=chart_source)
+                inspection = SysInspect(layout=root / "inspect.ini")
                 windows.append(inspection)
                 inspection.show()
                 recordings = sorted((root / "recordings/desktop").glob("segment_*.mf4"))
@@ -184,20 +183,38 @@ class DesktopQtTest(unittest.TestCase):
                 measurement = max(samples, key=lambda path: len(samples[path]))
                 inspection.open_recording(measurement)
                 self.wait(app, lambda: inspection.path is not None)
+                measured = inspection.selected()[0]
+                second = next(item for item in inspection.channels if item.name == "Derived.SourceNs")
+                inspection.selector.item(inspection.channels.index(second)).setSelected(True)
                 inspection.plot()
-                self.wait(app, lambda: bool(inspection.trace.points))
-                self.assertTrue(all(value in {5., 7.} for _, value in inspection.trace.points))
-                if chart_source:
-                    channel = inspection.channels[inspection.selector.currentIndex()]
-                    with MDF(measurement) as file:
-                        signal = file.get(group=channel.group, index=channel.index)
-                        raw = signal.samples[(signal.timestamps >= 0) & (signal.timestamps <= 60)]
-                    inspection.analyse()
-                    self.wait(app, lambda: "Average" in inspection.statistics.text())
-                    self.assertIn(f"{measurement.name} · {channel.name}", inspection.statistics.text())
-                    self.assertIn(f"Samples  {len(raw):,}", inspection.statistics.text())
-                    self.assertIn(f"Maximum  {max(raw):.6g}", inspection.statistics.text())
-                    self.assertIn(f"Average  {raw.mean():.6g}", inspection.statistics.text())
+                self.wait(app, lambda: len(inspection.views) == 2)
+                trace = inspection.views[measured]
+                self.assertTrue(trace.points)
+                self.assertTrue(all(value in {5., 7.} for _, value in trace.points))
+                with MDF(measurement) as file:
+                    signal = file.get(group=measured.group, index=measured.index)
+                    raw = signal.samples[(signal.timestamps >= 0) & (signal.timestamps <= 60)]
+                inspection.analyse()
+                self.wait(app, lambda: "Average" in inspection.statistics.toPlainText())
+                statistics = inspection.statistics.toPlainText()
+                self.assertIn(f"Samples  {len(raw):,}", statistics)
+                self.assertIn(f"Maximum  {float(max(raw))}", statistics)
+                inspection.cursor(measured, trace.points[0][0])
+                self.wait(app, lambda: "record" in inspection.cursor_values.toPlainText())
+                original = trace.window
+                changed = original.zoom(0, .5)
+                inspection.change_window(measured, changed)
+                self.wait(app, lambda: inspection.views[second].window == changed)
+                inspection.linked.setChecked(False)
+                inspection.change_window(measured, original)
+                self.wait(app, lambda: trace.window == original)
+                self.assertEqual(inspection.views[second].window, changed)
+                inspection.y_min.setText("0")
+                inspection.y_max.setText("10")
+                inspection.y_reference.setText("5")
+                inspection.apply_axis()
+                self.assertEqual(trace.axis.reference, 5)
+                self.assertIsNone(inspection.views[second].axis.reference)
                 self.snapshot(inspection, "sysinspect")
             finally:
                 for window in windows:
