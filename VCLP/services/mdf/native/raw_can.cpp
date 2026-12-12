@@ -7,6 +7,7 @@
 #include <cstring>
 #include <iostream>
 #include <stdexcept>
+#include <vector>
 
 namespace {
 void require(bool valid, const char* message) {
@@ -55,6 +56,10 @@ int main(int argc, char** argv) try {
     mdf::SampleRecord sample;
     sample.record_buffer.resize(78);
     std::array<std::byte, 117> input;
+    mdf::CanMessage message;
+    message.DataLength(64); // reserve the maximum payload before draining
+    std::vector<std::uint8_t> payload_bytes;
+    payload_bytes.reserve(64);
     std::size_t used = 0;
     while (std::cin.read(reinterpret_cast<char*>(input.data()), input.size())) {
         const auto bus = get<std::uint8_t>(input.data() + 44);
@@ -64,7 +69,6 @@ int main(int argc, char** argv) try {
         require(bus < 4 && dlc < 16 && length == mdf::CanMessage::DlcToLength(dlc) &&
                 (length <= 8 || (flags & 4)) && (!(flags & 24) || (flags & 4)) && flags < 32,
                 "invalid admitted CAN frame");
-        mdf::CanMessage message;
         const auto id = get<std::uint32_t>(input.data());
         require(id <= ((flags & 1) ? 0x1fffffffU : 0x7ffU), "invalid CAN identifier");
         message.MessageId(id);
@@ -75,7 +79,8 @@ int main(int argc, char** argv) try {
         message.Brs(flags & 8);
         message.Esi(flags & 16);
         const auto* payload = reinterpret_cast<const std::uint8_t*>(input.data() + 49);
-        message.DataBytes({payload, payload + length});
+        payload_bytes.assign(payload, payload + length);
+        message.DataBytes(payload_bytes);
         message.Dlc(dlc);
         message.ToRaw(mdf::MessageType::CAN_DataFrame, sample, 64, false);
         const auto time = static_cast<double>(get<std::uint64_t>(input.data() + 12)) / 1e9;
