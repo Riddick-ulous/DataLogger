@@ -2,17 +2,21 @@
 
 import argparse
 import asyncio
+from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, is_dataclass
 from hmac import compare_digest
 import json
 from pathlib import Path
 import re
 import signal
+import subprocess
 from time import monotonic_ns
 from uuid import uuid4
 
 from core.diagnostics.core_samples import core_samples
 from engineering.cli.__main__ import open_host
+from engineering.cli.deployment import dispatch as deploy_dispatch, StaleGeneration
+from engineering.common.native_deployment import EngineeringDeployment, NativeOwnerPipe
 from engineering.common.session import EngineeringSession
 from engineering.common.system_status import view
 from engineering.findsys.registry import virtual_device
@@ -43,8 +47,9 @@ def identify(device):
 
 
 class HostService:
-    def __init__(self, host, root, credentials):
+    def __init__(self, host, root, credentials, deployment=None):
         self.host, self.root, self.credentials = host, root, credentials
+        self.deployment = deployment
         self.clients = 0
         self.frames = 0
         self.fault = None
@@ -73,12 +78,23 @@ class HostService:
         logging = self.host.call("record-status", {}, engineering=session)
         result = view(operating="FAULT" if self.fault else ("RUNNING" if self.frames else "READY"))
         result["health"]["logging"] = logging["status"]
+        if self.deployment:
+            deployment = self.deployment.system_status()
+            result["domains"] = {"deployment": deployment["operating"]}
+            result["health"]["deployment"] = deployment["health"]["deployment"]
         return result
 
     def diagnostics(self, session):
         session._check("read", "runtime")
-        # No sample is advertised for a provider absent from this owner.
-        return core_samples({}, self.host.tick)
+        providers = {}
+        if self.fault is None:
+            self.host.bank.send("20")
+            tag, *rx = self.host.bank.reply().split()
+            if tag != "core" or len(rx) != 4:
+                raise RuntimeError("native CAN counter provider unavailable")
+            providers = {f"System.Can.{bus}.Rx": (int(count), self.host.tick)
+                         for bus, count in enumerate(rx)}
+        return core_samples(providers, self.host.tick)
 
     async def tick(self):
         while self.fault is None:
@@ -119,7 +135,8 @@ class HostService:
                         result = self.dispatch(session, token, command, request)
                     reply = {"result": result}
                 except (ValueError, KeyError, TypeError, PermissionError, RuntimeError, OSError) as error:
-                    code = ("STALE_SESSION" if isinstance(error, ConnectionError) else
+                    code = ("STALE_GENERATION" if isinstance(error, StaleGeneration) else
+                            "STALE_SESSION" if isinstance(error, ConnectionError) else
                             "ACCESS_DENIED" if isinstance(error, PermissionError) else
                             "SERVICE_STATE" if isinstance(error, RuntimeError) else "INVALID_REQUEST")
                     reply = {"error": {"code": code, "message": str(error)}}
@@ -143,6 +160,12 @@ class HostService:
         host = self.host
         if command == "system-status":
             return self.status(session)
+        if command.startswith("deploy-"):
+            if self.deployment is None:
+                raise RuntimeError("deployment owner unavailable")
+            operation = command.removeprefix("deploy-")
+            session._check("read" if operation in {"status", "readback"} else "deploy", "deployment")
+            return deploy_dispatch(self.deployment, request | {"command": operation})
         if command == "diagnostics":
             return self.diagnostics(session)
         if command == "subscribe":
@@ -171,6 +194,25 @@ class HostService:
         return host.call(command, request, now=monotonic_ns() - self.origin, engineering=session)
 
 
+@contextmanager
+def open_deployment(args):
+    with subprocess.Popen([args.build / "vclp_native_deployment_owner"], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, text=True, bufsize=1) as process:
+        try:
+            root = args.root / "deployment"
+            root.mkdir(exist_ok=True)
+            profile = json.loads(args.deployment_profile.read_bytes())
+            yield EngineeringDeployment(root, profile, NativeOwnerPipe(process.stdin, process.stdout),
+                                        "operator", lambda principal, *_: principal == "operator")
+        finally:
+            process.stdin.close()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+
 async def run(args, credentials):
     args.root.mkdir(parents=True, exist_ok=True)
     (args.root / "recordings").mkdir(exist_ok=True)
@@ -179,15 +221,20 @@ async def run(args, credentials):
     model.nodes[1].boot_id = uuid4().hex
     stop = asyncio.Event()
     asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stop.set)
-    with open_host(args.build, args.root / "calibration.journal", model.nodes[1].boot_id,
+    with ExitStack() as owners:
+        host = owners.enter_context(open_host(args.build, args.root / "calibration.journal", model.nodes[1].boot_id,
                    "operator", authorize=lambda role, action, _: role == "operator" or
-                   (role == "reader" and action in {"read", "open", "subscribe", "status"})) as host:
-        service = HostService(host, args.root, credentials)
+                   (role == "reader" and action in {"read", "open", "subscribe", "status"})))
+        deployment = owners.enter_context(open_deployment(args)) if args.deployment_profile else None
+        service = HostService(host, args.root, credentials, deployment)
+        capabilities = {"measurement", "calibration", "recording", "diagnostics"}
+        if deployment is not None:
+            capabilities.add("prelinked-deployment")
         server = await asyncio.start_server(service.client, "127.0.0.1", args.port, limit=LIMIT)
         endpoint = server.sockets[0].getsockname()
         service.device = virtual_device(model, 1, firmware="VCLP-SIL/1", generation=3,
                                         catalog_hash=host.bank.catalog.sha256,
-                                        capabilities={"measurement", "calibration", "recording", "diagnostics"},
+                                        capabilities=capabilities,
                                         endpoint=endpoint)
         discovery, _ = await asyncio.get_running_loop().create_datagram_endpoint(
             lambda: DiscoveryEndpoint(lambda: identify(service.device)), local_addr=endpoint)
@@ -207,6 +254,7 @@ def main():
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--credentials", type=Path, required=True)
     parser.add_argument("--build", type=Path, default=Path("build/host"))
+    parser.add_argument("--deployment-profile", type=Path)
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()

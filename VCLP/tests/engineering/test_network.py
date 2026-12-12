@@ -1,3 +1,4 @@
+from hashlib import sha256
 import json
 from pathlib import Path
 import select
@@ -18,13 +19,15 @@ KEYS = {"operator": "operator-test-key-00000000", "reader": "readonly-test-key-0
 
 @unittest.skipUnless((BUILD / "vclp_virtual_runtime").is_file(), "native Virtual ECU build required")
 class NetworkEngineering(unittest.TestCase):
-    def start(self, root, *, seed=42):
+    def start(self, root, *, seed=42, profile=None):
         credentials = root / "keys.json"
         root.mkdir(exist_ok=True)
         credentials.write_text(json.dumps(KEYS))
-        process = subprocess.Popen([sys.executable, "-m", "engineering.network.host",
-                                    "--root", str(root), "--credentials", str(credentials),
-                                    "--seed", str(seed)], stdout=subprocess.PIPE, text=True)
+        command = [sys.executable, "-m", "engineering.network.host", "--root", str(root),
+                   "--credentials", str(credentials), "--seed", str(seed)]
+        if profile:
+            command += ["--deployment-profile", str(profile)]
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
         self.addCleanup(self.stop, process)
         self.assertTrue(select.select([process.stdout], [], [], 5)[0], "host endpoint not published")
         return process, json.loads(process.stdout.readline())
@@ -49,12 +52,34 @@ class NetworkEngineering(unittest.TestCase):
             sleep(.025)
         self.fail("no native samples")
 
+    def deployment_profile(self, root):
+        def digest(data):
+            return sha256(data).hexdigest()
+
+        fixed = [b"firmware", b"dataset", b"logging", b"resources"]
+        ref = lambda data: "sha256:" + digest(data)
+        manifests = [json.dumps({"deployment_id": ref(b"manifest:" + app),
+                                 "project_id": str(UUID(int=1)), "variant_id": str(UUID(int=2)),
+                                 "catalog_hash": ref(fixed[0]), "hardware_profile": "VCLP-HOST",
+                                 "components": {"RT_A": {"firmware": ref(fixed[0]), "apps": [ref(app)]}},
+                                 "dataset": ref(fixed[1]), "logging": ref(fixed[2]), "resources": ref(fixed[3]),
+                                 "abi": {"major": 1, "minor": minor}})
+                     for app, minor in ((b"A", 1), (b"BB", 2))]
+        profile = root / "deployment-profile.json"
+        profile.write_text(json.dumps({"manifest_digests": [digest(raw.encode()) for raw in manifests],
+                                       "components": {digest(data): len(data) for data in fixed + [b"A", b"BB"]},
+                                       "target": "RT_A", "fixed_components": [digest(data) for data in fixed],
+                                       "hardware": "VCLP-HOST", "catalog": digest(fixed[0]), "abi": [1, 2],
+                                       "candidates": {digest(b"A"): "A", digest(b"BB"): "B"}}))
+        return profile, manifests, fixed
+
     def test_remote_calibration_recording_and_reconnect(self):
         from mdfreader import Mdf
 
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            process, device = self.start(root)
+            profile, (first_manifest, second_manifest), fixed = self.deployment_profile(root)
+            process, device = self.start(root, profile=profile)
             with Client(device["endpoint"]) as control, Client(device["endpoint"]) as display:
                 self.assertEqual(control.call("identify"), device)
                 with self.assertRaises(RemoteError) as denied:
@@ -72,7 +97,24 @@ class NetworkEngineering(unittest.TestCase):
                 with self.assertRaises(RemoteError) as denied:
                     display.call("record-start", name="denied")
                 self.assertEqual(denied.exception.code, "ACCESS_DENIED")
+                diagnostic = {sample["name"]: sample for sample in display.call("diagnostics")}
+                self.assertEqual(len(diagnostic), 76)
+                self.assertGreater(diagnostic["System.Can.0.Rx"]["value"], 0)
+                with self.assertRaises(RemoteError) as denied:
+                    display.call("deploy-activate", manifest=first_manifest, expected_generation=0)
+                self.assertEqual(denied.exception.code, "ACCESS_DENIED")
                 self.assertEqual(control.call("record-start", name="run")["status"], "OPEN")
+                for manifest, artifacts, generation in (
+                        (first_manifest, fixed + [b"A"], 0), (second_manifest, [b"BB"], 3)):
+                    control.call("deploy-stage", manifest=manifest)
+                    for artifact in artifacts:
+                        control.call("deploy-upload", manifest=manifest, digest=sha256(artifact).hexdigest(),
+                                     offset=0, hex=artifact.hex())
+                    control.call("deploy-validate", manifest=manifest)
+                    control.call("deploy-activate", manifest=manifest, expected_generation=generation)
+                self.assertEqual(display.call("deploy-readback")["values"][0], 128)
+                control.call("deploy-rollback", manifest=first_manifest, expected_generation=4)
+                self.assertEqual(display.call("deploy-readback")["values"][0], 43)
                 sleep(.08)
                 base = control.call("status")["active_revision"]
                 tx = str(UUID(int=4400))
@@ -87,7 +129,11 @@ class NetworkEngineering(unittest.TestCase):
                 measured = self.samples(reconnected)[-1]
                 self.assertGreater(measured["commit"], first["commit"] + 1)
                 self.assertEqual(measured["bits"], 0x401c000000000000)
-                self.assertEqual(reconnected.call("system-status")["health"]["logging"], "OPEN")
+                status = reconnected.call("system-status")
+                self.assertEqual(status["health"]["logging"], "OPEN")
+                self.assertEqual(status["health"]["deployment"], "COMMITTED")
+                self.assertEqual(reconnected.call("deploy-status")["active_generation"], 5)
+                self.assertIsNone(status["health"]["time"])
                 self.assertEqual(reconnected.call("record-stop")["status"], "COMPLETE")
             recorded = [value for part in sorted((root / "recordings/run").glob("segment_*.mf4"))
                         for data in [Mdf(str(part))] if "Derived" in data
