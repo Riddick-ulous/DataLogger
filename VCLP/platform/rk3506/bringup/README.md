@@ -99,7 +99,11 @@ No automatic flash or recovery. A stopped run may leave partial runtime
 configuration and the enrolled identity registry; it does not roll back.
 Inspect the printed failure and local result. For a fresh staged run,
 disconnect B safely and repeat with A only; preserve the registry. After a
-cold start the factory names and IPs can return, so repeat the staged run.
+cold start, assume factory USB names and network settings are restored: the
+runner changes only live ConfigFS and IP state, not boot-time files. Local
+identity.json and evidence survive. Repeat staged commissioning; test-only
+is intended for an already configured boot session. PC IP set with
+store=active may also need reconfiguration after a PC restart.
 
 The vendor service can rebind the USB gadget automatically. Manual remedy
 on the intended node, **over its verified Ethernet SSH session only**:
@@ -112,7 +116,14 @@ or run unspecific adb shell with both boards attached.
 
 ## Verification and roadmap
 
-Initial host checks were reported for the original runner. The first Windows bench attempt reached the B stage but aborted because B was not yet visible in ADB. The revised runner includes parser/name and simulated delayed-enumeration/timeout self-tests; these revised tests and the full hardware rerun are pending. The earlier manually executed steps are documented separately.
+Initial host checks were reported for the original runner. The first Windows bench attempt reached the B stage but aborted because B was not yet visible in ADB. The revised 120-second-wait runner completed a full physical Windows run
+on SN#00 (operator-reported PASS, 2026-12-12 UTC run
+20261212T135921-369080Z, branch baseline 8f87a0f). Raw run artifacts remain
+local and have not yet been independently reviewed. A subsequent progress-only
+revision prints capture stages, periodic enumeration status, 14 numbered
+functional checks with durations and peer RTT summaries, and report status.
+The progress revision and revised host self-tests remain to be executed.
+No cold-start persistence test was performed.
 
 Next IBN-03: pin SDK/RT-Thread/BSP and toolchain, establish UART, secure
 original eMMC backup including boot areas, prove MaskROM/recovery and
