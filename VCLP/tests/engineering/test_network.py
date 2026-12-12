@@ -19,12 +19,14 @@ KEYS = {"operator": "operator-test-key-00000000", "reader": "readonly-test-key-0
 
 @unittest.skipUnless((BUILD / "vclp_virtual_runtime").is_file(), "native Virtual ECU build required")
 class NetworkEngineering(unittest.TestCase):
-    def start(self, root, *, seed=42, profile=None):
+    def start(self, root, *, seed=42, profile=None, peer=False):
         credentials = root / "keys.json"
         root.mkdir(exist_ok=True)
         credentials.write_text(json.dumps(KEYS))
         command = [sys.executable, "-m", "engineering.network.host", "--root", str(root),
                    "--credentials", str(credentials), "--seed", str(seed)]
+        if peer:
+            command.append("--peer-demo")
         if profile:
             command += ["--deployment-profile", str(profile)]
         process = subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
@@ -73,13 +75,21 @@ class NetworkEngineering(unittest.TestCase):
                                        "candidates": {digest(b"A"): "A", digest(b"BB"): "B"}}))
         return profile, manifests, fixed
 
+    def await_link(self, client, expected):
+        expiry = monotonic() + 3
+        while monotonic() < expiry:
+            if client.call("system-status")["health"]["link"] == expected:
+                return
+            sleep(.025)
+        self.fail(f"peer did not reach {expected}")
+
     def test_remote_calibration_recording_and_reconnect(self):
         from mdfreader import Mdf
 
         with TemporaryDirectory() as folder:
             root = Path(folder)
             profile, (first_manifest, second_manifest), fixed = self.deployment_profile(root)
-            process, device = self.start(root, profile=profile)
+            process, device = self.start(root, profile=profile, peer=True)
             with Client(device["endpoint"]) as control, Client(device["endpoint"]) as display:
                 self.assertEqual(control.call("identify"), device)
                 with self.assertRaises(RemoteError) as denied:
@@ -90,6 +100,7 @@ class NetworkEngineering(unittest.TestCase):
                 self.assertEqual(control.call("catalog", filter="Signal.Value1")[0]["name"], "Signal.Value1")
                 control.call("subscribe")
                 display.call("subscribe")
+                display.call("subscribe", source="peer-group")
                 first = self.samples(control)[-1]
                 display_first = self.samples(display)[-1]
                 self.assertEqual(first["boot"], UUID(device["boot"]).hex)
@@ -115,6 +126,17 @@ class NetworkEngineering(unittest.TestCase):
                 self.assertEqual(display.call("deploy-readback")["values"][0], 128)
                 control.call("deploy-rollback", manifest=first_manifest, expected_generation=4)
                 self.assertEqual(display.call("deploy-readback")["values"][0], 43)
+                peer_rows = display.call("measure", source="peer-group")["samples"]
+                self.assertTrue(any(group["valid"] and len(group["values"]) == 2 for group in peer_rows))
+                control.call("peer-fault", fault="link_down")
+                self.await_link(display, "UNAVAILABLE")
+                invalid = display.call("measure", source="peer-group")["samples"]
+                self.assertEqual([row["valid"] for row in invalid], [False])
+                self.assertEqual(display.call("system-status")["health"]["time"]["quality"], "PARTITIONED")
+                control.call("peer-fault", fault="link_up")
+                self.await_link(display, "SYNCHRONIZED")
+                recovered = display.call("measure", source="peer-group")["samples"]
+                self.assertTrue(recovered[-1]["valid"])
                 sleep(.08)
                 base = control.call("status")["active_revision"]
                 tx = str(UUID(int=4400))
@@ -133,7 +155,7 @@ class NetworkEngineering(unittest.TestCase):
                 self.assertEqual(status["health"]["logging"], "OPEN")
                 self.assertEqual(status["health"]["deployment"], "COMMITTED")
                 self.assertEqual(reconnected.call("deploy-status")["active_generation"], 5)
-                self.assertIsNone(status["health"]["time"])
+                self.assertEqual(status["health"]["time"]["quality"], "LOCKED")
                 self.assertEqual(reconnected.call("record-stop")["status"], "COMPLETE")
             recorded = [value for part in sorted((root / "recordings/run").glob("segment_*.mf4"))
                         for data in [Mdf(str(part))] if "Derived" in data

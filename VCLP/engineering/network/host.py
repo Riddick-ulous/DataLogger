@@ -21,6 +21,7 @@ from engineering.common.session import EngineeringSession
 from engineering.common.system_status import view
 from engineering.findsys.registry import virtual_device
 from engineering.network.discovery import DiscoveryEndpoint
+from engineering.network.peer_domain import PEER_SOURCE, PeerDomain
 from simulation.virtual_ecu.model import VirtualECU
 
 READS = frozenset({"catalog", "status", "history", "parameter", "record-status",
@@ -47,9 +48,11 @@ def identify(device):
 
 
 class HostService:
-    def __init__(self, host, root, credentials, deployment=None):
+    def __init__(self, host, root, credentials, deployment=None, peer=None):
         self.host, self.root, self.credentials = host, root, credentials
         self.deployment = deployment
+        self.peer = peer
+        self.peer_fault = None
         self.clients = 0
         self.frames = 0
         self.fault = None
@@ -76,7 +79,12 @@ class HostService:
     def status(self, session):
         session._check("read", "runtime")
         logging = self.host.call("record-status", {}, engineering=session)
-        result = view(operating="FAULT" if self.fault else ("RUNNING" if self.frames else "READY"))
+        operating = "FAULT" if self.fault else ("RUNNING" if self.frames else "READY")
+        link = ("UNAVAILABLE" if self.peer_fault else self.peer.link) if self.peer else None
+        if operating == "RUNNING" and link == "UNAVAILABLE":
+            operating = "DEGRADED"
+        result = view(operating=operating, time=self.peer.time if self.peer and not self.peer_fault else None,
+                      link=link)
         result["health"]["logging"] = logging["status"]
         if self.deployment:
             deployment = self.deployment.system_status()
@@ -103,6 +111,12 @@ class HostService:
                 self.host.call("frame", {}, now=now)
                 self.host.acquire(now)
                 self.frames += 1
+                if self.peer and self.peer_fault is None:
+                    try:
+                        self.peer.advance(self.host.tick)
+                    except (OSError, RuntimeError, ValueError) as error:
+                        self.peer_fault = str(error)
+                        self.peer.measured.acknowledge(self.peer.bridge, "5", "fault", self.host.tick)
             except (OSError, RuntimeError, ValueError) as error:
                 self.fault = str(error)
             await asyncio.sleep(.025)
@@ -168,13 +182,27 @@ class HostService:
             return deploy_dispatch(self.deployment, request | {"command": operation})
         if command == "diagnostics":
             return self.diagnostics(session)
+        if command == "peer-fault":
+            session._check("fault", "peer")
+            if self.peer is None or self.peer_fault:
+                raise RuntimeError("peer fault profile unavailable")
+            self.peer.fault(request["fault"])
+            return {"scheduled": True}
+        if command in {"subscribe", "measure"}:
+            source_name = request.get("source", "Signal.Value1")
+            if source_name == "peer-group" and self.peer:
+                source = PEER_SOURCE
+            elif source_name == "Signal.Value1":
+                source = host.observation
+            else:
+                raise ValueError("unadmitted measurement source")
         if command == "subscribe":
-            host.acquisition.subscribe(token, host.observation,
+            host.acquisition.subscribe(token, source,
                                        interval_ns=request.get("interval_ns", 0), depth=request.get("depth", 8))
-            return {"source": "Signal.Value1"}
+            return {"source": source_name}
         if command == "measure":
             session._check("read", "measurement")
-            rows, drops = host.acquisition.drain(token, host.observation, now_ns=host.tick)
+            rows, drops = host.acquisition.drain(token, source, now_ns=host.tick)
             return {"samples": [row for _, row in rows], "dropped": drops}
         if command in {"active-cell", "operating-point"}:
             raise ValueError("remote diagnostic subscription unavailable")
@@ -224,10 +252,20 @@ async def run(args, credentials):
     with ExitStack() as owners:
         host = owners.enter_context(open_host(args.build, args.root / "calibration.journal", model.nodes[1].boot_id,
                    "operator", authorize=lambda role, action, _: role == "operator" or
-                   (role == "reader" and action in {"read", "open", "subscribe", "status"})))
+                   (role == "reader" and action in {"read", "open", "subscribe", "status"}),
+                   extra_sources=(PEER_SOURCE,) if args.peer_demo else ()))
         deployment = owners.enter_context(open_deployment(args)) if args.deployment_profile else None
-        service = HostService(host, args.root, credentials, deployment)
+        peer = None
+        if args.peer_demo:
+            peer_process = owners.enter_context(subprocess.Popen(
+                [args.build / "vclp_virtual_runtime", "--peer-group"], stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE, text=True, bufsize=1))
+            peer = PeerDomain(peer_process, host.acquisition, host.bank.catalog.sha256, args.seed)
+            owners.callback(peer.close)
+        service = HostService(host, args.root, credentials, deployment, peer)
         capabilities = {"measurement", "calibration", "recording", "diagnostics"}
+        if peer:
+            capabilities.add("sil-peer-group")
         if deployment is not None:
             capabilities.add("prelinked-deployment")
         server = await asyncio.start_server(service.client, "127.0.0.1", args.port, limit=LIMIT)
@@ -256,6 +294,7 @@ def main():
     parser.add_argument("--build", type=Path, default=Path("build/host"))
     parser.add_argument("--deployment-profile", type=Path)
     parser.add_argument("--port", type=int, default=0)
+    parser.add_argument("--peer-demo", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     credentials = json.loads(args.credentials.read_bytes())

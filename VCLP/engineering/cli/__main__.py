@@ -26,7 +26,7 @@ from simulation.virtual_ecu.native_bank import NativeBank
 
 
 class HostClient:
-    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None, native_can_writer=None, tick_step_ns=1, authorize=None):
+    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None, native_can_writer=None, tick_step_ns=1, authorize=None, extra_sources=()):
         self.bank, self.boot = bank, boot
         self.seq = 0
         self.tick = 0
@@ -54,7 +54,7 @@ class HostClient:
         self.operating_point = ("D3", 1)
         self.trace_losses = 0
         self.acquisition = AcquisitionManager((boot, 3), [self.source, self.observation, self.record_source, self.diagnostic,
-                                                          self.operating_point, *self.native_sources.values()], self.authorize, max_slots=4099)
+                                                          self.operating_point, *self.native_sources.values(), *extra_sources], self.authorize, max_slots=4099)
         self.subscription = self.acquisition.open(principal, expires_ns=(1 << 64) - 1, now_ns=0)
         self.acquisition.subscribe(self.subscription, self.source, interval_ns=0, depth=16)
         self.acquisition.subscribe(self.subscription, self.diagnostic, interval_ns=0, depth=16)
@@ -440,7 +440,7 @@ def realtime_requests(host):
 
 @contextmanager
 def open_host(build, journal, boot, principal, *, editable=False, authorize=None,
-              native_writer=None, native_can_writer=None, tick_step_ns=1):
+              native_writer=None, native_can_writer=None, tick_step_ns=1, extra_sources=()):
     """Own the native process independently of request and session sources."""
     with subprocess.Popen([build / "vclp_virtual_runtime", "--calibration-trace"], stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, text=True, bufsize=1) as process:
@@ -452,7 +452,7 @@ def open_host(build, journal, boot, principal, *, editable=False, authorize=None
                           principal, editable=editable, authorize=authorize,
                           native_writer=native_writer.resolve(strict=True) if native_writer else None,
                           native_can_writer=native_can_writer.resolve(strict=True) if native_can_writer else None,
-                          tick_step_ns=tick_step_ns)
+                          tick_step_ns=tick_step_ns, extra_sources=extra_sources)
         try:
             yield host
         finally:
