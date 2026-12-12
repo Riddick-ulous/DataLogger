@@ -1,5 +1,35 @@
 # Implementation status — Run 001
 
+## Engineering desktop reuse · 2026-12-12
+
+The [source and feature assessment](engineering-reuse-assessment.md) pins
+DataLogger `main`, `MCU_Sim` and relevant history, and ClusterManager `main`
+and `phase2-modular-management`. It records the checked source scope,
+implementation and planned-feature evidence, reuse dispositions and ordered
+WP4 migration slices. The extant SysInspect CLI already supports device and
+lap selection, downloads and local inspection. Separate SysInspect Data
+Browser, Acquisition Manager and telemetry client source was not located in
+the inspected refs. Its status outside those refs is unknown.
+
+- **WP4.09/4.10, connected reuse preview.** SysInspect runs ClusterManager's
+  original range-statistics code from a separate pinned checkout on actual
+  full-resolution MDF observations. The worker preserves invalid samples and
+  reports a bounded range or duplicate timestamp error where applicable.
+  The connected desktop test records through the Virtual ECU and checks the
+  analysis against the independent full-resolution read. Instructions are in
+  the [desktop README](../../engineering/ui/README.md).
+- **Verification.** Plan, policy and structured calibration specification
+  checks passed. Host CTest passed 20 tests. MDF including loopback XCP passed
+  31, calibration 4, and Measurement 2. Engineering offscreen passed 10
+  including the connected reuse preview. Original ClusterManager selected
+  model tests passed 221 in their own checkout. Legacy MCU_Sim layout and
+  session tests passed 8 in a pinned source snapshot.
+- **Next.** Production redistribution of the inspected application code is
+  unresolved. Until that is established, the two-file preview uses a local
+  checkout and stays opt-in. The assessment prioritizes cursor and time
+  windows, workspace and widget lifecycles, legacy project and CAN/DBC tools,
+  then Local/Live browsing and verified session downloads through VCLP APIs.
+
 ## Engineering desktop foundation · 2026-12-12
 
 Verified implementation through `0514cf1`. AR31/33/42/43 and ICD-12 specify

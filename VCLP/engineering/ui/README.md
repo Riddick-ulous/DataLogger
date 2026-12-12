@@ -59,8 +59,27 @@ SysInspect accepts one MDF segment at a time. It enumerates named channels
 and queries a selected scalar channel by time range, reading bounded sample
 chunks and retaining ordered bucket extrema. Invalid samples interrupt the
 trace. Source files remain available at full resolution through the existing
-reader. Session-bundle stitching, analysis/export UI and multi-channel plots
-are still open.
+reader. Session-bundle stitching, export UI and multi-channel plots are
+still open.
+
+## ClusterManager range statistics preview
+
+With access to ClusterManager, check out revision
+`f3cbf1a75549f68ec392381976df2f613d8dfae4` in a separate directory. Then run
+from `VCLP/`:
+
+```sh
+python -m engineering.ui sysinspect --mdf /path/to/segment.mf4 \
+  --cluster-chart-source /path/to/ClusterManager
+```
+
+Select a channel and a time range, then use **Analyse full resolution** in
+the **Range statistics** dock. The preview loads two pinned original source
+modules from the checkout. It processes up to 65,536 samples per range. If
+the selected channel has duplicate timestamps in the range, SysInspect
+reports the ambiguity. The checkout requires no ClusterManager configuration
+or credentials. Source provenance and distribution options are recorded in
+the [Engineering reuse assessment](../../architecture/verification/engineering-reuse-assessment.md).
 
 ## Automated desktop scenario and evidence
 
@@ -73,3 +92,5 @@ The test launches the real Virtual ECU, runs UDP discovery, performs an
 incarnation-bound HELLO, plots native values, edits calibration, tests
 reader denial, records and opens the generated MDF. It verifies workspace
 restoration and that hiding the live dock leaves recording running.
+Set `VCLP_CLUSTER_CHART_SOURCE=/path/to/ClusterManager` before running the
+test to include the full-resolution comparison on the recorded MDF.
