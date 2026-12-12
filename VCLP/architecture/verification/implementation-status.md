@@ -1,5 +1,19 @@
 # Implementation status — Run 001
 
+## R05 development closure · 2026-12-12
+
+R05 research and experimental integration is complete. Verified implementation
+baseline `9f9c6b98da9d400eb194838c27b58a784fdfefa9` is frozen. The native
+recorder remains experimental and partially verified. MDF-001 through MDF-004
+remain partial, production and physical qualification remain open, and Python
+remains the reference and default.
+
+The [closure record](recording-research/R05-closure.md) maps outstanding
+criteria to existing package owners and proposes five next platform slices.
+Historical verification below remains unchanged. Closure checks are
+`python validate_plan.py`, `python ci/check_policy.py`, relative link and
+work-package reference validation, and `git diff --check`.
+
 ## R05 final integration increments · 2026-12-12
 
 Code verified through `86f3a64`. Python remains the default recorder.
