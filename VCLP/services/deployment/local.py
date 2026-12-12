@@ -62,7 +62,7 @@ class LocalDeployment:
                 state.get("target_manifest_sha256") != sha256(raw).hexdigest()):
             raise ValueError("manifest is not the pending deployment")
         self._admitted(actor, raw, manifest)
-        return self._verify_and_commit(state, manifest)
+        return self._verify_and_commit(state, manifest, sha256(raw).hexdigest())
 
     def _apply(self, actor, raw, action):
         manifest = DeploymentManifest.parse(raw)
@@ -71,21 +71,26 @@ class LocalDeployment:
         state = self.status()
         if state["state"] == "IN_DOUBT":
             raise RuntimeError("deployment requires reconciliation")
-        if action == "rollback" and manifest.identity != state["previous_good"]:
+        digest = sha256(raw).hexdigest()
+        if action == "rollback" and (manifest.identity != state["previous_good"] or
+                state.get("previous_good_manifest_sha256", digest) != digest):
             raise ValueError("rollback target differs from previous-good")
         self._admitted(actor, raw, manifest)
         # Prepare may reject before any active runtime is disturbed.
         prepared = self.runtime.prepare(manifest)
         self._save(state | {"target": manifest.identity, "state": "IN_DOUBT",
-                            "target_manifest_sha256": sha256(raw).hexdigest()})
+                            "target_manifest_sha256": digest})
         self.runtime.activate_at_boundary(prepared)
-        return self._verify_and_commit(state, manifest)
+        return self._verify_and_commit(state, manifest, digest)
 
-    def _verify_and_commit(self, state, manifest):
+    def _verify_and_commit(self, state, manifest, digest):
         if not self.runtime.verify(manifest):
             raise RuntimeError("deployment activation verification failed")
         committed = {"active": manifest.identity, "previous_good": state["active"],
-                     "target": None, "state": "COMMITTED"}
+                     "target": None, "state": "COMMITTED",
+                     "active_manifest_sha256": digest}
+        if "active_manifest_sha256" in state:
+            committed["previous_good_manifest_sha256"] = state["active_manifest_sha256"]
         if self.read_generation is not None:
             generation = self.read_generation()
             if type(generation) is not int or generation <= state.get("active_generation", 0):

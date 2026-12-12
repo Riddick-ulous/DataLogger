@@ -112,6 +112,8 @@ class NativeDeploymentTest(unittest.TestCase):
                 self.assertEqual(reconnected.deployment()["active_generation"], 4)
                 self.assertEqual(deploy.status()["previous_good"], first)
                 self.assertEqual(owner.readback(), ("B", NativePublication(4, (128, 6))))
+                with self.assertRaisesRegex(ValueError, "differs from previous-good"):
+                    deploy.rollback("operator", manifest(b"A", 1) + b" ")
                 self.assertEqual(deploy.rollback("operator", manifest(b"A", 1)), first)
                 self.assertEqual(owner.readback(), ("A", NativePublication(5, (43, 8))))
                 deploy = LocalDeployment(path, **policy)
