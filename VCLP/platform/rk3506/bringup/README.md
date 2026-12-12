@@ -60,7 +60,7 @@ Use `--adb <path>` if ADB is installed elsewhere; `--output <absolute-path>`
 to choose a local evidence directory outside Git.
 
 1. At the A prompt verify the physical label, connect A, wait for boot and
-   ADB enumeration; type A. The runner requires exactly one visible ADB
+   type A. The runner polls ADB for up to 120 s after confirmation and requires exactly one visible ADB
    target, reads its eMMC CID hash, checks ETH1 carrier and asks for initial
    enrollment. It captures the vendor baseline and assigns ETH1.
 2. Authenticate to A via SSH interactively. Normal SSH host-key verification
@@ -68,7 +68,7 @@ to choose a local evidence directory outside Git.
    the CID again over SSH before using the observed rockchip ConfigFS gadget
    path and UDC to rename A. It rechecks the new ADB name and CID.
 3. Keep A attached; at the B prompt connect B USB and ETH1. The runner
-   requires A plus exactly one new device and a different CID. Repeat the
+   waits up to 120 s for A plus exactly one new device and requires a different CID. Repeat the
    same process for B. Runtime name becomes VCLPRTB00.
 4. At TEST prompt connect ETH0 directly. Both bulk links stay on the switch.
    The runner assigns ETH0, checks four links at 100 Mbit/s full duplex,
@@ -91,6 +91,8 @@ The runner hashes captured bytes and the script, not its own hash manifest.
 
 ## Failure / restart
 
+The staged ADB wait polls approximately once per second; a missing or temporarily offline device is not immediately a failure. Extra ready devices or an ambiguous identity still abort; the CID checks remain mandatory before any target writes. A timeout is recorded in the run report.
+
 Fail closed on ambiguous ADB identity, wrong CID, missing link, unexpected
 gadget configuration, conflicting routes, SSH failure or missing replies.
 No automatic flash or recovery. A stopped run may leave partial runtime
@@ -110,11 +112,7 @@ or run unspecific adb shell with both boards attached.
 
 ## Verification and roadmap
 
-Host checks executed: Python syntax compilation and built-in parser/name
-self-test (including offline/duplicate ADB rejection). The exact committed
-script blob matches the tested local source. No end-to-end execution of the
-new runner on Windows or hardware yet. The earlier manually executed steps
-are documented separately, and the final two new names require validation.
+Initial host checks were reported for the original runner. The first Windows bench attempt reached the B stage but aborted because B was not yet visible in ADB. The revised runner includes parser/name and simulated delayed-enumeration/timeout self-tests; these revised tests and the full hardware rerun are pending. The earlier manually executed steps are documented separately.
 
 Next IBN-03: pin SDK/RT-Thread/BSP and toolchain, establish UART, secure
 original eMMC backup including boot areas, prove MaskROM/recovery and
