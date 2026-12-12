@@ -42,6 +42,20 @@ def run(writer, can, folder):
     out, status = record("normal", can, stimulus)
     assert status["status"] == "COMPLETE" and status["raw_can"]["records"] == 6, status
     plan = json.loads((out / "capture-plan.json").read_bytes())
+    from core.diagnostics.core_samples import core_samples
+    profiles = core_samples({}, 0)
+    core_plan = plan["system_core"]
+    assert len(profiles) == len(core_plan["channels"]) == 76
+    core_path = out / "system-core.mf4"
+    assert hashlib.sha256(core_path.read_bytes()).hexdigest() == core_plan["sha256"]
+    core_data = Mdf(str(core_path))
+    for channel, descriptor in zip(profiles, core_plan["channels"], strict=True):
+        assert descriptor == {"name": channel.name, "uuid": channel.uuid,
+                              "unit": channel.unit, "type": channel.kind}
+        present = channel.name in {"System.Logging.Dropped", *(f"System.Can.{i}.Rx" for i in range(4))}
+        assert core_data.get_channel_data(channel.name + ".Quality").tolist() == [int(present)]
+        assert core_data.get_channel_data(channel.name + ".SourceNs").tolist() == [2 if present else 0]
+    assert core_data.get_channel_data("System.Can.0.Rx").tolist() == [1]
     raw_path = out / "raw-can.mf4"
     assert hashlib.sha256(raw_path.read_bytes()).hexdigest() == plan["raw_can"]["sha256"]
     segment, = scan_probe_session(out)["complete"]
@@ -73,7 +87,8 @@ def run(writer, can, folder):
     assert records + lost == 122 and lost == saturated["raw_can"]["terminal_loss"] > 0 and not (out / "manifest.json").exists(), saturated
     with MDF(out / "raw-can.mf4") as mdf:
         assert mdf.get("Sequence").samples.tolist() == list(range(1, records + 1))
-    return {"normal": status, "saturated": saturated}
+    return {"normal": status, "saturated": saturated, "core_channels_verified": len(profiles),
+            "authoritative_core_providers_verified": 5}
 
 
 if __name__ == "__main__":

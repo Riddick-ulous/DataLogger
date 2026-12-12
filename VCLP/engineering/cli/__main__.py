@@ -197,6 +197,8 @@ class HostClient:
             answer = self.bank.reply().split()
             if len(answer) != 2 or answer[0] != "rx":
                 raise RuntimeError("native raw CAN ingress rejected")
+            if self.native_recording:
+                self.native_recording.sample_core(self.tick)
             return int(answer[1])
         if cmd == "frame":
             self.seq += 1
@@ -243,6 +245,7 @@ class HostClient:
                 self.acquisition.publish((row.boot.hex(), row.generation), self.operating_point,
                                          row.dispatch_ns, point, now_ns=self.tick)
             if self.native_recording:
+                self.native_recording.sample_core(self.tick)
                 self.native_recording.publish_ready()
             return self.seq
         if cmd == "measure":

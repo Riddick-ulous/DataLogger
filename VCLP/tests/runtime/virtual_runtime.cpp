@@ -89,6 +89,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
     SourceIdentity mirror_source{};
     bool mirror_valid = false;
     bool use_can = false, use_peer = false;
+    std::array<std::uint64_t, 4> ingress_count{};
     vclp_status_t last_release = VCLP_NOT_FOUND;
     const auto release = [&](std::uint64_t time, bool deadline_met, bool allow_empty = false) {
         const auto status = last_release = app.step(9, time, deadline_met);
@@ -155,6 +156,12 @@ static void run_boot(std::string_view boot_hex, bool trace) {
             continue;
         }
 #endif
+        if (action == 20) {
+            std::cout << "core";
+            for (auto count : ingress_count) std::cout << ' ' << count;
+            std::cout << '\n' << std::flush;
+            continue;
+        }
         if (action == 11) {
             for (const auto& entry : loader.lookup_observations()) {
                 std::cout << "trace " << entry.token << ' ' << entry.ordinal << ' ' << last_release << ' ';
@@ -265,6 +272,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
         }
         frame.bus = bus;
         frame.quality = quality;
+        if (!(flags & 2)) ++ingress_count[bus];
 #if defined(__linux__)
         raw_recording.publish(frame, decoded_boot, dlc, flags);
 #endif

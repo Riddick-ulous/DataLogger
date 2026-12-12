@@ -10,6 +10,7 @@ from core.diagnostics.events import RECORD
 from services.calibration.journal import CalibrationEvents
 from services.mdf.native.profile_b import compile_group
 from services.mdf.native_can_session import NativeCanSession
+from services.mdf.native_core import NativeCore
 from services.mdf.native_segments import NativeSegments, persist
 from services.mdf.session_probe import publish_manifest
 
@@ -20,6 +21,9 @@ class NativeSession:
         self.binary = binary
         self.event_file_sha256 = None
         self.can_result = None
+        self.core = NativeCore()
+        self.core_result = None
+        self.start_ns = now
         self.path = path
         self.references = {}
         self.events = []
@@ -95,6 +99,7 @@ class NativeSession:
             "calibration_events": self.events,
             "calibration_mdf_sha256": self.event_file_sha256,
             "raw_can": self.can_result,
+            "system_core": self.core_result,
         }, sort_keys=True).encode())
 
     def _events(self, observations):
@@ -148,8 +153,14 @@ class NativeSession:
         self.event_file_sha256 = hashlib.sha256((self.path / "calibration-events.mf4").read_bytes()).hexdigest()
         self._persist_context()
 
+    def sample_core(self, now):
+        if now >= self.core.next_ns:
+            self.core.sample(now, self.bank, self.stats())
+
     def close(self, *, invalidated=False):
         try:
+            if not self.core.samples:
+                self.sample_core(self.start_ns)
             self.status.update(self.stats(close=True))
             if self.can is not None:
                 try:
@@ -164,14 +175,20 @@ class NativeSession:
                 self.writer.wait()
                 raise
             try:
+                self.core_result = self.core.finalize(self.path, self.binary)
+                self.status["system_core_samples"] = self.core.samples
+                self.status["system_core_lost"] = self.core.lost
+            except (OSError, subprocess.SubprocessError) as error:
+                self.status["system_core_writer_error"] = str(error)
+            try:
                 self._finalize_events()
             except (OSError, subprocess.SubprocessError) as error:
                 self.status["mandatory_writer_error"] = str(error)
             if self.event_exhausted:
                 self.status["mandatory_event_reservation_exhausted"] = True
             can_failed = self.can_result and any(self.can_result.get(key) for key in ("lost", "error", "writer_exit"))
-            if (can_failed or rc or self.status["lost"] or invalidated or self.event_exhausted or
-                    "mandatory_writer_error" in self.status):
+            if (can_failed or self.core.lost or rc or self.status["lost"] or invalidated or self.event_exhausted or
+                    "mandatory_writer_error" in self.status or "system_core_writer_error" in self.status):
                 self.status["status"] = "INCOMPLETE"
             else:
                 plan_hash = hashlib.sha256((self.path / "capture-plan.json").read_bytes()).hexdigest()
