@@ -1,6 +1,7 @@
 // Test control transport for the real static loader, with one serialized owner.
 #include "core/runtime/static_loader.hpp"
 #include "core/scheduler/host.hpp"
+#include "core/system_state/host_view.hpp"
 #include "generated_runtime_bindings.hpp"
 
 #include <iostream>
@@ -69,10 +70,12 @@ int main(int argc, char**) {
             if (current) dispatch_slots[0] = &active.app();
             std::cout << (current ? "ok" : "fault") << std::endl;
         } else if (verb == "status") {
-            const char* local = current ? "RUNNING" : (generation == 2 ? "READY" : "FAULT");
-            if (prepared) local = recovering ? "RECOVERY" : "UPDATE";
-            std::cout << local << ' ' << (current || generation == 2 ? "RUNNING" : "DEGRADED")
-                      << std::endl;
+            using namespace vclp::system_state;
+            const auto operation = !prepared ? Operation::idle
+                                   : (recovering ? Operation::recovery : Operation::update);
+            const auto own = generation == 2 ? std::nullopt : std::optional(active.app().state());
+            const auto view = observe(own, unaffected.app().state(), operation);
+            std::cout << view.local << ' ' << view.aggregate << std::endl;
         } else if (verb == "read") {
             const auto& releases = scheduler.run_until(time);
             time += 100;
