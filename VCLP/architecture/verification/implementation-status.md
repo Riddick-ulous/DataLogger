@@ -1,5 +1,66 @@
 # Implementation status — Run 001
 
+## Engineering integration and distributed runtime · 2026-12-12
+
+Verified implementation through `c83a859`. Experimental host services remain
+separate from target interfaces. R05 remains closed and Python is the default.
+
+- **WP4.01/4.02, partial host evidence.** The local JSON-lines deployment
+  CLI drives shared staging and admission, validation, activation, verification,
+  rollback, recovery and status against a live prelinked owner. The scripted
+  test exercised a read-only denial, resumable transfer, stale-generation
+  rejection, stage and activation of A/3, B/4 readback (128), rollback to
+  A/5 (43), and start-fault recovery to A/7. Management was killed with the
+  native activation acknowledgement unread. A new CLI drained it using a
+  nonce fence and read fresh runtime evidence before committing. A single
+  local supervisor supplies the trusted profile and owner pipes; the fixture
+  stages selectors for prelinked apps, not deployable target binaries.
+  Production owner provisioning, credential transport and target signing
+  policy remain open. See [CLI procedure](../../engineering/cli/DEPLOYMENT.md).
+- **WP1.04/5.03, partial host evidence.** Engineering receives immutable
+  complete groups after native acknowledgement. Two independently paced,
+  overlapping subscriptions exercised queue invalidation, resnapshot, reboot,
+  and explicit admission of peer generation 4. The test rejected delayed
+  traffic from generation 3 without changing the new group. Both the native
+  task and Engineering exercised link loss and recovery. Engineering retains
+  original per-value source times and quality, peer boot/node/generation,
+  source sequence and mirror commit. Native output remains local
+  generation 3 while consuming remote generation 4.
+- **WP3.13/1.14, partial host evidence.** Host clock tests exercise
+  partition without corroboration, corroborated standby failover,
+  holdover uncertainty growth, epoch/term advancement, rejoin, stale
+  mapping rejection and no automatic failback. The peer workflow projects
+  link loss and subsequent resnapshot into separate time/link status while
+  local execution time remains monotonic. The deployment CLI separately
+  projects verified deployment health and actual owner operating state.
+  No hardware status is inferred. Production election, unified runtime
+  status wiring, physical clock and latency qualification remain open.
+- **WP2.10, blocked target artifact work.** The RK3506 commissioning
+  roadmap still assigns toolchain/SDK/BSP pinning to IBN-03. No approved
+  ARM compiler or authoritative relocation and FPU/ABI admission policy
+  was available. The synthetic ELF envelope checks remain the existing
+  offline baseline. Target execution remains gated by WP2.03/2.05/2.09.
+- **WP4.03, host foundation.** Read-only Virtual ECU discovery produces
+  stable device identity, separate boot identity, firmware, Catalog
+  generation/hash, capabilities and endpoint. The bounded registry
+  rejects stale, ambiguous and incompatible entries and validates manual
+  unicast endpoints. Connection hands the expected incarnation to the
+  session opener. UDP discovery and production HELLO remain open.
+- **WP1.09, host foundation.** A control-owner checkpoint store admits
+  exact schema digest and region size, stages outside RT execution, and
+  atomically commits a bounded slot with a previous-good reference.
+  Interrupted staging leaves the committed bytes intact after reopen.
+  Incompatible active and staged schemas are rejected explicitly.
+  Runtime capture, checkpoint cadence, migration policy and physical
+  durability qualification remain open.
+
+Plan, policy and structured specification checks passed. Host CTest 20/20,
+Deployment 5/5, MDF/XCP 31/31 (pinned multi-ODT library), Engineering 4/4,
+Acquisition 2/2, Calibration 4/4, App State 1/1 and ELF screening 2/2
+passed. Next: attach acknowledged peer and time health to the shared
+Engineering connection owner, connect checkpoints to quiescent State
+Region capture, and continue IBN-03 toolchain and ELF admission readiness.
+
 ## Native recovery and platform integration · 2026-12-12
 
 Verified implementation through `dcb0b13`. R05 remains closed and Python
