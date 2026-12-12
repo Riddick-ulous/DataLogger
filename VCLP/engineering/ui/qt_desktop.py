@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QHBoxL
                                QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy,
                                QTableWidget, QTableWidgetItem, QTreeView, QVBoxLayout, QWidget)
 
+from engineering.sysadmin.can_routes import preview_route
 from engineering.ui.catalog_browser import CatalogModel, signal_compatible
 from engineering.ui.desktop_services import DesktopServices, endpoint, identity
 from engineering.ui.live_display import DisplayRegistry, LiveDisplay
@@ -172,6 +173,8 @@ class SysAdmin(Shell):
                                                        self.record_state))
         self.calibration_dock = self.make_calibration()
         self.deployment_dock = self.make_deployment()
+        self.dbc_dock = self.make_dbc_manager()
+        self.tabifyDockWidget(self.deployment_dock, self.dbc_dock)
         self.tabifyDockWidget(self.record_dock, self.calibration_dock)
         self.tabifyDockWidget(self.record_dock, self.deployment_dock)
         self.record_dock.raise_()
@@ -354,6 +357,33 @@ class SysAdmin(Shell):
 
     def set_recording(self, result):
         self.record_state.setText(result["status"])
+
+    def make_dbc_manager(self):
+        self.dbc_path = QLineEdit()
+        self.dbc_path.setPlaceholderText('Project DBC path')
+        self.dbc_bus = QComboBox()
+        self.dbc_bus.addItems(['0', '1', '2', '3'])
+        self.dbc_direction = QComboBox()
+        self.dbc_direction.addItems(['RX', 'TX'])
+        self.dbc_message = QLineEdit()
+        self.dbc_message.setPlaceholderText('DBC message name')
+        self.dbc_signal = QLineEdit()
+        self.dbc_signal.setPlaceholderText('DBC signal name')
+        self.dbc_result = details()
+        return self.dock('DBC Manager', panel(self.dbc_path, button('Open project DBC…', self.choose_dbc),
+                         QLabel('Bus / direction'), self.dbc_bus, self.dbc_direction, self.dbc_message,
+                         self.dbc_signal, button('Validate route draft', self.validate_dbc), self.dbc_result))
+
+    def choose_dbc(self):
+        path, _ = QFileDialog.getOpenFileName(self, 'Open project DBC', filter='DBC (*.dbc)')
+        if path:
+            self.dbc_path.setText(path)
+
+    def validate_dbc(self):
+        args = (self.dbc_path.text(), self.dbc_bus.currentIndex(), self.dbc_message.text().strip(),
+                self.dbc_signal.text().strip(), self.dbc_direction.currentText())
+        self.dbc_result.clear()
+        self.submit(lambda: preview_route(*args), lambda result: show_json(self.dbc_result, result))
 
     def make_calibration(self):
         self.parameter = details()
