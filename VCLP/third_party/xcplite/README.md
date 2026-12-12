@@ -29,3 +29,28 @@ Deployment/boot changes require transport teardown and a newly initialized
 server process. Wider LAN deployment, source retirement under transport
 concurrency, ASAM parser and independently maintained client compatibility,
 and sustained DAQ workload acceptance are outside this loopback evidence.
+
+## Reproducing the multi-ODT qualification build
+
+Run the commands above with fresh, distinct source and build directories.
+Record `sha256sum third_party/xcplite/readonly.patch` and
+`sha256sum /path/to/build/libxcplite.so` alongside the regression output.
+For the full suite, set `VCLP_SCOPED_XCPLITE` to that fresh library and run
+`python -m unittest discover -s tests/mdf` with the MDF test dependencies.
+
+The 2026-12-12 host run used Debian GCC 14.2.0-19, CMake 4.5,
+`BUILD_SHARED_LIBS=ON`, `CMAKE_BUILD_TYPE=Release`, the default XCPlite
+configuration and flags `-O2 -DNDEBUG -std=c11 -fPIC -pedantic -Wall`.
+Patch revision `2be3e5cd70c63b655ded8bfa0adab7dcb902d124` had SHA-256
+`926458deb787d660e4d2c2d90094834845827a202692113d945062f350f8bdfa`.
+The fresh artifact had SHA-256
+`6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183`,
+matching the prior distributed build. All 31 MDF tests passed.
+
+The older blockers-final and scoped-repro libraries both had SHA-256
+`41539cd7b0f9565c83750d1beaaaba761d41ac73ac801b8df810d93993e77632`.
+Their retained source exports differ from the distributed export in
+`src/xcplite.c`: they explicitly require one ODT per DAQ list. The
+multi-ODT regression requests three ODTs, so ALLOC_ODT returns
+CRC_DAQ_CONFIG. The current patch admits 1–8 ODTs per list and stages
+the list's data from one pinned observation before enqueueing.
