@@ -4,6 +4,7 @@ import json
 from multiprocessing import get_all_start_methods, get_context
 import os
 from pathlib import Path
+from select import select
 import signal
 import subprocess
 import sys
@@ -34,10 +35,14 @@ class Owner:
             raise ValueError("native prepare rejected")
 
     def activate_at_boundary(self, candidate):
+        if self.interrupt:
+            self.process.stdin.write(f"activate {candidate}\n")
+            self.process.stdin.flush()
+            if not select([self.process.stdout], [], [], 3)[0]:
+                raise RuntimeError("native activation reply did not reach the interruption barrier")
+            os.kill(os.getpid(), signal.SIGKILL)
         if self.request("activate", candidate) != "ok":
             raise RuntimeError("native activation failed")
-        if self.interrupt:
-            os.kill(os.getpid(), signal.SIGKILL)
 
     def prepare_failed_start_recovery(self, candidate):
         if self.request("prepare-recovery", candidate) != "ok":
@@ -154,7 +159,8 @@ class NativeDeploymentTest(unittest.TestCase):
                     manager.join()
                     self.fail("management process did not reach activation barrier")
                 self.assertEqual(manager.exitcode, -signal.SIGKILL)
-                self.assertEqual(owner.readback(), ("B", NativePublication(4, (128, 4))))
+                observed, = cli({"command": "readback"}, editable=False)
+                self.assertEqual(observed["result"], {"selector": "B", "generation": 4, "values": [128, 4]})
                 deploy = LocalDeployment(path, **policy)
                 self.assertEqual(deploy.status()["state"], "IN_DOUBT")
                 self.assertEqual(deploy.status()["active_generation"], 3)
