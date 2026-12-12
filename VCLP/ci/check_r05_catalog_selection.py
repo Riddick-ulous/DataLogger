@@ -14,9 +14,12 @@ sys.path.insert(0, str(ROOT))
 from services.mdf.session_probe import scan_probe_session
 
 
-def run(binary, folder):
+def run(binary, folder, *, mixed=False):
+    folder.mkdir()
     target = folder / "recording"
     selection = [str(UUID(int=n)) for n in (16, 2, *range(6, 16))]
+    if mixed:
+        selection = [str(UUID(int=n)) for n in (17, 2, 10)]
     start = dict(command="record-start", backend="native", path=str(target), objects=selection)
     requests = [dict(start, objects=[selection[0]] * 2), dict(start, objects=[str(UUID(int=3))]),
                 start, *[{"command": "frame"}] * 19, {"command": "measure"}, {"command": "record-stop"}]
@@ -34,7 +37,7 @@ def run(binary, folder):
     plan = json.loads((target / "capture-plan.json").read_bytes())
     assert plan["source"]["objects"] == selection
     types = ("u8", "i8", "u16", "i16", "u32", "i32", "u64", "i64", "f32", "bool", "enum32", "f64")
-    for kind in types:
+    for kind in (("f64", "u32") if mixed else types):
         channel = "Signal.Value1" if kind == "f64" else f"Signal.Sequence.{kind}"
         raw = data.get_channel_data(channel)
         derived = (5,) * 19 if kind == "f64" else tuple((i & 1) if kind == "bool" else i for i in range(1, 20))
@@ -47,7 +50,17 @@ def run(binary, folder):
         for field, expected in (("RevisionRef", 1), ("Context", 1), ("Quality", 1), ("Local", 0)):
             assert data.get_channel_data(f"{channel}.{field}").tolist() == [expected] * 19
         assert data.get_channel_data(channel + ".SourceNs").tolist() == list(range(4, 23))
-    return {"selected": len(selection), "scalar_types": types, "origin_count": 1,
+    if mixed:
+        name = "Signal.SlowSequence"
+        assert data.get_channel_data(name).tolist() == [i if i % 2 else i - 1 for i in range(1, 20)]
+        assert data.get_channel_data(name + ".Local").tolist() == [int(i % 2 == 0) for i in range(1, 20)]
+        assert data.get_channel_data(name + ".Commit").tolist() == [(i + 1) // 2 for i in range(1, 20)]
+        assert data.get_channel_data(name + ".SourceSeq").tolist() == [i if i % 2 else i - 1 for i in range(1, 20)]
+        assert data.get_channel_data(name + ".SourceNs").tolist() == [i if i % 2 == 0 else i - 1 for i in range(4, 23)]
+        assert data.get_channel_data(name + ".Context").tolist() == [2] * 19
+        assert data.get_channel_data(name + ".RevisionRef").tolist() == [0] * 19
+        assert plan["contexts"][1]["task"] == 10
+    return {"selected": len(selection), "scalar_types": ("f64", "u32") if mixed else types, "origin_count": 2 if mixed else 1,
             "verified_values": len(selection) * 19, "display_dropped": 3,
             "artifact_bytes": (target / name).stat().st_size}
 
@@ -57,4 +70,6 @@ if __name__ == "__main__":
     parser.add_argument("binary", type=Path)
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        print(json.dumps(run(args.binary.resolve(strict=True), Path(directory)), indent=2))
+        binary = args.binary.resolve(strict=True)
+        print(json.dumps({"all_scalar_types": run(binary, Path(directory) / "all"),
+                          "two_origins": run(binary, Path(directory) / "mixed", mixed=True)}, indent=2))

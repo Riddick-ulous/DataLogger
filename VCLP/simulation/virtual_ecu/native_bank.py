@@ -15,7 +15,8 @@ class NativeBank:
         self.catalog = Catalog.load((build / "generated_virtual_bindings.catalog.json").read_bytes(), 3)
         artifact = json.loads((build / "generated_virtual_bindings.bindings.json").read_bytes())
         self.record_outputs = {entry["object_id"]: entry["token"] & 0xFFFF
-                               for entry in artifact["bindings"] if entry["writable"] and
+                               for entry in (*artifact["bindings"], *artifact.get("additional_record_outputs", ()))
+                               if entry["writable"] and
                                "loggable" in self.catalog.resolve(self.catalog.handle(entry["object_id"]))["capabilities"]}
         self.bindings = [entry for entry in artifact["bindings"] if "structured" in entry]
 

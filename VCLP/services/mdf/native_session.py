@@ -101,7 +101,8 @@ class NativeSession:
 
     def _persist_context(self):
         persist(self.path / "capture-plan.json", json.dumps({
-            "source": self.context, "revision_references": self.references,
+            "source": self.context,
+            "contexts": [self.context, dict(self.context, id=2, core=1, task=10)], "revision_references": self.references,
             "calibration_events": self.events,
             "calibration_mdf_sha256": self.event_file_sha256,
             "lifecycle_mdf_sha256": self.lifecycle_sha256,

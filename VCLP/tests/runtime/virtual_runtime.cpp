@@ -15,6 +15,7 @@
 #include <source_location>
 
 using namespace vclp::runtime;
+extern "C" vclp_status_t virtual_slow_step(vclp_ctx_t*);
 
 static void check(bool result, std::source_location location = std::source_location::current()) {
     if (!result) {
@@ -62,7 +63,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
     using namespace vclp::can;
     SourceIdentity source{{}, 10, 1, 0, 9};
     check(hex_bytes(boot_hex, source.boot));
-    vclp::signal_store::Store store(std::size(generated_bindings));
+    vclp::signal_store::Store store((slow_output.token & 0xFFFF) + 1);
     check(store.configure(0, 1, 10) && store.configure(1, 2, 10));
     for (unsigned slot = 5; slot < std::size(generated_bindings); ++slot)
         check(store.configure(slot, 2, generated_bindings[slot].type));
@@ -80,6 +81,19 @@ static void run_boot(std::string_view boot_hex, bool trace) {
                                   source, initial_revision, initial_parameters) == VCLP_OK);
     auto& app = loader.app();
     check(app.init() == VCLP_OK && app.start() == VCLP_OK);
+    auto slow_source = source;
+    slow_source.core = 1;
+    slow_source.task = 10;
+    const auto slow_slot = slow_output.token & 0xFFFF;
+    check(store.configure(slow_slot, 3, slow_output.type));
+    std::vector<Binding> slow_bindings(slow_slot + 1);
+    slow_bindings[0] = generated_bindings[0];
+    slow_bindings[slow_slot] = slow_output;
+    BatchRing slow_ring(2, 1);
+    HostContext slow(generated_generation, std::move(slow_bindings), store, slow_ring,
+                     {.outputs = 1}, slow_source);
+    StoreReceiver slow_receiver(store, slow_ring, 3, generated_generation, slow_source);
+    unsigned release_count = 0;
     StoreReceiver receiver(store, ring, 2, 3, source);
     vclp::capture::CommittedQueue capture(1, 1);
 #if defined(__linux__)
@@ -100,10 +114,23 @@ static void run_boot(std::string_view boot_hex, bool trace) {
                 for (const auto& value : values)
                     if (value.slot == 1) capture.submit({&value, 1}, id);
 #if defined(__linux__)
-                recording.publish(values, id);
+                recording.observe(values, id);
 #endif
             });
             check(received == VCLP_OK || (allow_empty && received == VCLP_NOT_FOUND));
+            if (received == VCLP_OK) {
+                if (release_count++ % 2 == 0) {
+                    check(slow.invoke(virtual_slow_step, Phase::step, time) == VCLP_OK);
+                    check(slow_receiver.receive_commit([&](auto values, const auto& id) noexcept {
+#if defined(__linux__)
+                        recording.observe(values, id);
+#endif
+                    }) == VCLP_OK);
+                }
+#if defined(__linux__)
+                recording.sample(time);
+#endif
+            }
         }
         return status;
     };
@@ -124,16 +151,21 @@ static void run_boot(std::string_view boot_hex, bool trace) {
             std::array<vclp::capture::HostProfileB::Binding, 12> selection{};
             for (unsigned i = 0; i < count; ++i) {
                 unsigned slot;
-                check(bool(std::cin >> slot) && slot < std::size(generated_bindings) &&
-                      generated_bindings[slot].writable && !generated_bindings[slot].parameter);
-                selection[i] = {static_cast<std::uint16_t>(slot), generated_bindings[slot].type};
+                check(bool(std::cin >> slot));
+                if (slot == slow_slot) {
+                    selection[i] = {static_cast<std::uint16_t>(slot), slow_output.type, 2};
+                } else {
+                    check(slot < std::size(generated_bindings) && generated_bindings[slot].writable &&
+                          !generated_bindings[slot].parameter);
+                    selection[i] = {static_cast<std::uint16_t>(slot), generated_bindings[slot].type, 1};
+                }
             }
 
             std::string path(hex.size() / 2, '\0');
             const bool valid = hex.size() <= 8192 &&
                 hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
                 path.find('\0') == std::string::npos;
-            std::cout << "record " << (valid && recording.start(path.c_str(), interval, source, generated_generation,
+            std::cout << "record " << (valid && recording.start(path.c_str(), interval, source, slow_source, generated_generation,
                                                            std::span(selection).first(count)))
                       << '\n' << std::flush;
             continue;

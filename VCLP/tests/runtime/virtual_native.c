@@ -49,3 +49,13 @@ static const vclp_app_desc_v1_t app = {
 };
 
 const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &app; }
+
+vclp_status_t virtual_slow_step(vclp_ctx_t* ctx) {
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    vclp_value_t value;
+    vclp_status_t status = api->read(ctx, 0x30000, &value);
+    if (status != VCLP_OK) return status;
+    value.type = 5;
+    value.bits = value.source_seq;
+    return api->publish(ctx, 0x30010, &value);
+}

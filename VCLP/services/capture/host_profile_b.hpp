@@ -15,11 +15,11 @@
 namespace vclp::capture {
 class HostProfileB {
 public:
-    struct Binding { std::uint16_t slot; std::uint8_t type; };
+    struct Binding { std::uint16_t slot; std::uint8_t type, context; };
 
     ~HostProfileB() { stop(); }
 
-    bool start(const char* fifo, std::uint64_t interval, runtime::SourceIdentity source,
+    bool start(const char* fifo, std::uint64_t interval, runtime::SourceIdentity source, runtime::SourceIdentity slow_source,
                std::uint32_t generation, std::span<const Binding> selection) {
         if (fd_ >= 0 || selection.empty() || selection.size() > bindings_.size()) return false;
         for (auto item : selection)
@@ -38,6 +38,8 @@ public:
             return false;
         }
         source_ = source;
+        slow_source_ = slow_source;
+        snapshots_ = {};
         generation_ = generation;
         interval_ = interval;
         next_ = accepted = lost = 0;
@@ -53,23 +55,39 @@ public:
         return true;
     }
 
-    void publish(std::span<const runtime::Output> values, const runtime::CommitIdentity& id) noexcept {
+    void observe(std::span<const runtime::Output> values, const runtime::CommitIdentity& id) noexcept {
         if (fd_ < 0) return;
-        if (id.source != source_ || id.generation != generation_) {
+        const unsigned context = id.source == source_ ? 1 : id.source == slow_source_ ? 2 : 0;
+        if (!context || id.generation != generation_) {
             ++lost;
             stop();
             return;
         }
-        if (id.dispatch_ns < next_) return;
-        next_ = id.dispatch_ns + std::min(interval_, UINT64_MAX - id.dispatch_ns);
         std::uint32_t reference = 0;
         if (id.parameter_revision)
             for (std::uint32_t i = 0; i < revisions_; ++i)
                 if (references_[i] == *id.parameter_revision) { reference = i + 1; break; }
-        if (!reference) {
-            ++lost;
-            return;
+        for (std::size_t i = 0; i < selected_; ++i) {
+            const auto binding = bindings_[i];
+            if (binding.context != context) continue;
+            const auto sample = std::find_if(values.begin(), values.end(), [&](const auto& output) {
+                return output.slot == binding.slot;
+            });
+            if (sample == values.end() || sample->value.type != binding.type || sample->value.epoch != 0 ||
+                (id.parameter_revision && !reference)) {
+                snapshots_[i] = {};
+                ++lost;
+                continue;
+            }
+            snapshots_[i] = {sample->value, id, reference, true};
         }
+    }
+
+    void sample(std::uint64_t time) noexcept {
+        if (fd_ < 0 || time < next_) return;
+        for (std::size_t i = 0; i < selected_; ++i)
+            if (!snapshots_[i].valid) return;
+        next_ = time + std::min(interval_, UINT64_MAX - time);
         static_assert(std::endian::native == std::endian::little);
         constexpr std::array<unsigned, 12> widths{1,1,2,2,4,4,8,8,4,8,1,4};
         std::array<std::byte, 16 + 12 * 58> row;
@@ -78,31 +96,26 @@ public:
             std::memcpy(cursor, &field, sizeof field);
             cursor += sizeof field;
         };
-        put(static_cast<double>(id.dispatch_ns) / 1e9);
-        put(id.dispatch_ns);
+        put(static_cast<double>(time) / 1e9);
+        put(time);
         for (std::size_t i = 0; i < selected_; ++i) {
             const auto binding = bindings_[i];
-            const auto sample = std::find_if(values.begin(), values.end(), [&](const auto& output) {
-                return output.slot == binding.slot;
-            });
-            if (sample == values.end() || sample->value.type != binding.type || sample->value.epoch != 0) {
-                ++lost;
-                return;
-            }
-            const auto& value = sample->value;
+            const auto& snapshot = snapshots_[i];
+            const auto& value = snapshot.value;
+            const auto& id = snapshot.id;
             const auto width = widths[binding.type - 1];
             std::memcpy(cursor, &value.bits, width);
             cursor += width;
-            put(std::uint32_t{1});
+            put(std::uint32_t{binding.context});
             put(value.source_seq);
             put(value.source_ns);
             put(id.dispatch_ns);
             put(id.commit_sequence);
             put(id.release_sequence);
-            put(reference);
-            put(std::uint32_t{0}); // recording loss is terminal status, not source loss
+            put(snapshot.revision);
+            put(std::uint32_t{0});
             put(value.quality);
-            put(std::uint8_t{0});
+            put(std::uint8_t(id.dispatch_ns != time));
         }
         const auto size = cursor - row.data();
         if (::write(fd_, row.data(), size) == size) ++accepted;
@@ -125,7 +138,14 @@ public:
 private:
     int fd_ = -1;
     std::uint64_t interval_ = 0, next_ = 0;
-    runtime::SourceIdentity source_{};
+    struct Snapshot {
+        vclp_value_t value;
+        runtime::CommitIdentity id;
+        std::uint32_t revision;
+        bool valid;
+    };
+    runtime::SourceIdentity source_{}, slow_source_{};
+    std::array<Snapshot, 12> snapshots_{};
     std::uint32_t generation_ = 0;
     std::array<Binding, 12> bindings_{};
     std::size_t selected_ = 0;
