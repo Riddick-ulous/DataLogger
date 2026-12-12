@@ -1,0 +1,134 @@
+{
+  "verified_code": "6ccb18e096bf271be7edc82590695b51bca0de8f",
+  "scope": "Linux Virtual ECU logical clock and native MDF",
+  "runs": {
+    "core_stream": {
+      "core_rows": 65,
+      "core_files": 2,
+      "channels": 76,
+      "verified_logging_transitions": 2,
+      "status": {
+        "status": "COMPLETE",
+        "values": 65,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "system_core_samples": 65,
+        "system_core_lost": 0,
+        "committed_segments": 3
+      }
+    },
+    "combined": {
+      "normal": {
+        "status": "COMPLETE",
+        "values": 2,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "raw_can": {
+          "records": 6,
+          "lost": 0,
+          "terminal_loss": 0,
+          "sha256": "1410dfd6eeefdba661a6fbe43c3c8be26dfebeec9ca47b8804646284743a3c2f"
+        },
+        "system_core_samples": 1,
+        "system_core_lost": 0,
+        "committed_segments": 1
+      },
+      "saturated": {
+        "status": "INCOMPLETE",
+        "values": 2,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "raw_can": {
+          "records": 35,
+          "lost": 87,
+          "terminal_loss": 87,
+          "sha256": "c37863f77ac4adb546571f676e11097dbf89644a8b284aab6d80276db041deea"
+        },
+        "system_core_samples": 1,
+        "system_core_lost": 0,
+        "committed_segments": 0
+      },
+      "core_channels_verified": 76,
+      "verified_calibrated_values": [
+        5,
+        7
+      ],
+      "authoritative_core_providers_verified": 6
+    },
+    "engineering": {
+      "event_reservation_exhaustion": {
+        "status": "INCOMPLETE",
+        "values": 1,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "system_core_samples": 1,
+        "system_core_lost": 0,
+        "mandatory_event_reservation_exhausted": true,
+        "committed_segments": 0
+      },
+      "saturation": {
+        "status": "INCOMPLETE",
+        "values": 55,
+        "lost": 185,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "system_core_samples": 1,
+        "system_core_lost": 0,
+        "committed_segments": 0
+      },
+      "interval_values": 3,
+      "saturation_calibration_events": 5,
+      "activation_without_publication_checkpoints": 2,
+      "recorded": 25,
+      "lost": 0,
+      "display_dropped": 8,
+      "revision_artifacts": 2,
+      "calibration_events": 5,
+      "expired": {
+        "status": "INCOMPLETE",
+        "values": 1,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "system_core_samples": 1,
+        "system_core_lost": 0,
+        "committed_segments": 0
+      }
+    },
+    "rotation": {
+      "rotation": {
+        "verified_values": 5,
+        "committed_segments": 3,
+        "read_while_open": "segment_000000.mf4",
+        "restored_initial_revision": true,
+        "corrupted_segment_plan_rejected": [
+          "segment_000001.mf4"
+        ]
+      },
+      "mandatory_writer_failure": {
+        "status": "INCOMPLETE",
+        "prior_segment_verified": "segment_000000.mf4",
+        "event_mdf_published": false
+      }
+    }
+  },
+  "commands": [
+    "python ci/check_r05_core_stream.py PROFILE_B_WRITER",
+    "python ci/check_r05_native_can.py PROFILE_B_WRITER CAN_WRITER",
+    "python validate_plan.py",
+    "python ci/check_structured_calibration_spec.py",
+    "python ci/run_host.py",
+    "python ci/run_mdf.py"
+  ],
+  "regressions": {
+    "host": 20,
+    "mdf_xcp": 31,
+    "engineering": 2,
+    "measurement": 2,
+    "calibration": 3
+  }
+}

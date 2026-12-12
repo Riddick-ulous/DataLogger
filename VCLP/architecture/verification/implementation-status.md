@@ -1,5 +1,60 @@
 # Implementation status — Run 001
 
+## R05 continued System Core recording and combined qualification · 2026-12-12
+
+The Linux Engineering backend now streams periodic System Core rows
+through a bounded nonblocking pipe to the pinned native MDF sink.
+Each 60-row segment is indexed after native finalization; the final
+session plan binds all segment hashes. A full window no longer ends
+recording. Due sampling runs on frame commands in the Virtual ECU
+logical clock and does not synthesize missing intervals. The separate
+critical logger stream records the actual IDLE → RECORDING and RECORDING
+→ FINALIZING transitions. It uses two independent reserved records.
+Python remains the production default.
+
+- **Repeated Core evidence:** 65 scheduled 1 Hz logical-time rows
+  reconstructed from two MDF files across all 76 channels, with zero
+  recorder losses. Source timestamps, CAN counts, quality, ordered
+  committed measurement byte counts, both logging event payloads, and
+  the event sequences and session/boot identity passed readback.
+  Six authoritative providers are available in this profile. The other
+  70 channels are explicitly invalid. The machine-readable
+  `R05-core-coverage.json` inventories all 76 channels and all 19 events.
+  Codes 13, 16 and 18 have partial linked host evidence. Remaining event
+  producers, host-to-target provider work and independent clock
+  qualification remain open.
+- **Combined functional subset:** One actual Engineering session
+  verified six raw CAN frames across four buses, Core V1 and scalar
+  values 5 and 7 before/after an authorized map-cell edit with exact
+  revision references and five CAL-D records. The stalled raw writer
+  regression retained 35 of 122 CAN frames and reported 87 explicit
+  terminal losses while both user values were admitted. Engineering
+  rotation and slow-display/calibration regressions passed separately.
+- **Remaining integration:** Engineering still admits one committed
+  Float64 output. Generalized A/B selection, multiple origins in that
+  backend, native D3/D4 and concurrent read-only DAQ remain open.
+  Core rotates, user segments retain their existing rotation, and raw CAN,
+  lifecycle and CAL-D event MDF files still finalize at stop. Trigger
+  retention and power-off windows were not implemented in this increment.
+- **Criterion state:** MDF-001 and MDF-002 retain partial prior user-only
+  evidence. The new combined run is a short functional subset of
+  MDF-003; no sustained combined profile was run. MDF-004 retains
+  prior recovery evidence and adds verified Core indexing under normal
+  rotation; new per-stream failure/restart qualification is incomplete.
+- **Resources:** The Core path buffers one packed sampling row per
+  attempt with a bounded OS pipe, native block and 60-row file rotation.
+  Two independent logging events are admitted. No new allocation,
+  copied bytes, per-component CPU/RSS or target latency measurements.
+  No ARM/AMP, physical CAN, WCET or SSD result is claimed.
+
+Plan validator, structured specification check, 20 host CTests, 31
+MDF/XCP checks, 2 Engineering, 2 Acquisition and 3 Calibration tests
+passed. New/repeated connected commands are captured in
+`recording-research/R05-generalized-linux.json`. Next extend native
+Catalog binding through multiple actual committed outputs and connect
+D3/D4 via a standalone bounded diagnostics transport. Default switch
+still requires explicit approval.
+
 ## R05 bounded CAN and System Core recording · 2026-12-12
 
 Tested code through `2a055db`. Python remains the default.
