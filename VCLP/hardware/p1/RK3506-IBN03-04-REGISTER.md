@@ -33,7 +33,7 @@ SDK reports are under Evidence/SDK/RK3506-202610 on engineering storage (not Git
 | build-004-rtthread.log; build-004-memory-audit.txt | Three vendor non-SMP images; static ELF evidence. Artifact directory BUILD-004-20261212-174633 retained locally; raw ELFs not independently inspected here. |
 | amp-startup-audit.txt | GIC HAL, topology, CMSIS and HAL review. |
 | amp-rtthread-startup-audit.txt | Actual Cortex-A startup/vector/IRQ/MMU, RK3506 soc.h, HAL/BSP and RK3308/RK3562 comparative code. |
-| build-003a-rootfs.log; build-003b-firmware.log | OPEN, build running at last operator report; final logs not received. |
+| build-003a-rootfs.log; build-003b-firmware.log | OP-REPORT BUILD PASS, 2026-12-12: terminal excerpt confirms mk-updateimg.sh and 80-firmware.sh success, rkImageMaker 2.23 generated image and MD5 data, output/firmware ready. Full logs and archived hashes pending. |
 
 ## Baseline and completed investigations
 
@@ -76,7 +76,7 @@ P0 = next gate/critical; P1 = subsequent qualification; P2 = later improvement. 
 |---|---|---|
 | ENV-01 | P0 OPEN | Physical WSL VHD location and free host disk not yet confirmed; inspect Windows Lxss BasePath before large builds. |
 | ENV-02 | RESOLVED build | Python formatter / U-Boot python2 check resolved by local Python2 interpreter/packages. Keep original failed and success logs. |
-| BUILD-003 | P0 RUNNING (operator) | RootFS + firmware packaging; capture completion, archive actual files/configs/hash independently before changing lunch config. Check whether update.img generated; no assumption. |
+| BUILD-003 | OP-REPORT BUILD PASS; P0 archive OPEN | RootFS and firmware packaging completed per operator transcript (wrapper used set -e / pipefail). rkImageMaker 2.23 reports successful new image and MD5 generation; firmware packaging wall time 2.983 s, not total RootFS build time. Actual output file inventory, update.img location, full logs, source/copy hashes and configuration archive pending. Do not switch lunch config before archive verification. |
 | BUILD-005 | P0 OPEN | Vendor AMP reference config rk3506b_buildroot_mmc_amp_defconfig; inspect exact build hooks and final CONFIG_AMP, FIT contents. Current vendor ITS default mixed Linux+Core2, not triple A7. Preserve factory outputs first. |
 | HW-01 | P0 OPEN | Exact PCB revision/silicon/power/pin matrix; DT compatible not silicon proof. CAN electrical interface and voltage, PPS, UART pin routing, ETH PHY ownership, no transceivers qualified. |
 | HW-02 | P0 OPEN | Raw eMMC user area (7818182656 B observed), boot0/1 separately (4 MiB each), identity, hashes, offline consistent acquisition; RPMB special/not ordinary clone. Verify loader read capability and recovery before destructive tests. RT-B reference. |
@@ -103,8 +103,8 @@ P0 = next gate/critical; P1 = subsequent qualification; P2 = later improvement. 
 
 ## Next execution gates
 
-1. While BUILD-003 runs, read-only targeted source/linked-code checks (not repeat full SDK discovery): actual trap/CP15 routines, selected linker sections/disassembly, all PRIMARY_CPU/CPU0/CPU2 uses in relevant compiled paths; HAL clock/timer ownership and boot dispatcher call path.
-2. Finish/archive factory reference, verify file hashes and manifest; source audit and builds are not hardware acceptance. Back up original flash and establish recovery with RT-A only; RT-B stays reference.
+1. BUILD-003 reports success. Archive factory reference and verify source/copy hashes, actual output file inventory, configs and manifest before switching SDK configuration. Review complete build logs; no target acceptance claim.
+2. Back up original flash and establish recovery with RT-A only; RT-B stays reference. In parallel use targeted read-only source/linked-code checks (not repeat full SDK discovery): actual trap/CP15 routines, selected linker sections/disassembly, PRIMARY_CPU/CPU0/CPU2 uses, HAL clock/timer ownership and boot dispatcher call path.
 3. Build unchanged vendor AMP reference separately, inspect FIT/ELF and loader configuration. Prepare versioned minimal VCLP BSP patch series, not in-place edits without provenance. Start with one core, then two, then three under controlled fixture; check actual MPIDR, timer-driven scheduler, monotonic heartbeat and private addresses for each. Cold/repeated boot and timeout/failure tests. Preserve UART evidence.
 4. Only then qualify memory/IPC, peripheral ownership and physical timing/combined load. Do not advance formal WP status without actual acceptance evidence.
 
