@@ -1,38 +1,72 @@
 # Implementation status — Run 001
 
-## Engineering desktop reuse · 2026-12-12
+## Common Engineering components and workspace migration · 2026-12-12
 
-Verified implementation `aca6c18` and assessment snapshot `4586863` on
-`vclp-development`, including the concurrent RK3506 work through `c995d74`.
-WP4.09 and WP4.10 retain partial host evidence and remain open.
+The owner authorized direct integration of first-party DataLogger and
+ClusterManager code and tests. The connected desktop no longer needs a source
+checkout at runtime. Pinned provenance, feature preservation and current
+limits are recorded in the [reuse assessment](engineering-reuse-assessment.md).
+Verified implementation through `a17a03e`, rebased over the concurrent
+hardware work through `6ac5322`.
 
-The [source and feature assessment](engineering-reuse-assessment.md) pins
-DataLogger `main`, `MCU_Sim` and relevant history, and ClusterManager `main`
-and `phase2-modular-management`. It records the checked source scope,
-implementation and planned-feature evidence, reuse dispositions and ordered
-WP4 migration slices. The extant SysInspect CLI already supports device and
-lap selection, downloads and local inspection. Separate SysInspect Data
-Browser, Acquisition Manager and telemetry client source was not located in
-the inspected refs. Its status outside those refs is unknown.
+- **WP4.04 / WP4.05 / WP3.11, connected host evidence.** SysAdmin uses a
+  searchable Catalog tree and persistent UUIDs, with independent Numeric,
+  Graph, Gauge, Table and Status displays. The native host now routes
+  Catalog-bound mixed-width scalar observations from Task 9/core 0 and
+  Task 10/core 1 into existing Acquisition Manager sessions. The network
+  regression checks all twelve scalar types and two sessions sharing the
+  slow source. Invalid IDs are rejected and stale UI responses are fenced.
+  The 32,768-entry Browser test uses synthetic Catalog descriptors only.
+- **WP4.04, workspace migration.** Named profiles store Qt docking geometry
+  and per-instance bindings and properties. Existing INI dock state and
+  MCU_Sim schema-1 Live TOML have explicit import paths. The latter requires
+  a reviewed legacy-channel-to-Catalog-UUID map and compatible Catalog units.
+  The connected test split and hid displays, restored a saved profile and
+  imported an inactive layout while recording stayed open.
+- **WP4.09 / WP4.10, connected MDF evidence.** SysInspect reads several traces
+  from a real file with independent Y axes and reference lines, observed-sample
+  cursors, linked/independent time windows, zoom, pan and raw range statistics.
+  Reader requests contain at most 8,192 records and reduce the count for
+  wide records to target 4 MiB per read. Valid and invalid duplicate
+  timestamps retain distinct record identities. Raw integer masters and
+  verified committed VCLP dispatch companion fields preserve exact time.
+  Analysis preserves integer values and uses streaming moments. Plot
+  decimation uses a separate budget and interrupts traces on invalid samples
+  and reported Capture loss. The previous checkout adapter and its sample
+  cap were removed.
+- **MDF resource screening.** On this host, tracing allocations during
+  full-range analysis of 131,072 and 524,288 exact UInt64 observations with
+  `asammdf` 8.8.35 took 3.014 and 12.483 seconds. The traced peaks were
+  2.73 and 4.73 MiB. A separate 300,000-record run observed about 0.3 MiB of
+  live traced allocations after each sampled read. With tracing disabled,
+  the 524,288-record UInt64 file took 0.876 s end to end to analyse. An exact
+  64-record subrange of that 8,389,840-byte file took 0.017 s. Compressed-block
+  costs, process RSS and multi-hour interactive performance remain to be qualified.
+- **WP4.07, partial host evidence.** The DBC Manager uses the current VCLP
+  standard DLC8 RX compiler and Catalog source-key rules to validate a local
+  draft with scoped IDs and digests. TX authoring and project artifact
+  compare/pull/merge remain open. Existing authorized deployment and
+  calibration workflows passed their connected regression.
+- **Verification.** Plan, policy, and structured calibration specifications
+  passed. Host CTest passed 20. MDF including loopback XCP passed 31,
+  Measurement 2, Calibration 4, and Engineering offscreen 22. ClusterManager
+  chart, workspace and widget runtime suites passed 53 at the pinned revision.
+  MCU_Sim Catalog, DBC, layout and session suites passed 37 with its built-in
+  parser. Its optional cantools 40.7.1 run rejected `VFrameFormat` in the
+  legacy FD fixture. The VCLP draft workflow uses its existing compiler.
+  [Desktop README and screenshots](../../engineering/ui/README.md)
+- **Next.** Connect verified session/lap sources and Local/Live relay under
+  WP3.09/3.10 and WP4.08, then extend linked analysis across segments under
+  WP4.09/4.10 and component compare/readback under WP4.07. Multi-monitor,
+  Windows packaging, larger admitted live profiles, target deployment and
+  physical qualification remain open. The WP acceptance statuses are partial.
 
-- **WP4.09/4.10, connected reuse preview.** SysInspect runs ClusterManager's
-  original range-statistics code from a separate pinned checkout on actual
-  full-resolution MDF observations. The worker preserves invalid samples and
-  reports a bounded range or duplicate timestamp error where applicable.
-  The connected desktop test records through the Virtual ECU and checks the
-  analysis against the independent full-resolution read. Instructions are in
-  the [desktop README](../../engineering/ui/README.md).
-- **Verification.** Plan, policy and structured calibration specification
-  checks passed. Host CTest passed 20 tests. MDF including loopback XCP passed
-  31, calibration 4, and Measurement 2. Engineering offscreen passed 10
-  including the connected reuse preview. Original ClusterManager selected
-  model tests passed 221 in their own checkout. Legacy MCU_Sim layout and
-  session tests passed 8 in a pinned source snapshot.
-- **Next.** Production redistribution of the inspected application code is
-  unresolved. Until that is established, the two-file preview uses a local
-  checkout and stays opt-in. The assessment prioritizes cursor and time
-  windows, workspace and widget lifecycles, legacy project and CAN/DBC tools,
-  then Local/Live browsing and verified session downloads through VCLP APIs.
+## Engineering desktop reuse preview · superseded by direct integration
+
+The initial checkout-based range-statistics experiment was verified at
+`aca6c18` and documented at `4586863`. It passed ten Engineering tests
+including independent comparison on a real Virtual ECU recording. Its runtime
+checkout and range-size restrictions were specific to that increment.
 
 ## Engineering desktop foundation · 2026-12-12
 

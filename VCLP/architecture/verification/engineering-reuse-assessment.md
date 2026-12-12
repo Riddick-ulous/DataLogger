@@ -1,9 +1,18 @@
 # Engineering software reuse assessment · 2026-12-12
 
-Keep the connected VCLP desktop as the integration shell and migrate proven
-behavior in small slices. FindSys, SysAdmin and SysInspect remain separate
-applications. The first slice executes ClusterManager's original range
-statistics on full-resolution VCLP MDF samples through an opt-in adapter.
+FindSys, SysAdmin and SysInspect use common VCLP libraries and remain separate
+applications. The integrated workspace, live display and graph components
+adapt the pinned first-party sources and use VCLP's existing Engineering
+services and MDF reader.
+
+## Owner decision · 2026-12-12
+
+The owner confirmed ownership of DataLogger and ClusterManager and explicitly
+authorized copying, modifying, extracting and integrating first-party source
+and tests into VCLP. This supersedes the earlier checkout-only experiment.
+Third-party licensing and redistribution obligations still apply. The migrated
+modules and tests record upstream paths and revisions. The implementation and
+build require only the VCLP repository and its defined dependencies.
 
 ## Source revisions and audit limits
 
@@ -31,13 +40,9 @@ Unpushed work, deleted refs and separate repositories beyond the requested
 sources remain unverified. A source location is needed to audit any newer
 implementation kept there.
 
-No project-level license or redistribution grant was found in the inspected
-ClusterManager root or package metadata, or in the legacy SoftwareV2 scope.
-Both repository license API lookups returned 404. Treat the application
-source and original tests as rights-unconfirmed for redistribution.
-Attribution and pinning preserve provenance. Code and tests stay in their
-respective checkouts pending a rights decision. No private artifacts from
-the source repositories are included here.
+The earlier audit found no project license declaration in the inspected source
+trees. The owner's explicit decision supplies the authorization for this
+integration. The audit pins remain the provenance references.
 
 ## DataLogger legacy inventory and feature preservation
 
@@ -63,21 +68,20 @@ otherwise. Executed tests are listed below. `pyproject.toml` requires Python
 3.11 or later. Its desktop extra declares PySide6 and pysnmp. The selected
 two-module statistics slice uses only the standard library.
 These are maturity assessments rather than a production adoption decision.
-All component code below is subject to the source license gap stated above.
 VCLP targets name responsibility areas and do not require new external packages.
 
 | Component and source files (`cluster_manager/`) | Implementation, dependencies and tests | Disposition and VCLP target |
 | --- | --- | --- |
-| `workspace_model.py`, `workspace_qt.py` | Versioned validated layout/book DTOs, stable tile/group IDs, template import/export, move/snap, resize/coupling, docking, tab/split/float, monitor clamp and undo. Stdlib + `TimeWindow`; Qt view also uses config, GPU charts and leases/reparents existing panels. `test_workspace_model.py`, `test_workspace_qt.py`. | **Extract** generic layout geometry, versioning, migration and tests for WP4.04 after rights review. **Port** Qt behavior over VCLP dock/view ownership. Phase 3 WP10 native factories, removing Lease and safe migration are planned; no direct port of the whole page. |
+| `workspace_model.py`, `workspace_qt.py` | Versioned validated layout/book DTOs, stable tile/group IDs, template import/export, move/snap, resize/coupling, docking, tab/split/float, monitor clamp and undo. Stdlib + `TimeWindow`; Qt view also uses config, GPU charts and leases/reparents existing panels. `test_workspace_model.py`, `test_workspace_qt.py`. | **Extract** generic layout geometry, versioning, migration and tests for WP4.04 from the pinned source. **Port** Qt behavior over VCLP dock/view ownership. Phase 3 WP10 native factories, removing Lease and safe migration are planned; no direct port of the whole page. |
 | `widget_runtime.py`, `visuals.py`, `phase2_qt.py` | Registry subscriptions, instance settings/lifecycle and placeholders on existing Qt status/metric/trend widgets; mixin and interaction integration. Main has basic chart/tile widgets before that framework. `test_wp01_runtime.py`, `test_wp01_qt.py`, `test_main_window_startup.py`. | **Extract** lifecycle and renderers into common WP4.04/4.05. Factories receive immutable VCLP snapshots, never open device sockets. Separate chart/data lifetime from visible widgets. |
 | `graph_model.py`, `time_window.py`, `trends.py` | Stdlib point/window model, gap insertion, bounded extrema reduction, viewport and GPU-specific counter/reset and rate series. Main carries domain trends and older chart behavior. `test_wp01_runtime.py`, `test_core.py`. | **Extract** model/viewport after elapsed-time/quality adaptation. **Port tests** for reset/rate behavior. Reject GPU source/data mappings. Keep MDF time-domain/epoch and discontinuities explicit. |
-| `chart_analysis.py`, `chart_interaction.py`, `chart_format.py` | Stdlib exact observed cursor and full-resolution range stats; Qt gesture handling, UTC formatting, Live/Pause/Replay groups, axis formatting/reference lines. Interaction depends on monitoring `Timeline`. Formatting present on main. `test_chart_analysis.py`, `test_chart_interaction_qt.py`, `test_core.py`. | **Reuse directly in local preview** analysis and `Point`. **Extract** gestures/axis settings after rights review, with Qt ownership and recording-relative time adapters WP4.04/4.10. Preserve raw-vs-render separation. |
+| `chart_analysis.py`, `chart_interaction.py`, `chart_format.py` | Stdlib exact observed cursor and full-resolution range stats; Qt gesture handling, UTC formatting, Live/Pause/Replay groups, axis formatting/reference lines. Interaction depends on monitoring `Timeline`. Formatting present on main. `test_chart_analysis.py`, `test_chart_interaction_qt.py`, `test_core.py`. | **Adapted** analysis, `Point`, time window and per-display axis settings in common VCLP UI. SysInspect connects cursor, range, pan, zoom and linked windows to full-resolution MDF queries. |
 | `central_history.py`, `central_history_qt.py` | Batch requests/slices, scope binding and shared historical chart delivery; stdlib + monitoring Store and graph reduction. Qt adapter weak references, invalidation and throttling; still binds legacy device/port context. `test_central_history.py`, `test_central_history_qt.py`. | **Adapt provider interface/tests** to WP4.09 and WP3.11. MDF and Acquisition Manager own queries. No second SQLite telemetry history or global selected-port state. |
 | `device_interaction.py`, `device_actions.py`, `management_core.py` | Search/command palette, context/shortcuts, capability-gated registry, basic origin and action validation, generic widget/settings contracts and generation gate. Qt + iLO/SSH/home adapters in interaction. Phase 3 WP08 Action Service cutover remains planned. `test_device_interaction_qt.py`, `test_device_actions.py`, `test_management_core.py`. | **Extract generic registry and generation fencing / port UI behavior** to WP4.04. Resolve every action through VCLP session+incarnation and authorization. **Reject** SSH/iLO/autofill, arbitrary host adapters or any cluster action dispatcher. |
 | `settings_model.py`, `settings_hub.py`, `credentials.py` | Settings schema and Qt search/draft dialog alongside legacy owner paths; credentials wraps Windows vault APIs via ctypes. Phase 3 WP11 one settings writer is proposed. `test_management_core.py`, `test_wp01_qt.py`, `test_home_credentials.py`. | **Extract** draft/validate/apply/cancel UI patterns for WP4.04. Use local settings only for workspaces. **Reference** platform vault abstraction; **reject** store addresses, backend secrets and Windows-only defaults. |
 | `domain_model.py`, `domain_store.py`, `domain_migration.py`, `domain_qt.py` | WP07 adds immutable registry/revision/observation DTOs, validation/CAS and a Qt migration preview with identity and history-binding checks. Stdlib and SQLite + Qt adapter. Shadow-only write path, old configuration remains authoritative. `test_domain_registry.py`, `test_domain_registry_qt.py`. | **Architectural reference** for stable IDs, expected revision, stale worker results and review. VCLP Catalog, device admission and deployment state already own these concerns. No migration of ClusterManager DB or DTO registry into ECU authority. |
 | `infrastructure_model.py`, `infrastructure_qt.py` | WP05 topology/evidence with separate wiring vs FDB/LLDP, deterministic IDs, diagnostics and Qt graph plus worker/actions. The hierarchy, persistent pins and full registry cutover in WP09 are proposed, and Qt still reads legacy views. `test_infrastructure_model.py`, `test_infrastructure_qt.py`. | **Extract** generic view techniques when VCLP has approved topology evidence; **reference** inference/conflict semantics. Reject cluster network discovery, PoE and host management actions. |
-| `monitoring_model.py`, `monitoring_qt.py`, `monitoring_worker.py`, `monitoring_ingest.py` | SQLite events, observations, rules, alarms, bounded history/import, Qt tabs, serialized worker and batched charts. Broader single monitoring authority and migration are planned WP12. `test_monitoring_model.py`, `test_monitoring_qt.py`, `test_monitoring_worker.py`. | **Extract** event/quality presentation and alarm interaction after rights review, adapt to VCLP Diagnostics. **Reject** second monitoring authority/storage, legacy ingestion and domain-specific rules. |
+| `monitoring_model.py`, `monitoring_qt.py`, `monitoring_worker.py`, `monitoring_ingest.py` | SQLite events, observations, rules, alarms, bounded history/import, Qt tabs, serialized worker and batched charts. Broader single monitoring authority and migration are planned WP12. `test_monitoring_model.py`, `test_monitoring_qt.py`, `test_monitoring_worker.py`. | **Extract** event/quality presentation and alarm interaction from the pinned source, adapt to VCLP Diagnostics. **Reject** second monitoring authority/storage, legacy ingestion and domain-specific rules. |
 | `acquisition.py`, `phase2_qt.py`, worker call sites in `gui.py`, `home_live_panel.py`, `monitoring_qt.py` | Immutable snapshots, coalescing, owner affinity and tickets; Qt workers have stale-generation disqualification and serialized queries. Both branches have QThreadPool pollers; Phase 2 still has timer/worker ownership split across views. `test_wp01_runtime.py`, `test_wp01_qt.py`, worker/provider tests above. | **Port tests and extract request fencing** into WP4.01/4.04. VCLP Acquisition Manager remains the sole subscription authority. No second acquisition service and no PC daemon. |
 
 ### WP06 F01–F60 preservation triage
@@ -98,8 +102,7 @@ paragraph for the shadow registry only.
 
 AR31 and ICD-12 still require the multi-channel and Multi-Y analysis model,
 lap/sector/distance, scatter, histogram, math, video, comparison, calibration
-and algorithm replay, reports and export. The preview addresses only the
-range-statistics path. AR42 still requires separate SysAdmin client sessions
+and algorithm replay, reports and export. The present slice addresses observed samples, range statistics, and independent Y tracks. AR42 still requires separate SysAdmin client sessions
 and a SysInspect LAN relay fed by one vehicle stream. AR43 still requires
 linked displays, per-display source override, the T shortcut, drag and drop,
 condition indicators and multi-monitor workspaces. The migration keeps these
@@ -119,63 +122,32 @@ resolution preserves source, time domain, quality and provenance and
 requires explicit source selection. A dropped or invalidated result cannot
 be filled from another source. Workspace restoration does not change logging.
 
-| Order | Work package | Next slice and gate |
-| --- | --- | --- |
-| 1 | WP4.09/4.10 | Local range-statistics adapter delivered below. Review rights, preserve source tests, then adapt cursor, window model and linked plotting without reimplementing legacy semantics. |
-| 2 | WP4.04/4.05 and WP3.11 | Extract geometry/instance lifecycle and typed templates; map legacy bindings to Catalog UUIDs. Verify restore/undo, multi-monitor loss and independent display leases. Remove neither existing docks nor workspace persistence until parity. |
-| 3 | WP4.03/4.07 | Preserve FindSys context, project picker, DBC Manager/Channel Browser separation and artifact workflow. Exercise legacy import/role behavior against VCLP compiler and service authorization. |
-| 4 | WP4.08/4.09 and WP3.09/3.10 | Implement Local/Live resolution and session/lap browse against verified handles, then resumable downloads without pausing recording. Preserve missing/gap status and independent clients. WP4.08 live relay depends on WP3.10 Telemetry. |
-| 5 | WP4.06/4.10 and WP1.13 | Adopt compatible properties, range/time linking, calibration feedback and event/health views. Qualify multi-signal intent, Windows packaging and performance against approved requirements. |
+| Work package | Migrated behavior and source | Verified in VCLP | Remaining |
+| --- | --- | --- | --- |
+| WP4.04 | ClusterManager `workspace_model.py` and `widget_runtime.py` informed validated named profiles, stable display instances, Qt dock layout and admission lifetimes. MCU_Sim `sysadmin/core/live_layout.py` supplied the schema-1 import and validation rules. | Save/load and inactive import with explicit UUID mapping while recording. Profile parser rejects duplicate display IDs, unsupported revisions and legacy controls. | Broader template import, editable page geometry and physical multi-monitor/Windows validation. The importer carries page/grid order into docks and keeps Catalog units authoritative. |
+| WP4.05 / WP3.11 | MCU_Sim `channel_catalog.py` and Channel Browser binding behavior. Live Numeric, Graph, Gauge, Table and Status share VCLP's Engineering client and per-display acquisition sessions. | 32,768 synthetic Catalog items for hierarchy, filtering and multi-selection MIME. The loopback workflow admits independent displays from two actual task origins and observes all twelve existing scalar types across the network. | Target connection and the complete 16-client profile. The experimental host connection cap remains eight sockets. The connected signal selection is the typed Virtual ECU profile, not 32,768 live producers. |
+| WP4.09 / WP4.10 | ClusterManager `chart_analysis.py`, `time_window.py`, `chart_format.py` and interaction concepts adapted to the MDF worker. Separate exact observation and decimation paths. | Connected multi-trace MDF with an observed cursor, range statistics, linked and independent time windows and per-trace Y/reference settings. Unit tests cover duplicate records, exact UInt64 masters and VCLP nanosecond provenance, invalid and dropped data, and a 100,000-sample streaming calculation. | Multi-Y overlay, multi-segment/lap sessions, long-session indexing, replay, reports and export. Times stored only as floating MDF masters can be read at the file's stored precision. Exact raw and affine integer-channel conversions are admitted. |
+| WP4.07 | MCU_Sim DBC Manager separation, role and repeatable artifact review concepts adapted through the VCLP RX compiler and Catalog source-key rules. | Real DBC validation in SysAdmin, original selector/scale/offset, a source and draft digest, bus-scoped identity and explicit TX rejection. Existing stage/validate/activate/rollback remains the connected deployment workflow. | Reviewed project component plans, broader DBC/FD features, existing target compare/pull/merge and authorized TX configuration. A draft is local and has no deployment authority. |
+| WP4.08 / WP3.09 / WP3.10 | Session selection and downloads remain next after reusable display foundations. | Open one actual MDF file in SysInspect. | Implement verified session/lap access and resumable download, then the approved one-vehicle-stream LAN relay and Local/Live binding resolution. |
 
-A small approved vendoring step would give a single auditable build, at the
-cost of owning the upstream sync and tests. A separately versioned shared
-package improves two-way maintenance but adds a release dependency and
-licensing/CI burden. Keeping the checkout-only preview permits real parity
-testing now with no package dependency. Review rights and shared API
-ownership before choosing either production distribution route.
+## Verification
 
-## Actual reuse increment and evidence
+The [desktop README](../../engineering/ui/README.md) contains build, launch,
+workspace migration and screenshot instructions. Original ClusterManager
+chart analysis, workspace and widget runtime suites were executed at
+`f3cbf1a75549f68ec392381976df2f613d8dfae4` with 53 tests passed. Adapted VCLP
+chart, workspace and Catalog tests remain executable through the Engineering
+suite. The desktop regression starts a separate native Virtual ECU process
+and consumes its actual Engineering and MDF interfaces.
 
-`engineering/ui/cluster_chart_preview.py` reads only the two pinned,
-standard-library source modules `cluster_manager/{time_window,chart_analysis}.py`
-from a caller-supplied local checkout. It checks SHA-256 before execution and
-neither imports the ClusterManager application nor uses its config. `Point`
-and `range_statistics` execute unchanged. No source copy or new dependency is
-distributed. SysInspect lets the operator analyse an exact time range from
-the existing MDF reader on its worker. It shows valid/invalid counts, extrema,
-mean, RMS, standard deviation and span. The adapter refuses ranges above
-65,536 samples and refuses ambiguous duplicate timestamps rather than
-silently counting fewer measurements. The original source tests still
-exercise upstream duplicate-timestamp semantics. Rendering decimation
-remains independent, gaps stay invalid and the source file stays intact.
-
-Use `python -m engineering.ui sysinspect --cluster-chart-source PATH --mdf FILE`
-with the pinned checkout and existing desktop setup. With
-`VCLP_CLUSTER_CHART_SOURCE=PATH`, the connected offscreen desktop test
-discovers a real Virtual ECU, records and opens its MDF, then compares reused
-statistics with full-resolution samples. The pinned checkout's selected
-model tests were run in place, including the unchanged chart-analysis tests.
-The experimental option is disabled by default.
-
-Reproduce the verification from `VCLP/` with the pinned Qt packages and host
-build described in the [desktop README](../../engineering/ui/README.md).
+At the pinned MCU_Sim revision, 37 original tests passed using the built-in
+DBC parser and Textual 1.0.0. With the optional cantools 40.7.1 parser enabled,
+the legacy FD test failed to parse `VFrameFormat` in `simple_fd.dbc`. The
+failure is limited to the upstream parser check. VCLP executes its existing
+classic RX compiler for the connected draft validation.
 
 ```sh
-QT_QPA_PLATFORM=offscreen VCLP_CLUSTER_CHART_SOURCE=/path/to/ClusterManager \
-  python -m unittest discover -s tests/engineering
+python -m unittest sysadmin.tests.test_channel_catalog_live_layout \
+  sysadmin.tests.test_dbc_can_workspace sysadmin.tests.test_import_dbc \
+  sysadmin.tests.test_layout_loader sysadmin.tests.test_session_state
 ```
-
-Run the selected upstream tests from the pinned ClusterManager checkout
-with pytest installed. The test selection passed 221 tests.
-
-```sh
-python -m pytest -q tests/test_chart_analysis.py tests/test_workspace_model.py \
-  tests/test_wp01_runtime.py tests/test_management_core.py tests/test_device_actions.py \
-  tests/test_central_history.py tests/test_infrastructure_model.py \
-  tests/test_monitoring_model.py tests/test_monitoring_worker.py \
-  tests/test_domain_registry.py tests/test_wp06_inventory.py
-```
-
-The legacy source snapshot passed eight layout and session tests with
-`python -m unittest sysadmin.tests.test_layout_loader sysadmin.tests.test_session_state`
-from `SoftwareV2/` at the pinned `MCU_Sim` revision.

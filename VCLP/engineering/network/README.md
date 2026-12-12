@@ -17,8 +17,14 @@ The owner advances native acquisition with or without connected clients.
 Measurement subscriptions and calibration transaction ownership belong
 to each session. The Python recording remains owned by the ECU across
 client reconnects. Operator recording names resolve under the configured
-recording root. The adapter accepts one signal subscription per source
-per session. `diagnostics` reports the existing System Core schema using
+recording root. A HELLO session can `subscribe` and `measure` with an
+`object_id` from the current Catalog. Each object has one delivery queue per
+session, with its own admitted interval and depth. The current native fixture
+exports `Signal.Value1`, the typed `Signal.Sequence` scalar outputs and
+`Signal.SlowSequence` from the second task. The manager selects supplemental
+Store observations for active subscriptions and retains their original commit
+context. Unmeasurable objects are rejected. The original default subscription
+still selects `Signal.Value1`. `diagnostics` reports the existing System Core schema using
 native CAN counters and marks missing providers invalid.
 
 The combined test uses `--deployment-profile` with the existing prelinked

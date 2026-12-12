@@ -23,7 +23,9 @@ Build the Virtual ECU host with the existing VCLP tooling. From `VCLP/`,
 with the host Python dependencies installed, install the optional Qt packages:
 
 ```sh
+python -m pip install -r ci/requirements.txt -r ci/mdf-poc-requirements.txt
 python -m pip install -r engineering/ui/requirements.txt
+python ci/run_host.py
 ```
 
 Start the existing loopback Virtual ECU. Supply a private JSON file with
@@ -37,60 +39,70 @@ python -m engineering.ui sysadmin --endpoint 127.0.0.1:7500
 python -m engineering.ui sysinspect --mdf /path/to/recording/segment_000001.mf4
 ```
 
-FindSys refreshes supplied loopback endpoints and launches a separate
-SysAdmin process with the selected identity and incarnation. Enter a role's
-credential in SysAdmin. Use a reader credential to inspect without write
-access. Select `Signal.Value1` for the only live scalar source admitted by
-this adapter. Status and diagnostics use backend requests. Closing Live
-Measurement closes its dedicated acquisition session. The separate recording
-controls use the existing Python recorder. Floating docks and workspace
-geometry are local Qt settings. Use `--workspace FILE` for an explicit layout
-file. Credentials and ECU state are excluded from workspace persistence.
+FindSys refreshes loopback endpoints and launches a separate SysAdmin with
+the selected device incarnation. Connect with a reader or operator credential.
+Expand the Catalog tree or search by name, owner, source or UUID. Select a
+signal, choose a display kind, then select **Add display from selection**. For
+example, graph `Signal.Value1` from Task 9 and add a numeric display for
+`Signal.SlowSequence` from Task 10. A Table can bind up to eight signals.
+Drag compatible Catalog rows into a display to rebind it. Live display
+properties set the title, delivery interval and gauge bounds. Hiding or
+stopping a display closes that display's session. Recording is a separate
+backend operation and uses the existing Python recorder.
 
-The calibration dock reads values from the Catalog-backed service. Scalar
-edit, curve index, map row/column and previous-revision restore each use
-an authorized transaction, with prepare and activation. Deployment
-status and operations require a host started with an admitted
-`--deployment-profile`. The workspace accepts an exact manifest file
-and separate component file, shows staged progress and validation results,
-and confirms activation and previous-good rollback.
+Use the **Workspace** menu to save and load named JSON profiles or launch
+with `--profile FILE`. Docking, floating, tabbing and splitting use Qt dock
+controls. Restored displays start inactive. **Import legacy dock layout**
+reads the previous VCLP Qt layout format. An existing `--workspace FILE`
+argument still selects the Qt settings file. **Import MCU_Sim Live layout**
+reads a schema-1 `live_layout.toml` from an existing project. It needs a
+separate JSON object mapping every imported legacy channel ID to the intended
+ECU's Catalog UUID. For example, a mapping for the admitted Task 9 signal in
+the Virtual ECU would be:
 
-SysInspect accepts one MDF segment at a time. It enumerates named channels
-and queries a selected scalar channel by time range, reading bounded sample
-chunks and retaining ordered bucket extrema. Invalid samples interrupt the
-trace. Source files remain available at full resolution through the existing
-reader. Session-bundle stitching, export UI and multi-channel plots are
-still open.
-
-## ClusterManager range statistics preview
-
-With access to ClusterManager, check out revision
-`f3cbf1a75549f68ec392381976df2f613d8dfae4` in a separate directory. Then run
-from `VCLP/`:
-
-```sh
-python -m engineering.ui sysinspect --mdf /path/to/segment.mf4 \
-  --cluster-chart-source /path/to/ClusterManager
+```json
+{"legacy.project.channel": "00000000-0000-0000-0000-000000000002"}
 ```
 
-Select a channel and a time range, then use **Analyse full resolution** in
-the **Range statistics** dock. The preview loads two pinned original source
-modules from the checkout. It processes up to 65,536 samples per range. If
-the selected channel has duplicate timestamps in the range, SysInspect
-reports the ambiguity. The checkout requires no ClusterManager configuration
-or credentials. Source provenance and distribution options are recorded in
-the [Engineering reuse assessment](../../architecture/verification/engineering-reuse-assessment.md).
+Connect to the intended Catalog first and confirm the migration. Supported
+layouts load as inactive docks ordered by the source pages and grid. The
+import rejects unmatched IDs, conflicting units and unsupported control
+widgets. Credentials, ECU configuration and samples are outside the profile.
+
+The calibration dock reads values through the Catalog-backed service. Scalar,
+curve-cell, map-cell and previous-revision restore use authorized
+transactions. The deployment dock stages, uploads, validates, activates and
+restores previous-good when the host was started with an admitted
+`--deployment-profile`. The separate **DBC Manager** accepts a local DBC,
+bus, direction, message and signal for draft validation. It uses the current
+standard CAN DLC8 RX compiler. A validated draft includes its source digest,
+scoped identity and route digest. Deploying a route still requires the
+approved manifest and target admission. TX compilation is unavailable here.
+
+SysInspect opens an MDF segment and displays up to 16 selected scalar channels
+as separate Y tracks. Use the wheel to zoom, right-drag to pan, click to inspect
+an observed sample and left-drag to analyse a range. Link time windows when
+comparing traces. Set an automatic or fixed Y scale and optional reference for
+individual tracks. Range statistics and cursor observations use the raw MDF
+records, including distinct samples with the same timestamp. Exact integer
+masters and the VCLP committed `.DispatchNs` fields retain their resolution.
+The worker reads in bounded chunks and computes range statistics without a
+sample-count cut-off. Rendering has its own point budget. Session stitching,
+Multi-Y overlays and export UI remain open.
 
 ## Automated desktop scenario and evidence
 
 ```sh
 QT_QPA_PLATFORM=offscreen VCLP_DESKTOP_SCREENSHOTS=architecture/verification/desktop \
-  python -m unittest discover -s tests/engineering -p test_desktop_qt.py
+  python -m unittest discover -s tests/engineering
 ```
 
-The test launches the real Virtual ECU, runs UDP discovery, performs an
-incarnation-bound HELLO, plots native values, edits calibration, tests
-reader denial, records and opens the generated MDF. It verifies workspace
-restoration and that hiding the live dock leaves recording running.
-Set `VCLP_CLUSTER_CHART_SOURCE=/path/to/ClusterManager` before running the
-test to include the full-resolution comparison on the recorded MDF.
+The connected test runs discovery, starts live displays, edits calibration,
+checks reader denial, records and opens the generated MDF. It checks that
+hiding a display and restoring or migrating a workspace preserve recording,
+and compares full-resolution analysis against an independent MDF query.
+
+- [FindSys](../../architecture/verification/desktop/findsys.png)
+- [SysAdmin with independent native displays](../../architecture/verification/desktop/sysadmin.png)
+- [SysAdmin DBC Manager](../../architecture/verification/desktop/sysadmin-dbc.png)
+- [SysInspect with multiple MDF traces](../../architecture/verification/desktop/sysinspect.png)
