@@ -1,5 +1,66 @@
 # Implementation status — Run 001
 
+## Native recovery and platform integration · 2026-12-12
+
+Verified implementation through `dcb0b13`. R05 remains closed and Python
+remains the recorder default. The following evidence is host or offline.
+
+- **WP1.06 / WP3.12, partial.** The HostApp records the failed hook phase.
+  StaticLoader can retire a failed-start candidate at an owner-controlled
+  quiescent boundary by calling shutdown before unload. Recovery is scoped
+  to successful init followed by failed start. Other faults remain gated.
+  The authorized deployment path admits the exact last verified manifest,
+  retains IN_DOUBT until readback, and preserves previous-good history
+  when reacquiring the last verified deployment under a new generation.
+  The fixture disabled dispatch for failed generation 6, rejected stale
+  generation-bound handles at generation 7 and independently read value
+  43 from restored A/7. A failed restoration left FAULT and generation 5
+  as the last verified generation with IN_DOUBT and no active publication
+  from the failed app. The second scheduled app continued publishing.
+- **WP1.14, partial.** The host view derives local and aggregate state
+  from the actual HostApp lifecycle states and the serialized owner's
+  operation. The connected fixture verified FAULT/DEGRADED after failure
+  and RUNNING/RUNNING after successful recovery. It does not derive
+  Time/Link/Logging/Power from those lifecycle states. Full ICD-11 state
+  coverage and physical watchdog/power integration remain open.
+- **WP3.12 interruption, partial.** A forked management process was
+  SIGKILLed after A/3 → B/4 activation and before verification. A fresh
+  management process reconciled the exact pending manifest against the
+  still-running native owner, then committed B/4. Altered manifest bytes
+  were refused. Separately, killing and restarting the native owner
+  without an active app caused readback to fail and preserved IN_DOUBT.
+  Complete host restart with an authoritative runtime record, other
+  interruption barriers and physical power-cut acceptance remain open.
+- **WP1.04 / WP5.03, partial.** Two generated Catalog-bound f64 inputs are
+  admitted as one native mirror group, with atomic install and
+  invalidation across disconnect and reboot. The native task produced
+  8/16/28/36 before and after HELLO/resnapshot. Tests checked dispatch and
+  source times, source sequence wrap, reset quality, publication commits,
+  delayed old-boot traffic, and independent MDF readback. The standalone
+  recovery suite retains sequence-gap and incompatible-generation checks.
+  The native fixture still uses local generation 3. Native generation
+  transition, Engineering invalidation and production time coordination
+  (WP3.13) remain open.
+- **WP2.10, offline structural screening.** The bounded ELF32 ARM
+  relocatable envelope probe and synthetic cases check target/endianness,
+  section table and data bounds, alignment, memory, and reject
+  executable/program-image features. A verified ARM compiler was not
+  present. Real ARM artifacts and authoritative FPU/ABI, symbol/import,
+  relocation and lifecycle policy are outstanding. Actual execution is
+  gated on WP2.03/2.05/2.09.
+- **WP4.01, partial.** The reusable authorized Engineering session now
+  delegates recovery to the same deployment service. WP4.02 scripted CLI
+  and external error mapping still require a configured native owner and
+  were not implemented here.
+
+Plan, policy and structured specification checks passed. Host CTest
+passed 20/20, the deployment suite 5/5, offline ELF 2/2, MDF/XCP 31/31
+(using the rebuilt pinned multi-ODT library), Engineering 2/2,
+Acquisition 2/2 and Calibration 3/3. Next: connect the peer group to
+Engineering invalidation and generation retirement, then provision the
+native owner for CLI staging/status and extend the ELF corpus with the
+approved ARM toolchain and allowlists.
+
 ## Platform runtime and deployment integration · 2026-12-12
 
 Verified code through `7c50fdb`. R05 remains closed. Python remains the
