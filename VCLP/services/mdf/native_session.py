@@ -17,7 +17,7 @@ from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0):
         self.bank = bank
         self.group = group
         self.fifo_bytes = fifo_bytes
@@ -92,7 +92,7 @@ class NativeSession:
             self.can = None
             for kind in diagnostics:
                 self.diagnostics[kind] = NativeDiagnostic(path, binary, bank, kind, diagnostic_segment_rows)
-            self.can = NativeCanSession(path, can_writer, bank) if can_writer else None
+            self.can = NativeCanSession(path, can_writer, bank, can_segment_rows) if can_writer else None
         except BaseException:
             for endpoint in self.diagnostics.values():
                 endpoint.close()
@@ -159,6 +159,8 @@ class NativeSession:
                 "block_high_water": peak, "block_pool_bytes": pool_bytes}
 
     def publish_ready(self):
+        if self.can:
+            self.can.publish_ready(self.context)
         plan = (self.path / "capture-plan.json").read_bytes() if self.diagnostics else None
         for diagnostic in self.diagnostics.values():
             diagnostic.publish_ready(plan)
@@ -245,7 +247,7 @@ class NativeSession:
                 self.status["lookup_diagnostics"] = self.diagnostic_results
             if self.can is not None:
                 try:
-                    self.can_result = self.can.close()
+                    self.can_result = self.can.close(self.context)
                 except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
                     self.can_result = {"error": str(error)}
                 self.status["raw_can"] = self.can_result

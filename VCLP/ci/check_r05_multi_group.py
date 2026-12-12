@@ -30,7 +30,8 @@ def run(binary, folder, can_writer=None):
             return json.loads(host.stdout.readline())["result"]
 
         call("record-start", path=str(root), backend="native", profile="A", objects=[SIGNAL],
-             diagnostics=[3, 4], diagnostic_segment_rows=1, raw_can=bool(can_writer))
+             diagnostics=[3, 4], diagnostic_segment_rows=1, raw_can=bool(can_writer),
+             can_segment_rows=int(bool(can_writer)))
         call("record-add-group", group=1, objects=[SIGNAL, SLOW], periodic=True,
              interval_ns=10_000_000, phase_ns=2)
         call("record-add-group", group=2, objects=[SLOW, SIGNAL], periodic=True,
@@ -56,6 +57,16 @@ def run(binary, folder, can_writer=None):
         call("frame")
         call("advance-clock", delta_ns=0)
         assert call("record-stop-group", group=1)["values"] == 5
+        if can_writer:
+            deadline = monotonic() + 2
+            online = root / "raw-can/segment_000001.mf4"
+            while not online.is_file():
+                assert monotonic() < deadline, "CAN segment did not publish online"
+                call("record-status")
+                sleep(.01)
+            can = Mdf(str(online))
+            assert can.get_channel_data("CAN_DataFrame.ID").tolist() == [291]
+            assert bytes(can.get_channel_data("CAN_DataFrame.DataBytes")[0]) == bytes(range(64))
         # The stop command advances one ns. Group 2 runs without group 1.
         call("advance-clock", delta_ns=39_999_999)
         assert call("measure")["samples"]
@@ -84,6 +95,7 @@ def run(binary, folder, can_writer=None):
         assert results == [0., 2.]
     if can_writer:
         assert status["raw_can"]["records"] == 3 and status["raw_can"]["lost"] == 0
+        assert status["raw_can"]["segments"] == 3
     return status
 
 

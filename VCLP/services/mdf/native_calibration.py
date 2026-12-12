@@ -50,6 +50,14 @@ def resolve_calibration(root, segment, catalog):
         with path.open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != item["sha256"]:
                 raise ValueError("unverified native System Core segment")
+    raw_can = plan.get("raw_can") or {}
+    if "manifest_sha256" in raw_can:
+        nested = root / "raw-can"
+        raw_manifest = (nested / "manifest.json").read_bytes()
+        if hashlib.sha256(raw_manifest).hexdigest() != raw_can["manifest_sha256"]:
+            raise ValueError("unverified native CAN manifest")
+        if len(scan_probe_session(nested, manifest=json.loads(raw_manifest))["complete"]) != raw_can["segments"]:
+            raise ValueError("unverified native CAN segment")
     for kind, diagnostic in plan.get("lookup_diagnostics", {}).items():
         if kind not in {"D3", "D4"}:
             raise ValueError("invalid native lookup artifact name")

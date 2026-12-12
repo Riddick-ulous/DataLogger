@@ -1,19 +1,32 @@
 """Control plane for an independently bounded native Profile C stream."""
 import hashlib
+import json
 import os
 import subprocess
 
 
+from services.mdf.native_segments import NativeSegments
+
+
 class NativeCanSession:
-    def __init__(self, path, binary, bank):
+    def __init__(self, path, binary, bank, segment_rows=0):
         self.path, self.bank = path, bank
         self.pending = path / "raw-can.open.mf4"
+        self.segments = None
+        self.segment_rows = segment_rows
+        if segment_rows:
+            root = path / "raw-can"
+            root.mkdir()
+            self.segments = NativeSegments(root)
         fifo = path / "raw-can.fifo"
         os.mkfifo(fifo, 0o600)
         try:
             with os.fdopen(os.open(fifo, os.O_RDWR | os.O_NONBLOCK), "rb"):
                 with fifo.open("rb", buffering=0) as capture:
-                    self.writer = subprocess.Popen([binary, self.pending], stdin=capture)
+                    command = [binary, self.pending]
+                    if self.segments:
+                        command.append(str(segment_rows))
+                    self.writer = subprocess.Popen(command, stdin=capture)
                 try:
                     bank.send(f"17 {os.fsencode(fifo.resolve()).hex()}")
                     if bank.reply() != "raw 1":
@@ -25,7 +38,16 @@ class NativeCanSession:
         finally:
             fifo.unlink()
 
-    def close(self):
+    def publish_ready(self, context):
+        if self.segments is None:
+            return
+        plan = json.dumps(context, sort_keys=True).encode()
+        number = len(self.segments.committed)
+        while self.segments.publish(number, self.pending.with_name(f"{self.pending.name}.{number}"),
+                                    segment_plan=plan):
+            number += 1
+
+    def close(self, context):
         try:
             self.bank.send("18")
             tag, accepted, lost, terminal_loss = self.bank.reply().split()
@@ -33,9 +55,19 @@ class NativeCanSession:
                 raise RuntimeError("native raw CAN status unavailable")
             result = {"records": int(accepted), "lost": int(lost), "terminal_loss": int(terminal_loss)}
             rc = self.writer.wait(timeout=10)
+            if self.segments:
+                self.publish_ready(context)
+                count = len(self.segments.committed)
+                result["segments"] = count
+                if count:
+                    result["manifest_sha256"] = hashlib.sha256(
+                        (self.segments.root / "manifest.json").read_bytes()).hexdigest()
+                expected = (result["records"] + self.segment_rows - 1) // self.segment_rows
+                if count != expected:
+                    result["error"] = "native CAN segment count differs from accepted rows"
             if rc:
                 result["writer_exit"] = rc
-            elif result["records"]:
+            elif result["records"] and self.segments is None:
                 final = self.path / "raw-can.mf4"
                 self.pending.rename(final)
                 with final.open("rb") as stream:

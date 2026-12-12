@@ -106,6 +106,10 @@ class HostClient:
                 raise ValueError("raw CAN is owned by the recording session")
             if type(capture_can) is not bool or (capture_can and self.native_can_writer is None):
                 raise ValueError("native raw CAN backend was not configured by the host")
+            can_segment_rows = args.get("can_segment_rows", 0)
+            if (type(can_segment_rows) is not int or not 0 <= can_segment_rows <= 1_000_000 or
+                    can_segment_rows and not capture_can):
+                raise ValueError("invalid native CAN segment row count")
             fifo_bytes = args.get("fifo_bytes", 4096)
             if type(fifo_bytes) is not int or fifo_bytes not in (4096, 8192, 16384, 32768, 65536):
                 raise ValueError("invalid native measurement FIFO size")
@@ -137,7 +141,8 @@ class HostClient:
                 session = NativeSession(path, self.native_writer, self.bank, handles,
                                                       active, self.boot, interval, self.tick, segment_rows, event_capacity,
                                                       self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase, group=group, diagnostics=diagnostics, block_count=block_count,
-                                                      diagnostic_segment_rows=diagnostic_segment_rows)
+                                                      diagnostic_segment_rows=diagnostic_segment_rows,
+                                                      can_segment_rows=can_segment_rows)
             except BaseException:
                 self.acquisition.close(token)
                 raise

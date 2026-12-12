@@ -5,6 +5,7 @@
 #include <array>
 #include <bit>
 #include <cstring>
+#include <filesystem>
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -21,11 +22,10 @@ template<class T> T get(const std::byte* ptr) {
 }
 }
 
-int main(int argc, char** argv) try {
+bool write_segment(const std::string& path, std::size_t limit) {
     static_assert(std::endian::native == std::endian::little);
-    require(argc == 2, "usage: raw_can FILE");
     vclp::recording::BoundedMdf writer;
-    require(writer.Init(argv[1]), "mdflib init failed");
+    require(writer.Init(path), "mdflib init failed");
     auto* history = writer.Header()->CreateFileHistory();
     history->Description("VCLP Profile C native CAN capture");
     history->ToolName("VCLP R05 recorder");
@@ -61,7 +61,8 @@ int main(int argc, char** argv) try {
     std::vector<std::uint8_t> payload_bytes;
     payload_bytes.reserve(64);
     std::size_t used = 0;
-    while (std::cin.read(reinterpret_cast<char*>(input.data()), input.size())) {
+    std::size_t rows = 0;
+    while (rows < limit && std::cin.read(reinterpret_cast<char*>(input.data()), input.size())) {
         const auto bus = get<std::uint8_t>(input.data() + 44);
         const auto length = get<std::uint8_t>(input.data() + 45);
         const auto dlc = get<std::uint8_t>(input.data() + 46);
@@ -93,14 +94,32 @@ int main(int argc, char** argv) try {
         out[40] = input[48];
         std::memcpy(out + 41, input.data() + 113, 4);
         used += width;
+        ++rows;
         if (used == block.size()) {
             require(writer.append(block), "CAN record write failed");
             used = 0;
         }
     }
-    require(std::cin.eof() && !std::cin.bad() && std::cin.gcount() == 0, "truncated CAN capture");
+    if (rows < limit) require(std::cin.eof() && !std::cin.bad() && std::cin.gcount() == 0, "truncated CAN capture");
     if (used) require(writer.append(std::span(block).first(used)), "CAN tail write failed");
     require(writer.finish(), "CAN finalization failed");
+    return rows != 0;
+}
+
+int main(int argc, char** argv) try {
+    require(argc == 2 || argc == 3, "usage: raw_can FILE [SEGMENT_ROWS]");
+    if (argc == 2) {
+        write_segment(argv[1], static_cast<std::size_t>(-1));
+    } else {
+        const auto limit = std::stoul(argv[2]);
+        require(limit > 0 && limit <= 1000000, "invalid CAN rotation length");
+        for (std::size_t number = 0; std::cin.peek() != EOF; ++number) {
+            const auto ready = std::string(argv[1]) + "." + std::to_string(number);
+            require(write_segment(ready + ".open", limit), "empty CAN segment");
+            std::filesystem::rename(ready + ".open", ready);
+        }
+        require(std::cin.eof() && !std::cin.bad(), "CAN capture read failed");
+    }
     return 0;
 } catch (const std::exception& error) {
     std::cerr << "INCOMPLETE: " << error.what() << '\n';
