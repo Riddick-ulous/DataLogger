@@ -1,6 +1,6 @@
 # VCLP Function Library — FL01 / 0.1.0 contract
 
-**Current library release: 0.3.0 (FL03).** See [FL02 Statistics and Signal Utilities](FL02.md), [FL03 Filters and Signal Processing](FL03.md), [FL02 resources](resources-fl02.json) and [FL03 resources](resources-fl03.json). The standalone runner builds and tests all three increments. The following FL01 contract remains in force.
+**Current library release: 0.4.0 (FL04).** See [FL02 Statistics and Signal Utilities](FL02.md), [FL03 Filters and Signal Processing](FL03.md), [FL04 Control and Anti-Windup](FL04.md), [FL02 resources](resources-fl02.json), [FL03 resources](resources-fl03.json) and [FL04 resources](resources-fl04.json). The standalone runner builds and tests all four increments. The following FL01 contract remains in force.
 
 Optional C11 numerical primitives for native applications (AR25, AR51, ICD-02).
 Standalone, no VCLP runtime, headers, scheduler, dataset store, GUI, or Application
@@ -14,13 +14,13 @@ This is the first increment of WP1.12, not full WP acceptance.
 From this directory (Windows: Developer PowerShell for the MSVC toolset):
 
 ```sh
-python -B tools/run_tests.py --out /path/outside/repository/fl01-release
+python -B tools/run_tests.py --out /path/outside/repository/fl04-release
 ```
 
-On Windows use `--out C:\temp\fl01-release`. Output directory must not exist.
+On Windows use `--out C:\temp\fl04-release`. Output directory must not exist.
 Requires CMake >= 3.21, C11/C++20 compilers, and Python with the host-only
 reference dependencies (`python -m pip install -r requirements-fl03.txt`).
-FL01 and FL02 reference tests remain stdlib-only.
+FL01, FL02 and FL04 reference tests remain stdlib-only.
 CMake uses the environment/default generator unless `--generator` is passed.
 `--sanitizers` enables ASan+UBSan for supported GCC/Clang, `--config Debug`
 changes build type. `--no-benchmark` records a skipped measurement, not a pass.

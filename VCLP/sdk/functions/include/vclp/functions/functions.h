@@ -6,4 +6,5 @@
 #include "vclp/functions/statistics.h"
 #include "vclp/functions/events.h"
 #include "vclp/functions/filters.h"
+#include "vclp/functions/control.h"
 #endif

@@ -6,7 +6,7 @@
 
 /* Source-library contract, NOT the Application ABI. */
 #define VCLP_FN_VERSION_MAJOR 0
-#define VCLP_FN_VERSION_MINOR 3
+#define VCLP_FN_VERSION_MINOR 4
 #define VCLP_FN_VERSION_PATCH 0
 
 #if CHAR_BIT != 8 || FLT_RADIX != 2 || FLT_MANT_DIG != 24 || FLT_MIN_EXP != -125 || FLT_MAX_EXP != 128 || DBL_MANT_DIG != 53 || DBL_MIN_EXP != -1021 || DBL_MAX_EXP != 1024
