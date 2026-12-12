@@ -18,6 +18,8 @@ def dispatch(service, request):
     session = service.session
     if command == "status":
         return session.deployment()
+    if command == "system-status":
+        return service.system_status()
     if command == "readback":
         return service.readback()
     raw = request["manifest"].encode()

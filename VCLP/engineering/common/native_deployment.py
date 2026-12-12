@@ -4,6 +4,7 @@ from hashlib import sha256
 from secrets import token_hex
 
 from engineering.common.session import EngineeringSession
+from engineering.common.system_status import view
 from services.deployment.local import LocalDeployment
 from services.deployment.manifest import DeploymentManifest, admit_deployment
 from services.deployment.native import NativePublication, PrelinkedDeployment
@@ -59,6 +60,12 @@ class NativeOwnerPipe:
         if self._request("recover", candidate) != "ok":
             raise RuntimeError("native recovery start failed")
 
+    def operating_state(self):
+        fields = self._request("status").split()
+        if len(fields) != 2:
+            raise RuntimeError("native owner state unavailable")
+        return {"local": fields[0], "aggregate": fields[1]}
+
     def readback(self):
         fields = self._request("read").split()
         if len(fields) != 4:
@@ -107,6 +114,14 @@ class EngineeringDeployment:
         if (not self.authorize(self.principal, action, manifest.identity)
                 or sha256(raw).hexdigest() not in self.manifests):
             raise PermissionError("manifest is not authorized")
+
+    def system_status(self):
+        deployment = self.session.deployment()
+        try:
+            operating = self.owner.operating_state()
+        except (OSError, RuntimeError):
+            operating = None
+        return view(operating=operating, deployment=deployment["state"])
 
     def readback(self):
         if not self.authorize(self.principal, "read", "deployment"):

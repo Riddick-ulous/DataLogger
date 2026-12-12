@@ -1,12 +1,18 @@
+from dataclasses import replace
 from pathlib import Path
 from struct import pack, unpack
 import subprocess
 import tempfile
 import unittest
+from uuid import UUID
 
 import mdfreader
 
+from core.time.coordination import HostTimeCoordinator
+from core.time.mapping import AffineMapping, ClockMapping
+from core.time.status import TimeStatus
 from core.wire.recovery import RecoveringReceiver
+from engineering.common.system_status import view as system_view
 from services.mdf.committed import Observation
 from services.measurement.acquisition import AcquisitionManager
 from services.mdf.segment_writer import SegmentWriter, Window
@@ -48,7 +54,10 @@ class NativePeer(unittest.TestCase):
         engineering = acquisition.open("engineering", expires_ns=100, now_ns=0)
         acquisition.subscribe(display, source, interval_ns=100, depth=1)
         acquisition.subscribe(engineering, source, interval_ns=0, depth=4)
-        lines, observed = [], []
+        lines, observed, orthogonal = [], [], {}
+        locked = TimeStatus(UUID(int=1), 0, UUID(hex=ecu.nodes[1].boot_id), 1, "LOCKED", 100, 0)
+        clock = HostTimeCoordinator(ClockMapping(AffineMapping(locked, 0, 1000, 0)),
+                                    drift_bound_ppb=1_000_000)
 
         def send(command):
             process.stdin.write(command + "\n")
@@ -62,6 +71,14 @@ class NativePeer(unittest.TestCase):
             self.assertEqual(status, "peer 0")
             lines.append(status)
             view.acknowledge(bridge, command, status, time)
+            if time == 4 and not view.current.valid:
+                clock.master_lost(time)
+            if time == 7 and view.current.valid:
+                clock.rejoin(AffineMapping(replace(locked, last_sync_ns=time), time, 1000 + time, 0))
+            mapped, time_status = clock.observe(time)
+            self.assertEqual(mapped, 1000 + time)
+            orthogonal[time] = system_view(time=time_status,
+                                           link="SYNCHRONIZED" if bridge.session else "UNAVAILABLE")
             samples, drops = acquisition.drain(engineering, source, now_ns=time)
             self.assertEqual(drops, 0)
             observed.extend(samples)
@@ -116,6 +133,11 @@ class NativePeer(unittest.TestCase):
                 process.wait(timeout=5)
             process.stdin.close()
             process.stdout.close()
+        self.assertEqual(orthogonal[4]["health"]["time"]["quality"], "PARTITIONED")
+        self.assertEqual(orthogonal[4]["health"]["link"], "UNAVAILABLE")
+        self.assertEqual(orthogonal[7]["health"]["time"]["quality"], "LOCKED")
+        self.assertEqual(orthogonal[7]["health"]["link"], "SYNCHRONIZED")
+        self.assertIsNone(orthogonal[7]["health"]["power"])
         self.assertEqual([item.valid for _, item in observed], [False, True, True, False, True, False, True, False, True])
         valid = [(ns, item) for ns, item in observed if item.valid]
         self.assertEqual([ns for ns, _ in valid], [1, 2, 6, 9, 14])

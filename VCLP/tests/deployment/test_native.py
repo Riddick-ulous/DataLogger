@@ -185,6 +185,10 @@ class NativeDeploymentTest(unittest.TestCase):
                 self.assertEqual(deploy.status()["state"], "IN_DOUBT")
                 self.assertEqual(deploy.status()["active_generation"], 5)
                 self.assertEqual(owner.request("status"), "FAULT DEGRADED")
+                status, = cli({"command": "system-status"}, editable=False)
+                self.assertEqual(status["result"]["operating"], {"local": "FAULT", "aggregate": "DEGRADED"})
+                self.assertEqual(status["result"]["health"]["deployment"], "IN_DOUBT")
+                self.assertIsNone(status["result"]["health"]["time"])
                 if fail_recovery:
                     with self.assertRaisesRegex(RuntimeError, "recovery start failed"):
                         deploy.recover_failed_start("operator", manifest(b"A", 1))
