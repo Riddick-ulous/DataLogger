@@ -33,7 +33,7 @@ SDK reports are under Evidence/SDK/RK3506-202610 on engineering storage (not Git
 | build-004-rtthread.log; build-004-memory-audit.txt | Three vendor non-SMP images; static ELF evidence. Artifact directory BUILD-004-20261212-174633 retained locally; raw ELFs not independently inspected here. |
 | amp-startup-audit.txt | GIC HAL, topology, CMSIS and HAL review. |
 | amp-rtthread-startup-audit.txt | Actual Cortex-A startup/vector/IRQ/MMU, RK3506 soc.h, HAL/BSP and RK3308/RK3562 comparative code. |
-| build-003a-rootfs.log; build-003b-firmware.log | OP-REPORT BUILD PASS, 2026-12-12: terminal excerpt confirms mk-updateimg.sh and 80-firmware.sh success, rkImageMaker 2.23 generated image and MD5 data, output/firmware ready. Full logs and archived hashes pending. |
+| build-003a-rootfs.log; build-003b-firmware.log; build-003-archive.log | BUILD/STATIC evidence reviewed: RootFS and update packaging succeeded; archive source/copy checks 6/6 and complete manifest checks 12/12 OK. Full artifact bytes/hashes not independently received. |
 
 ## Baseline and completed investigations
 
@@ -76,7 +76,7 @@ P0 = next gate/critical; P1 = subsequent qualification; P2 = later improvement. 
 |---|---|---|
 | ENV-01 | P0 OPEN | Physical WSL VHD location and free host disk not yet confirmed; inspect Windows Lxss BasePath before large builds. |
 | ENV-02 | RESOLVED build | Python formatter / U-Boot python2 check resolved by local Python2 interpreter/packages. Keep original failed and success logs. |
-| BUILD-003 | OP-REPORT BUILD PASS; P0 archive OPEN | RootFS and firmware packaging completed per operator transcript (wrapper used set -e / pipefail). rkImageMaker 2.23 reports successful new image and MD5 generation; firmware packaging wall time 2.983 s, not total RootFS build time. Actual output file inventory, update.img location, full logs, source/copy hashes and configuration archive pending. Do not switch lunch config before archive verification. |
+| BUILD-003 | BUILD PASS / archive verification log PASS | Closed build/archive gate 2026-12-12; actual target boot OPEN. 6/6 firmware source-copy hashes and 12/12 complete manifest entries OK in uploaded local log. See BUILD-003 details below. |
 | BUILD-005 | P0 OPEN | Vendor AMP reference config rk3506b_buildroot_mmc_amp_defconfig; inspect exact build hooks and final CONFIG_AMP, FIT contents. Current vendor ITS default mixed Linux+Core2, not triple A7. Preserve factory outputs first. |
 | HW-01 | P0 OPEN | Exact PCB revision/silicon/power/pin matrix; DT compatible not silicon proof. CAN electrical interface and voltage, PPS, UART pin routing, ETH PHY ownership, no transceivers qualified. |
 | HW-02 | P0 OPEN | Raw eMMC user area (7818182656 B observed), boot0/1 separately (4 MiB each), identity, hashes, offline consistent acquisition; RPMB special/not ordinary clone. Verify loader read capability and recovery before destructive tests. RT-B reference. |
@@ -103,9 +103,18 @@ P0 = next gate/critical; P1 = subsequent qualification; P2 = later improvement. 
 
 ## Next execution gates
 
-1. BUILD-003 reports success. Archive factory reference and verify source/copy hashes, actual output file inventory, configs and manifest before switching SDK configuration. Review complete build logs; no target acceptance claim.
+1. BUILD-003 build/archive gate completed, full logs reviewed. Preserve archived factory reference; before any further substantial WSL build verify physical VHD location. No target acceptance claim.
 2. Back up original flash and establish recovery with RT-A only; RT-B stays reference. In parallel use targeted read-only source/linked-code checks (not repeat full SDK discovery): actual trap/CP15 routines, selected linker sections/disassembly, PRIMARY_CPU/CPU0/CPU2 uses, HAL clock/timer ownership and boot dispatcher call path.
 3. Build unchanged vendor AMP reference separately, inspect FIT/ELF and loader configuration. Prepare versioned minimal VCLP BSP patch series, not in-place edits without provenance. Start with one core, then two, then three under controlled fixture; check actual MPIDR, timer-driven scheduler, monotonic heartbeat and private addresses for each. Cold/repeated boot and timeout/failure tests. Preserve UART evidence.
 4. Only then qualify memory/IPC, peripheral ownership and physical timing/combined load. Do not advance formal WP status without actual acceptance evidence.
 
 No new AR/IR/ICD decision or formal WP closure by this consolidation. No target firmware flashed. No plan-validator run in this documentation-only connector change (no execution of local repository available).
+
+## BUILD-003 completed evidence — 2026-12-12
+
+- RootFS: Buildroot 2024.02, factory defconfig unchanged; session 17:52:37, firmware session 18:45:36 local (~53 min between session starts). Final build_buildroot and build_rootfs succeeded (build-003a-rootfs.log 1849–1850). Internal Buildroot GCC 12.4.0, glibc 2.38; separate from vendor kernel/U-Boot GCC 10.3.1 and RTOS GCC 10.2.1. 136 unique names with Installing to target and 79 with Installing to host directory in progress log (not a complete SBOM).
+- Cache qualification: eight Downloading stage messages (bzip2, iptables, ca-certificates, dhcpcd, ethtool, popt, librsync, rsync); do not infer actual network downloads or offline cache completeness. Nonfatal forced -j12 jobserver warnings and ldconfig missing ld.so.conf / non-ELF GDB Python helper (1844–1845); new issue ROOTFS-01 P2, review only if diagnostic Linux runtime affected. No fatal failure in supplied top-level logs; nested build logs not reviewed.
+- Packaging: afptool 2.27, rkImageMaker 2.23; CRC and MD5 generation reported successful. Package contains parameter, loader, uboot, boot and rootfs (build-003b-firmware.log 89–138). No claim of independent package CRC/MD5 verification.
+- Archive: Firmware/RK3506/Reference/Self-Built/202610-Factory-Lyra-Pi-eMMC on engineering storage, 518 MiB reported; MiniLoaderAll.bin 263 KiB, boot.img 7.8 MiB, rootfs.img 247 MiB, uboot.img 4 MiB, parameter.txt 344 B, update.img 259 MiB; sdk/uboot/kernel/buildroot configs and manifest.xml present. Symlinks dereferenced into independent files. All 6/6 source-to-copy SHA256 checks and 12/12 complete archive checks reported OK (build-003-archive.log 22–66). Hash manifests remain local; actual firmware bytes not received. Factory image is newly built reference, not backup of installed flash.
+- Evidence file SHA256 (uploaded log bytes): build-003a-rootfs.log a17cec3198602b959c661969a856df064d8369f1a4c2fb6066d61c98f41f08c8; build-003b-firmware.log 99d29cda33d9d9353cd115246b8b59e9fc7a76d581853b61c84cbbb0d7e9a93d; build-003-archive.log 4c8281f912a0922faab312fd423a5fbcd782ac3a9eee87f88767ad7c555d65bc.
+- Next: HW-02/HW-03 read-only RockUSB enumeration and flash geometry/capability check on RT-A only. Vendor Lyra flashing instructions https://wiki.luckfox.com/Luckfox-Lyra/Getting-Started/Image-flashing/ document BOOT held during USB connection; actual Loader vs MaskROM state must be observed. No write/erase or unverified loader upload. Backup/export semantics (LBA units, user area vs boot areas) must be verified before reading full storage. RT-B remains reference.
