@@ -1,0 +1,141 @@
+"""Connected offscreen Qt workflow using the real Virtual ECU and MDF output."""
+import importlib.util
+import json
+import os
+from pathlib import Path
+import select
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from time import monotonic, sleep
+import unittest
+
+BUILD = Path("build/host")
+QT = importlib.util.find_spec("PySide6") is not None
+
+
+@unittest.skipUnless(QT and (BUILD / "vclp_virtual_runtime").is_file(), "Qt and native host build required")
+class DesktopQtTest(unittest.TestCase):
+    def wait(self, app, predicate):
+        until = monotonic() + 8
+        while monotonic() < until:
+            app.processEvents()
+            if predicate():
+                return
+            sleep(.01)
+        self.fail("desktop operation did not complete")
+
+    def snapshot(self, window, name):
+        if folder := os.environ.get("VCLP_DESKTOP_SCREENSHOTS"):
+            path = Path(folder)
+            path.mkdir(parents=True, exist_ok=True)
+            self.assertTrue(window.grab().save(str(path / f"{name}.png")))
+
+    def test_connected_workspaces_and_offline_mdf(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        from engineering.sysinspect.offline import channels
+        from engineering.ui.desktop_services import identity
+        from engineering.ui.qt_desktop import FindSys, SysAdmin
+        from engineering.ui.qt_inspect import SysInspect
+
+        app = QApplication.instance() or QApplication([])
+        app.setQuitOnLastWindowClosed(False)
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            credentials = {"operator": "desktop-operator-test-00000", "reader": "desktop-reader-test-000000"}
+            key_file = root / "keys.json"
+            key_file.write_text(json.dumps(credentials))
+            host = subprocess.Popen([sys.executable, "-m", "engineering.network.host",
+                                     "--root", str(root), "--credentials", str(key_file)],
+                                    stdout=subprocess.PIPE, text=True)
+            windows = []
+            try:
+                self.assertTrue(select.select([host.stdout], [], [], 5)[0])
+                device = json.loads(host.stdout.readline())
+                address = ":".join(map(str, device["endpoint"]))
+                finder = FindSys(address=address, layout=root / "find.ini")
+                windows.append(finder)
+                finder.show()
+                finder.refresh()
+                self.wait(app, lambda: len(finder.rows) == 1)
+                finder.table.selectRow(0)
+                app.processEvents()
+                discovered = finder.rows[0][1]
+                self.assertEqual(str(discovered.identity), device["identity"])
+                self.snapshot(finder, "findsys")
+
+                admin = SysAdmin(address=address, expected=identity(discovered), layout=root / "admin.ini")
+                windows.append(admin)
+                admin.show()
+                admin.key.setText(credentials["operator"])
+                admin.connect_device()
+                self.wait(app, lambda: admin.device is not None and admin.filtered.rowCount() > 0)
+
+                def choose(name):
+                    source_index = next(i for i, row in enumerate(admin.model.rows) if row["name"] == name)
+                    admin.catalog.setCurrentIndex(admin.filtered.mapFromSource(admin.model.index(source_index, 0)))
+
+                choose("Signal.Value1")
+                admin.start_live()
+                self.wait(app, lambda: "5 " in admin.value.text() and len(admin.points) > 2)
+                admin.recording_name.setText("desktop")
+                admin.record_start()
+                self.wait(app, lambda: admin.record_state.text() == "OPEN")
+                choose("map")
+                admin.inspect_parameter()
+                self.wait(app, lambda: '"values"' in admin.parameter.toPlainText())
+                admin.cell_value.setText("8")
+                admin.apply_cell()
+                self.wait(app, lambda: "APPLIED" in admin.calibration_result.text())
+                self.wait(app, lambda: "7 " in admin.value.text())
+                choose("Signal.Value1")
+                admin.record_dock.raise_()
+                app.processEvents()
+                self.snapshot(admin, "sysadmin")
+
+                reader = SysAdmin(address=address, layout=root / "reader.ini")
+                windows.append(reader)
+                reader.show()
+                reader.key.setText(credentials["reader"])
+                reader.connect_device()
+                self.wait(app, lambda: reader.device is not None)
+                reader.recording_name.setText("denied")
+                reader.record_start()
+                self.wait(app, lambda: "ACCESS_DENIED" in reader.statusBar().currentMessage())
+                self.assertFalse((root / "recordings" / "denied").exists())
+
+                admin.live_dock.hide()
+                self.wait(app, lambda: not admin.live_active and not admin.pending)
+                admin.record_status()
+                self.wait(app, lambda: not admin.pending)
+                self.assertEqual(admin.record_state.text(), "OPEN")
+                admin.record_stop()
+                self.wait(app, lambda: admin.record_state.text() == "COMPLETE")
+                admin.close()
+                self.wait(app, lambda: admin.closed)
+                restored = SysAdmin(address=address, layout=root / "admin.ini")
+                windows.append(restored)
+                restored.show()
+                app.processEvents()
+                self.assertTrue(restored.live_dock.isHidden())
+
+                inspection = SysInspect(layout=root / "inspect.ini")
+                windows.append(inspection)
+                inspection.show()
+                recordings = sorted((root / "recordings/desktop").glob("segment_*.mf4"))
+                measurement = next(path for path in recordings if any(item.name == "Derived" for item in channels(path)))
+                inspection.open_recording(measurement)
+                self.wait(app, lambda: inspection.path is not None)
+                inspection.plot()
+                self.wait(app, lambda: bool(inspection.trace.points))
+                self.assertTrue(all(value in {5., 7.} for _, value in inspection.trace.points))
+                self.snapshot(inspection, "sysinspect")
+            finally:
+                for window in windows:
+                    window.close()
+                self.wait(app, lambda: all(window.closed for window in windows))
+                host.terminate()
+                host.wait(timeout=5)
+                host.stdout.close()
+            self.assertEqual(host.returncode, 0)
