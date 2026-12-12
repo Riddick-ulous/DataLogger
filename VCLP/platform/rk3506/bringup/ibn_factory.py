@@ -15,6 +15,11 @@ NODES = {"A": ("10.77.1.11", "10.77.0.1"), "B": ("10.77.1.12", "10.77.0.2")}
 PC = "10.77.1.100"
 GADGET = "/sys/kernel/config/usb_gadget/rockchip"
 HASH = re.compile(r"[0-9a-f]{64}")
+BOOT_WAIT_SECONDS = 120
+
+
+class AdbNotReady(RuntimeError):
+    """A visible transport is not yet ready for shell commands."""
 
 
 def require(ok, message):
@@ -30,18 +35,25 @@ def run(args, timeout=30):
 
 def parse_devices(output):
     rows = []
+    pending = []
+    seen = []
     for line in output.splitlines():
         fields = line.split()
         if len(fields) >= 2 and fields[0] != "List" and not line.startswith("*"):
             match = re.search(r"\btransport_id:(\d+)\b", line)
-            require(fields[1] == "device" and match, "ADB device not ready or transport ID missing")
-            rows.append((fields[0], match.group(1)))
-    require(len({x[0] for x in rows}) == len(rows), "Duplicate visible ADB identifiers")
+            seen.append(fields[0])
+            if fields[1] != "device" or not match:
+                pending.append(f"{fields[0]} ({fields[1]})")
+            else:
+                rows.append((fields[0], match.group(1)))
+    require(len(set(seen)) == len(seen), "Duplicate visible ADB identifiers")
+    if pending:
+        raise AdbNotReady("ADB not ready: " + ", ".join(pending))
     return rows
 
 
-def devices(adb):
-    return parse_devices(run([adb, "devices", "-l"]).decode(errors="replace"))
+def devices(adb, timeout=30):
+    return parse_devices(run([adb, "devices", "-l"], timeout=timeout).decode(errors="replace"))
 
 
 def shell(adb, transport, command):
@@ -112,17 +124,50 @@ def pc_config(index, configure):
     require(PC + "/24" in addr, "PC address missing; use --configure-pc from elevated shell")
 
 
+def stage_candidate(rows, role):
+    expected = 1 if role == "A" else 2
+    require(len(rows) <= expected, f"Unexpected extra ADB devices at {role} stage")
+    if len(rows) < expected:
+        return None
+    if role == "A":
+        return rows[0][1]
+    require(sum(s == name("A") for s, _ in rows) == 1,
+            "RT-A missing or ambiguous; do not enroll RT-B")
+    return next(t for s, t in rows if s != name("A"))
+
+
+def wait_stage(adb, role, timeout=BOOT_WAIT_SECONDS):
+    deadline = time.monotonic() + timeout
+    last = None
+    print(f"Waiting up to {timeout}s for RT-{role} USB/ADB enumeration...", flush=True)
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(f"RT-{role} enumeration timed out after {timeout}s; last state: {last}")
+        try:
+            rows = devices(adb, timeout=min(5, remaining))
+            candidate = stage_candidate(rows, role)
+            state = f"{len(rows)} ready ADB device(s)"
+            if candidate is not None:
+                print(f"RT-{role} candidate detected.", flush=True)
+                return rows, candidate
+        except (AdbNotReady, subprocess.TimeoutExpired) as exc:
+            state = str(exc)
+        if state != last:
+            print(f"  {state}; waiting...", flush=True)
+            last = state
+        time.sleep(min(1, max(0, deadline - time.monotonic())))
+
+
 def provision(adb, role, identities, registry, folder, index, configure_pc):
     require(input(f"Connect only {'RT-A' if role == 'A' else 'new RT-B (keep A powered and connected)'} to USB now, ETH1 to isolated switch. Type {role}: ") == role, "Cancelled")
-    rows = devices(adb)
+    rows, t = wait_stage(adb, role)
     if role == "A":
-        require(len(rows) == 1, "Exactly one USB/ADB device required at A stage")
         pc_config(index, configure_pc)
-        t = rows[0][1]
     else:
         a = match_role(adb, "A", identities)
-        require(len(rows) == 2, "Expected A plus exactly one new USB/ADB device")
-        t = next(t for _, t in rows if t != a)
+        require(any(s == name("A") and tr == a for s, tr in rows),
+                "RT-A transport changed during enumeration; retry safely")
     h = cid(adb, t)
     require(h not in [v for k, v in identities.items() if k != role], "CID already enrolled for other role")
     require(role not in identities or identities[role] == h, "Enrolled CID mismatch; inspect physical board")
@@ -190,7 +235,38 @@ def main():
                 continue
             raise AssertionError("Unsafe list accepted")
         assert name("A") == "VCLPRTA00" and name("B") == "VCLPRTB00"
-        print("Parser/name self-test PASS (host only)")
+        assert stage_candidate([], "A") is None
+        assert stage_candidate([("factory", "1")], "A") == "1"
+        assert stage_candidate([("VCLPRTA00", "1")], "B") is None
+        assert stage_candidate([("VCLPRTA00", "1"), ("factory", "2")], "B") == "2"
+        for rows, role in (
+            ([("a", "1"), ("b", "2")], "A"),
+            ([("a", "1"), ("b", "2")], "B"),
+            ([("VCLPRTA00", "1"), ("b", "2"), ("c", "3")], "B"),
+        ):
+            try:
+                stage_candidate(rows, role)
+            except RuntimeError:
+                continue
+            raise AssertionError("Unsafe stage accepted")
+        # Simulate enumeration delays without a real ADB device or real sleep.
+        from unittest.mock import patch
+        module = sys.modules[__name__]
+        with patch.object(module, "devices", side_effect=[
+            [("VCLPRTA00", "1")], AdbNotReady("offline"),
+            [("VCLPRTA00", "1"), ("factory", "2")]
+        ]), patch.object(time, "sleep"):
+            assert wait_stage("fake-adb", "B")[1] == "2"
+        with patch.object(module, "devices", return_value=[]), \
+                patch.object(time, "monotonic", side_effect=[0, 0, 120, 120]), \
+                patch.object(time, "sleep"):
+            try:
+                wait_stage("fake-adb", "A")
+            except RuntimeError as exc:
+                assert "timed out" in str(exc)
+            else:
+                raise AssertionError("Missing timeout")
+        print("Parser/name/enumeration self-test PASS (host only)")
         return
     require(args.interface_index is not None, "Specify the isolated physical Windows interface index")
     args.output.mkdir(parents=True, exist_ok=True)
