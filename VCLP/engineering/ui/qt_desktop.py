@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QHBoxL
 from engineering.sysadmin.can_routes import preview_route
 from engineering.ui.catalog_browser import CatalogModel, signal_compatible
 from engineering.ui.desktop_services import DesktopServices, endpoint, identity
+from engineering.ui.legacy_layout import migrate_live_layout, read_layout_file
 from engineering.ui.live_display import DisplayRegistry, LiveDisplay
 from engineering.ui.qt_shell import Shell, Trace, heading
 from engineering.ui.workspace import DisplayConfig, KINDS, MAX_DISPLAYS
@@ -24,6 +25,9 @@ def panel(*widgets):
         if isinstance(widget, QLabel) and not isinstance(widget, Trace):
             widget.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         layout.addWidget(widget, 1 if isinstance(widget, Trace) else 0)
+    if not any(widget.sizePolicy().verticalPolicy() in (QSizePolicy.Policy.Expanding,
+                   QSizePolicy.Policy.MinimumExpanding) or isinstance(widget, Trace) for widget in widgets):
+        layout.addStretch(1)
     return view
 
 
@@ -127,7 +131,9 @@ class SysAdmin(Shell):
         self.credential = ""
         self.expected = expected
         self.connecting = False
+        self.connection_version = 0
         self.registry = DisplayRegistry(lambda config: LiveDisplay(self, config))
+        self.workspace_menu.addAction('Import MCU_Sim Live layout…', self.import_legacy_live)
         self.endpoint_input = QLineEdit(address)
         self.key = QLineEdit()
         self.key.setPlaceholderText("Engineering credential")
@@ -174,9 +180,9 @@ class SysAdmin(Shell):
         self.calibration_dock = self.make_calibration()
         self.deployment_dock = self.make_deployment()
         self.dbc_dock = self.make_dbc_manager()
-        self.tabifyDockWidget(self.deployment_dock, self.dbc_dock)
         self.tabifyDockWidget(self.record_dock, self.calibration_dock)
         self.tabifyDockWidget(self.record_dock, self.deployment_dock)
+        self.tabifyDockWidget(self.record_dock, self.dbc_dock)
         self.record_dock.raise_()
         self.timer = QTimer(self)
         self.timer.setInterval(125)
@@ -191,8 +197,10 @@ class SysAdmin(Shell):
         if self.connecting:
             return
         self.stop_displays()
+        self.connection_version += 1
         self.connecting = True
         self.device = None
+        self.model.reset([])
         self.connection.setText("Connecting…")
         address, key, expected = self.endpoint_input.text(), self.key.text(), self.expected
 
@@ -231,6 +239,7 @@ class SysAdmin(Shell):
             self.report(ValueError("Connection request is still in progress"))
             return
         self.stop_displays()
+        self.connection_version += 1
         self.device = None
         self.credential = ""
         self.model.reset([])
@@ -239,13 +248,24 @@ class SysAdmin(Shell):
         self.connection.setText("Disconnected")
         self.summary.setText("No connected device")
         self.properties.clear()
+        self.record_state.setText('Recording status unavailable')
+        self.deployment.clear()
+        self.parameter.clear()
+
+    def submit_connected(self, work, done):
+        version = self.connection_version
+
+        def fenced(callback):
+            return lambda result: callback(result) if version == self.connection_version and not self.closing else None
+
+        self.submit(work, fenced(done), fenced(self.report))
 
     def request(self, command, done, **fields):
         device, key = self.device, self.credential
         if not device:
             self.report(ValueError("Connect to a Virtual ECU first"))
             return
-        self.submit(lambda: self.service.request(device, key, command, **fields), done)
+        self.submit_connected(lambda: self.service.request(device, key, command, **fields), done)
 
     def set_status(self, result):
         health = result["health"]
@@ -337,6 +357,35 @@ class SysAdmin(Shell):
             for view in self.registry.views.values():
                 view.poll()
 
+    def import_legacy_live(self):
+        if self.device is None:
+            self.report(ValueError('Connect to the intended Catalog before mapping a legacy layout'))
+            return
+        path, _ = QFileDialog.getOpenFileName(self, 'Open MCU_Sim live layout', filter='Live layout (*.toml)')
+        if not path:
+            return
+        mapping_path, _ = QFileDialog.getOpenFileName(self, 'Open legacy channel to Catalog UUID map', filter='Mapping (*.json)')
+        if not mapping_path:
+            return
+        try:
+            name, displays = migrate_live_layout(read_layout_file(path), json.loads(read_layout_file(mapping_path)))
+            self.validate_legacy_displays(displays)
+        except (OSError, ValueError) as error:
+            self.report(error)
+            return
+        if QMessageBox.question(self, 'Import inactive displays',
+                                f'Load {len(displays)} displays from {name}? Existing live displays will close. '
+                                'The legacy grid supplies dock order. Start subscriptions after reviewing the bindings.') == QMessageBox.Yes:
+            self.install_workspace_displays([entry.config for entry in displays])
+            self.statusBar().showMessage(f'Imported {name} · save as a named workspace profile')
+
+    def validate_legacy_displays(self, displays):
+        for entry in displays:
+            self.validate_display_bindings(entry.config)
+            row = self.model.by_id(entry.config.bindings[0])
+            if entry.unit and entry.unit != row['unit']:
+                raise ValueError(f"Legacy unit {entry.unit} differs from Catalog unit {row['unit']} for {entry.config.title}")
+
     def workspace_displays(self):
         return tuple(view.config for view in self.registry.views.values())
 
@@ -383,7 +432,12 @@ class SysAdmin(Shell):
         args = (self.dbc_path.text(), self.dbc_bus.currentIndex(), self.dbc_message.text().strip(),
                 self.dbc_signal.text().strip(), self.dbc_direction.currentText())
         self.dbc_result.clear()
-        self.submit(lambda: preview_route(*args), lambda result: show_json(self.dbc_result, result))
+
+        def display(result):
+            show_json(self.dbc_result, result)
+            self.statusBar().showMessage(result['status'])
+
+        self.submit(lambda: preview_route(*args), display)
 
     def make_calibration(self):
         self.parameter = details()
@@ -419,17 +473,17 @@ class SysAdmin(Shell):
         except ValueError as error:
             self.report(error)
             return
-        self.submit(lambda: self.service.apply_calibration(device, key, kind=kind, object_id=row["object_id"],
-                                                           coordinates=coordinates, value=value),
-                    self.calibration_outcome)
+        self.submit_connected(lambda: self.service.apply_calibration(device, key, kind=kind, object_id=row["object_id"],
+                                                                     coordinates=coordinates, value=value),
+                              self.calibration_outcome)
 
     def rollback_calibration(self):
         device, key, revision = self.device, self.credential, self.rollback_revision.text().strip()
         if not device or not revision:
             self.report(ValueError("Connect and enter a previously active revision"))
             return
-        self.submit(lambda: self.service.apply_calibration(device, key, kind="rollback", revision=revision),
-                    self.calibration_outcome)
+        self.submit_connected(lambda: self.service.apply_calibration(device, key, kind="rollback", revision=revision),
+                              self.calibration_outcome)
 
     def calibration_outcome(self, result):
         self.calibration_result.setText(f"{result[0]} · Revision {result[1]}")
@@ -454,8 +508,8 @@ class SysAdmin(Shell):
         if operation in {"activate", "rollback"} and QMessageBox.question(
                 self, "Deployment", f"{operation.title()} the selected manifest?") != QMessageBox.Yes:
             return
-        self.submit(lambda: self.service.deploy(device, key, operation, manifest),
-                    lambda value: show_json(self.deployment, value))
+        self.submit_connected(lambda: self.service.deploy(device, key, operation, manifest),
+                              lambda value: show_json(self.deployment, value))
 
     def upload(self):
         device, key, manifest = self.device, self.credential, self.manifest.text()
@@ -464,5 +518,5 @@ class SysAdmin(Shell):
             return
         artifact, _ = QFileDialog.getOpenFileName(self, "Select admitted component")
         if artifact:
-            self.submit(lambda: self.service.upload(device, key, manifest, artifact),
-                        lambda value: show_json(self.deployment, value))
+            self.submit_connected(lambda: self.service.upload(device, key, manifest, artifact),
+                                  lambda value: show_json(self.deployment, value))

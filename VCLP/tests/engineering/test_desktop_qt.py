@@ -36,13 +36,15 @@ class DesktopQtTest(unittest.TestCase):
     def test_connected_workspaces_and_offline_mdf(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtCore import QItemSelectionModel, Qt
+        from PySide6.QtTest import QTest
         from PySide6.QtWidgets import QApplication, QMessageBox
         from asammdf import MDF
         from engineering.sysinspect.offline import channels, display_series
         from engineering.ui.desktop_services import identity
         from engineering.ui.qt_desktop import FindSys, SysAdmin
         from engineering.ui.qt_inspect import SysInspect
-        from engineering.ui.workspace import save_workspace
+        from engineering.ui.time_window import format_number
+        from engineering.ui.workspace import DisplayConfig, save_workspace
         from test_network import NetworkEngineering
 
         app = QApplication.instance() or QApplication([])
@@ -112,6 +114,16 @@ class DesktopQtTest(unittest.TestCase):
                 admin.dbc_signal.setText('Value')
                 admin.validate_dbc()
                 self.wait(app, lambda: 'Validated RX draft' in admin.dbc_result.toPlainText())
+                admin.dbc_dock.raise_()
+                app.processEvents()
+                self.snapshot(admin, 'sysadmin-dbc')
+                admin.record_dock.raise_()
+                for kind, selected in (('Gauge', [slow_id]), ('Status', [object_id]), ('Table', [object_id, slow_id])):
+                    extra = admin.create_display(DisplayConfig.create(kind, kind, selected))
+                    extra.dock.show()
+                    extra.start()
+                    self.wait(app, lambda: len(extra.last) == len(selected))
+                    admin.remove_display(extra.config.id)
                 admin.recording_name.setText("desktop")
                 admin.record_start()
                 self.wait(app, lambda: admin.record_state.text() == "OPEN")
@@ -148,6 +160,18 @@ class DesktopQtTest(unittest.TestCase):
                 views = admin.registry.views
                 self.assertTrue(views[graph_id].dock.isHidden())
                 self.assertTrue(all(not view.active for view in views.values()))
+                legacy_layout = root / 'legacy-layout.toml'
+                legacy_map = root / 'legacy-uuid-map.json'
+                legacy_layout.write_text('[layout]\nschema_version = 1\nname = "Legacy test"\n'
+                                         '[[widgets]]\nid = "first"\nchannel_id = "legacy-id"\nwidget_type = "gauge"\n')
+                legacy_map.write_text(json.dumps({'legacy-id': object_id}))
+                with patch('engineering.ui.qt_desktop.QFileDialog.getOpenFileName',
+                           side_effect=[(str(legacy_layout), ''), (str(legacy_map), '')]), \
+                        patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+                    admin.import_legacy_live()
+                imported, = admin.registry.views.values()
+                self.assertEqual((imported.config.kind, imported.config.bindings, imported.active),
+                                 ('Gauge', (object_id,), False))
                 admin.record_status()
                 self.wait(app, lambda: admin.record_state.text() == 'OPEN')
                 admin.record_stop()
@@ -195,6 +219,11 @@ class DesktopQtTest(unittest.TestCase):
                     self.assertEqual(deploy("activate")["status"]["active_generation"], generation)
                 admin.manifest.setText(str(first))
                 self.assertEqual(deploy("rollback")["status"]["active_generation"], 5)
+                stale_results = []
+                admin.request('system-status', stale_results.append)
+                admin.disconnect_device()
+                self.wait(app, lambda: not admin.pending)
+                self.assertEqual(stale_results, [])
                 admin.close()
                 self.wait(app, lambda: admin.closed)
                 restored = SysAdmin(address=address, layout=root / "admin.ini")
@@ -235,7 +264,8 @@ class DesktopQtTest(unittest.TestCase):
                 statistics = inspection.statistics.toPlainText()
                 self.assertIn(f"Samples  {len(raw):,}", statistics)
                 self.assertIn(f"Maximum  {float(max(raw))}", statistics)
-                inspection.cursor(measured, trace.points[0][0])
+                plot_rect = trace.plot_bounds().toRect()
+                QTest.mouseClick(trace, Qt.MouseButton.LeftButton, pos=plot_rect.center())
                 self.wait(app, lambda: "record" in inspection.cursor_values.toPlainText())
                 original = trace.window
                 changed = original.zoom(0, .5)
@@ -251,6 +281,18 @@ class DesktopQtTest(unittest.TestCase):
                 inspection.apply_axis()
                 self.assertEqual(trace.axis.reference, 5)
                 self.assertIsNone(inspection.views[second].axis.reference)
+                plotted_stamps = [stamp for stamp, value in samples[measurement] if value == value]
+                inspection.start.setText(format_number(min(plotted_stamps)))
+                inspection.end.setText(format_number(max(plotted_stamps)))
+                inspection.linked.setChecked(True)
+                self.wait(app, lambda: not inspection.busy)
+                inspection.plot()
+                self.wait(app, lambda: not inspection.busy)
+                trace = inspection.views[measured]
+                QTest.mouseClick(trace, Qt.MouseButton.LeftButton, pos=trace.plot_bounds().toRect().center())
+                self.wait(app, lambda: not inspection.busy)
+                inspection.analyse()
+                self.wait(app, lambda: not inspection.busy)
                 self.snapshot(inspection, "sysinspect")
             finally:
                 for window in windows:

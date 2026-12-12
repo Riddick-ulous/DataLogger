@@ -34,3 +34,38 @@ class WorkspaceTest(unittest.TestCase):
         config = DisplayConfig.create('Graph', 'Test', [identity])
         with self.assertRaisesRegex(ValueError, 'duplicate'):
             Workspace('Comparison', 'SysAdmin', b'', b'', (config, config))
+
+    def test_mcu_sim_migration_orders_widgets_and_requires_explicit_uuid_mapping(self):
+        from engineering.ui.legacy_layout import migrate_live_layout
+
+        text = '''[layout]
+schema_version = 1
+name = "Trackside"
+refresh_hz = 20
+[[pages]]
+id = "main"
+[[widgets]]
+id = "trace"
+widget_type = "graph"
+channel_id = "can0.example.Speed.Value"
+x = 3
+y = 1
+unit = "km/h"
+[[widgets]]
+id = "value"
+widget_type = "numeric"
+channel_id = "can0.example.Speed.Value"
+x = 1
+y = 0
+'''
+        mapping = {'can0.example.Speed.Value': str(UUID(int=5))}
+        name, displays = migrate_live_layout(text, mapping)
+        self.assertEqual(name, 'Trackside')
+        self.assertEqual([(display.config.kind, display.config.interval_ms) for display in displays],
+                         [('Numeric', 50), ('Graph', 50)])
+        self.assertEqual(displays[1].config.bindings, (mapping['can0.example.Speed.Value'],))
+        self.assertEqual(migrate_live_layout(text, mapping)[1], displays)
+        with self.assertRaisesRegex(ValueError, 'No explicit Catalog UUID'):
+            migrate_live_layout(text, {})
+        with self.assertRaisesRegex(ValueError, 'unsupported type'):
+            migrate_live_layout(text.replace('"numeric"', '"control"'), mapping)

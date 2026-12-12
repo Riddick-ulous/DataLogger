@@ -12,7 +12,7 @@ from time import monotonic_ns
 from uuid import uuid4
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QFormLayout, QLabel, QLineEdit, QProgressBar, QPushButton,
+from PySide6.QtWidgets import (QFormLayout, QHBoxLayout, QLabel, QLineEdit, QProgressBar, QPushButton,
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from engineering.ui.catalog_browser import MIME
@@ -65,11 +65,13 @@ class LiveDisplay(QWidget):
         form.addRow(apply)
         self.properties.hide()
         self.layout.addWidget(self.properties)
-        for title, slot in (('Start subscription', self.start), ('Stop subscription', self.stop),
+        actions = QHBoxLayout()
+        for title, slot in (('Start', self.start), ('Stop', self.stop),
                             ('Properties', self.toggle_properties), ('Remove display', self.removeRequested.emit)):
             action = QPushButton(title)
             action.clicked.connect(slot)
-            self.layout.addWidget(action)
+            actions.addWidget(action)
+        self.layout.addLayout(actions)
         self.last = {}
         self.points = deque(maxlen=512)
         self.origin = None
@@ -89,6 +91,7 @@ class LiveDisplay(QWidget):
             body.horizontalHeader().setStretchLastSection(True)
             return body
         body = QLabel('Unavailable')
+        body.setProperty('heading', kind == 'Numeric')
         body.setTextFormat(Qt.TextFormat.PlainText)
         body.setWordWrap(True)
         return body
@@ -226,7 +229,7 @@ class LiveDisplay(QWidget):
             row = self.shell.model.by_id(identity)
             name, unit = (row['name'], row['unit']) if row else (identity, '')
             value, metadata, quality = self.observation(identity, now)
-            rendered = 'Unavailable' if value is None else f'{format_number(value)} {unit}'.strip()
+            rendered = 'Unavailable' if value is None else f'{format_number(value)} {unit if unit != "1" else ""}'.strip()
             results.append((name, unit, value, rendered, metadata, quality))
             if self.active:
                 self.quality.emit(identity, quality.split(' · ', 1)[0])
