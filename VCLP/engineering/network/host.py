@@ -23,6 +23,8 @@ from engineering.findsys.registry import virtual_device
 from engineering.network.discovery import DiscoveryEndpoint
 from engineering.network.peer_domain import PEER_SOURCE, PeerDomain
 from simulation.virtual_ecu.model import VirtualECU
+from services.telemetry.profiles import Profiles
+from services.session.transfer import transfer
 
 READS = frozenset({"catalog", "status", "history", "parameter", "record-status"})
 WRITES = frozenset({"cell", "scalar", "calibration-rollback", "validate", "prepare", "activate", "abort", "outcome",
@@ -56,6 +58,7 @@ class HostService:
         self.frames = 0
         self.fault = None
         self.origin = monotonic_ns()
+        self.telemetry = Profiles(host.acquisition, host.measurement_ids)
 
     def authorize(self, role, action, resource):
         if role not in self.credentials:
@@ -126,6 +129,7 @@ class HostService:
             return
         self.clients += 1
         session = token = None
+        download_snapshot = {}
         host = self.host
         try:
             while line := await asyncio.wait_for(reader.readline(), timeout=30):
@@ -147,7 +151,12 @@ class HostService:
                         raise ConnectionError("measurement session expired")
                     else:
                         host.acquisition.renew(token, expires_ns=host.tick + LEASE_NS, now_ns=host.tick)
-                        result = self.dispatch(session, token, command, request)
+                        if command in {'session-list', 'session-files', 'session-read'}:
+                            session._check('read', 'recording')
+                            result = await asyncio.to_thread(transfer, self.root / 'recordings', command, request,
+                                                             download_snapshot)
+                        else:
+                            result = self.dispatch(session, token, command, request)
                     reply = {"result": result}
                 except (ValueError, KeyError, TypeError, PermissionError, RuntimeError, OSError) as error:
                     code = ("STALE_GENERATION" if isinstance(error, StaleGeneration) else
@@ -160,6 +169,7 @@ class HostService:
         except (OSError, TimeoutError, ValueError):
             pass
         finally:
+            self.telemetry.streams.pop(token, None)
             if token in host.acquisition.sessions:
                 host.acquisition.close(token)
             if session:
@@ -189,7 +199,15 @@ class HostService:
                 raise RuntimeError("peer fault profile unavailable")
             self.peer.fault(request["fault"])
             return {"scheduled": True}
+        if command == 'telemetry-attach':
+            session._check('subscribe', 'telemetry')
+            return self.telemetry.attach(token, request['objects'], request.get('interval_ns', 0))
+        if command == 'telemetry-poll':
+            session._check('read', 'telemetry')
+            return self.telemetry.poll(token, host.tick)
         if command in {"subscribe", "measure"}:
+            if token in self.telemetry.streams:
+                raise ValueError('Telemetry session owns a fixed profile')
             source_name = request.get("source", "Signal.Value1")
             object_id = request.get("object_id")
             if source_name == "peer-group" and self.peer:
