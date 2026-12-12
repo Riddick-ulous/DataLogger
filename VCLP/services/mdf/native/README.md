@@ -172,3 +172,9 @@ the stop-finalized diagnostic files. Smoke tests:
 python ci/check_r05_block_transport.py /tmp/vclp-r05-b
 python ci/check_r05_multi_group.py /tmp/vclp-r05-b --can-writer /tmp/vclp-r05-can
 ```
+
+Enable online raw CAN segments with `"raw_can":true,"can_segment_rows":N`
+on primary recording start. The session publishes verified segments under
+`raw-can/` while recording continues. A row limit of zero retains the legacy
+stop-finalized file. Replay the combined probe with `--kill-can` or
+`--interrupt-manifest` to exercise interruption and recovery scanning.

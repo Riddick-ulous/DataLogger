@@ -1,0 +1,254 @@
+{
+  "normal": {
+    "status": "COMPLETE",
+    "values": 2,
+    "lost": 0,
+    "queue_pending_bytes": 0,
+    "queue_capacity_bytes": 4096,
+    "block_high_water": 0,
+    "block_pool_bytes": 0,
+    "lookup_diagnostics": {
+      "D3": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "c7af6d835ae835c71add7fd13a2eeeb98075d7d7b28ebafb86fdecc00fc2ff02",
+        "status": "COMPLETE"
+      },
+      "D4": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "8011268bd50bc89d9bd592d27967360e24f77b912a3d96a011297d3f67368a30",
+        "status": "COMPLETE"
+      }
+    },
+    "raw_can": {
+      "records": 3,
+      "lost": 0,
+      "terminal_loss": 0,
+      "segments": 3,
+      "manifest_sha256": "69c2a153a03d4d480a35e3ce57ca533a121f09c8b565680f74ff6676c2f59a30"
+    },
+    "system_core_samples": 1,
+    "system_core_lost": 0,
+    "system_core_missed_intervals": 0,
+    "committed_segments": 1,
+    "groups": {
+      "1": {
+        "status": "COMPLETE",
+        "values": 5,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 40000004,
+        "last_capture_attempt_ns": 40000004,
+        "max_dispatch_late_ns": 0,
+        "committed_segments": 1
+      },
+      "2": {
+        "status": "COMPLETE",
+        "values": 3,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 80000004,
+        "last_capture_attempt_ns": 80000004,
+        "max_dispatch_late_ns": 0,
+        "committed_segments": 1
+      }
+    }
+  },
+  "kill": {
+    "status": "INCOMPLETE",
+    "values": 2,
+    "lost": 0,
+    "queue_pending_bytes": 0,
+    "queue_capacity_bytes": 4096,
+    "block_high_water": 0,
+    "block_pool_bytes": 0,
+    "lookup_diagnostics": {
+      "D3": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "a97b4f7e08dce648cbe855f50250b2bcc6fb90babe8235d2167ce3d2a4353306",
+        "status": "COMPLETE"
+      },
+      "D4": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "fdf5d79c61ee7c397d03fd7a4c2befd6307ce9e0fbd7f34c295dd7f19a47f3e7",
+        "status": "COMPLETE"
+      }
+    },
+    "raw_can": {
+      "records": 2,
+      "lost": 1,
+      "terminal_loss": 1,
+      "segments": 2,
+      "manifest_sha256": "cc43718d34a53f982c1e07b7ebb6937eaa652663b26465f5d829f944535fa71c",
+      "writer_exit": -9
+    },
+    "system_core_samples": 1,
+    "system_core_lost": 0,
+    "system_core_missed_intervals": 0,
+    "committed_segments": 0,
+    "groups": {
+      "1": {
+        "status": "COMPLETE",
+        "values": 5,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 40000004,
+        "last_capture_attempt_ns": 40000005,
+        "max_dispatch_late_ns": 1,
+        "committed_segments": 1
+      },
+      "2": {
+        "status": "COMPLETE",
+        "values": 3,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 80000004,
+        "last_capture_attempt_ns": 80000005,
+        "max_dispatch_late_ns": 1,
+        "committed_segments": 1
+      }
+    }
+  },
+  "manifest": {
+    "status": "INCOMPLETE",
+    "values": 2,
+    "lost": 0,
+    "queue_pending_bytes": 0,
+    "queue_capacity_bytes": 4096,
+    "block_high_water": 0,
+    "block_pool_bytes": 0,
+    "lookup_diagnostics": {
+      "D3": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "579169648735f9d352fed55506e23dbc06ea34738937d8a805f352cb058f4a91",
+        "status": "COMPLETE"
+      },
+      "D4": {
+        "records": 2,
+        "lost": 0,
+        "segments": 2,
+        "manifest_sha256": "c72f41ab8e6b59ad5ad88e025d3e9677cf4047e63bb571f1338d5313e6170373",
+        "status": "COMPLETE"
+      }
+    },
+    "raw_can": {
+      "records": 3,
+      "lost": 0,
+      "terminal_loss": 0,
+      "segments": 2,
+      "manifest_sha256": "cc43718d34a53f982c1e07b7ebb6937eaa652663b26465f5d829f944535fa71c",
+      "error": "[Errno 21] Is a directory: '/tmp/tmpx8tyabhg/recording/raw-can/manifest.json.tmp'"
+    },
+    "system_core_samples": 1,
+    "system_core_lost": 0,
+    "system_core_missed_intervals": 0,
+    "committed_segments": 0,
+    "groups": {
+      "1": {
+        "status": "COMPLETE",
+        "values": 5,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 40000004,
+        "last_capture_attempt_ns": 40000004,
+        "max_dispatch_late_ns": 0,
+        "committed_segments": 1
+      },
+      "2": {
+        "status": "COMPLETE",
+        "values": 3,
+        "lost": 0,
+        "queue_pending_bytes": 0,
+        "queue_capacity_bytes": 4096,
+        "block_high_water": 0,
+        "block_pool_bytes": 0,
+        "missed_acquisition_intervals": 0,
+        "unavailable_acquisition_intervals": 0,
+        "last_scheduled_ns": 80000004,
+        "last_capture_attempt_ns": 80000004,
+        "max_dispatch_late_ns": 0,
+        "committed_segments": 1
+      }
+    }
+  },
+  "can-regression": {
+    "normal": {
+      "status": "COMPLETE",
+      "values": 2,
+      "lost": 0,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "block_high_water": 0,
+      "block_pool_bytes": 0,
+      "raw_can": {
+        "records": 6,
+        "lost": 0,
+        "terminal_loss": 0,
+        "sha256": "1410dfd6eeefdba661a6fbe43c3c8be26dfebeec9ca47b8804646284743a3c2f"
+      },
+      "system_core_samples": 1,
+      "system_core_lost": 0,
+      "system_core_missed_intervals": 0,
+      "committed_segments": 1
+    },
+    "saturated": {
+      "status": "INCOMPLETE",
+      "values": 2,
+      "lost": 0,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "block_high_water": 0,
+      "block_pool_bytes": 0,
+      "raw_can": {
+        "records": 35,
+        "lost": 87,
+        "terminal_loss": 87,
+        "sha256": "c37863f77ac4adb546571f676e11097dbf89644a8b284aab6d80276db041deea"
+      },
+      "system_core_samples": 1,
+      "system_core_lost": 0,
+      "system_core_missed_intervals": 0,
+      "committed_segments": 0
+    },
+    "core_channels_verified": 76,
+    "verified_calibrated_values": [
+      5,
+      7
+    ],
+    "authoritative_core_providers_verified": 6
+  }
+}

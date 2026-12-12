@@ -1,5 +1,49 @@
 # Implementation status — Run 001
 
+## R05 continuous raw CAN and interruption recovery · 2026-12-12
+
+Verified implementation through `4d45631`. The Engineering host now admits
+independent raw CAN rotation via `can_segment_rows`. The session owns the CAN
+route; group teardown leaves it active. The pinned mdflib MLSD writer reuses
+its bounded record-block path for each segment. NativeSegments verifies and
+publishes the finished MDF and context plan via the existing manifest protocol.
+The CAN FIFO and physical RT/IPC contracts are unchanged.
+
+- The connected Engineering run committed three CAN segments with zero losses.
+  Independent readback verified a 64-byte CAN-FD payload and CAN ID while the
+  session was still open. Three measurement groups, Core, D3/D4 and CAL-D
+  shared the session. A separate raw CAN regression verified six frames on
+  four logical buses, including payload lengths, metadata and source fields.
+- SIGKILL of the CAN writer preserved two verified segments. The next frame
+  produced one terminal loss, recording status became INCOMPLETE, and the
+  remaining measurement group completed. Preventing the next manifest temp
+  file from opening left two verified segments and one orphan. A fresh scan
+  excluded the orphan. These are host tests.
+- Plan validator, structured specification and LP64 checks, 20 host CTests,
+  Engineering (2), Acquisition (2) and Calibration (3) passed. The MDF suite
+  and raw CAN probes were run from the host PoC environment.
+
+Software completion assessment:
+
+- MDF-001 partial: Engineering remains verified at 1,024 selections per
+  group. The earlier 32,768 user-only result does not cover combined load.
+  The native host bank, generated fixtures, group admission and writer
+  resource plan still need a common aggregate capacity configuration.
+- MDF-002 partial: the combined 60-second run with 122,880,000 user
+  observations and independent CAN and mandatory reserves is outstanding.
+  The benchmark pump still has a separate transport path.
+- MDF-003 partial: combined Engineering readback now covers online CAN and
+  D3/D4. Concurrent network DAQ, custom and failed-release diagnostics,
+  overlapping calibration revisions and complete periodic validity cases
+  remain outstanding. CAL-D and System Core lifecycle event MDF still
+  finalize at stop. System Core periodic segments already publish online.
+- MDF-004 partial: CAN writer interruption, manifest failure and restart
+  scanning evidence added. Hybrid retention, trigger pinning and storage
+  exhaustion across all streams remain outstanding.
+- Sustained resource profiling is pending on the common Engineering path.
+  Target-only work includes ARM/AMP, physical CAN timing, backup-energy and
+  SSD power-loss qualification. Python remains the default.
+
 ## R05 bounded wide Engineering recording · 2026-12-12
 
 Tested code through `7632117`. The Engineering recorder now has a
