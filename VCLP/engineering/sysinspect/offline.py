@@ -20,6 +20,8 @@ class Channel:
 
 
 def channels(path):
+    if not hasattr(path, "__fspath__") and not isinstance(path, str):
+        return list(path.parts)
     from asammdf import MDF
     with MDF(path, process_bus_logging=False) as file:
         return [Channel(channel.name, group, index)
@@ -95,6 +97,9 @@ def _selected_records(stamps, conversion, window):
 
 
 def _observations(path, channel, window):
+    if hasattr(path, "observations"):
+        yield from path.observations(channel, window)
+        return
     from asammdf import MDF
     with MDF(path, process_bus_logging=False) as file:
         group, master, time_conversion, quality, capture_loss = _timing(file, channel)
