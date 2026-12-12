@@ -38,7 +38,9 @@ int main(int argc, char**) {
     unsigned current = 0, prepared = 0, generation = 2;
     std::uint64_t time = 0;
     for (std::string verb, name; std::cin >> verb >> name;) {
-        if (verb == "prepare" || verb == "prepare-recovery") {
+        if (verb == "sync") {
+            std::cout << "sync " << name << std::endl;
+        } else if (verb == "prepare" || verb == "prepare-recovery") {
             const unsigned next = generation + 1;
             const bool recovery = verb == "prepare-recovery";
             const bool allowed = recovery

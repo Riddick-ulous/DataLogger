@@ -23,7 +23,7 @@ class PrelinkedDeployment:
         self.candidates = dict(candidates)
         self.verified_generation = None
 
-    def _candidate(self, manifest):
+    def check_candidate(self, manifest):
         if len(manifest.components) != 1:
             raise ValueError("native host adapter admits one component group")
         target, firmware, apps = manifest.components[0]
@@ -34,7 +34,7 @@ class PrelinkedDeployment:
         return self.candidates[apps[0]]
 
     def prepare(self, manifest):
-        candidate = self._candidate(manifest)
+        candidate = self.check_candidate(manifest)
         self.owner.prepare(candidate)
         return candidate
 
@@ -43,7 +43,7 @@ class PrelinkedDeployment:
         self.owner.activate_at_boundary(candidate)
 
     def prepare_failed_start_recovery(self, manifest):
-        candidate = self._candidate(manifest)
+        candidate = self.check_candidate(manifest)
         self.owner.prepare_failed_start_recovery(candidate)
         return candidate
 

@@ -6,11 +6,11 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from uuid import UUID
 
-from engineering.common.session import EngineeringSession
 from services.deployment.local import LocalDeployment
 from services.deployment.manifest import admit_deployment
 from services.deployment.native import NativePublication, PrelinkedDeployment
@@ -85,10 +85,39 @@ class NativeDeploymentTest(unittest.TestCase):
             try:
                 root = Path(folder)
                 staging = ComponentStaging(root / "stage", {key: len(value) for key, value in artifacts.items()})
-                for key, value in artifacts.items():
-                    if value != b"BB":
-                        staging.upload_chunk(key, 0, value)
-                staging.upload_chunk(by_name[b"BB"], 0, b"B")
+                profile = root / "profile.json"
+                profile.write_text(json.dumps({
+                    "manifest_digests": [sha256(manifest(app, 1 if app == b"A" else 2)).hexdigest()
+                                         for app in (b"A", b"BB", b"fault")],
+                    "components": {key: len(value) for key, value in artifacts.items()},
+                    "target": "RT_A", "fixed_components": fixed, "hardware": "VCLP-HOST",
+                    "catalog": fixed[0], "abi": [1, 2],
+                    "candidates": {by_name[b"A"]: "A", by_name[b"BB"]: "B", by_name[b"fault"]: "fault"},
+                }))
+                def cli(*requests, editable=True):
+                    fds = (host.stdin.fileno(), host.stdout.fileno())
+                    command = [sys.executable, "-m", "engineering.cli.deployment",
+                               "--root", str(root), "--profile", str(profile),
+                               "--owner-command-fd", str(fds[0]), "--owner-reply-fd", str(fds[1])]
+                    if editable:
+                        command.append("--editable")
+                    process = subprocess.run(command, input="".join(json.dumps(r) + "\n" for r in requests),
+                                             text=True, capture_output=True, pass_fds=fds, check=True, timeout=5)
+                    return [json.loads(line) for line in process.stdout.splitlines()]
+
+                def command(name, app=b"A", **fields):
+                    return dict(command=name, manifest=manifest(app, 1 if app == b"A" else 2).decode(), **fields)
+
+                uploads = [command("upload", b"fault" if value == b"fault" else b"A",
+                                   digest=key, offset=0, hex=value.hex())
+                           for key, value in artifacts.items() if value != b"BB"]
+                self.assertEqual(cli(uploads[0], editable=False)[0]["error"]["code"], "ACCESS_DENIED")
+                responses = cli(*uploads, command("stage", b"BB"),
+                                command("upload", b"BB", digest=by_name[b"BB"], offset=0, hex="42"),
+                                command("validate"), command("activate", expected_generation=0))
+                self.assertEqual(responses[-3]["result"]["received"], 1)
+                self.assertEqual(responses[-1]["result"]["status"]["active_generation"], 3)
+                first = responses[-2]["result"]["identity"]
                 owner = Owner(host)
                 runtime = PrelinkedDeployment(owner, target="RT_A", fixed_components=fixed,
                                                candidates={by_name[name]: name.decode()[0] if name != b"fault" else "fault"
@@ -102,14 +131,6 @@ class NativeDeploymentTest(unittest.TestCase):
                                   verify_bundle=lambda *_: True, admit_resources=lambda *_: True))
                 path = root / "state.json"
                 deploy = LocalDeployment(path, **policy)
-                engineering = EngineeringSession("operator", calibration=None, authorize=authorize,
-                                                 deployment_service=deploy)
-                self.assertEqual(engineering.deployment()["state"], "IDLE")
-                first = engineering.validate_deployment(manifest(b"A", 1))
-                self.assertEqual(engineering.activate_deployment(manifest(b"A", 1)), first)
-                engineering.close()
-                with self.assertRaises(PermissionError):
-                    engineering.deployment()
                 self.assertEqual(owner.readback(), ("A", NativePublication(3, (43, 2))))
                 with self.assertRaises(PermissionError):
                     deploy.activate("viewer", manifest(b"BB"))
@@ -118,7 +139,8 @@ class NativeDeploymentTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "incomplete"):
                     deploy.activate("operator", manifest(b"BB"))
                 self.assertEqual(owner.readback(), ("A", NativePublication(3, (43, 3))))
-                staging.upload_chunk(by_name[b"BB"], 1, b"B")
+                response, = cli(command("upload", b"BB", digest=by_name[b"BB"], offset=1, hex="42"))
+                self.assertEqual(response["result"]["received"], 2)
                 def interrupted_update():
                     owner.interrupt = True
                     deploy.activate("operator", manifest(b"BB"))
@@ -138,20 +160,10 @@ class NativeDeploymentTest(unittest.TestCase):
                 self.assertEqual(deploy.status()["active_generation"], 3)
                 with self.assertRaisesRegex(ValueError, "not the pending"):
                     deploy.reconcile("operator", manifest(b"BB") + b" ")
-                def restarted_management():
-                    service = LocalDeployment(path, **policy)
-                    session = EngineeringSession("operator", calibration=None, authorize=authorize,
-                                                 deployment_service=service)
-                    session.reconcile_deployment(manifest(b"BB"))
-
-                manager = context.Process(target=restarted_management)
-                manager.start()
-                manager.join(5)
-                if manager.is_alive():
-                    manager.kill()
-                    manager.join()
-                    self.fail("restarted management did not reconcile")
-                self.assertEqual(manager.exitcode, 0)
+                stale, verified = cli(command("verify", b"BB", expected_generation=0),
+                                      command("verify", b"BB", expected_generation=3))
+                self.assertEqual(stale["error"]["code"], "STALE_GENERATION")
+                self.assertEqual(verified["result"]["status"]["active_generation"], 4)
                 second = deploy.status()["active"]
                 self.assertEqual(deploy.status()["active_generation"], 4)
                 self.assertEqual(deploy.status()["previous_good"], first)
@@ -159,7 +171,9 @@ class NativeDeploymentTest(unittest.TestCase):
                 self.assertEqual(owner.readback(), ("B", NativePublication(4, (128, 6))))
                 with self.assertRaisesRegex(ValueError, "differs from previous-good"):
                     deploy.rollback("operator", manifest(b"A", 1) + b" ")
-                self.assertEqual(deploy.rollback("operator", manifest(b"A", 1)), first)
+                restored, = cli(command("rollback", expected_generation=4))
+                self.assertEqual(restored["result"]["identity"], first)
+                self.assertEqual(restored["result"]["status"]["active_generation"], 5)
                 self.assertEqual(owner.readback(), ("A", NativePublication(5, (43, 8))))
                 deploy = LocalDeployment(path, **policy)
                 self.assertEqual(deploy.status()["previous_good"], second)
@@ -193,10 +207,9 @@ class NativeDeploymentTest(unittest.TestCase):
                             fresh.stdin.close()
                             self.assertEqual(fresh.wait(timeout=5), 0)
                 else:
-                    recovering_session = EngineeringSession("operator", calibration=None, authorize=authorize,
-                                                           deployment_service=deploy)
-                    self.assertEqual(recovering_session.recover_deployment(manifest(b"A", 1)), first)
-                    self.assertEqual(recovering_session.deployment()["active_generation"], 7)
+                    response, = cli(command("recover", expected_generation=5))
+                    self.assertEqual(response["result"]["identity"], first)
+                    self.assertEqual(response["result"]["status"]["active_generation"], 7)
                     self.assertEqual(owner.request("status"), "RUNNING RUNNING")
                     self.assertEqual(owner.readback(), ("A", NativePublication(7, (43, 11))))
                     self.assertEqual(deploy.status()["active_generation"], 7)
