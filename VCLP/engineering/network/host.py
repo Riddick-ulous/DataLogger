@@ -56,6 +56,9 @@ class HostService:
         self.frames = 0
         self.fault = None
         self.origin = monotonic_ns()
+        self.observation_ids = {row['object_id']: host.observation for row in
+                                json.loads(host.bank.catalog.export())['objects']
+                                if row['name'] == 'Signal.Value1' and 'measurable' in row['capabilities']}
 
     def authorize(self, role, action, resource):
         if role not in self.credentials:
@@ -191,8 +194,15 @@ class HostService:
             return {"scheduled": True}
         if command in {"subscribe", "measure"}:
             source_name = request.get("source", "Signal.Value1")
+            object_id = request.get("object_id")
             if source_name == "peer-group" and self.peer:
+                if object_id is not None:
+                    raise ValueError("choose a measurement UUID or a peer source")
                 source = PEER_SOURCE
+            elif object_id is not None:
+                if "source" in request or not isinstance(object_id, str) or object_id not in self.observation_ids:
+                    raise ValueError("unadmitted Catalog measurement source")
+                source = self.observation_ids[object_id]
             elif source_name == "Signal.Value1":
                 source = host.observation
             else:
@@ -200,7 +210,7 @@ class HostService:
         if command == "subscribe":
             host.acquisition.subscribe(token, source,
                                        interval_ns=request.get("interval_ns", 0), depth=request.get("depth", 8))
-            return {"source": source_name}
+            return {"object_id": object_id} if object_id is not None else {"source": source_name}
         if command == "measure":
             session._check("read", "measurement")
             rows, drops = host.acquisition.drain(token, source, now_ns=host.tick)

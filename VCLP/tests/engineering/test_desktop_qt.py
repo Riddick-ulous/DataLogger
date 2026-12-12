@@ -35,12 +35,14 @@ class DesktopQtTest(unittest.TestCase):
 
     def test_connected_workspaces_and_offline_mdf(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtCore import QItemSelectionModel, Qt
         from PySide6.QtWidgets import QApplication, QMessageBox
         from asammdf import MDF
         from engineering.sysinspect.offline import channels, display_series
         from engineering.ui.desktop_services import identity
         from engineering.ui.qt_desktop import FindSys, SysAdmin
         from engineering.ui.qt_inspect import SysInspect
+        from engineering.ui.workspace import save_workspace
         from test_network import NetworkEngineering
 
         app = QApplication.instance() or QApplication([])
@@ -79,12 +81,30 @@ class DesktopQtTest(unittest.TestCase):
                 self.wait(app, lambda: admin.device is not None and admin.filtered.rowCount() > 0)
 
                 def choose(name):
-                    source_index = next(i for i, row in enumerate(admin.model.rows) if row["name"] == name)
-                    admin.catalog.setCurrentIndex(admin.filtered.mapFromSource(admin.model.index(source_index, 0)))
+                    row = next(node.descriptor for node in admin.model.nodes.values() if node.descriptor['name'] == name)
+                    index = admin.filtered.mapFromSource(admin.model.index_for(row['object_id']))
+                    admin.catalog.selectionModel().setCurrentIndex(index, QItemSelectionModel.ClearAndSelect |
+                                                                   QItemSelectionModel.Rows)
+                    return row['object_id']
 
-                choose("Signal.Value1")
-                admin.start_live()
-                self.wait(app, lambda: "5 " in admin.value.text() and len(admin.points) > 2)
+                object_id = choose('Signal.Value1')
+                admin.display_kind.setCurrentText('Graph')
+                admin.add_selected_display()
+                graph, = admin.registry.views.values()
+                self.wait(app, lambda: graph.last or ' · ' in graph.status.text() and not graph.active)
+                self.assertTrue(graph.active, graph.status.text())
+                self.wait(app, lambda: '5.0' in graph.provenance.text() and len(graph.points) > 2)
+                admin.display_kind.setCurrentText('Numeric')
+                admin.add_selected_display()
+                numeric = list(admin.registry.views.values())[-1]
+                self.wait(app, lambda: numeric.active and '5.0' in numeric.data.text())
+                self.assertEqual(graph.config.bindings, (object_id,))
+                self.assertNotEqual(graph.token, numeric.token)
+                choose('Signal.Value0')
+                admin.add_selected_display()
+                self.assertIn('No compatible Catalog signal', admin.statusBar().currentMessage())
+                self.assertEqual(len(admin.registry.views), 2)
+                admin.splitDockWidget(graph.dock, numeric.dock, Qt.Orientation.Horizontal)
                 admin.recording_name.setText("desktop")
                 admin.record_start()
                 self.wait(app, lambda: admin.record_state.text() == "OPEN")
@@ -94,7 +114,7 @@ class DesktopQtTest(unittest.TestCase):
                 admin.cell_value.setText("8")
                 admin.apply_cell()
                 self.wait(app, lambda: "APPLIED" in admin.calibration_result.text())
-                self.wait(app, lambda: "7 " in admin.value.text())
+                self.wait(app, lambda: "7.0" in graph.provenance.text() and "7.0" in numeric.data.text())
                 choose("Signal.Value1")
                 admin.record_dock.raise_()
                 admin.refresh_status()
@@ -112,11 +132,17 @@ class DesktopQtTest(unittest.TestCase):
                 self.wait(app, lambda: "ACCESS_DENIED" in reader.statusBar().currentMessage())
                 self.assertFalse((root / "recordings" / "denied").exists())
 
-                admin.live_dock.hide()
-                self.wait(app, lambda: not admin.live_active and not admin.pending)
+                graph.dock.hide()
+                self.wait(app, lambda: not graph.active and numeric.active)
+                graph_id = graph.config.id
+                profile_path = root / 'Comparison.json'
+                save_workspace(profile_path, admin.workspace('Comparison'))
+                admin.load_profile(profile_path)
+                views = admin.registry.views
+                self.assertTrue(views[graph_id].dock.isHidden())
+                self.assertTrue(all(not view.active for view in views.values()))
                 admin.record_status()
-                self.wait(app, lambda: not admin.pending)
-                self.assertEqual(admin.record_state.text(), "OPEN")
+                self.wait(app, lambda: admin.record_state.text() == 'OPEN')
                 admin.record_stop()
                 self.wait(app, lambda: admin.record_state.text() == "COMPLETE")
                 choose("Parameter.Gain")
@@ -168,7 +194,10 @@ class DesktopQtTest(unittest.TestCase):
                 windows.append(restored)
                 restored.show()
                 app.processEvents()
-                self.assertTrue(restored.live_dock.isHidden())
+                restored.load_profile(profile_path)
+                restored_graph = restored.registry.views[graph_id]
+                self.assertEqual(restored_graph.config.bindings, (object_id,))
+                self.assertTrue(restored_graph.dock.isHidden())
 
                 inspection = SysInspect(layout=root / "inspect.ini")
                 windows.append(inspection)

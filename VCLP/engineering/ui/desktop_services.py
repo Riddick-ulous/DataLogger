@@ -2,7 +2,7 @@
 
 from hashlib import file_digest
 from pathlib import Path
-from struct import unpack
+from struct import calcsize as struct_size, unpack
 from time import monotonic_ns
 from uuid import UUID, uuid4
 
@@ -38,7 +38,7 @@ class DesktopServices:
 
     def __init__(self):
         self.discovery = Discovery(lease_ns=30_000_000_000)
-        self.live = None
+        self.live = {}
 
     def discover(self, addresses):
         replies, failures = [], []
@@ -83,34 +83,39 @@ class DesktopServices:
         with self.connect(device, key) as client:
             return client.call(command, **fields)
 
-    def start_live(self, device, key, source):
-        self.close_live()
+    def start_live(self, view_id, device, key, objects, interval_ms):
+        self.close_live(view_id)
         client = self.connect(device, key)
         try:
-            client.call("subscribe", source=source, depth=16)
+            for object_id in objects:
+                client.call("subscribe", object_id=object_id, interval_ns=interval_ms * 1_000_000, depth=16)
         except Exception:
             client.__exit__()
             raise
-        self.live = client, source
+        self.live[view_id] = client, objects
 
-    def poll_live(self):
-        if self.live is None:
-            return (), 0
-        client, source = self.live
-        data = client.call("measure", source=source)
-        return tuple(self.decode_sample(item) for item in data["samples"]), data["dropped"]
+    def poll_live(self, view_id):
+        client, objects = self.live[view_id]
+        results = {}
+        for object_id in objects:
+            data = client.call("measure", object_id=object_id)
+            results[object_id] = tuple(self.decode_sample(item) for item in data["samples"]), data["dropped"]
+        return results
 
     @staticmethod
     def decode_sample(item):
-        if item["type"] != 10:
-            raise ValueError("This display requires an f64 signal")
-        return unpack("<d", item["bits"].to_bytes(8, "little"))[0], item
+        formats = (None, 'B', 'b', 'H', 'h', 'I', 'i', 'Q', 'q', 'f', 'd', 'B', 'i')
+        fmt = formats[item['type']] if 1 <= item['type'] < len(formats) else None
+        if fmt is None:
+            raise ValueError('Unsupported measurement scalar type')
+        return unpack('<' + fmt, item['bits'].to_bytes(8, 'little')[:struct_size('<' + fmt)])[0], item
 
-    def close_live(self):
-        if self.live is not None:
-            client, _ = self.live
-            self.live = None
-            client.__exit__()
+    def close_live(self, view_id=None):
+        keys = tuple(self.live) if view_id is None else (view_id,)
+        for key in keys:
+            if key in self.live:
+                client, _ = self.live.pop(key)
+                client.__exit__()
 
     def apply_calibration(self, device, key, *, kind, object_id=None, coordinates=(), value=None, revision=None):
         tx = str(uuid4())

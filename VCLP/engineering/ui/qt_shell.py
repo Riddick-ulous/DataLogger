@@ -1,12 +1,15 @@
 """Shared Qt Widgets shell for the experimental Engineering applications."""
 from fractions import Fraction
+from pathlib import Path
 
 from engineering.ui.chart_format import Axis
 from engineering.ui.time_window import TimeWindow, finite, format_number
 
-from PySide6.QtCore import QObject, QPointF, QRectF, QRunnable, QSettings, Qt, QThreadPool, Signal
+from PySide6.QtCore import QByteArray, QObject, QPointF, QRectF, QRunnable, QSettings, Qt, QThreadPool, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
-from PySide6.QtWidgets import QDockWidget, QLabel, QMainWindow
+from PySide6.QtWidgets import QDockWidget, QFileDialog, QInputDialog, QLabel, QMainWindow
+
+from engineering.ui.workspace import MAX_FILE, Workspace, load_workspace, save_workspace
 
 STYLE = """
 QMainWindow, QWidget { background: #101927; color: #e2e8f4; font-size: 13px; }
@@ -44,7 +47,9 @@ class _Work(QRunnable):
 class Shell(QMainWindow):
     def __init__(self, app, *, layout=None):
         super().__init__()
+        self.app_name = app
         self.setWindowTitle(f"VCLP · {app}")
+        self.setDockNestingEnabled(True)
         self.setStyleSheet(STYLE)
         self.resize(1100, 740)
         self.pool = QThreadPool(self)
@@ -53,16 +58,82 @@ class Shell(QMainWindow):
         self.pending = set()
         self.closing = False
         self.closed = False
+        menu = self.menuBar().addMenu('Workspace')
+        menu.addAction('Save named profile…', self.save_profile_dialog)
+        menu.addAction('Load profile…', self.load_profile_dialog)
+        menu.addAction('Import legacy dock layout…', self.import_layout_dialog)
 
-    def dock(self, name, widget, area=Qt.RightDockWidgetArea):
+    def dock(self, name, widget, area=Qt.RightDockWidgetArea, *, key=None):
         dock = QDockWidget(name, self)
-        dock.setObjectName(name)
+        dock.setObjectName(key or name)
         dock.setWidget(widget)
         self.addDockWidget(area, dock)
         if not hasattr(self, "displays"):
             self.displays = self.menuBar().addMenu("Displays")
         self.displays.addAction(dock.toggleViewAction())
         return dock
+
+    def workspace_displays(self):
+        return ()
+
+    def install_workspace_displays(self, displays):
+        if displays:
+            raise ValueError('This application does not support live workspace displays')
+
+    def workspace(self, name):
+        return Workspace(name, self.app_name, bytes(self.saveGeometry()), bytes(self.saveState(1)),
+                         self.workspace_displays())
+
+    def apply_workspace(self, profile):
+        if profile.application != self.app_name:
+            raise ValueError('Profile belongs to a different application')
+        previous = self.workspace('Previous layout')
+        self.install_workspace_displays(profile.displays)
+        if ((profile.geometry and not self.restoreGeometry(QByteArray(profile.geometry))) or
+                (profile.docks and not self.restoreState(QByteArray(profile.docks), 1))):
+            self.install_workspace_displays(previous.displays)
+            self.restoreGeometry(QByteArray(previous.geometry))
+            self.restoreState(QByteArray(previous.docks), 1)
+            raise ValueError('Qt could not restore this profile layout')
+        self.statusBar().showMessage(f'Workspace · {profile.name}')
+
+    def save_profile_dialog(self):
+        name, ok = QInputDialog.getText(self, 'Workspace name', 'Profile name')
+        if not ok:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, 'Save workspace profile', '', 'Workspace (*.json)')
+        if path:
+            try:
+                save_workspace(path, self.workspace(name))
+            except (OSError, ValueError) as error:
+                self.report(error)
+
+    def load_profile(self, path):
+        try:
+            self.apply_workspace(load_workspace(path))
+        except (OSError, ValueError) as error:
+            self.report(error)
+
+    def load_profile_dialog(self):
+        path, _ = QFileDialog.getOpenFileName(self, 'Load workspace profile', '', 'Workspace (*.json)')
+        if path:
+            self.load_profile(path)
+
+    def import_layout_dialog(self):
+        path, _ = QFileDialog.getOpenFileName(self, 'Import legacy VCLP dock layout', '', 'Qt layout (*.ini)')
+        if not path:
+            return
+        try:
+            if Path(path).stat().st_size > MAX_FILE:
+                raise ValueError('Legacy layout exceeds the size budget')
+            settings = QSettings(path, QSettings.IniFormat)
+            geometry, docks = (settings.value(field, QByteArray()) for field in ('geometry', 'docks'))
+            if not isinstance(geometry, QByteArray) or not isinstance(docks, QByteArray) or not (geometry or docks):
+                raise ValueError('The legacy file contains no supported Qt layout')
+            self.apply_workspace(Workspace(Path(path).stem, self.app_name, bytes(geometry), bytes(docks),
+                                           self.workspace_displays()))
+        except (OSError, ValueError) as error:
+            self.report(error)
 
     def restore_workspace(self):
         if geometry := self.settings.value("geometry"):

@@ -11,6 +11,7 @@ def main():
     parser.add_argument("--endpoint", default="127.0.0.1:7500")
     parser.add_argument("--expected", type=json.loads)
     parser.add_argument("--workspace", type=Path)
+    parser.add_argument("--profile", type=Path, help="Named JSON workspace profile")
     parser.add_argument("--mdf", type=Path)
     args = parser.parse_args()
     try:
@@ -30,6 +31,8 @@ def main():
         if args.mdf:
             window.open_recording(args.mdf)
     window.show()
+    if args.profile:
+        window.load_profile(args.profile)
     return app.exec()
 
 

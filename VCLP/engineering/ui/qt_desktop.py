@@ -1,17 +1,19 @@
 """Separate experimental FindSys and SysAdmin Qt workspaces."""
-from collections import deque
+from dataclasses import replace
 import json
 from pathlib import Path
 import sys
-from time import monotonic_ns
 
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, QProcess, QSortFilterProxyModel, Qt, QTimer
-from PySide6.QtWidgets import (QAbstractItemView, QFileDialog, QHBoxLayout,
+from PySide6.QtCore import QProcess, QSortFilterProxyModel, Qt, QTimer
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QHBoxLayout,
                                QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy,
-                               QTableView, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+                               QTableWidget, QTableWidgetItem, QTreeView, QVBoxLayout, QWidget)
 
+from engineering.ui.catalog_browser import CatalogModel, signal_compatible
 from engineering.ui.desktop_services import DesktopServices, endpoint, identity
+from engineering.ui.live_display import DisplayRegistry, LiveDisplay
 from engineering.ui.qt_shell import Shell, Trace, heading
+from engineering.ui.workspace import DisplayConfig, KINDS, MAX_DISPLAYS
 
 
 def panel(*widgets):
@@ -116,35 +118,6 @@ class FindSys(Shell):
             self._launch(value)
 
 
-class CatalogModel(QAbstractTableModel):
-    fields = ("name", "kind", "unit", "owner")
-
-    def __init__(self):
-        super().__init__()
-        self.rows = []
-
-    def reset(self, rows):
-        self.beginResetModel()
-        self.rows = rows
-        self.endResetModel()
-
-    def rowCount(self, parent=QModelIndex()):
-        return 0 if parent.isValid() else len(self.rows)
-
-    def columnCount(self, parent=QModelIndex()):
-        return 0 if parent.isValid() else len(self.fields)
-
-    def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
-        if role == Qt.ItemDataRole.DisplayRole and orientation == Qt.Orientation.Horizontal:
-            return self.fields[section].title()
-        return None
-
-    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
-        if role == Qt.ItemDataRole.DisplayRole and index.isValid():
-            return self.rows[index.row()].get(self.fields[index.column()], "")
-        return None
-
-
 class SysAdmin(Shell):
     def __init__(self, *, address="127.0.0.1:7500", expected=None, layout=None):
         super().__init__("SysAdmin", layout=layout)
@@ -152,11 +125,8 @@ class SysAdmin(Shell):
         self.device = None
         self.credential = ""
         self.expected = expected
-        self.live_active = self.polling = self.starting = self.connecting = False
-        self.points = deque(maxlen=512)
-        self.time0 = None
-        self.sample_time = None
-        self.source = "Signal.Value1"
+        self.connecting = False
+        self.registry = DisplayRegistry(lambda config: LiveDisplay(self, config))
         self.endpoint_input = QLineEdit(address)
         self.key = QLineEdit()
         self.key.setPlaceholderText("Engineering credential")
@@ -172,29 +142,27 @@ class SysAdmin(Shell):
         self.filtered = QSortFilterProxyModel(self)
         self.filtered.setSourceModel(self.model)
         self.filtered.setFilterCaseSensitivity(Qt.CaseInsensitive)
+        self.filtered.setRecursiveFilteringEnabled(True)
+        self.filtered.setFilterRole(Qt.ItemDataRole.UserRole)
         search = QLineEdit()
-        search.setPlaceholderText("Filter Catalog by name")
-        search.textChanged.connect(self.filtered.setFilterFixedString)
-        self.catalog = QTableView()
+        search.setPlaceholderText('Search name, source, owner or UUID')
+        search.textChanged.connect(self.filter_catalog)
+        self.catalog = QTreeView()
         self.catalog.setModel(self.filtered)
-        self.catalog.verticalHeader().hide()
+        self.catalog.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.catalog.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.catalog.horizontalHeader().setStretchLastSection(True)
-        self.dock("Channel Browser", panel(search, self.catalog), Qt.LeftDockWidgetArea)
+        self.catalog.setDragEnabled(True)
+        self.catalog.setUniformRowHeights(True)
+        self.catalog.header().setStretchLastSection(True)
+        self.display_kind = QComboBox()
+        self.display_kind.addItems(KINDS)
+        self.dock('Channel Browser', panel(search, self.catalog, self.display_kind,
+                                          button('Add display from selection', self.add_selected_display)), Qt.LeftDockWidgetArea)
         self.properties = details()
-        self.dock("Properties", self.properties)
+        self.dock('Properties', self.properties)
         self.catalog.selectionModel().currentChanged.connect(self.show_properties)
         self.diagnostic = details()
-        self.dock("Diagnostics", panel(button("Read System Core", self.read_diagnostics), self.diagnostic)).hide()
-        self.trace = Trace()
-        self.value = QLabel("No subscription")
-        self.provenance = QLabel()
-        self.age = QLabel()
-        self.provenance.setWordWrap(True)
-        self.live_dock = self.dock("Live Measurement", panel(button("Subscribe to selected signal", self.start_live),
-                                                             self.value, self.age, self.provenance, self.trace),
-                                   Qt.BottomDockWidgetArea)
-        self.live_dock.visibilityChanged.connect(self.display_visibility)
+        self.dock('Diagnostics', panel(button('Read System Core', self.read_diagnostics), self.diagnostic)).hide()
         self.recording_name = QLineEdit("engineering-session")
         self.record_state = QLabel("Recording status unavailable")
         self.record_dock = self.dock("Recording", panel(self.recording_name,
@@ -219,7 +187,7 @@ class SysAdmin(Shell):
     def connect_device(self):
         if self.connecting:
             return
-        self.stop_live()
+        self.stop_displays()
         self.connecting = True
         self.device = None
         self.connection.setText("Connecting…")
@@ -237,7 +205,10 @@ class SysAdmin(Shell):
             self.credential = key
             self.key.clear()
             self.model.reset(rows)
-            self.catalog.setColumnWidth(0, 230)
+            self.catalog.expandToDepth(0)
+            self.catalog.setColumnWidth(0, 175)
+            for view in self.registry.views.values():
+                view.update_bindings()
             self.connection.setText(f"{self.device.firmware} · Catalog generation {self.device.generation}")
             self.set_status(status)
             self.statusBar().showMessage("Connected")
@@ -256,10 +227,12 @@ class SysAdmin(Shell):
         if self.connecting:
             self.report(ValueError("Connection request is still in progress"))
             return
-        self.stop_live()
+        self.stop_displays()
         self.device = None
         self.credential = ""
         self.model.reset([])
+        for view in self.registry.views.values():
+            view.update_bindings()
         self.connection.setText("Disconnected")
         self.summary.setText("No connected device")
         self.properties.clear()
@@ -283,95 +256,92 @@ class SysAdmin(Shell):
     def read_diagnostics(self):
         self.request("diagnostics", lambda samples: show_json(self.diagnostic, samples))
 
+    def filter_catalog(self, text):
+        self.filtered.setFilterFixedString(text)
+        if text:
+            self.catalog.expandAll()
+
     def selection(self):
-        index = self.filtered.mapToSource(self.catalog.currentIndex())
-        return self.model.rows[index.row()] if index.isValid() else None
+        return self.model.descriptor(self.filtered.mapToSource(self.catalog.currentIndex()))
 
     def show_properties(self, *_):
-        show_json(self.properties, self.selection() or {})
+        row = self.selection()
+        show_json(self.properties, row | {'quality': self.model.quality.get(row['object_id'], 'Unavailable')} if row else {})
 
-    def start_live(self):
-        device, key, row = self.device, self.credential, self.selection()
-        if self.starting or self.live_active:
+    def validate_display_bindings(self, config):
+        for identity in config.bindings:
+            row = self.model.by_id(identity)
+            if row is None or not signal_compatible(row):
+                raise ValueError(f'No compatible Catalog signal for {identity}')
+
+    def add_selected_display(self):
+        rows = [self.model.descriptor(self.filtered.mapToSource(index))
+                for index in self.catalog.selectionModel().selectedRows()]
+        rows = [row for row in rows if row is not None]
+        if not rows:
+            self.report(ValueError('Select compatible Catalog signals first'))
             return
-        if not device or not row or row["name"] != self.source:
-            self.report(ValueError("Select Signal.Value1, the admitted signal in this host adapter"))
-            return
-        self.starting = True
-        self.points.clear()
-        self.time0 = None
-        self.trace.series([], row["unit"])
-        unit = row["unit"]
-
-        def started(_):
-            self.starting = False
-            if self.live_dock.isVisible() and self.device == device and not self.closing:
-                self.live_active = True
-                self.trace.unit = unit
-                self.value.setText("Waiting for native samples")
-            else:
-                self.submit(self.service.close_live)
-
-        def failed(error):
-            self.starting = False
+        try:
+            kind = self.display_kind.currentText()
+            config = DisplayConfig.create(kind, f'{kind} · {rows[0]["name"]}'[:80],
+                                          [row['object_id'] for row in rows])
+            self.validate_display_bindings(config)
+            view = self.create_display(config)
+            view.dock.show()
+            QTimer.singleShot(0, view, view.start)
+        except ValueError as error:
             self.report(error)
 
-        self.submit(lambda: self.service.start_live(device, key, self.source), started, failed)
+    def create_display(self, config):
+        if len(self.registry.views) >= MAX_DISPLAYS:
+            raise ValueError('Workspace display budget exceeded')
+        view = self.registry.create(config)
+        dock = self.dock(config.title, view, Qt.BottomDockWidgetArea, key=f'display:{config.id}')
+        view.dock = dock
+        dock.visibilityChanged.connect(lambda visible: None if visible or self.closing else view.stop())
+        view.quality.connect(lambda identity, quality: self.observe_quality(view, identity, quality))
+        view.removeRequested.connect(lambda: self.remove_display(config.id))
+        view.bindRequested.connect(lambda identities: self.bind_display(view, identities))
+        return view
 
-    def stop_live(self):
-        if self.live_active:
-            self.live_active = False
-            self.submit(self.service.close_live)
-        self.sample_time = None
-        self.points.clear()
-        self.value.setText("No subscription")
-        self.provenance.clear()
-        self.age.clear()
-        self.trace.series([], self.trace.unit)
+    def bind_display(self, view, identities):
+        try:
+            config = replace(view.config, bindings=identities)
+            self.validate_display_bindings(config)
+            view.reconfigure(config)
+            view.start()
+        except ValueError as error:
+            self.report(error)
 
-    def display_visibility(self, visible):
-        if not visible and not self.closing:
-            self.stop_live()
+    def observe_quality(self, display, identity, quality):
+        others = (view for view in self.registry.views.values() if view is not display)
+        if quality != 'Unavailable' or not any(view.active and identity in view.last for view in others):
+            self.model.observe_quality(identity, quality)
+            if (row := self.selection()) is not None and row['object_id'] == identity:
+                self.show_properties()
+
+    def remove_display(self, identity):
+        view = self.registry.remove(identity)
+        self.removeDockWidget(view.dock)
+        view.dock.deleteLater()
+
+    def stop_displays(self):
+        for view in self.registry.views.values():
+            view.stop()
 
     def poll(self):
-        if not self.live_active or self.polling or self.closing:
-            return
-        self.polling = True
+        if not self.closing:
+            for view in self.registry.views.values():
+                view.poll()
 
-        def received(reply):
-            self.polling = False
-            if not self.live_active:
-                return
-            rows, dropped = reply
-            for index, (value, row) in enumerate(rows):
-                timestamp = row["source_ns"]
-                if self.time0 is None:
-                    self.time0 = timestamp
-                x = (timestamp - self.time0) * 1e-9
-                if index == 0 and dropped:
-                    self.points.append((x, float("nan")))
-                self.points.append((x, value if row["quality"] & 1 else float("nan")))
-                self.sample_time = monotonic_ns()
-                self.value.setText(f"{value:.6g} {self.trace.unit}  ·  {self.source}" if row["quality"] & 1
-                                   else "Invalid sample")
-                self.provenance.setText(f"Quality 0x{row['quality']:02x} · source node {row['node']} / core {row['core']} / task {row['task']}\n"
-                                        f"Boot {row['boot']} · generation {row['generation']} · commit {row['commit']}\n"
-                                        f"Source {timestamp} ns · dispatch {row['dispatch_ns']} ns · sequence {row['source_seq']}")
-            self.trace.series(self.points, self.trace.unit)
-            if self.sample_time is not None:
-                elapsed = (monotonic_ns() - self.sample_time) / 1e6
-                self.age.setText(f"{elapsed:.0f} ms since local receipt")
-                if elapsed > 1000:
-                    self.value.setText("No recent samples")
-            if dropped:
-                self.statusBar().showMessage(f"Measurement queue dropped {dropped} samples")
+    def workspace_displays(self):
+        return tuple(view.config for view in self.registry.views.values())
 
-        def failed(error):
-            self.polling = False
-            self.stop_live()
-            self.report(error)
-
-        self.submit(self.service.poll_live, received, failed)
+    def install_workspace_displays(self, displays):
+        for identity in tuple(self.registry.views):
+            self.remove_display(identity)
+        for config in displays:
+            self.create_display(config)
 
     def record_start(self):
         self.request("record-start", self.set_recording, name=self.recording_name.text())
