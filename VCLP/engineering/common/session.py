@@ -122,6 +122,12 @@ class EngineeringSession:
     def reconcile_deployment(self, manifest):
         return self._deploy("verify", manifest)
 
+    def recover_deployment(self, manifest):
+        self._check("rollback", "deployment")
+        if self.deployment_service is None:
+            raise LookupError("deployment service unavailable")
+        return self.deployment_service.recover_failed_start(self.principal, manifest)
+
     def _deploy(self, action, manifest):
         self._check(action, "deployment")
         if self.deployment_service is None:

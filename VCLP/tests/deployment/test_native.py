@@ -193,7 +193,10 @@ class NativeDeploymentTest(unittest.TestCase):
                             fresh.stdin.close()
                             self.assertEqual(fresh.wait(timeout=5), 0)
                 else:
-                    self.assertEqual(deploy.recover_failed_start("operator", manifest(b"A", 1)), first)
+                    recovering_session = EngineeringSession("operator", calibration=None, authorize=authorize,
+                                                           deployment_service=deploy)
+                    self.assertEqual(recovering_session.recover_deployment(manifest(b"A", 1)), first)
+                    self.assertEqual(recovering_session.deployment()["active_generation"], 7)
                     self.assertEqual(owner.request("status"), "RUNNING RUNNING")
                     self.assertEqual(owner.readback(), ("A", NativePublication(7, (43, 11))))
                     self.assertEqual(deploy.status()["active_generation"], 7)
