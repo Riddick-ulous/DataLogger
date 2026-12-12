@@ -29,6 +29,14 @@ def resolve_calibration(root, segment, catalog):
         if event_file.is_symlink() or not event_file.is_file() or (
                 hashlib.sha256(event_file.read_bytes()).hexdigest() != event_digest):
             raise ValueError("unverified native calibration MDF")
+    raw_can = plan.get("raw_can")
+    if raw_can and "sha256" in raw_can:
+        path = root / "raw-can.mf4"
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("missing native raw CAN MDF")
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != raw_can["sha256"]:
+                raise ValueError("unverified native raw CAN MDF")
     references = {}
     revisions = plan["revision_references"]
     if len(revisions) > 32 or set(revisions.values()) != set(range(1, len(revisions) + 1)):

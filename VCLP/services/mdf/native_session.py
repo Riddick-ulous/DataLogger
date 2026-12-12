@@ -9,15 +9,17 @@ from uuid import UUID
 from core.diagnostics.events import RECORD
 from services.calibration.journal import CalibrationEvents
 from services.mdf.native.profile_b import compile_group
+from services.mdf.native_can_session import NativeCanSession
 from services.mdf.native_segments import NativeSegments, persist
 from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handle, active, boot, interval, now, segment_rows=0, event_capacity=256):
+    def __init__(self, path, binary, bank, handle, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None):
         self.bank = bank
         self.binary = binary
         self.event_file_sha256 = None
+        self.can_result = None
         self.path = path
         self.references = {}
         self.events = []
@@ -59,6 +61,13 @@ class NativeSession:
                 raise
             finally:
                 fifo.unlink()
+        try:
+            self.can = NativeCanSession(path, can_writer, bank) if can_writer else None
+        except BaseException:
+            self._command("14")
+            self.writer.kill()
+            self.writer.wait()
+            raise
         self.status = {"status": "OPEN"}
         persist(path / "recording-status.json", json.dumps(self.status).encode())
 
@@ -85,6 +94,7 @@ class NativeSession:
             "source": self.context, "revision_references": self.references,
             "calibration_events": self.events,
             "calibration_mdf_sha256": self.event_file_sha256,
+            "raw_can": self.can_result,
         }, sort_keys=True).encode())
 
     def _events(self, observations):
@@ -141,6 +151,12 @@ class NativeSession:
     def close(self, *, invalidated=False):
         try:
             self.status.update(self.stats(close=True))
+            if self.can is not None:
+                try:
+                    self.can_result = self.can.close()
+                except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+                    self.can_result = {"error": str(error)}
+                self.status["raw_can"] = self.can_result
             try:
                 rc = self.writer.wait(timeout=10)
             except subprocess.TimeoutExpired:
@@ -153,7 +169,8 @@ class NativeSession:
                 self.status["mandatory_writer_error"] = str(error)
             if self.event_exhausted:
                 self.status["mandatory_event_reservation_exhausted"] = True
-            if (rc or self.status["lost"] or invalidated or self.event_exhausted or
+            can_failed = self.can_result and any(self.can_result.get(key) for key in ("lost", "error", "writer_exit"))
+            if (can_failed or rc or self.status["lost"] or invalidated or self.event_exhausted or
                     "mandatory_writer_error" in self.status):
                 self.status["status"] = "INCOMPLETE"
             else:

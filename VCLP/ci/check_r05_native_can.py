@@ -1,0 +1,85 @@
+"""Verify bounded MLSD records emitted by the actual Virtual ECU ingress."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from shlex import quote
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from uuid import UUID
+
+from asammdf import MDF
+from mdfreader import Mdf
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from services.mdf.session_probe import scan_probe_session
+
+
+def run(writer, can, folder):
+    lengths = [0, 8, 64, 64]
+    vectors = [bytes((bus * 47 + index * 19) % 256 for index in range(length))
+               for bus, length in enumerate(lengths)]
+    stimulus = [dict(command="can-frame", bus=bus, id=289 + bus, dlc=dlc, flags=flags,
+                     payload=payload.hex())
+                for bus, (dlc, flags, payload) in enumerate(zip([0, 8, 15, 15], [0, 2, 12, 31], vectors))]
+
+    def record(name, can_binary, frames):
+        out = folder / name
+        requests = [dict(command="record-start", path=str(out), backend="native",
+                         objects=[str(UUID(int=2))], raw_can=True),
+                    {"command": "frame"}, *frames, {"command": "frame"}, {"command": "record-stop"}]
+        result = subprocess.run([sys.executable, "-m", "engineering.cli", "--editable",
+                                 "--journal", folder / f"{name}.journal", "--native-writer", writer,
+                                 "--native-can-writer", can_binary],
+                                cwd=ROOT, input="\n".join(map(json.dumps, requests)),
+                                text=True, capture_output=True, check=True, timeout=20)
+        responses = [json.loads(line) for line in result.stdout.splitlines()]
+        assert all("result" in response for response in responses), responses[-6:]
+        return out, responses[-1]["result"]
+
+    out, status = record("normal", can, stimulus)
+    assert status["status"] == "COMPLETE" and status["raw_can"]["records"] == 6, status
+    plan = json.loads((out / "capture-plan.json").read_bytes())
+    raw_path = out / "raw-can.mf4"
+    assert hashlib.sha256(raw_path.read_bytes()).hexdigest() == plan["raw_can"]["sha256"]
+    segment, = scan_probe_session(out)["complete"]
+    assert Mdf(str(out / segment)).get_channel_data("Signal.Value1").tolist() == [5., 5.]
+    with MDF(raw_path) as mdf:
+        for name, expected in {
+            "BusChannel": [0, 0, 1, 2, 3, 0], "ID": [0x321, 289, 290, 291, 292, 0x321],
+            "IDE": [0, 0, 0, 0, 1, 0], "DLC": [8, 0, 8, 15, 15, 8],
+            "DataLength": [8, *lengths, 8], "Dir": [0, 0, 1, 0, 1, 0],
+            "EDL": [0, 0, 0, 1, 1, 0], "BRS": [0, 0, 0, 1, 1, 0], "ESI": [0, 0, 0, 0, 1, 0],
+        }.items():
+            assert mdf.get("CAN_DataFrame." + name, raw=name != "DataLength").samples.tolist() == expected, name
+        payload = mdf.get("CAN_DataFrame.DataBytes", raw=True).samples
+        assert [bytes(row[:length]) for row, length in zip(payload[1:-1], lengths, strict=True)] == vectors
+        for name, expected in {"SourceNs": list(range(2, 8)), "ReceiveNs": list(range(2, 8)),
+                               "Sequence": list(range(1, 7)), "Epoch": [0] * 6, "Quality": [1] * 6, "LostBefore": [0] * 6}.items():
+            assert mdf.get(name).samples.tolist() == expected, name
+        for name, offset in (("Boot0", 0), ("Boot8", 8)):
+            value = int.from_bytes(bytes.fromhex(plan["source"]["boot"])[offset:offset+8], "little")
+            assert mdf.get(name).samples.tolist() == [value] * 6, name
+    other = Mdf(str(raw_path), convert_after_read=False)
+    assert other.get_channel_data("CAN_DataFrame.ID", raw_data=True).tolist() == [0x321, 289, 290, 291, 292, 0x321]
+    delayed = folder / "delay.sh"
+    delayed.write_text(f'#!/bin/sh\nsleep 2\nexec {quote(str(can))} "$@"\n')
+    delayed.chmod(0o700)
+    out, saturated = record("saturated", delayed, stimulus * 30)
+    assert saturated["status"] == "INCOMPLETE" and saturated["values"] == 2, saturated
+    records, lost = (saturated["raw_can"][key] for key in ("records", "lost"))
+    assert records + lost == 122 and lost == saturated["raw_can"]["terminal_loss"] > 0 and not (out / "manifest.json").exists(), saturated
+    with MDF(out / "raw-can.mf4") as mdf:
+        assert mdf.get("Sequence").samples.tolist() == list(range(1, records + 1))
+    return {"normal": status, "saturated": saturated}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("writer", type=Path)
+    parser.add_argument("can_writer", type=Path)
+    args = parser.parse_args()
+    with TemporaryDirectory() as directory:
+        print(json.dumps(run(args.writer.resolve(), args.can_writer.resolve(), Path(directory)), indent=2))

@@ -4,6 +4,7 @@
 #include "generated_virtual_bindings.hpp"
 #include "services/capture/committed.hpp"
 #include "services/capture/host_profile_b.hpp"
+#include "services/capture/host_raw_can.hpp"
 #include <csignal>
 
 #include <charconv>
@@ -81,6 +82,7 @@ static void run_boot(std::string_view boot_hex, bool trace) {
     vclp::capture::CommittedQueue capture(1, 1);
 #if defined(__linux__)
     vclp::capture::HostProfileB recording;
+    vclp::capture::HostRawCan raw_recording;
 #endif
     BatchRing mirror_ring(1, 1);
     StoreReceiver mirror(store, mirror_ring, 1, generated_generation);
@@ -120,6 +122,22 @@ static void run_boot(std::string_view boot_hex, bool trace) {
                 path.find('\0') == std::string::npos;
             std::cout << "record " << (valid && recording.start(path.c_str(), interval, source, generated_generation))
                       << '\n' << std::flush;
+            continue;
+        }
+        if (action == 17) {
+            std::string hex;
+            check(bool(std::cin >> hex));
+            std::string path(hex.size() / 2, '\0');
+            const bool valid = hex.size() <= 8192 &&
+                hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
+                path.find('\0') == std::string::npos;
+            std::cout << "raw " << (valid && raw_recording.start(path.c_str()))
+                      << '\n' << std::flush;
+            continue;
+        }
+        if (action == 18) {
+            raw_recording.stop();
+            std::cout << "raw " << raw_recording.accepted << ' ' << raw_recording.lost << ' ' << raw_recording.terminal_loss() << '\n' << std::flush;
             continue;
         }
         if (action == 13 || action == 14) {
@@ -223,13 +241,22 @@ static void run_boot(std::string_view boot_hex, bool trace) {
         }
         check(!use_peer);
         use_can = true;
-        check(action == 1 || action == 0);
+        check(action == 1 || action == 0 || action == 16);
         Frame frame{.id = 0x321, .length = 8, .extended = false};
         unsigned bus, quality;
         std::string payload, frame_boot;
         check(bool(std::cin >> bus >> frame.sequence >> frame.epoch >> frame.source_ns
                             >> frame.rx_ns >> quality >> frame_boot >> payload));
-        check(bus < routes.size() && quality <= 127 && hex_bytes(payload, std::span{frame.payload}.first(8)));
+        unsigned dlc = 8, length = 8, flags = 0;
+        if (action == 16) check(bool(std::cin >> frame.id >> dlc >> length >> flags));
+        constexpr std::array<unsigned, 16> lengths{0,1,2,3,4,5,6,7,8,12,16,20,24,32,48,64};
+        check(bus < routes.size() && quality <= 127 && flags < 32 && dlc < lengths.size() &&
+              length == lengths[dlc] && (length <= 8 || (flags & 4)) &&
+              (!(flags & 24) || (flags & 4)) &&
+              frame.id <= ((flags & 1) ? 0x1fffffffU : 0x7ffU) &&
+              (length == 0 ? payload == "-" : hex_bytes(payload, std::span{frame.payload}.first(length))));
+        frame.length = length;
+        frame.extended = flags & 1;
         std::array<std::uint8_t, 16> decoded_boot;
         check(hex_bytes(frame_boot, decoded_boot));
         if (decoded_boot != source.boot) {
@@ -238,9 +265,12 @@ static void run_boot(std::string_view boot_hex, bool trace) {
         }
         frame.bus = bus;
         frame.quality = quality;
+#if defined(__linux__)
+        raw_recording.publish(frame, decoded_boot, dlc, flags);
+#endif
         const auto outcome = routes[bus].decode(frame);
         std::cout << "rx " << static_cast<unsigned>(outcome) << '\n' << std::flush;
-        if (outcome != Result::decoded) continue;
+        if (outcome != Result::decoded || action == 16) continue;
         check(release(frame.rx_ns, action == 1) == (action == 1 ? VCLP_OK : VCLP_TIMEOUT));
     }
     while (capture.receive(export_batch)) {}

@@ -22,7 +22,7 @@ from simulation.virtual_ecu.native_bank import NativeBank
 
 
 class HostClient:
-    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None):
+    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None, native_can_writer=None):
         self.bank, self.boot = bank, boot
         self.seq = 0
         self.tick = 0
@@ -30,6 +30,7 @@ class HostClient:
         self.writer = self.recorder = self.encoder = None
         self.closed_recording = self.native_recording = None
         self.native_writer = native_writer
+        self.native_can_writer = native_can_writer
         self.record_rows = []
         self.authorize = lambda actor, action, _: actor == principal and (
             editable or action.lower() in {"read", "open", "subscribe", "status"})
@@ -79,6 +80,9 @@ class HostClient:
             if selection != [str(UUID(int=2))]:
                 raise ValueError("native backend admits the committed Virtual ECU output only")
             handle = self.bank.catalog.handle(selection[0])
+            capture_can = args.get("raw_can", False)
+            if type(capture_can) is not bool or (capture_can and self.native_can_writer is None):
+                raise ValueError("native raw CAN backend was not configured by the host")
             interval = args.get("interval_ns", 0)
             event_capacity = args.get("event_capacity", 256)
             if type(event_capacity) is not int or not 1 <= event_capacity <= 256:
@@ -94,7 +98,8 @@ class HostClient:
                 if interval > (1 << 64) - 1:
                     raise ValueError("recording interval out of range")
                 self.native_recording = NativeSession(path, self.native_writer, self.bank, handle,
-                                                      active, self.boot, interval, self.tick, segment_rows, event_capacity)
+                                                      active, self.boot, interval, self.tick, segment_rows, event_capacity,
+                                                      self.native_can_writer if capture_can else None)
             except BaseException:
                 self.acquisition.close(token)
                 raise
@@ -176,6 +181,23 @@ class HostClient:
             return [row for row in view["objects"] if term in row["name"].casefold()]
         if cmd == "history":
             return eng.history()
+        if cmd == "can-frame":
+            eng._check("record", "capture")
+            payload = bytes.fromhex(args["payload"])
+            bus, identifier, dlc, flags = (args[key] for key in ("bus", "id", "dlc", "flags"))
+            lengths = (0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64)
+            if (any(type(v) is not int for v in (bus, identifier, dlc, flags)) or
+                    not 0 <= bus < 4 or not 0 <= dlc < 16 or not 0 <= flags < 32 or
+                    not 0 <= identifier <= (0x1fffffff if flags & 1 else 0x7ff) or
+                    len(payload) != lengths[dlc] or (len(payload) > 8 or flags & 24) and not flags & 4):
+                raise ValueError("invalid virtual CAN frame")
+            self.seq += 1
+            self.bank.send(f"16 {bus} {self.seq} 0 {self.tick} {self.tick} 1 {self.boot} "
+                           f"{payload.hex() or '-'} {identifier} {dlc} {len(payload)} {flags}")
+            answer = self.bank.reply().split()
+            if len(answer) != 2 or answer[0] != "rx":
+                raise RuntimeError("native raw CAN ingress rejected")
+            return int(answer[1])
         if cmd == "frame":
             self.seq += 1
             self.bank.send(f"1 0 {self.seq} 0 {self.tick} {self.tick} 1 {self.boot} 0204000000000000")
@@ -264,6 +286,7 @@ def main():
     parser.add_argument("--journal", type=Path, required=True)
     parser.add_argument("--editable", action="store_true", help="enable calibration for this local host operator")
     parser.add_argument("--native-writer", type=Path)
+    parser.add_argument("--native-can-writer", type=Path)
     args = parser.parse_args()
     model = VirtualECU(42)
     model.boot()
@@ -276,7 +299,8 @@ def main():
         bank.send(boot)
         host = HostClient(bank, initial, boot, FileJournal(args.journal),
                           str(os.getuid()), editable=args.editable,
-                          native_writer=args.native_writer.resolve(strict=True) if args.native_writer else None)
+                          native_writer=args.native_writer.resolve(strict=True) if args.native_writer else None,
+                          native_can_writer=args.native_can_writer.resolve(strict=True) if args.native_can_writer else None)
         try:
             for line in sys.stdin:
                 try:
