@@ -20,7 +20,7 @@ def run(binary, folder, *, mixed=False):
     selection = [str(UUID(int=n)) for n in (16, 2, *range(6, 16))]
     if mixed:
         selection = [str(UUID(int=n)) for n in (17, 2, 10)]
-    start = dict(command="record-start", backend="native", path=str(target), objects=selection)
+    start = dict(command="record-start", backend="native", path=str(target), objects=selection, fifo_bytes=16384)
     requests = [dict(start, objects=[selection[0]] * 2), dict(start, objects=[str(UUID(int=3))]),
                 start, *[{"command": "frame"}] * 19, {"command": "measure"}, {"command": "record-stop"}]
     result = subprocess.run([sys.executable, "-m", "engineering.cli", "--editable",
@@ -31,9 +31,9 @@ def run(binary, folder, *, mixed=False):
     assert all("error" in reply for reply in replies[:2]), replies
     assert all("result" in reply for reply in replies[2:]), replies
     assert replies[-2]["result"]["dropped"] == 3
-    assert replies[-1]["result"]["lost"] == 0 and replies[-1]["result"]["status"] == "COMPLETE"
-    name, = scan_probe_session(target)["complete"]
-    data = Mdf(str(target / name))
+    assert replies[-1]["result"]["lost"] == 0 and replies[-1]["result"]["status"] == "COMPLETE", replies[-1]
+    artifact, = scan_probe_session(target)["complete"]
+    data = Mdf(str(target / artifact))
     plan = json.loads((target / "capture-plan.json").read_bytes())
     assert plan["source"]["objects"] == selection
     types = ("u8", "i8", "u16", "i16", "u32", "i32", "u64", "i64", "f32", "bool", "enum32", "f64")
@@ -62,7 +62,7 @@ def run(binary, folder, *, mixed=False):
         assert plan["contexts"][1]["task"] == 10
     return {"selected": len(selection), "scalar_types": ("f64", "u32") if mixed else types, "origin_count": 2 if mixed else 1,
             "verified_values": len(selection) * 19, "display_dropped": 3,
-            "artifact_bytes": (target / name).stat().st_size}
+            "artifact_bytes": (target / artifact).stat().st_size}
 
 
 if __name__ == "__main__":

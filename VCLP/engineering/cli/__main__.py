@@ -89,6 +89,9 @@ class HostClient:
             capture_can = args.get("raw_can", False)
             if type(capture_can) is not bool or (capture_can and self.native_can_writer is None):
                 raise ValueError("native raw CAN backend was not configured by the host")
+            fifo_bytes = args.get("fifo_bytes", 4096)
+            if type(fifo_bytes) is not int or fifo_bytes not in (4096, 8192, 16384, 32768, 65536):
+                raise ValueError("invalid native measurement FIFO size")
             interval = args.get("interval_ns", 0)
             event_capacity = args.get("event_capacity", 256)
             if type(event_capacity) is not int or not 1 <= event_capacity <= 256:
@@ -106,7 +109,7 @@ class HostClient:
                     raise ValueError("recording interval out of range")
                 self.native_recording = NativeSession(path, self.native_writer, self.bank, handles,
                                                       active, self.boot, interval, self.tick, segment_rows, event_capacity,
-                                                      self.native_can_writer if capture_can else None)
+                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes)
             except BaseException:
                 self.acquisition.close(token)
                 raise

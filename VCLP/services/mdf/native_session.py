@@ -16,7 +16,7 @@ from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096):
         self.bank = bank
         self.binary = binary
         self.event_file_sha256 = None
@@ -58,7 +58,7 @@ class NativeSession:
                     command.append(str(self.segment_rows))
                 self.writer = subprocess.Popen(command, stdin=capture)
             try:
-                self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {interval} {len(handles)} {slots}", "record 1")
+                self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {interval} {fifo_bytes} {len(handles)} {slots}", "record 1")
                 opened = True
                 self.add_dataset(active)
                 self._events([self.encoder.checkpoint(now, active.identity)])

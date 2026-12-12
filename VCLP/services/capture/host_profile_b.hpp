@@ -20,7 +20,7 @@ public:
     ~HostProfileB() { stop(); }
 
     bool start(const char* fifo, std::uint64_t interval, runtime::SourceIdentity source, runtime::SourceIdentity slow_source,
-               std::uint32_t generation, std::span<const Binding> selection) {
+               std::uint32_t generation, std::span<const Binding> selection, unsigned fifo_bytes) {
         if (fd_ >= 0 || selection.empty() || selection.size() > bindings_.size()) return false;
         for (auto item : selection)
             if (!item.type || item.type > 12) return false;
@@ -32,8 +32,8 @@ public:
             stop();
             return false;
         }
-        pipe_bytes = ::fcntl(fd_, F_SETPIPE_SZ, 4096);
-        if (pipe_bytes < 512 || pipe_bytes > 4096) {
+        pipe_bytes = ::fcntl(fd_, F_SETPIPE_SZ, fifo_bytes);
+        if (pipe_bytes < 512 || pipe_bytes > static_cast<int>(fifo_bytes)) {
             stop();
             return false;
         }
