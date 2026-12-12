@@ -1,5 +1,60 @@
 # Implementation status — Run 001
 
+## R05 independent acquisition and idle Core scheduling · 2026-12-12
+
+Tested code through `a7b2d76`. The Engineering CLI now offers an
+opt-in periodic Profile B schedule with phase, plus a Linux host
+monotonic mode. Timing and existing command dispatch run on the same
+Engineering owner strand. Native sampling takes the last real
+committed snapshot and writes through the existing bounded FIFO. The
+existing Profile A release-triggered behavior, default Python
+recorder and pinned MDF/CAN writer are unchanged.
+
+- **Scheduling evidence:** SIL commands advance the logical clock
+  explicitly, with a zero advance available to perform acquisition
+  after the producer at the same timestamp. The monotonic host loop
+  processes ready commands, then runs the due acquisition; the MDF
+  captures host dispatch time. The capture-plan phase and interval,
+  last scheduled slot, last capture attempt, skipped periods and
+  unavailable baseline counters are available. The approved B row
+  format is unchanged. Individual scheduled timestamps are not
+  serialized alongside every row. If intervals are missed, the
+  scheduler attempts only the latest due acquisition; no backfill.
+- **Independent reconstruction:** A deterministic 25 Hz publisher
+  at 100 Hz recording produced 16 rows from four commits, with 12
+  held rows. A 100 Hz publisher at 25 Hz recording selected four of
+  16 commits. In the idle-input monotonic session, native recording
+  continued for the held publication while no commands or frames
+  arrived. The test verified that the original commit and source
+  timestamp were preserved. One SIL jump reported two missed
+  opportunities without inventing measurement rows.
+- **Core autonomy:** The same host owner clock issues the due 1 Hz
+  sample without a frame. A monotonic idle-input test verified two
+  Core rows. A deterministic SIL session with zero task releases
+  reconstructed 66 rows through two segments, including a deliberate
+  two-interval gap. Existing coverage of six authoritative providers
+  and all 76 channel definitions is unchanged. No new event producers.
+- **Still open:** The Engineering host still admits one active group
+  of up to 12 selected channels. Independent multi-group scheduling
+  and the 64/256/1024-channel admission profiles require separate
+  native endpoints and session-scoped planning. Never-received
+  measurements are counted as unavailable rather than encoded as
+  valid samples. Generalized stale/fallback and context rollover,
+  native D3/D4, continuous CAN/event rotation, trigger and retention,
+  resource measurement and target verification remain open.
+
+MDF-001 and MDF-002 retain partial prior user-only evidence. MDF-003
+adds deterministic independent periodic Profile B evidence,
+while the combined CAN/calibration regression passed. MDF-004 keeps
+prior partial recovery evidence. No combined sustained benchmark
+or physical qualification was claimed. Python remains the default.
+
+Plan validator, structured spec check, 20 host CTests, 31 MDF/XCP
+checks and 2 Engineering, 2 Acquisition, 3 Calibration regressions
+passed. New evidence is in `recording-research/R05-independent-clock-linux.json`.
+Next split recording admission into per-group bounded native endpoints
+and connect the native D3/D4 subscription transport.
+
 ## R05 generalized native Engineering recording · 2026-12-12
 
 Tested code through `1175a05`. The Engineering CLI accepts an

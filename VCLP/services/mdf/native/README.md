@@ -144,3 +144,11 @@ Pass `--native-can-writer /tmp/vclp-r05-can` to the Linux Engineering CLI
 and request `"raw_can":true` at native recording start. Raw CAN and System
 Core files are finalized at stop. The Core artifact includes all approved
 periodic channels, with unavailable providers explicitly invalid.
+
+For independent Profile B capture, set `"periodic":true`, configure
+`interval_ns` (at least 1 ms in the current host profile) and optionally
+`phase_ns` within the first interval. `--realtime` drives native
+acquisition and Core sampling from the host monotonic clock even when
+standard input is idle. For deterministic SIL use `advance-clock` with
+`delta_ns`. A zero advance samples after any preceding same-time
+publication. The backend reports missed intervals and does not backfill.
