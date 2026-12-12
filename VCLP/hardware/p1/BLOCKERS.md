@@ -15,14 +15,15 @@ The cloud host itself has no physical fixture.
 | WP | Status | What unblocks the acceptance test |
 | --- | --- | --- |
 | WP2.01 / HW-001–002 | PARTIAL physical inventory | Close board revision, schematic match, power, exact BSP provenance and complete pin matrix. Distinct local CID hashes observed; duplicate factory USB/CPU serials require provisioning workaround. |
-| WP2.02 / HW-003–004 | Factory boot/access observed; formal tests open | Full runner PASS operator-reported; review local evidence and validate progress revision; obtain pinned BSP/image, clean build, original backup, UART/JTAG and supported flash/recovery tools; prove recovery. |
-| WP2.03 / AMP-001–003 | Bench blocked | WP2.02 and an AMP-capable BSP, isolated fixture and evidence for independent runtimes, memory/IRQ separation, load and reset behavior. |
+| WP2.02 / HW-003–004 | PARTIAL physical evidence | Pinned SDK builds, validated RT-A backup, physical MaskROM/RAM loader, normal Loader write and new firmware boot observed. Actual factory restore and formal acceptance remain open. |
+| WP2.03 / AMP-001–003 | PARTIAL supporting mixed AMP hardware evidence | RT-A Linux on two cores plus RT-Thread on CPU2 boots, RPMsg link up. Target three independent RTOS instances, isolation, load and reset tests remain open. |
 | WP2.04 / HW-005–007 | PARTIAL supporting factory-Linux evidence | All four Ethernet links up concurrently; two disabled CAN DT nodes per board. Verify simultaneous CAN/MAC operation, pinmux, PPS/timer, debug, watchdog, clock, IRQ and DMA under target firmware. |
 | WP1.05 / WP2.09 / WP2.11 | Target ABI open | A7/AArch64 compilers and confirmed BSP/ABI profiles. Host C/C++/Rust layout applies to this host only. |
 
-The manual factory-Linux test is physical functional evidence, not formal
-HW/AMP acceptance. No flash, recovery, CAN electrical tests, target firmware,
-combined-load qualification or vehicle runs have been performed. The four
+The factory-Linux and mixed AMP tests are physical functional evidence, not formal
+HW/AMP acceptance. RT-A has been flashed with the Pi-specific AMP reference;
+no target triple-RTOS, CAN electrical tests, combined-load qualification or
+vehicle runs have been performed. The four
 exclusive User cores, 500 µs CAN requirement and logging independence remain
 acceptance requirements. No work package is closed by this report.
 
@@ -63,6 +64,12 @@ RockUSB factory read path substitutes 0xCC beyond 32 MiB and cannot be used
 for a full backup. Bidirectional UART and factory reboot proven. Backup is
 post-boot factory state; RPMB and actual restoration are outside this result.
 
-Current P0 gates: verify physical WSL storage, exact-board MaskROM entry
-and recovery/restore path, separate AMP build and minimal Linux-free startup. No target AMP execution, flash, CAN or formal
-acceptance PASS claimed. The WP statuses above remain open/partial.
+Current P0 gates (2026-12-13): verify physical WSL storage and implement minimal
+Linux-free startup. Physical MaskROM access, RAM recovery loader, sampled raw
+reads and return to factory already observed. Separate mixed AMP build, normal
+Loader firmware write and first Pi-specific AMP boot PASS. RT-Thread CPU2 and
+Linux CPUs0/1 boot, RPMsg link established; interactive/data-path smoke test
+next. Factory restore, MaskROM write, full offline backup qualification, target
+triple RTOS and formal acceptance remain open. GMAC1 appears as eth0 with link
+flaps; defer Ethernet tuning until the relevant peripheral work package. See
+living register for evidence and exact limits.
