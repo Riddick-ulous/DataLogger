@@ -1,4 +1,6 @@
-# VCLP Function Library — FL01 / 0.1.0
+# VCLP Function Library — FL01 / 0.1.0 contract
+
+**Current library release: 0.2.0 (FL02).** See [FL02 Statistics and Signal Utilities](FL02.md) and [FL02 resource design](resources-fl02.json). The standalone runner now builds and tests both increments. The following FL01 contract remains in force.
 
 Optional C11 numerical primitives for native applications (AR25, AR51, ICD-02).
 Standalone, no VCLP runtime, headers, scheduler, dataset store, GUI, or Application

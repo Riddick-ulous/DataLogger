@@ -3,4 +3,6 @@
 #include "vclp/functions/types.h"
 #include "vclp/functions/math.h"
 #include "vclp/functions/signal.h"
+#include "vclp/functions/statistics.h"
+#include "vclp/functions/events.h"
 #endif

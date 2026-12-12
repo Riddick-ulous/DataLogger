@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "work_package": "WP1.12",
+  "increment": "FL02",
+  "library_version": "0.2.0",
+  "scope": "source-level design; sizeof and host timing are separately measured",
+  "sample_profiles": ["IEEE754-binary32", "IEEE754-binary64", "uint32-discrete"],
+  "accumulator_profile": "IEEE754-binary64 for both floating input profiles",
+  "max_window_samples": 65536,
+  "max_running_or_peak_samples": 4294967295,
+  "moving_exponent_bins": 32,
+  "heap_allocation_calls": 0,
+  "mutable_library_globals": 0,
+  "library_lock_calls": 0,
+  "os_api_calls_in_library_source": 0,
+  "application_abi_changes": false,
+  "target_wcet_ns": null,
+  "target_stack_bytes": null,
+  "target_code_bytes": null,
+  "target_math_import_qualification": null,
+  "physical_wcet_verified": false,
+  "functions": [
+    {"family":"running", "profiles":["f32","f64"], "state":"sizeof(vclp_fn_running_t)", "workspace_bytes":0, "init_reset":"O(1)", "step":"O(1)", "get":"O(1)", "math_calls":["fabs","ilogb","scalbn","sqrt"], "counter":"uint32; reject next update at UINT32_MAX"},
+    {"family":"moving", "profiles":["f32","f64"], "state":"sizeof(vclp_fn_moving_<profile>_t); 32 fixed bins", "workspace_bytes":"capacity * sizeof(input_type)", "max_workspace_f32":262144, "max_workspace_f64":524288, "init_reset":"O(1); clear fixed bin array, do not read/write ring", "step":"O(1) in capacity; modify at most two bins and one ring element; fixed 32-bin rebase at ring wrap", "get":"O(32) = O(1) in capacity", "math_calls":["fabs","ilogb","sqrt"], "counter":"bounded by capacity; no lifetime sample counter"},
+    {"family":"minmax", "profiles":["f32","f64"], "state":"sizeof(vclp_fn_minmax_<profile>_t)", "workspace_bytes":"2 * next_power_of_two(capacity) * sizeof(vclp_fn_minmax_node_<profile>_t)", "max_workspace_f32":1048576, "max_workspace_f64":2097152, "init_reset":"O(next_power_of_two(capacity)); at most 131072 nodes", "step":"O(log capacity); exactly ceil(log2(capacity)) parent updates, at most 16", "get":"O(1)", "math_calls":[], "counter":"bounded by capacity; no lifetime sample counter"},
+    {"family":"edge", "profiles":["discrete"], "state":"sizeof(vclp_fn_edge_t)", "workspace_bytes":0, "init_reset":"O(1)", "step":"O(1)", "math_calls":[]},
+    {"family":"debounce", "profiles":["discrete"], "state":"sizeof(vclp_fn_debounce_t)", "workspace_bytes":0, "init_reset":"O(1)", "step":"O(1)", "math_calls":[], "counter":"consecutive samples; threshold in [1, UINT32_MAX]"},
+    {"family":"peak", "profiles":["f32","f64"], "state":"sizeof(vclp_fn_peak_t)", "workspace_bytes":0, "init_reset":"O(1)", "step":"O(1)", "math_calls":[], "counter":"uint32; reject next update at UINT32_MAX"}
+  ],
+  "notes": [
+    "State and workspaces are caller-owned, nonoverlapping and not a wire/persistence format.",
+    "Native C/FP helpers and math-library imports must be qualified on each target; host symbol audit is not target proof.",
+    "Moving windows use a relatively large fixed state to avoid cancellation across widely separated exponent ranges; query and wrap cost are independent of capacity.",
+    "No external algorithm library is needed for FL02; future generic matrix/FFT/estimation work requires a library evaluation."
+  ]
+}
