@@ -95,7 +95,11 @@ the following JSON-lines requests. Use a fresh recording directory.
 {"command":"record-stop"}
 ```
 
-The current Catalog admission is the Virtual ECU's committed Float64 output.
+The current Catalog admission accepts an ordered unique selection of up
+to twelve committed Virtual ECU outputs. Use `"profile":"A"` for a
+coherent single-owner group or `"profile":"B"` for a group that may
+contain independently paced origins. The FIFO is configurable with
+`fifo_bytes`, subject to OS admission.
 The interval gates actual publications. It does not generate periodic held
 samples. Optional `lease_ns` and `record-renew` use the Virtual ECU's
 logical engineering clock. Acquisition Manager owns the admission. The

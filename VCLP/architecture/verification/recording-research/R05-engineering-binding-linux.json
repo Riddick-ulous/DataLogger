@@ -1,0 +1,109 @@
+{
+  "verified_code": "1175a05",
+  "selection": {
+    "all_scalar_types": {
+      "selected": 12,
+      "scalar_types": [
+        "u8",
+        "i8",
+        "u16",
+        "i16",
+        "u32",
+        "i32",
+        "u64",
+        "i64",
+        "f32",
+        "bool",
+        "enum32",
+        "f64"
+      ],
+      "origin_count": 1,
+      "verified_values": 228,
+      "display_dropped": 3,
+      "artifact_bytes": 42029
+    },
+    "two_origins": {
+      "selected": 3,
+      "scalar_types": [
+        "f64",
+        "u32"
+      ],
+      "origin_count": 2,
+      "verified_values": 57,
+      "display_dropped": 3,
+      "artifact_bytes": 11538
+    },
+    "coherent": {
+      "selected": 12,
+      "scalar_types": [
+        "u8",
+        "i8",
+        "u16",
+        "i16",
+        "u32",
+        "i32",
+        "u64",
+        "i64",
+        "f32",
+        "bool",
+        "enum32",
+        "f64"
+      ],
+      "origin_count": 1,
+      "verified_values": 228,
+      "display_dropped": 3,
+      "artifact_bytes": 12569
+    }
+  },
+  "combined_can": {
+    "normal": {
+      "status": "COMPLETE",
+      "values": 2,
+      "lost": 0,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "raw_can": {
+        "records": 6,
+        "lost": 0,
+        "terminal_loss": 0,
+        "sha256": "1410dfd6eeefdba661a6fbe43c3c8be26dfebeec9ca47b8804646284743a3c2f"
+      },
+      "system_core_samples": 1,
+      "system_core_lost": 0,
+      "committed_segments": 1
+    },
+    "saturated": {
+      "status": "INCOMPLETE",
+      "values": 2,
+      "lost": 0,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "raw_can": {
+        "records": 35,
+        "lost": 87,
+        "terminal_loss": 87,
+        "sha256": "c37863f77ac4adb546571f676e11097dbf89644a8b284aab6d80276db041deea"
+      },
+      "system_core_samples": 1,
+      "system_core_lost": 0,
+      "committed_segments": 0
+    },
+    "core_channels_verified": 76,
+    "verified_calibrated_values": [
+      5,
+      7
+    ],
+    "authoritative_core_providers_verified": 6
+  },
+  "commands": [
+    "python ci/check_r05_catalog_selection.py PROFILE_B_WRITER",
+    "python ci/check_r05_native_can.py PROFILE_B_WRITER CAN_WRITER"
+  ],
+  "regressions": {
+    "host": 20,
+    "mdf_xcp": 31,
+    "engineering": 2,
+    "acquisition": 2,
+    "calibration": 3
+  }
+}

@@ -1,5 +1,63 @@
 # Implementation status — Run 001
 
+## R05 generalized native Engineering recording · 2026-12-12
+
+Tested code through `1175a05`. The Engineering CLI accepts an
+ordered, unique selection from the loggable committed outputs in the
+generated Virtual ECU Catalog and binding artifact. The existing
+Acquisition Manager admits each selected route under one lease.
+The Linux host profile admits up to 12 of 13 available signals per
+group and a 4–64 KiB FIFO, subject to OS admission. Recording
+measurement rows are assembled natively. Python remains the default.
+
+- **Actual A/B acquisition.** The existing native app now commits
+  genuine typed outputs for all 12 supported scalar types. An independently
+  invoked Task10 publishes a second-origin UInt32 value on every second
+  successful primary release using its own bindings, ring, receiver and
+  commit sequence. The SIL scheduler dispatches both on one host strand.
+  Profile B snapshots preserve original timestamps, commit/release,
+  quality, context and revision references. Held samples retain the
+  previous publication identity. Profile A requires a single Catalog
+  owner and checks original source, release, commit, common timestamps
+  and revision equality before sharing metadata.
+- **Independent reconstruction.** The connected CLI tests checked all
+  228 mixed-width values in both Profile A and Profile B, then 57
+  values across three signals and two origins in Profile B, including
+  held value semantics. Duplicate and cross-origin Profile A selections
+  were rejected. In each test the independent display dropped three
+  values and recording reported no loss. The two 12-channel files used
+  12,569 B (A) and 42,029 B (B) for the same 19 releases. This is a
+  short functional profile, not a sustained architecture budget.
+- **Combined functional subset.** The actual Engineering CLI selected
+  Float64 and UInt32 from both tasks, captured six classic/CAN-FD
+  frames across four buses, Core V1 and existing calibration events,
+  and independently reconstructed the 5→7 structured calibration
+  change and the held secondary signal. The separate CAN stall still
+  reported loss and incomplete status. Multi-profile simultaneous
+  subscriptions, D3/D4 and concurrent read-only DAQ remain open.
+- **Remaining acquisition gates.** Recording cadence is admitted per
+  session group and sampled on native release opportunities. Per-source
+  independent recording schedules, acquisition through idle logical
+  time, loss/stale/fallback policy, invalid sample materialization,
+  context transitions, overlapping-calibration releases and exact CAL-D
+  segment-boundary anchors are outstanding. Host epoch changes fail
+  closed. No target transport or SDK ABI changes.
+- **Mandatory and hardware gates.** Provider and event coverage is
+  unchanged from the prior increment. Autonomous Core sampling,
+  native D3/D4 records, continuous CAN/event rotation, trigger and
+  retention remain open. No new resource profiling or physical
+  qualification. MDF-001 and MDF-002 keep prior partial user-only
+  evidence; MDF-003 adds actual engineering A/B and mixed-origin
+  functional verification; MDF-004 keeps prior partial online/recovery
+  evidence. No combined sustained benchmark was run.
+
+Plan validator, structured specification checks, 20 host CTests, 31
+MDF/XCP checks, 2 Engineering, 2 Acquisition, 3 Calibration tests,
+and the connected Catalog/mixed CAN checks passed. See
+`recording-research/R05-engineering-binding-linux.json`.
+Next connect an independently paced sampling path and bounded native
+D3/D4 transport. Default-switch approval remains separate.
+
 ## R05 continued System Core recording and combined qualification · 2026-12-12
 
 The Linux Engineering backend now streams periodic System Core rows
