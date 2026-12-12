@@ -34,5 +34,5 @@ class Client:
         return response["result"]
 
     def hello(self, device, key):
-        expected = {name: device[name] for name in ("identity", "boot", "generation", "catalog_hash")}
+        expected = {name: device[name] for name in ("identity", "boot", "firmware", "generation", "catalog_hash")}
         return self.call("hello", expected=expected, key=key)

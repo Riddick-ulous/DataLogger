@@ -16,6 +16,7 @@ from engineering.cli.__main__ import open_host
 from engineering.common.session import EngineeringSession
 from engineering.common.system_status import view
 from engineering.findsys.registry import virtual_device
+from engineering.network.discovery import DiscoveryEndpoint
 from simulation.virtual_ecu.model import VirtualECU
 
 READS = frozenset({"catalog", "status", "history", "parameter", "record-status",
@@ -57,7 +58,7 @@ class HostService:
     def hello(self, request):
         expected = request.get("expected")
         identity = identify(self.device)
-        if expected != {key: identity[key] for key in ("identity", "boot", "generation", "catalog_hash")}:
+        if expected != {key: identity[key] for key in ("identity", "boot", "firmware", "generation", "catalog_hash")}:
             raise ConnectionError("device changed or Catalog is incompatible")
         key = request.get("key")
         if not isinstance(key, str):
@@ -188,12 +189,15 @@ async def run(args, credentials):
                                         catalog_hash=host.bank.catalog.sha256,
                                         capabilities={"measurement", "calibration", "recording", "diagnostics"},
                                         endpoint=endpoint)
+        discovery, _ = await asyncio.get_running_loop().create_datagram_endpoint(
+            lambda: DiscoveryEndpoint(lambda: identify(service.device)), local_addr=endpoint)
         print(json.dumps(identify(service.device)), flush=True)
         ticker = asyncio.create_task(service.tick())
         async with server:
             try:
                 await stop.wait()
             finally:
+                discovery.close()
                 ticker.cancel()
                 await asyncio.gather(ticker, return_exceptions=True)
 

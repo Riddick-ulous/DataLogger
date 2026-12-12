@@ -9,6 +9,8 @@ import unittest
 from uuid import UUID
 
 from engineering.network.client import Client, RemoteError
+from engineering.network.discovery import probe
+from engineering.findsys.registry import Device, Discovery
 
 BUILD = Path("build/host")
 KEYS = {"operator": "operator-test-key-00000000", "reader": "readonly-test-key-00000000"}
@@ -94,3 +96,38 @@ class NetworkEngineering(unittest.TestCase):
             self.assertIn(7., recorded)
             self.stop(process)
             self.assertEqual(process.returncode, 0)
+
+    def test_discovery_duplicate_incompatibility_and_restart(self):
+        def device_from(reply):
+            return Device(UUID(reply["identity"]), UUID(reply["boot"]), reply["firmware"],
+                          reply["generation"], reply["catalog_hash"], frozenset(reply["capabilities"]),
+                          tuple(reply["endpoint"]))
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            first, static = self.start(root / "first", seed=1)
+            other, different = self.start(root / "other", seed=2)
+            duplicate, collision = self.start(root / "duplicate", seed=1)
+            observations = [device_from(probe(item["endpoint"])) for item in (static, different, collision)]
+            index = Discovery(lease_ns=5)
+            index.discover(observations, 0)
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                index.identify(observations[0].identity, 0)
+            self.assertEqual(index.identify(observations[1].identity, 0), observations[1])
+            with self.assertRaisesRegex(LookupError, "stale"):
+                index.identify(observations[1].identity, 5)
+            with Client(different["endpoint"]) as client:
+                with self.assertRaises(RemoteError) as incompatible:
+                    client.hello(different | {"firmware": "other-version"}, KEYS["reader"])
+                self.assertEqual(incompatible.exception.code, "STALE_SESSION")
+            self.stop(first)
+            replacement, rebooted = self.start(root / "restarted", seed=1)
+            self.assertEqual(rebooted["identity"], static["identity"])
+            self.assertNotEqual(rebooted["boot"], static["boot"])
+            with Client(rebooted["endpoint"]) as client:
+                with self.assertRaises(RemoteError) as stale:
+                    client.hello(static, KEYS["reader"])
+                self.assertEqual(stale.exception.code, "STALE_SESSION")
+                client.hello(probe(rebooted["endpoint"]), KEYS["reader"])
+            for process in (other, duplicate, replacement):
+                self.stop(process)
