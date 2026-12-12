@@ -1,0 +1,105 @@
+{
+  "can_core": {
+    "normal": {
+      "status": "COMPLETE",
+      "values": 2,
+      "lost": 0,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "raw_can": {
+        "records": 6,
+        "lost": 0,
+        "terminal_loss": 0,
+        "sha256": "cffa15f8e2778aa087be284b093244a8e19b12a2e348d27e0d50e917d8979c98"
+      },
+      "system_core_samples": 1,
+      "system_core_lost": 0,
+      "committed_segments": 1
+    },
+    "saturated": {
+      "status": "INCOMPLETE",
+      "values": 2,
+      "lost": 0,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "raw_can": {
+        "records": 35,
+        "lost": 87,
+        "terminal_loss": 87,
+        "sha256": "c37863f77ac4adb546571f676e11097dbf89644a8b284aab6d80276db041deea"
+      },
+      "system_core_samples": 1,
+      "system_core_lost": 0,
+      "committed_segments": 0
+    },
+    "core_channels_verified": 76,
+    "authoritative_core_providers_verified": 5
+  },
+  "engineering": {
+    "event_reservation_exhaustion": {
+      "status": "INCOMPLETE",
+      "values": 1,
+      "lost": 0,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "system_core_samples": 1,
+      "system_core_lost": 0,
+      "mandatory_event_reservation_exhausted": true,
+      "committed_segments": 0
+    },
+    "saturation": {
+      "status": "INCOMPLETE",
+      "values": 55,
+      "lost": 185,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "system_core_samples": 1,
+      "system_core_lost": 0,
+      "committed_segments": 0
+    },
+    "interval_values": 3,
+    "saturation_calibration_events": 5,
+    "activation_without_publication_checkpoints": 2,
+    "recorded": 25,
+    "lost": 0,
+    "display_dropped": 8,
+    "revision_artifacts": 2,
+    "calibration_events": 5,
+    "expired": {
+      "status": "INCOMPLETE",
+      "values": 1,
+      "lost": 0,
+      "queue_pending_bytes": 0,
+      "queue_capacity_bytes": 4096,
+      "system_core_samples": 1,
+      "system_core_lost": 0,
+      "committed_segments": 0
+    }
+  },
+  "rotation": {
+    "rotation": {
+      "verified_values": 5,
+      "committed_segments": 3,
+      "read_while_open": "segment_000000.mf4",
+      "restored_initial_revision": true,
+      "corrupted_segment_plan_rejected": [
+        "segment_000001.mf4"
+      ]
+    },
+    "mandatory_writer_failure": {
+      "status": "INCOMPLETE",
+      "prior_segment_verified": "segment_000000.mf4",
+      "event_mdf_published": false
+    }
+  },
+  "source": "2a055db",
+  "regressions": {
+    "host": 20,
+    "mdf_xcp": 31,
+    "engineering": 2,
+    "measurement": 2,
+    "calibration": 3,
+    "plan": "pass",
+    "structured_spec": "pass"
+  }
+}

@@ -1,5 +1,58 @@
 # Implementation status — Run 001
 
+## R05 bounded CAN and System Core recording · 2026-12-12
+
+Tested code through `2a055db`. Python remains the default.
+
+- The Engineering-selected Virtual ECU native recorder can now opt into
+  an independent raw CAN FIFO and writer. Its native ingress captures a
+  fixed 117-byte record with one nonblocking write. The writer uses the
+  pinned mdflib MLSD group configuration and ToRaw encoding and the
+  bounded adapter with a validated one-byte record ID. It starts no
+  mdflib Sample Queue. Fixed-Length remains disabled.
+- The combined CLI test independently reconstructed six CAN frames on
+  four logical buses, including payload lengths 0, 8 and 64 (encoded
+  DLC 0, 8 and 15). It checked payload, identifier, FD/IDE/BRS/ESI,
+  direction, bus, source/receive timestamps, sequence, epoch, boot and
+  quality. A two-second CAN writer stall retained 35 of 122 frames and
+  reported 87 terminal losses. Both user measurements were admitted;
+  the recording was INCOMPLETE. The bounded path emits LostBefore on
+  the next admitted frame; the test exercised terminal loss.
+- The native session writes all 76 approved periodic System Core
+  channels to a manifest-bound MDF artifact. The test verified one
+  sample on the Virtual ECU control clock. Four native CAN RX counters
+  and the recorder's rejected-measurement counter are authoritative.
+  The other 71 channels retain UUID/unit/type metadata in the plan and
+  were verified with invalid quality. Control-plane sampling is gated by
+  the existing virtual clock at 1 Hz with a 60-row reservation. Actual
+  repeated one-second pacing, other providers and the complete 19-event
+  coverage have not been verified. Existing native calibration events
+  remain independent; their rotation and overload workflow passed.
+- Raw producer FIFO: 4,096 B; one admitted frame transfers 117 B. The
+  writer packs 124-byte records using a fixed 256-record block
+  (31,744 B), and reuses the bounded payload and record buffers.
+  These sizes do not report measured allocator counts, complete copy
+  traffic, peak CPU/RSS, or target execution time.
+
+MDF-001 remains partial (prior user capacity test plus a functional
+Core sample, separate workloads). MDF-002 remains partial (prior
+user-only sustained run and the new bounded CAN functional test).
+MDF-003 adds native CAN + user data + Core + existing CAL-D audit
+output in the actual Engineering session. Generalized selections,
+D3/D4 and concurrent network DAQ remain open. MDF-004 retains the
+existing rotating recovery tests; the new CAN/Core artifacts are
+finalized at stop. Retention and trigger integration remain open.
+
+Executed `python validate_plan.py`, structured calibration specification
+checks, 20 host CTests, 31 MDF/XCP tests and 2 Engineering, 2 Acquisition,
+3 Calibration unit tests, plus native CAN/Core, Engineering native and
+rotation checks. See `recording-research/R05-mandatory-linux.json`.
+
+Next add authoritative providers and periodic combined functional
+evidence, then integrate generalized Engineering selection and native
+D3/D4. No sustained combined test, target ARM/AMP/WCET or physical CAN/SSD
+qualification was claimed. Default switch remains separately gated.
+
 ## R05 shared publication and mandatory calibration MDF · 2026-12-11
 
 Tested code through `bc9d185`. The Engineering and multi-origin load

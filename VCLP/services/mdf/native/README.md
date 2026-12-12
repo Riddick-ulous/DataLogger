@@ -128,3 +128,15 @@ and marks the native session incomplete.
 ```sh
 python ci/check_r05_engineering_rotation.py /tmp/vclp-r05-b
 ```
+
+For bounded MLSD raw capture, build the additional writer:
+
+```sh
+sh services/mdf/native/build_shadow.sh "$MDFLIB_SOURCE" "$MDFLIB_BUILD" /tmp/vclp-r05-can raw_can
+python ci/check_r05_native_can.py /tmp/vclp-r05-b /tmp/vclp-r05-can
+```
+
+Pass `--native-can-writer /tmp/vclp-r05-can` to the Linux Engineering CLI
+and request `"raw_can":true` at native recording start. Raw CAN and System
+Core files are finalized at stop. The Core artifact includes all approved
+periodic channels, with unavailable providers explicitly invalid.
