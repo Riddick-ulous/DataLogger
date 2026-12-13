@@ -5,7 +5,7 @@ import hashlib
 import heapq
 
 from core.wire.codec import Receiver
-from simulation.transports.network import NetworkProfile
+from simulation.transports.network import NetworkLink, NetworkProfile
 
 
 @dataclass
@@ -91,7 +91,7 @@ class VirtualECU:
         key = source, destination
         if key not in self._links or key in self._network or not isinstance(profile, NetworkProfile):
             raise ValueError("Invalid or already configured virtual network link")
-        self._network[key] = [profile, 0, 0]
+        self._network[key] = NetworkLink(profile)
 
     def send(self, source: int, destination: int, payload: bytes, delay_ns: int) -> None:
         if source not in self.nodes or destination not in self.nodes or source == destination:
@@ -102,22 +102,24 @@ class VirtualECU:
         if not sender.running:
             raise RuntimeError("source node stopped")
         key = source, destination
+        incarnation = None
         if key in self._network:
             state = self._network[key]
-            profile = state[0]
-            state[1] += 1
-            if state[2] == profile.depth:
+            profile = state.profile
+            state.sequence += 1
+            if state.pending == profile.depth:
                 self._record("network_drop", source=source, destination=destination, reason="overflow")
                 return
-            lost, jitter = profile.transmission(self.seed, source, destination, state[1])
+            lost, jitter = profile.transmission(self.seed, source, destination, state.sequence)
             if lost or not self._links[key]:
                 self._record("network_drop", source=source, destination=destination,
                              reason="injected_loss" if lost else "partition")
                 return
-            state[2] += 1
+            state.pending += 1
+            incarnation = state.incarnation
             delay_ns += jitter
         self._schedule(self.now_ns + delay_ns, destination, -1, 0, "packet",
-                       (source, sender.boot_id, payload))
+                       (source, sender.boot_id, payload, incarnation))
 
     def schedule_send(self, time_ns: int, source: int, destination: int,
                       payload: bytes, delay_ns: int) -> None:
@@ -188,7 +190,11 @@ class VirtualECU:
             self._record("stop", node=node_id, boot_id=node.boot_id)
             self._refresh_recovery_links(node_id)
         elif kind in ("link_down", "link_up"):
-            self._links[(node_id, data)] = kind == "link_up"
+            endpoints = node_id, data
+            is_up = kind == "link_up"
+            if self._links[endpoints] != is_up and (state := self._network.get(endpoints)) is not None:
+                state.incarnation += 1
+            self._links[endpoints] = is_up
             self._record(kind, node=node_id, peer=data)
             recovery = self._recovery_links.get((node_id, data))
             if recovery:
@@ -208,11 +214,14 @@ class VirtualECU:
                 self._record("send_rejected", source=node_id, destination=destination,
                              reason="source node stopped")
         else:
-            source, source_boot, payload = data
-            if (state := self._network.get((source, node_id))) is not None:
-                state[2] -= 1
+            source, source_boot, payload, incarnation = data
+            state = self._network.get((source, node_id)) if incarnation is not None else None
+            if state is not None:
+                state.pending -= 1
             if not node.running or not self._links[(source, node_id)]:
                 outcome = "gap"
+            elif state is not None and incarnation != state.incarnation:
+                outcome = "stale_link"
             elif self.nodes[source].boot_id != source_boot:
                 outcome = "stale_boot"
             else:

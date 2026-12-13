@@ -80,6 +80,7 @@ class VirtualCanTests(unittest.TestCase):
             ecu.send(0, 1, b'overflow', 0)
             ecu.send(1, 2, b'lost', 0)
             ecu.run_until(1000)
+            ecu.send(0, 1, b'old link', 500)
             ecu.schedule_fault(1000, 0, 'link_down', peer=1)
             ecu.schedule_send(1000, 0, 1, b'partition', 0)
             ecu.schedule_fault(1001, 0, 'link_up', peer=1)
@@ -90,5 +91,16 @@ class VirtualCanTests(unittest.TestCase):
         self.assertEqual(trace, simulate())
         self.assertEqual([item['reason'] for item in trace if item['kind'] == 'network_drop'],
                          ['overflow', 'injected_loss', 'partition'])
-        self.assertEqual([bytes.fromhex(item['payload_hex']) for item in trace if item['kind'] == 'packet'],
+        self.assertEqual([bytes.fromhex(item['payload_hex']) for item in trace if item['kind'] == 'packet' and item['outcome'] == 'delivered'],
                          [b'newer', b'older', b'rejoined'])
+        self.assertIn('stale_link', [item.get('outcome') for item in trace])
+
+    def test_application_counter_and_configured_crc_after_encoding(self):
+        from core.can.protection import Protection
+
+        recipe = Protection(0, 4, 9, tuple(range(9)), 0x1d, 0xff, 0xff)
+        original = CanFrame(1, b'023456789' + bytes(3), 9, fd=True)
+        sealed = recipe.apply(original, 17)
+        self.assertEqual(sealed.payload[:10], b'123456789\x4b')  # CRC-8/SAE-J1850 check vector.
+        self.assertEqual(original.payload[:2], b'02')
+        self.assertEqual(recipe.apply(original, 1), sealed)

@@ -19,3 +19,11 @@ class NetworkProfile:
         raw = sha256(f'peer:{seed}:{source}:{destination}:{sequence}'.encode()).digest()
         loss = int.from_bytes(raw[:8], 'big') % 1_000_000 < self.loss_ppm
         return loss, int.from_bytes(raw[8:16], 'big') % (self.jitter_ns + 1)
+
+
+@dataclass
+class NetworkLink:
+    profile: NetworkProfile
+    sequence: int = 0
+    pending: int = 0
+    incarnation: int = 0

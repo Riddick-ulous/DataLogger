@@ -9,15 +9,19 @@ from core.diagnostics.core_samples import core_samples
 from services.mdf.native_segments import persist
 
 
-def sample_runtime_core(now, bank, recorder_stats):
+def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None):
     bank.send("20")
     tag, *rx = bank.reply().split()
     if tag != "core" or len(rx) != 4:
         raise RuntimeError("native CAN counter provider unavailable")
     providers = {f"System.Can.{bus}.Rx": (int(count), now) for bus, count in enumerate(rx)}
-    providers["System.Logging.Dropped"] = (recorder_stats["lost"], now)
-    providers["System.Logging.Committed"] = (recorder_stats["committed_bytes"], now)
+    if recorder_stats is not None:
+        providers["System.Logging.Dropped"] = (recorder_stats["lost"], now)
+        providers["System.Logging.Committed"] = (recorder_stats["committed_bytes"], now)
+    if extra:
+        providers.update(extra)
     return core_samples(providers, now)
+
 
 class NativeCore:
     def __init__(self, root, binary):

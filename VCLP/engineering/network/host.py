@@ -99,15 +99,9 @@ class HostService:
 
     def diagnostics(self, session):
         session._check("read", "runtime")
-        providers = {}
         if self.fault is None:
-            self.host.bank.send("20")
-            tag, *rx = self.host.bank.reply().split()
-            if tag != "core" or len(rx) != 4:
-                raise RuntimeError("native CAN counter provider unavailable")
-            providers = {f"System.Can.{bus}.Rx": (int(count), self.host.tick)
-                         for bus, count in enumerate(rx)}
-        return core_samples(providers, self.host.tick)
+            return self.host.core_diagnostics()
+        return core_samples({}, self.host.tick)
 
     async def tick(self):
         while self.fault is None:

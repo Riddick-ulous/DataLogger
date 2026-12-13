@@ -33,18 +33,26 @@ class ConnectedSil(unittest.TestCase):
             recording = SessionRecording(first / 'run')
             self.assertEqual(recording.session.status, 'COMPLETE')
             self.assertIn(result['active_revision'], {item[-2] for item in recording.dataset_revisions()})
-            outputs, rx_bits, direction, payloads = [], [], [], []
+            outputs, rx_bits, direction, payloads, counts, buses, fd = [], [], [], [], [], [], []
             for entry in recording.session.manifest['segments']:
                 mdf = Mdf(str(recording.session.segment(entry)), convert_after_read=False)
                 if 'Signal.Value1' in mdf:
                     outputs.extend(mdf.get_channel_data('Signal.Value1'))
                     rx_bits.extend(map(int, mdf.get_channel_data('Signal.Value1.OriginalInputBits')))
+                if 'System.Can.1.Tx' in mdf:
+                    counts.extend(map(int, mdf.get_channel_data('System.Can.1.Tx')))
                 if 'CAN_DataFrame.Dir' in mdf:
                     direction.extend(map(int, mdf.get_channel_data('CAN_DataFrame.Dir')))
+                    buses.extend(map(int, mdf.get_channel_data('CAN_DataFrame.BusChannel')))
+                    fd.extend(map(int, mdf.get_channel_data('CAN_DataFrame.EDL')))
                     payloads.extend(bytes(item)[:8] for item in mdf.get_channel_data('CAN_DataFrame.DataBytes'))
             self.assertEqual(outputs, values)
+            self.assertEqual(counts, [0, 6])
+            self.assertEqual(recording.session.manifest['context']['virtual_can_seed'], 42)
             self.assertEqual(rx_bits, [int.from_bytes(pack('<d', value), 'little') for value in [2, 4, 4, 4, 4, 4]])
             self.assertEqual(direction, [0, 1] * 6)
+            self.assertEqual(buses[::2], [0, 0, 1, 0, 1, 0])
+            self.assertEqual(fd, [0, 1] * 6)
             self.assertEqual(payloads[0], bytes.fromhex('0204000000000000'))
             self.assertEqual(payloads[-1], pack('<q', 52))  # 13 physical units, quarter-unit TX scale.
 

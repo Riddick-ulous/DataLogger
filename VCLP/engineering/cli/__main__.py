@@ -42,6 +42,8 @@ class HostClient:
         self.stimulation = Selection() if stimulation else None
         self.stimulated_input = str(UUID(int=1))
         self.selected_stimulation = None
+        self.sil_transport = None
+        self.sil_tx_counts = [0] * 4
         self.tick = 0
         self.tick_step_ns = tick_step_ns
         self.journal = journal
@@ -266,6 +268,8 @@ class HostClient:
         rules = compile_rules(args.get('trigger_rules', []), self.bank.catalog, self.bank.record_outputs)
         names, logging = {1: "Derived"}, None
         context = {'boot': self.boot, 'catalog_generation': self.acquisition.incarnation[1], 'started_ns': self.tick}
+        if self.sil_transport is not None:
+            context['virtual_can_seed'] = self.sil_transport.seed
         if 'logging_table' in args:
             table = LoggingTable.compile(args['logging_table'], self.bank.catalog, channel_limit=16, rate_limit=256)
             if retention is None and any(item.burst_interval_ns for item in table.selections):
@@ -394,6 +398,22 @@ class HostClient:
                     'trigger_queue_rejections': self.trigger_rejections}
         return None
 
+    def core_diagnostics(self):
+        providers = {}
+        if self.sil_transport is not None:
+            for bus in self.sil_transport.diagnostics()[:len(self.sil_tx_counts)]:
+                index, outcomes = bus['bus'], bus['outcomes']
+                providers[f'System.Can.{index}.Tx'] = (self.sil_tx_counts[index], self.tick)
+                providers[f'System.Can.{index}.Errors'] = (
+                    outcomes.get('RX_CORRUPTED', 0) + outcomes.get('BUS_OFF_ENTER', 0), self.tick)
+                providers[f'System.Can.{index}.Drops'] = (
+                    outcomes.get('DROPPED', 0) + outcomes.get('RX_LOST', 0), self.tick)
+        stats = None
+        if self.writer:
+            stats = {'lost': self.writer.dropped_observations + self.writer.dropped_raw,
+                     'committed_bytes': self.writer.bytes_committed}
+        return sample_runtime_core(self.tick, self.bank, stats, extra=providers)
+
     def _advance_logging(self):
         if self.logging_capture is None:
             return
@@ -408,8 +428,7 @@ class HostClient:
             self.missed_core += (self.tick - self.next_core_ns) // SECOND_NS
             self.next_core_ns += ((self.tick - self.next_core_ns) // SECOND_NS + 1) * SECOND_NS
             self.flush_recording()
-            providers = {'lost': self.writer.dropped_observations, 'committed_bytes': self.writer.bytes_committed}
-            core = sample_runtime_core(self.tick, self.bank, providers)
+            core = self.core_diagnostics()
             self.writer.submit(Window(core=tuple(core), end_ns=self.tick))
 
     def acquire(self, now):
@@ -455,6 +474,8 @@ class HostClient:
                 frame.identifier, frame.dlc, frame.extended, tx))
             if len(self.record_raw) >= 128:
                 self.flush_recording()
+        if tx:
+            self.sil_tx_counts[bus] += 1
         if tx or answer[1] != '0':
             return int(answer[1]), None
         evidence = self.bank.reply().split()
@@ -546,6 +567,9 @@ class HostClient:
             identity = args["object"]
             if self.stimulation is None or identity != self.stimulated_input:
                 raise ValueError("Stimulation input is not admitted for this host")
+            descriptor = self.bank.catalog.resolve(self.bank.catalog.handle(identity))
+            if "override" not in descriptor["capabilities"] or descriptor["type"]["kind"] != "f64":
+                raise ValueError("Stimulation requires the admitted typed Catalog binding")
             eng._check("read" if cmd == "stim-status" else "stimulate", identity)
             if cmd == "stim-stop":
                 return {"cancelled": self.stimulation.disable(eng)}
