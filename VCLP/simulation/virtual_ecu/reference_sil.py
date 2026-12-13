@@ -1,5 +1,6 @@
 """Deterministic four-application host loop over native commits and wire frames."""
 import argparse
+from contextlib import ExitStack
 from dataclasses import asdict, replace
 from hashlib import sha256
 import json
@@ -32,6 +33,7 @@ from simulation.transports.network import NetworkProfile
 from simulation.transports.virtual_can import BusProfile, VirtualCan
 from simulation.virtual_ecu.model import VirtualECU
 from simulation.virtual_ecu.reference_native import NativeVehicle, open_native
+from simulation.virtual_ecu.reference_telemetry import observation_json, pump_relays, start_relays
 
 
 MS = 1_000_000
@@ -153,7 +155,7 @@ def sensor_values(now, seed):
     return (5 + seed % 3 + tick // 100, wheel, 304 + tick // 10, 400 - tick // 25)
 
 
-def simulate(build, root, seed):
+def simulate(build, root, seed, *, multicast=False):
     design = json.loads((build / 'reference.profile.json').read_text())
     plans = design['apps']
     if not design['admission']['admitted']:
@@ -179,7 +181,9 @@ def simulate(build, root, seed):
     model.schedule_fault(280*MS, 1, 'link_up', peer=0)
     trace, commits = [], []
     raw_seq = [0] * 4
-    with Capture(root, catalog, plans, dataset, boots[0], seed) as capture, open_native(build) as process:
+    with ExitStack() as owners:
+        capture = owners.enter_context(Capture(root, catalog, plans, dataset, boots[0], seed))
+        process = owners.enter_context(open_native(build))
         native = NativeVehicle(process, boots, plans)
         if native.revision() != dataset.identity:
             raise RuntimeError('Generated package and loaded calibration disagree')
@@ -191,9 +195,13 @@ def simulate(build, root, seed):
         measurement = [acquisition.open(eng.principal, expires_ns=10**9, now_ns=0) for eng in engineers]
         for token in measurement:
             acquisition.subscribe_many(token, ((slot, 0, 4) for slot in sources.values()))
-        relay = Profiles(acquisition, sources)
-        telemetry = acquisition.open('reader', expires_ns=10**9, now_ns=0)
-        relay.attach(telemetry, list(sources), 0)
+        now = 0
+        if multicast:
+            streams = start_relays(owners, acquisition, sources, plans, boots, catalog.sha256, lambda: now)
+        else:
+            relay = Profiles(acquisition, sources)
+            telemetry = acquisition.open('reader', expires_ns=10**9, now_ns=0)
+            relay.attach(telemetry, list(sources), 0)
         peers = [Peer(plans[app['peer_core']], app, model, native) for app in plans if app['peer']]
         cursor = len(model.trace)
         selections = [Selection() for _ in plans]
@@ -286,12 +294,13 @@ def simulate(build, root, seed):
                                 'value': unpack('<d', row.bits.to_bytes(8, 'little'))[0],
                                 'quality': row.quality, 'revision': row.parameter_revision.hex(),
                                 'original': asdict(row.input_origin), 'requested_id': tx.request_id if tx else None})
-            relayed = relay.poll(telemetry, now)['observations']
+            relayed = pump_relays(streams) if multicast else relay.poll(telemetry, now)['observations']
             for slot_id, slot in sources.items():
                 samples = relayed[slot_id]['samples']
                 for token in measurement:
                     local, lost = acquisition.drain(token, slot, now_ns=now)
-                    if lost or relayed[slot_id]['dropped'] or [row for _, row in local] != samples:
+                    measured = [observation_json(row) if multicast else row for _, row in local]
+                    if lost or relayed[slot_id]['dropped'] or measured != samples:
                         raise RuntimeError('Reference Engineering clients disagree on committed data')
             if now % (80*MS) == 0:
                 capture.flush(now)
@@ -322,9 +331,9 @@ def simulate(build, root, seed):
                                                              'dropped_raw', 'dropped_core', 'dropped_observations')}}
 
 
-def run(build, root, seed):
+def run(build, root, seed, *, multicast=False):
     root.mkdir(exist_ok=True, parents=True)
-    result = simulate(build, root, seed)
+    result = simulate(build, root, seed, multicast=multicast)
     if any(value for key, value in result['capture'].items() if key.startswith('dropped_')):
         raise RuntimeError(f"Unadmitted loss in the reference recorder: {result['capture']}")
     snapshot = {}
@@ -357,8 +366,9 @@ def main():
     parser.add_argument('--build', type=Path, default=Path('build/host'))
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--seed', type=int, default=42)
+    parser.add_argument('--multicast', action='store_true')
     args = parser.parse_args()
-    print(json.dumps(run(args.build, args.root, args.seed), indent=2, default=lambda raw: raw.hex()))
+    print(json.dumps(run(args.build, args.root, args.seed, multicast=args.multicast), indent=2, default=lambda raw: raw.hex()))
 
 
 if __name__ == '__main__':

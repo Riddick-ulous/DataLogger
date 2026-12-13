@@ -19,7 +19,7 @@ class FourAppReference(unittest.TestCase):
         with TemporaryDirectory() as parent:
             root = Path(parent)
             result = run(BUILD, root / 'first', 42)
-            self.assertEqual(result, run(BUILD, root / 'repeat', 42))
+            self.assertEqual(result, run(BUILD, root / 'repeat', 42, multicast=True))
             self.assertTrue(result['admission']['admitted'])
             self.assertEqual(result['admission']['physical_timing'], 'UNKNOWN')
             commits = {(row['core'], row['time_ns']): row for row in result['commits']}
