@@ -292,7 +292,90 @@
     {
       "path": "BrakeCalculation.mlx",
       "sha": "7b895a4b901575e4c10f177029b1824d5a87e01b",
-      "size": 4862
+      "size": 4862,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 120,
+        "methods": [
+          {
+            "line": 50,
+            "signature": "function FG = Gesamtgewichtskraft(g, M)"
+          },
+          {
+            "line": 54,
+            "signature": "function m = MasseAchse(FG, proz)"
+          },
+          {
+            "line": 58,
+            "signature": "function FG = Achslast(g, m)"
+          },
+          {
+            "line": 62,
+            "signature": "function FGvDyn = AchslastVorneDynamisch(FG, l, lh, Z, H)"
+          },
+          {
+            "line": 66,
+            "signature": "function FGhDyn = AchslastHintenDynamisch(FG, l, lv, Z, H)"
+          },
+          {
+            "line": 70,
+            "signature": "function FBDyn = Bremskraft(FGDyn, MuR)"
+          },
+          {
+            "line": 74,
+            "signature": "function MB = Bremsmoment(FBDyn, dr)"
+          },
+          {
+            "line": 78,
+            "signature": "function AGBDBv = AufGewichtskraftBezogeneDynBremskraftVorne(Z, H, X)"
+          },
+          {
+            "line": 82,
+            "signature": "function AGBDBh = AufGewichtskraftBezogeneDynBremskraftHinten(Z, H, X)"
+          },
+          {
+            "line": 86,
+            "signature": "function PBre = VonDerBremseAufzunehmendeLeistung(M, MuR, g, v)"
+          },
+          {
+            "line": 90,
+            "signature": "function AK = KolbenflaecheVorne(dK)"
+          },
+          {
+            "line": 94,
+            "signature": "function AK = KolbenflaecheHinten(dK)"
+          },
+          {
+            "line": 98,
+            "signature": "function AZ = BremszylinderFlaeche(dZ)"
+          },
+          {
+            "line": 102,
+            "signature": "function rm = EffektiverReibradius(di, da)"
+          },
+          {
+            "line": 106,
+            "signature": "function FSP = Spannkraft(MB, MuBelag, rm)"
+          },
+          {
+            "line": 110,
+            "signature": "function bremsdruck = Bremsdruck(FSP, AK)"
+          },
+          {
+            "line": 114,
+            "signature": "function FZ = BetaetigungskraftBremszylinder(bremsdruck, AZ)"
+          },
+          {
+            "line": 118,
+            "signature": "function calculateDownforce()"
+          }
+        ],
+        "bindings": [],
+        "sections": [],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "Chassis.mlapp",
@@ -1185,12 +1268,32 @@
     {
       "path": "ExtendTrackData.mlx",
       "sha": "e3b67befe3508658cee4f0d5626ec6d4fdd3bbf7",
-      "size": 24884
+      "size": 24884,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 11,
+        "methods": [],
+        "bindings": [],
+        "sections": [],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "GenerateTrackData.mlx",
       "sha": "3b2782197a1f69829829fff89985f000181bfb25",
-      "size": 91912
+      "size": 91912,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 25,
+        "methods": [],
+        "bindings": [],
+        "sections": [],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "KinematicPointsGUI.mlapp",
@@ -1222,22 +1325,902 @@
     {
       "path": "PedalPlot.mlx",
       "sha": "2e6f953206d2b1e5a13908d312a798e9e8153488",
-      "size": 25118
+      "size": 25118,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 83,
+        "methods": [
+          {
+            "line": 77,
+            "signature": "function updateData"
+          }
+        ],
+        "bindings": [],
+        "sections": [],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "RuntimeOptimizationViewer.mlx",
       "sha": "00fefdbd5760241ee0e355c739e36182d557e7a1",
-      "size": 59170
+      "size": 59170,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 59,
+        "methods": [],
+        "bindings": [],
+        "sections": [],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "Simulation/Simulink_Car_Model.slx",
       "sha": "bb5fb96ad345ab66d9f256e77460a4f224b9d6ee",
-      "size": 47687
+      "size": 47687,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "systems": [
+          {
+            "member": "simulink/systems/system_102.xml",
+            "blocks": [
+              {
+                "name": "p_L",
+                "type": "Inport",
+                "sid": "104"
+              },
+              {
+                "name": "R_L",
+                "type": "Inport",
+                "sid": "106"
+              },
+              {
+                "name": "t_L",
+                "type": "Inport",
+                "sid": "109"
+              },
+              {
+                "name": "Add",
+                "type": "Sum",
+                "sid": "111"
+              },
+              {
+                "name": "Constant",
+                "type": "Constant",
+                "sid": "112"
+              },
+              {
+                "name": "Divide",
+                "type": "Product",
+                "sid": "114"
+              },
+              {
+                "name": "Multiply",
+                "type": "Gain",
+                "sid": "110"
+              },
+              {
+                "name": "Product",
+                "type": "Product",
+                "sid": "113"
+              },
+              {
+                "name": "rho_L",
+                "type": "Outport",
+                "sid": "108"
+              }
+            ],
+            "line_elements": 8,
+            "source_blocks": []
+          },
+          {
+            "member": "simulink/systems/system_123.xml",
+            "blocks": [
+              {
+                "name": "i_param",
+                "type": "Inport",
+                "sid": "125"
+              },
+              {
+                "name": "drivetrain_eff",
+                "type": "Inport",
+                "sid": "127"
+              },
+              {
+                "name": "n_max",
+                "type": "Inport",
+                "sid": "130"
+              },
+              {
+                "name": "n_shift",
+                "type": "Inport",
+                "sid": "131"
+              },
+              {
+                "name": "i_P",
+                "type": "Inport",
+                "sid": "133"
+              },
+              {
+                "name": "z_sprocket",
+                "type": "Inport",
+                "sid": "136"
+              },
+              {
+                "name": "z_chaindrive",
+                "type": "Inport",
+                "sid": "137"
+              },
+              {
+                "name": "t_shift",
+                "type": "Inport",
+                "sid": "141"
+              },
+              {
+                "name": "n_downshift",
+                "type": "Inport",
+                "sid": "143"
+              },
+              {
+                "name": "gearbox",
+                "type": "Inport",
+                "sid": "145"
+              },
+              {
+                "name": "RPM",
+                "type": "Inport",
+                "sid": "172"
+              },
+              {
+                "name": "Gearbox",
+                "type": "SubSystem",
+                "sid": "158"
+              },
+              {
+                "name": "i_g",
+                "type": "Outport",
+                "sid": "156"
+              }
+            ],
+            "line_elements": 12,
+            "source_blocks": []
+          },
+          {
+            "member": "simulink/systems/system_147.xml",
+            "blocks": [
+              {
+                "name": "In1",
+                "type": "Inport",
+                "sid": "148"
+              },
+              {
+                "name": "Action Port",
+                "type": "ActionPort",
+                "sid": "149"
+              },
+              {
+                "name": "i_g",
+                "type": "Outport",
+                "sid": "150"
+              }
+            ],
+            "line_elements": 1,
+            "source_blocks": []
+          },
+          {
+            "member": "simulink/systems/system_151.xml",
+            "blocks": [
+              {
+                "name": "In1",
+                "type": "Inport",
+                "sid": "152"
+              },
+              {
+                "name": "Action Port",
+                "type": "ActionPort",
+                "sid": "153"
+              },
+              {
+                "name": "i_g",
+                "type": "Outport",
+                "sid": "154"
+              }
+            ],
+            "line_elements": 1,
+            "source_blocks": []
+          },
+          {
+            "member": "simulink/systems/system_158.xml",
+            "blocks": [
+              {
+                "name": "i_P",
+                "type": "Inport",
+                "sid": "159"
+              },
+              {
+                "name": "z_sprocket",
+                "type": "Inport",
+                "sid": "160"
+              },
+              {
+                "name": "z_chaindrive",
+                "type": "Inport",
+                "sid": "161"
+              },
+              {
+                "name": "gearbox",
+                "type": "Inport",
+                "sid": "162"
+              },
+              {
+                "name": "t_shift",
+                "type": "Inport",
+                "sid": "165"
+              },
+              {
+                "name": "n_shift",
+                "type": "Inport",
+                "sid": "166"
+              },
+              {
+                "name": "n_downshift",
+                "type": "Inport",
+                "sid": "167"
+              },
+              {
+                "name": "n_max",
+                "type": "Inport",
+                "sid": "168"
+              },
+              {
+                "name": "i_param",
+                "type": "Inport",
+                "sid": "169"
+              },
+              {
+                "name": "drivetrain_eff",
+                "type": "Inport",
+                "sid": "170"
+              },
+              {
+                "name": "RPM_in",
+                "type": "Inport",
+                "sid": "173"
+              },
+              {
+                "name": "Divide",
+                "type": "Product",
+                "sid": "138"
+              },
+              {
+                "name": "If",
+                "type": "If",
+                "sid": "146"
+              },
+              {
+                "name": "If Action&#xA;Subsystem",
+                "type": "SubSystem",
+                "sid": "147"
+              },
+              {
+                "name": "If Action&#xA;Subsystem1",
+                "type": "SubSystem",
+                "sid": "151"
+              },
+              {
+                "name": "Product",
+                "type": "Product",
+                "sid": "139"
+              },
+              {
+                "name": "i_g",
+                "type": "Outport",
+                "sid": "163"
+              },
+              {
+                "name": "i_g1",
+                "type": "Outport",
+                "sid": "164"
+              },
+              {
+                "name": "RPM",
+                "type": "Outport",
+                "sid": "174"
+              }
+            ],
+            "line_elements": 10,
+            "source_blocks": []
+          },
+          {
+            "member": "simulink/systems/system_176.xml",
+            "blocks": [
+              {
+                "name": "SteeringAngle",
+                "type": "Outport",
+                "sid": "177"
+              },
+              {
+                "name": "BrakePressure",
+                "type": "Outport",
+                "sid": "178"
+              },
+              {
+                "name": "APPS",
+                "type": "Outport",
+                "sid": "179"
+              }
+            ],
+            "line_elements": 0,
+            "source_blocks": []
+          },
+          {
+            "member": "simulink/systems/system_18.xml",
+            "blocks": [
+              {
+                "name": "c_l_DRS",
+                "type": "Inport",
+                "sid": "19"
+              },
+              {
+                "name": "c_d_DRS",
+                "type": "Inport",
+                "sid": "42"
+              },
+              {
+                "name": "Action Port",
+                "type": "ActionPort",
+                "sid": "20"
+              },
+              {
+                "name": "Out1",
+                "type": "Outport",
+                "sid": "21"
+              },
+              {
+                "name": "Out2",
+                "type": "Outport",
+                "sid": "43"
+              }
+            ],
+            "line_elements": 2,
+            "source_blocks": []
+          },
+          {
+            "member": "simulink/systems/system_22.xml",
+            "blocks": [
+              {
+                "name": "c_l_DRS",
+                "type": "Inport",
+                "sid": "23"
+              },
+              {
+                "name": "c_d_DRS",
+                "type": "Inport",
+                "sid": "40"
+              },
+              {
+                "name": "Action Port",
+                "type": "ActionPort",
+                "sid": "24"
+              },
+              {
+                "name": "Out1",
+                "type": "Outport",
+                "sid": "25"
+              },
+              {
+                "name": "Out2",
+                "type": "Outport",
+                "sid": "41"
+              }
+            ],
+            "line_elements": 2,
+            "source_blocks": []
+          },
+          {
+            "member": "simulink/systems/system_6.xml",
+            "blocks": [
+              {
+                "name": "vV",
+                "type": "Inport",
+                "sid": "7"
+              },
+              {
+                "name": "DRS_Status",
+                "type": "Inport",
+                "sid": "8"
+              },
+              {
+                "name": "c_l",
+                "type": "Inport",
+                "sid": "9"
+              },
+              {
+                "name": "A",
+                "type": "Inport",
+                "sid": "10"
+              },
+              {
+                "name": "constant_Downforce",
+                "type": "Inport",
+                "sid": "12"
+              },
+              {
+                "name": "c_l_DRS",
+                "type": "Inport",
+                "sid": "13"
+              },
+              {
+                "name": "c_d",
+                "type": "Inport",
+                "sid": "44"
+              },
+              {
+                "name": "c_d_DRS",
+                "type": "Inport",
+                "sid": "45"
+              },
+              {
+                "name": "p_L",
+                "type": "Inport",
+                "sid": "99"
+              },
+              {
+                "name": "R_L",
+                "type": "Inport",
+                "sid": "105"
+              },
+              {
+                "name": "t_L",
+                "type": "Inport",
+                "sid": "107"
+              },
+              {
+                "name": "Calculate Rho_l",
+                "type": "SubSystem",
+                "sid": "102"
+              },
+              {
+                "name": "DRS Status Check&#xA;",
+                "type": "SubSystem",
+                "sid": "69"
+              },
+              {
+                "name": "Downforce Calculation",
+                "type": "SubSystem",
+                "sid": "62"
+              },
+              {
+                "name": "Drag Calculation",
+                "type": "SubSystem",
+                "sid": "77"
+              },
+              {
+                "name": "Faero",
+                "type": "Outport",
+                "sid": "32"
+              },
+              {
+                "name": "Fdrag",
+                "type": "Outport",
+                "sid": "87"
+              }
+            ],
+            "line_elements": 16,
+            "source_blocks": []
+          },
+          {
+            "member": "simulink/systems/system_62.xml",
+            "blocks": [
+              {
+                "name": "c_l",
+                "type": "Inport",
+                "sid": "63"
+              },
+              {
+                "name": "rho_l",
+                "type": "Inport",
+                "sid": "64"
+              },
+              {
+                "name": "A",
+                "type": "Inport",
+                "sid": "65"
+              },
+              {
+                "name": "constant_Downforce",
+                "type": "Inport",
+                "sid": "66"
+              },
+              {
+                "name": "vV",
+                "type": "Inport",
+                "sid": "67"
+              },
+              {
+                "name": "Add",
+                "type": "Sum",
+                "sid": "28"
+              },
+              {
+                "name": "Downforce multiplier",
+                "type": "Gain",
+                "sid": "35"
+              },
+              {
+                "name": "Multiply",
+                "type": "Gain",
+                "sid": "29"
+              },
+              {
+                "name": "Product",
+                "type": "Product",
+                "sid": "16"
+              },
+              {
+                "name": "Square",
+                "type": "Math",
+                "sid": "27"
+              },
+              {
+                "name": "Faero",
+                "type": "Outport",
+                "sid": "68"
+              }
+            ],
+            "line_elements": 10,
+            "source_blocks": []
+          },
+          {
+            "member": "simulink/systems/system_69.xml",
+            "blocks": [
+              {
+                "name": "DRS_Status",
+                "type": "Inport",
+                "sid": "70"
+              },
+              {
+                "name": "c_l",
+                "type": "Inport",
+                "sid": "71"
+              },
+              {
+                "name": "c_l_DRS",
+                "type": "Inport",
+                "sid": "72"
+              },
+              {
+                "name": "c_d",
+                "type": "Inport",
+                "sid": "73"
+              },
+              {
+                "name": "c_d_DRS",
+                "type": "Inport",
+                "sid": "74"
+              },
+              {
+                "name": "DRS Status Check",
+                "type": "If",
+                "sid": "17"
+              },
+              {
+                "name": "If Action&#xA;Subsystem",
+                "type": "SubSystem",
+                "sid": "18"
+              },
+              {
+                "name": "If Action&#xA;Subsystem1",
+                "type": "SubSystem",
+                "sid": "22"
+              },
+              {
+                "name": "cd",
+                "type": "Merge",
+                "sid": "46"
+              },
+              {
+                "name": "cl",
+                "type": "Merge",
+                "sid": "26"
+              },
+              {
+                "name": "c_l_out",
+                "type": "Outport",
+                "sid": "75"
+              },
+              {
+                "name": "c_d_out",
+                "type": "Outport",
+                "sid": "76"
+              }
+            ],
+            "line_elements": 13,
+            "source_blocks": []
+          },
+          {
+            "member": "simulink/systems/system_77.xml",
+            "blocks": [
+              {
+                "name": "rho_l",
+                "type": "Inport",
+                "sid": "80"
+              },
+              {
+                "name": "A",
+                "type": "Inport",
+                "sid": "81"
+              },
+              {
+                "name": "vV",
+                "type": "Inport",
+                "sid": "79"
+              },
+              {
+                "name": "c_d",
+                "type": "Inport",
+                "sid": "78"
+              },
+              {
+                "name": "Multiply",
+                "type": "Gain",
+                "sid": "83"
+              },
+              {
+                "name": "Product",
+                "type": "Product",
+                "sid": "85"
+              },
+              {
+                "name": "Square",
+                "type": "Math",
+                "sid": "82"
+              },
+              {
+                "name": "Fdrag",
+                "type": "Outport",
+                "sid": "86"
+              }
+            ],
+            "line_elements": 7,
+            "source_blocks": []
+          },
+          {
+            "member": "simulink/systems/system_90.xml",
+            "blocks": [
+              {
+                "name": "Tire FL",
+                "type": "Reference",
+                "sid": "89"
+              },
+              {
+                "name": "Tire FR",
+                "type": "Reference",
+                "sid": "91"
+              },
+              {
+                "name": "Tire RL",
+                "type": "Reference",
+                "sid": "92"
+              },
+              {
+                "name": "Tire RR",
+                "type": "Reference",
+                "sid": "93"
+              },
+              {
+                "name": "Vehicle Body",
+                "type": "Reference",
+                "sid": "94"
+              }
+            ],
+            "line_elements": 0,
+            "source_blocks": [
+              "sdl_lib/Tires &amp; Vehicles/Tire (Magic Formula)",
+              "sdl_lib/Tires &amp; Vehicles/Tire (Magic Formula)",
+              "sdl_lib/Tires &amp; Vehicles/Tire (Magic Formula)",
+              "sdl_lib/Tires &amp; Vehicles/Tire (Magic Formula)",
+              "sdl_lib/Tires &amp; Vehicles/Vehicle Body"
+            ]
+          },
+          {
+            "member": "simulink/systems/system_root.xml",
+            "blocks": [
+              {
+                "name": "Aero",
+                "type": "SubSystem",
+                "sid": "6"
+              },
+              {
+                "name": "Constant",
+                "type": "Constant",
+                "sid": "97"
+              },
+              {
+                "name": "Constant1",
+                "type": "Constant",
+                "sid": "98"
+              },
+              {
+                "name": "Constant10",
+                "type": "Constant",
+                "sid": "126"
+              },
+              {
+                "name": "Constant11",
+                "type": "Constant",
+                "sid": "128"
+              },
+              {
+                "name": "Constant12",
+                "type": "Constant",
+                "sid": "129"
+              },
+              {
+                "name": "Constant13",
+                "type": "Constant",
+                "sid": "132"
+              },
+              {
+                "name": "Constant14",
+                "type": "Constant",
+                "sid": "134"
+              },
+              {
+                "name": "Constant15",
+                "type": "Constant",
+                "sid": "135"
+              },
+              {
+                "name": "Constant16",
+                "type": "Constant",
+                "sid": "140"
+              },
+              {
+                "name": "Constant17",
+                "type": "Constant",
+                "sid": "142"
+              },
+              {
+                "name": "Constant18",
+                "type": "Constant",
+                "sid": "144"
+              },
+              {
+                "name": "Constant2",
+                "type": "Constant",
+                "sid": "115"
+              },
+              {
+                "name": "Constant3",
+                "type": "Constant",
+                "sid": "116"
+              },
+              {
+                "name": "Constant4",
+                "type": "Constant",
+                "sid": "117"
+              },
+              {
+                "name": "Constant5",
+                "type": "Constant",
+                "sid": "118"
+              },
+              {
+                "name": "Constant6",
+                "type": "Constant",
+                "sid": "119"
+              },
+              {
+                "name": "Constant7",
+                "type": "Constant",
+                "sid": "120"
+              },
+              {
+                "name": "Constant8",
+                "type": "Constant",
+                "sid": "121"
+              },
+              {
+                "name": "Constant9",
+                "type": "Constant",
+                "sid": "124"
+              },
+              {
+                "name": "Driver",
+                "type": "SubSystem",
+                "sid": "176"
+              },
+              {
+                "name": "Drivetrain",
+                "type": "SubSystem",
+                "sid": "123"
+              },
+              {
+                "name": "Dynamic Steering",
+                "type": "Reference",
+                "sid": "186"
+              },
+              {
+                "name": "Independent Suspension - Double Wishbone",
+                "type": "Reference",
+                "sid": "185"
+              },
+              {
+                "name": "Suspension",
+                "type": "SubSystem",
+                "sid": "90"
+              },
+              {
+                "name": "Vehicle Body 3DOF Dual Track",
+                "type": "Reference",
+                "sid": "184"
+              },
+              {
+                "name": "Vehicle Body 6DOF",
+                "type": "Reference",
+                "sid": "183"
+              }
+            ],
+            "line_elements": 19,
+            "source_blocks": [
+              "vehdynlibsteering/Dynamic Steering",
+              "vehdynlibsuspension/Independent Suspension - Double Wishbone",
+              "autolibshared/Vehicle Body 3DOF Single Track",
+              "vehdynlibeom/Vehicle Body 6DOF"
+            ]
+          }
+        ],
+        "crc32": "PASS for extracted system members",
+        "status": "structural XML only; no compile or execution"
+      }
     },
     {
       "path": "Simulation/SuspensionKinematicsTest.mlx",
       "sha": "4fd9d0b61e845b0243cd4018353a9a9a64716c93",
-      "size": 18009
+      "size": 18009,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 188,
+        "methods": [
+          {
+            "line": 78,
+            "signature": "function plotSuspension(a_arm,color)"
+          },
+          {
+            "line": 89,
+            "signature": "function [l1, l2] = length_a_Arm(a_arm)"
+          },
+          {
+            "line": 94,
+            "signature": "function distance = distance2points(p1, p2)"
+          },
+          {
+            "line": 98,
+            "signature": "function d = point_to_line(pt, v1, v2)"
+          },
+          {
+            "line": 104,
+            "signature": "function circle = drawCircle(rad,pos,n,color,options)"
+          },
+          {
+            "line": 118,
+            "signature": "function V=rot3dvect(U,rotaxis,phi);"
+          },
+          {
+            "line": 172,
+            "signature": "function posNew = calculate_aarmPosition(chas_front, chas_rear, upright, heave)"
+          }
+        ],
+        "bindings": [],
+        "sections": [],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "Suspension.mlapp",
@@ -1983,7 +2966,128 @@
     {
       "path": "TrackAnalyzer.mlapp",
       "sha": "68c2087a660fe6cf937e183310fe244adf923c71",
-      "size": 56649
+      "size": 56649,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 609,
+        "methods": [
+          {
+            "line": 47,
+            "signature": "function changeColorScheme(app)"
+          },
+          {
+            "line": 138,
+            "signature": "function startupFcn(app, mainapp)"
+          },
+          {
+            "line": 146,
+            "signature": "function LoadResultFileButtonPushed(app, event)"
+          },
+          {
+            "line": 155,
+            "signature": "function UpdateDataButtonPushed(app, event)"
+          },
+          {
+            "line": 304,
+            "signature": "function HeightProfileButtonPushed(app, event)"
+          },
+          {
+            "line": 316,
+            "signature": "function CornerPlotButtonPushed(app, event)"
+          },
+          {
+            "line": 331,
+            "signature": "function TimemapButtonPushed(app, event)"
+          },
+          {
+            "line": 368,
+            "signature": "function ExportTrackButtonPushed(app, event)"
+          },
+          {
+            "line": 385,
+            "signature": "function UITableCellSelection(app, event)"
+          },
+          {
+            "line": 402,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 586,
+            "signature": "function app = TrackAnalyzer(varargin)"
+          },
+          {
+            "line": 603,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [
+          {
+            "line": 455,
+            "binding": "app.LoadResultFileButton.ButtonPushedFcn = createCallbackFcn(app, @LoadResultFileButtonPushed, true);"
+          },
+          {
+            "line": 461,
+            "binding": "app.UpdateDataButton.ButtonPushedFcn = createCallbackFcn(app, @UpdateDataButtonPushed, true);"
+          },
+          {
+            "line": 497,
+            "binding": "app.UITable.CellSelectionCallback = createCallbackFcn(app, @UITableCellSelection, true);"
+          },
+          {
+            "line": 537,
+            "binding": "app.HeightProfileButton.ButtonPushedFcn = createCallbackFcn(app, @HeightProfileButtonPushed, true);"
+          },
+          {
+            "line": 543,
+            "binding": "app.CornerPlotButton.ButtonPushedFcn = createCallbackFcn(app, @CornerPlotButtonPushed, true);"
+          },
+          {
+            "line": 549,
+            "binding": "app.TimemapButton.ButtonPushedFcn = createCallbackFcn(app, @TimemapButtonPushed, true);"
+          },
+          {
+            "line": 568,
+            "binding": "app.ExportTrackButton.ButtonPushedFcn = createCallbackFcn(app, @ExportTrackButtonPushed, true);"
+          }
+        ],
+        "sections": [
+          {
+            "line": 65,
+            "title": "%% Panel"
+          },
+          {
+            "line": 74,
+            "title": "%% Labels"
+          },
+          {
+            "line": 103,
+            "title": "%% Buttons"
+          },
+          {
+            "line": 125,
+            "title": "%% UIaxes"
+          },
+          {
+            "line": 266,
+            "title": "%% Calculate percent straights"
+          },
+          {
+            "line": 276,
+            "title": "%% Generate and write Track Report data"
+          },
+          {
+            "line": 284,
+            "title": "%% Creates Track Table"
+          },
+          {
+            "line": 296,
+            "title": "%% Create full track table data"
+          }
+        ],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "TrackGEn2.mlx",
@@ -1998,12 +3102,961 @@
     {
       "path": "TrackManager.mlapp",
       "sha": "12a5a31d35ec15d75126074c3565124c04d73f53",
-      "size": 18369
+      "size": 18369,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 236,
+        "methods": [
+          {
+            "line": 25,
+            "signature": "function saveData(app)"
+          },
+          {
+            "line": 36,
+            "signature": "function changeColorScheme(app)"
+          },
+          {
+            "line": 81,
+            "signature": "function startupFcn(app, mainapp)"
+          },
+          {
+            "line": 97,
+            "signature": "function AddTrackButtonPushed(app, event)"
+          },
+          {
+            "line": 114,
+            "signature": "function TrackManagerUIFigureCloseRequest(app, event)"
+          },
+          {
+            "line": 125,
+            "signature": "function SaveButtonPushed(app, event)"
+          },
+          {
+            "line": 130,
+            "signature": "function RemoveTrackButtonPushed(app, event)"
+          },
+          {
+            "line": 149,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 213,
+            "signature": "function app = TrackManager(varargin)"
+          },
+          {
+            "line": 230,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [
+          {
+            "line": 157,
+            "binding": "app.TrackManagerUIFigure.CloseRequestFcn = createCallbackFcn(app, @TrackManagerUIFigureCloseRequest, true);"
+          },
+          {
+            "line": 173,
+            "binding": "app.AddTrackButton.ButtonPushedFcn = createCallbackFcn(app, @AddTrackButtonPushed, true);"
+          },
+          {
+            "line": 179,
+            "binding": "app.RemoveTrackButton.ButtonPushedFcn = createCallbackFcn(app, @RemoveTrackButtonPushed, true);"
+          },
+          {
+            "line": 190,
+            "binding": "app.SaveButton.ButtonPushedFcn = createCallbackFcn(app, @SaveButtonPushed, true);"
+          }
+        ],
+        "sections": [],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "laptime_Simulation_GUI.mlapp",
       "sha": "10cdba9cc8241787b18632fd1b1e0756ae392f32",
-      "size": 358882
+      "size": 358882,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 3085,
+        "methods": [
+          {
+            "line": 440,
+            "signature": "function compareRuns(app)"
+          },
+          {
+            "line": 497,
+            "signature": "function clearSimulationStatus(app)"
+          },
+          {
+            "line": 501,
+            "signature": "function displaySetupData(app, result)"
+          },
+          {
+            "line": 536,
+            "signature": "function updateTracks(app)"
+          },
+          {
+            "line": 545,
+            "signature": "function color = colorSelector(~, colorName)"
+          },
+          {
+            "line": 557,
+            "signature": "function updatePlotColor(app, plotColorID)"
+          },
+          {
+            "line": 585,
+            "signature": "function startupFcn(app)"
+          },
+          {
+            "line": 696,
+            "signature": "function SuspensionButtonPushed(app, event)"
+          },
+          {
+            "line": 703,
+            "signature": "function ChassisButtonPushed(app, event)"
+          },
+          {
+            "line": 712,
+            "signature": "function DrivetrainButtonPushed(app, event)"
+          },
+          {
+            "line": 719,
+            "signature": "function EnvironmentButtonPushed(app, event)"
+          },
+          {
+            "line": 726,
+            "signature": "function AerodynamikButtonPushed(app, event)"
+          },
+          {
+            "line": 733,
+            "signature": "function AccumulatorButtonPushed(app, event)"
+          },
+          {
+            "line": 740,
+            "signature": "function LaptimeSimulationUIFigureCloseRequest(app, event)"
+          },
+          {
+            "line": 764,
+            "signature": "function SaveButtonPushed(app, event)"
+          },
+          {
+            "line": 769,
+            "signature": "function LoadButtonPushed(app, event)"
+          },
+          {
+            "line": 785,
+            "signature": "function StartSimulationButtonPushed(app, event)"
+          },
+          {
+            "line": 792,
+            "signature": "function DrawPlot1RunButtonPushed(app, event)"
+          },
+          {
+            "line": 805,
+            "signature": "function Load1RunButtonPushed(app, event)"
+          },
+          {
+            "line": 911,
+            "signature": "function Load2RunButtonPushed(app, event)"
+          },
+          {
+            "line": 1007,
+            "signature": "function DrawPlot2RunButtonPushed(app, event)"
+          },
+          {
+            "line": 1020,
+            "signature": "function CompareRunPlotsButtonPushed(app, event)"
+          },
+          {
+            "line": 1028,
+            "signature": "function TrackDropDownValueChanged(app, event)"
+          },
+          {
+            "line": 1034,
+            "signature": "function sensitivityCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 1070,
+            "signature": "function DrawSensitivityPlotButtonPushed(app, event)"
+          },
+          {
+            "line": 1079,
+            "signature": "function DailyUpdateFeatureRequestsButtonPushed(app, event)"
+          },
+          {
+            "line": 1084,
+            "signature": "function Image2Clicked(app, event)"
+          },
+          {
+            "line": 1089,
+            "signature": "function ImageClicked(app, event)"
+          },
+          {
+            "line": 1094,
+            "signature": "function ContactmeButtonPushed(app, event)"
+          },
+          {
+            "line": 1099,
+            "signature": "function secondVariableCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 1113,
+            "signature": "function zAxisCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 1126,
+            "signature": "function LoadReplayButtonPushed(app, event)"
+          },
+          {
+            "line": 1131,
+            "signature": "function ClearButtonPushed(app, event)"
+          },
+          {
+            "line": 1137,
+            "signature": "function WikiBalticRacingButtonPushed(app, event)"
+          },
+          {
+            "line": 1142,
+            "signature": "function LaptimeSimulationGitHubButtonPushed(app, event)"
+          },
+          {
+            "line": 1147,
+            "signature": "function OpenDataInspectorButtonPushed(app, event)"
+          },
+          {
+            "line": 1156,
+            "signature": "function CreateData1RunButtonPushed(app, event)"
+          },
+          {
+            "line": 1163,
+            "signature": "function CreateData2RunButtonPushed(app, event)"
+          },
+          {
+            "line": 1170,
+            "signature": "function LoadSetup1RunButtonPushed(app, event)"
+          },
+          {
+            "line": 1175,
+            "signature": "function LoadSetup2RunButtonPushed(app, event)"
+          },
+          {
+            "line": 1180,
+            "signature": "function OpenTrackAnalyzerButtonPushed(app, event)"
+          },
+          {
+            "line": 1187,
+            "signature": "function TelemetryconverterButtonPushed(app, event)"
+          },
+          {
+            "line": 1192,
+            "signature": "function TrackManagerButtonPushed(app, event)"
+          },
+          {
+            "line": 1199,
+            "signature": "function UpdateTracksButtonPushed(app, event)"
+          },
+          {
+            "line": 1204,
+            "signature": "function DarkModeCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 1218,
+            "signature": "function NoDownforceButtonPushed(app, event)"
+          },
+          {
+            "line": 1223,
+            "signature": "function LowDownforceButtonPushed(app, event)"
+          },
+          {
+            "line": 1228,
+            "signature": "function MedDownforceButtonPushed(app, event)"
+          },
+          {
+            "line": 1233,
+            "signature": "function HighDownforceButtonPushed(app, event)"
+          },
+          {
+            "line": 1238,
+            "signature": "function NoDownforceButton_2Pushed(app, event)"
+          },
+          {
+            "line": 1243,
+            "signature": "function LowDownforceButton_2Pushed(app, event)"
+          },
+          {
+            "line": 1248,
+            "signature": "function MedDownforceButton_2Pushed(app, event)"
+          },
+          {
+            "line": 1253,
+            "signature": "function HighDownforceButton_2Pushed(app, event)"
+          },
+          {
+            "line": 1258,
+            "signature": "function NoDownforceButton_3Pushed(app, event)"
+          },
+          {
+            "line": 1263,
+            "signature": "function LowDownforceButton_3Pushed(app, event)"
+          },
+          {
+            "line": 1268,
+            "signature": "function MedDownforceButton_3Pushed(app, event)"
+          },
+          {
+            "line": 1273,
+            "signature": "function HighDownforceButton_3Pushed(app, event)"
+          },
+          {
+            "line": 1278,
+            "signature": "function StyleSettingsButtonPushed(app, event)"
+          },
+          {
+            "line": 1285,
+            "signature": "function PlayButtonPushed(app, event)"
+          },
+          {
+            "line": 1350,
+            "signature": "function FSGRulesButtonPushed(app, event)"
+          },
+          {
+            "line": 1355,
+            "signature": "function SliderValueChanged(app, event)"
+          },
+          {
+            "line": 1360,
+            "signature": "function DataAnalysisGUIButtonPushed(app, event)"
+          },
+          {
+            "line": 1365,
+            "signature": "function DropDown_8ValueChanged(app, event)"
+          },
+          {
+            "line": 1370,
+            "signature": "function DropDown_1ValueChanged(app, event)"
+          },
+          {
+            "line": 1375,
+            "signature": "function DropDown_2ValueChanged(app, event)"
+          },
+          {
+            "line": 1380,
+            "signature": "function DropDown_3ValueChanged(app, event)"
+          },
+          {
+            "line": 1385,
+            "signature": "function DropDown_4ValueChanged(app, event)"
+          },
+          {
+            "line": 1390,
+            "signature": "function DropDown_5ValueChanged(app, event)"
+          },
+          {
+            "line": 1395,
+            "signature": "function DropDown_6ValueChanged(app, event)"
+          },
+          {
+            "line": 1400,
+            "signature": "function DropDown_9ValueChanged(app, event)"
+          },
+          {
+            "line": 1405,
+            "signature": "function DropDown_10ValueChanged(app, event)"
+          },
+          {
+            "line": 1410,
+            "signature": "function DropDown_11ValueChanged(app, event)"
+          },
+          {
+            "line": 1415,
+            "signature": "function DropDown_12ValueChanged(app, event)"
+          },
+          {
+            "line": 1420,
+            "signature": "function DropDown_13ValueChanged(app, event)"
+          },
+          {
+            "line": 1425,
+            "signature": "function DropDown_14ValueChanged(app, event)"
+          },
+          {
+            "line": 1430,
+            "signature": "function CheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 1435,
+            "signature": "function CheckBox_2ValueChanged(app, event)"
+          },
+          {
+            "line": 1440,
+            "signature": "function CheckBox_3ValueChanged(app, event)"
+          },
+          {
+            "line": 1445,
+            "signature": "function CheckBox_4ValueChanged(app, event)"
+          },
+          {
+            "line": 1450,
+            "signature": "function CheckBox_5ValueChanged(app, event)"
+          },
+          {
+            "line": 1455,
+            "signature": "function CheckBox_6ValueChanged(app, event)"
+          },
+          {
+            "line": 1460,
+            "signature": "function AutoCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 1465,
+            "signature": "function UpperLimitEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 1470,
+            "signature": "function LowerLimitEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 1475,
+            "signature": "function DrawApexesCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 1480,
+            "signature": "function StopButtonPushed(app, event)"
+          },
+          {
+            "line": 1485,
+            "signature": "function LaptimeSimulationUIFigureKeyPress(app, event)"
+          },
+          {
+            "line": 1529,
+            "signature": "function SimulationReplayWIPTabButtonDown(app, event)"
+          },
+          {
+            "line": 1535,
+            "signature": "function ExportasCSVButtonPushed(app, event)"
+          },
+          {
+            "line": 1540,
+            "signature": "function DropDownPlot_1Clicked(app, event)"
+          },
+          {
+            "line": 1545,
+            "signature": "function DropDownPlot_2ImageClicked(app, event)"
+          },
+          {
+            "line": 1550,
+            "signature": "function DropDownPlot_3ImageClicked(app, event)"
+          },
+          {
+            "line": 1555,
+            "signature": "function DropDownPlot_4ImageClicked(app, event)"
+          },
+          {
+            "line": 1560,
+            "signature": "function DropDownPlot_5ImageClicked(app, event)"
+          },
+          {
+            "line": 1565,
+            "signature": "function DropDownPlot_6ImageClicked(app, event)"
+          },
+          {
+            "line": 1570,
+            "signature": "function DropDownPlot_7ImageClicked(app, event)"
+          },
+          {
+            "line": 1575,
+            "signature": "function DropDownPlot_8ImageClicked(app, event)"
+          },
+          {
+            "line": 1580,
+            "signature": "function DropDownPlot_9ImageClicked(app, event)"
+          },
+          {
+            "line": 1585,
+            "signature": "function DropDownPlot_10ImageClicked(app, event)"
+          },
+          {
+            "line": 1590,
+            "signature": "function DropDownPlot_11ImageClicked(app, event)"
+          },
+          {
+            "line": 1595,
+            "signature": "function DropDownPlot_12ImageClicked(app, event)"
+          },
+          {
+            "line": 1600,
+            "signature": "function rpmGaugeSettingsImageClicked(app, event)"
+          },
+          {
+            "line": 1605,
+            "signature": "function RunUnitTestsButtonPushed(app, event)"
+          },
+          {
+            "line": 1614,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 3062,
+            "signature": "function app = laptime_Simulation_GUI"
+          },
+          {
+            "line": 3079,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [
+          {
+            "line": 1627,
+            "binding": "app.LaptimeSimulationUIFigure.CloseRequestFcn = createCallbackFcn(app, @LaptimeSimulationUIFigureCloseRequest, true);"
+          },
+          {
+            "line": 1628,
+            "binding": "app.LaptimeSimulationUIFigure.KeyPressFcn = createCallbackFcn(app, @LaptimeSimulationUIFigureKeyPress, true);"
+          },
+          {
+            "line": 1655,
+            "binding": "app.DailyUpdateFeatureRequestsButton.ButtonPushedFcn = createCallbackFcn(app, @DailyUpdateFeatureRequestsButtonPushed, true);"
+          },
+          {
+            "line": 1666,
+            "binding": "app.Image.ImageClickedFcn = createCallbackFcn(app, @ImageClicked, true);"
+          },
+          {
+            "line": 1672,
+            "binding": "app.Image2.ImageClickedFcn = createCallbackFcn(app, @Image2Clicked, true);"
+          },
+          {
+            "line": 1678,
+            "binding": "app.ContactmeButton.ButtonPushedFcn = createCallbackFcn(app, @ContactmeButtonPushed, true);"
+          },
+          {
+            "line": 1697,
+            "binding": "app.WikiBalticRacingButton.ButtonPushedFcn = createCallbackFcn(app, @WikiBalticRacingButtonPushed, true);"
+          },
+          {
+            "line": 1703,
+            "binding": "app.LaptimeSimulationGitHubButton.ButtonPushedFcn = createCallbackFcn(app, @LaptimeSimulationGitHubButtonPushed, true);"
+          },
+          {
+            "line": 1709,
+            "binding": "app.DarkModeCheckBox.ValueChangedFcn = createCallbackFcn(app, @DarkModeCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1717,
+            "binding": "app.StyleSettingsButton.ButtonPushedFcn = createCallbackFcn(app, @StyleSettingsButtonPushed, true);"
+          },
+          {
+            "line": 1723,
+            "binding": "app.FSGRulesButton.ButtonPushedFcn = createCallbackFcn(app, @FSGRulesButtonPushed, true);"
+          },
+          {
+            "line": 1739,
+            "binding": "app.Image2_2.ImageClickedFcn = createCallbackFcn(app, @Image2Clicked, true);"
+          },
+          {
+            "line": 1760,
+            "binding": "app.SuspensionButton.ButtonPushedFcn = createCallbackFcn(app, @SuspensionButtonPushed, true);"
+          },
+          {
+            "line": 1766,
+            "binding": "app.ChassisButton.ButtonPushedFcn = createCallbackFcn(app, @ChassisButtonPushed, true);"
+          },
+          {
+            "line": 1772,
+            "binding": "app.DrivetrainButton.ButtonPushedFcn = createCallbackFcn(app, @DrivetrainButtonPushed, true);"
+          },
+          {
+            "line": 1778,
+            "binding": "app.AerodynamikButton.ButtonPushedFcn = createCallbackFcn(app, @AerodynamikButtonPushed, true);"
+          },
+          {
+            "line": 1784,
+            "binding": "app.AccumulatorButton.ButtonPushedFcn = createCallbackFcn(app, @AccumulatorButtonPushed, true);"
+          },
+          {
+            "line": 1797,
+            "binding": "app.EnvironmentButton.ButtonPushedFcn = createCallbackFcn(app, @EnvironmentButtonPushed, true);"
+          },
+          {
+            "line": 1803,
+            "binding": "app.LoadButton.ButtonPushedFcn = createCallbackFcn(app, @LoadButtonPushed, true);"
+          },
+          {
+            "line": 1809,
+            "binding": "app.SaveButton.ButtonPushedFcn = createCallbackFcn(app, @SaveButtonPushed, true);"
+          },
+          {
+            "line": 1825,
+            "binding": "app.LowDownforceButton.ButtonPushedFcn = createCallbackFcn(app, @LowDownforceButtonPushed, true);"
+          },
+          {
+            "line": 1831,
+            "binding": "app.MedDownforceButton.ButtonPushedFcn = createCallbackFcn(app, @MedDownforceButtonPushed, true);"
+          },
+          {
+            "line": 1837,
+            "binding": "app.HighDownforceButton.ButtonPushedFcn = createCallbackFcn(app, @HighDownforceButtonPushed, true);"
+          },
+          {
+            "line": 1843,
+            "binding": "app.NoDownforceButton.ButtonPushedFcn = createCallbackFcn(app, @NoDownforceButtonPushed, true);"
+          },
+          {
+            "line": 1854,
+            "binding": "app.LowDownforceButton_2.ButtonPushedFcn = createCallbackFcn(app, @LowDownforceButton_2Pushed, true);"
+          },
+          {
+            "line": 1860,
+            "binding": "app.MedDownforceButton_2.ButtonPushedFcn = createCallbackFcn(app, @MedDownforceButton_2Pushed, true);"
+          },
+          {
+            "line": 1866,
+            "binding": "app.HighDownforceButton_2.ButtonPushedFcn = createCallbackFcn(app, @HighDownforceButton_2Pushed, true);"
+          },
+          {
+            "line": 1872,
+            "binding": "app.NoDownforceButton_2.ButtonPushedFcn = createCallbackFcn(app, @NoDownforceButton_2Pushed, true);"
+          },
+          {
+            "line": 1883,
+            "binding": "app.LowDownforceButton_3.ButtonPushedFcn = createCallbackFcn(app, @LowDownforceButton_3Pushed, true);"
+          },
+          {
+            "line": 1889,
+            "binding": "app.MedDownforceButton_3.ButtonPushedFcn = createCallbackFcn(app, @MedDownforceButton_3Pushed, true);"
+          },
+          {
+            "line": 1895,
+            "binding": "app.HighDownforceButton_3.ButtonPushedFcn = createCallbackFcn(app, @HighDownforceButton_3Pushed, true);"
+          },
+          {
+            "line": 1901,
+            "binding": "app.NoDownforceButton_3.ButtonPushedFcn = createCallbackFcn(app, @NoDownforceButton_3Pushed, true);"
+          },
+          {
+            "line": 1912,
+            "binding": "app.Image_2.ImageClickedFcn = createCallbackFcn(app, @ImageClicked, true);"
+          },
+          {
+            "line": 1931,
+            "binding": "app.StartSimulationButton.ButtonPushedFcn = createCallbackFcn(app, @StartSimulationButtonPushed, true);"
+          },
+          {
+            "line": 1981,
+            "binding": "app.sensitivityCheckBox.ValueChangedFcn = createCallbackFcn(app, @sensitivityCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 2007,
+            "binding": "app.secondVariableCheckBox.ValueChangedFcn = createCallbackFcn(app, @secondVariableCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 2039,
+            "binding": "app.TrackDropDown.ValueChangedFcn = createCallbackFcn(app, @TrackDropDownValueChanged, true);"
+          },
+          {
+            "line": 2058,
+            "binding": "app.UpdateTracksButton.ButtonPushedFcn = createCallbackFcn(app, @UpdateTracksButtonPushed, true);"
+          },
+          {
+            "line": 2065,
+            "binding": "app.TrackManagerButton.ButtonPushedFcn = createCallbackFcn(app, @TrackManagerButtonPushed, true);"
+          },
+          {
+            "line": 2091,
+            "binding": "app.ClearButton.ButtonPushedFcn = createCallbackFcn(app, @ClearButtonPushed, true);"
+          },
+          {
+            "line": 2120,
+            "binding": "app.RunUnitTestsButton.ButtonPushedFcn = createCallbackFcn(app, @RunUnitTestsButtonPushed, true);"
+          },
+          {
+            "line": 2143,
+            "binding": "app.Load1RunButton.ButtonPushedFcn = createCallbackFcn(app, @Load1RunButtonPushed, true);"
+          },
+          {
+            "line": 2206,
+            "binding": "app.Load2RunButton.ButtonPushedFcn = createCallbackFcn(app, @Load2RunButtonPushed, true);"
+          },
+          {
+            "line": 2219,
+            "binding": "app.OpenDataInspectorButton.ButtonPushedFcn = createCallbackFcn(app, @OpenDataInspectorButtonPushed, true);"
+          },
+          {
+            "line": 2239,
+            "binding": "app.CreateData1RunButton.ButtonPushedFcn = createCallbackFcn(app, @CreateData1RunButtonPushed, true);"
+          },
+          {
+            "line": 2245,
+            "binding": "app.CreateData2RunButton.ButtonPushedFcn = createCallbackFcn(app, @CreateData2RunButtonPushed, true);"
+          },
+          {
+            "line": 2263,
+            "binding": "app.LoadSetup1RunButton.ButtonPushedFcn = createCallbackFcn(app, @LoadSetup1RunButtonPushed, true);"
+          },
+          {
+            "line": 2269,
+            "binding": "app.LoadSetup2RunButton.ButtonPushedFcn = createCallbackFcn(app, @LoadSetup2RunButtonPushed, true);"
+          },
+          {
+            "line": 2421,
+            "binding": "app.DrawSensitivityPlotButton.ButtonPushedFcn = createCallbackFcn(app, @DrawSensitivityPlotButtonPushed, true);"
+          },
+          {
+            "line": 2451,
+            "binding": "app.zAxisCheckBox.ValueChangedFcn = createCallbackFcn(app, @zAxisCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 2510,
+            "binding": "app.DrawPlot1RunButton.ButtonPushedFcn = createCallbackFcn(app, @DrawPlot1RunButtonPushed, true);"
+          },
+          {
+            "line": 2516,
+            "binding": "app.DrawPlot2RunButton.ButtonPushedFcn = createCallbackFcn(app, @DrawPlot2RunButtonPushed, true);"
+          },
+          {
+            "line": 2542,
+            "binding": "app.CompareRunPlotsButton.ButtonPushedFcn = createCallbackFcn(app, @CompareRunPlotsButtonPushed, true);"
+          },
+          {
+            "line": 2566,
+            "binding": "app.OpenTrackAnalyzerButton.ButtonPushedFcn = createCallbackFcn(app, @OpenTrackAnalyzerButtonPushed, true);"
+          },
+          {
+            "line": 2572,
+            "binding": "app.TelemetryconverterButton.ButtonPushedFcn = createCallbackFcn(app, @TelemetryconverterButtonPushed, true);"
+          },
+          {
+            "line": 2578,
+            "binding": "app.DataAnalysisGUIButton.ButtonPushedFcn = createCallbackFcn(app, @DataAnalysisGUIButtonPushed, true);"
+          },
+          {
+            "line": 2585,
+            "binding": "app.SimulationReplayWIPTab.ButtonDownFcn = createCallbackFcn(app, @SimulationReplayWIPTabButtonDown, true);"
+          },
+          {
+            "line": 2602,
+            "binding": "app.LoadReplayButton.ButtonPushedFcn = createCallbackFcn(app, @LoadReplayButtonPushed, true);"
+          },
+          {
+            "line": 2645,
+            "binding": "app.DropDown_1.ValueChangedFcn = createCallbackFcn(app, @DropDown_1ValueChanged, true);"
+          },
+          {
+            "line": 2658,
+            "binding": "app.DropDown_2.ValueChangedFcn = createCallbackFcn(app, @DropDown_2ValueChanged, true);"
+          },
+          {
+            "line": 2670,
+            "binding": "app.DropDown_3.ValueChangedFcn = createCallbackFcn(app, @DropDown_3ValueChanged, true);"
+          },
+          {
+            "line": 2682,
+            "binding": "app.DropDown_4.ValueChangedFcn = createCallbackFcn(app, @DropDown_4ValueChanged, true);"
+          },
+          {
+            "line": 2694,
+            "binding": "app.DropDown_5.ValueChangedFcn = createCallbackFcn(app, @DropDown_5ValueChanged, true);"
+          },
+          {
+            "line": 2706,
+            "binding": "app.DropDown_6.ValueChangedFcn = createCallbackFcn(app, @DropDown_6ValueChanged, true);"
+          },
+          {
+            "line": 2763,
+            "binding": "app.DropDown_9.ValueChangedFcn = createCallbackFcn(app, @DropDown_9ValueChanged, true);"
+          },
+          {
+            "line": 2773,
+            "binding": "app.DropDown_10.ValueChangedFcn = createCallbackFcn(app, @DropDown_10ValueChanged, true);"
+          },
+          {
+            "line": 2783,
+            "binding": "app.DropDown_11.ValueChangedFcn = createCallbackFcn(app, @DropDown_11ValueChanged, true);"
+          },
+          {
+            "line": 2793,
+            "binding": "app.DropDown_12.ValueChangedFcn = createCallbackFcn(app, @DropDown_12ValueChanged, true);"
+          },
+          {
+            "line": 2803,
+            "binding": "app.DropDown_13.ValueChangedFcn = createCallbackFcn(app, @DropDown_13ValueChanged, true);"
+          },
+          {
+            "line": 2813,
+            "binding": "app.DropDown_14.ValueChangedFcn = createCallbackFcn(app, @DropDown_14ValueChanged, true);"
+          },
+          {
+            "line": 2823,
+            "binding": "app.CheckBox.ValueChangedFcn = createCallbackFcn(app, @CheckBoxValueChanged, true);"
+          },
+          {
+            "line": 2830,
+            "binding": "app.CheckBox_2.ValueChangedFcn = createCallbackFcn(app, @CheckBox_2ValueChanged, true);"
+          },
+          {
+            "line": 2837,
+            "binding": "app.CheckBox_3.ValueChangedFcn = createCallbackFcn(app, @CheckBox_3ValueChanged, true);"
+          },
+          {
+            "line": 2844,
+            "binding": "app.CheckBox_4.ValueChangedFcn = createCallbackFcn(app, @CheckBox_4ValueChanged, true);"
+          },
+          {
+            "line": 2851,
+            "binding": "app.CheckBox_5.ValueChangedFcn = createCallbackFcn(app, @CheckBox_5ValueChanged, true);"
+          },
+          {
+            "line": 2858,
+            "binding": "app.CheckBox_6.ValueChangedFcn = createCallbackFcn(app, @CheckBox_6ValueChanged, true);"
+          },
+          {
+            "line": 2870,
+            "binding": "app.DropDownPlot_1.ImageClickedFcn = createCallbackFcn(app, @DropDownPlot_1Clicked, true);"
+          },
+          {
+            "line": 2877,
+            "binding": "app.DropDownPlot_2.ImageClickedFcn = createCallbackFcn(app, @DropDownPlot_2ImageClicked, true);"
+          },
+          {
+            "line": 2884,
+            "binding": "app.DropDownPlot_3.ImageClickedFcn = createCallbackFcn(app, @DropDownPlot_3ImageClicked, true);"
+          },
+          {
+            "line": 2891,
+            "binding": "app.DropDownPlot_4.ImageClickedFcn = createCallbackFcn(app, @DropDownPlot_4ImageClicked, true);"
+          },
+          {
+            "line": 2898,
+            "binding": "app.DropDownPlot_5.ImageClickedFcn = createCallbackFcn(app, @DropDownPlot_5ImageClicked, true);"
+          },
+          {
+            "line": 2905,
+            "binding": "app.DropDownPlot_6.ImageClickedFcn = createCallbackFcn(app, @DropDownPlot_6ImageClicked, true);"
+          },
+          {
+            "line": 2912,
+            "binding": "app.DropDownPlot_7.ImageClickedFcn = createCallbackFcn(app, @DropDownPlot_7ImageClicked, true);"
+          },
+          {
+            "line": 2919,
+            "binding": "app.DropDownPlot_8.ImageClickedFcn = createCallbackFcn(app, @DropDownPlot_8ImageClicked, true);"
+          },
+          {
+            "line": 2926,
+            "binding": "app.DropDownPlot_9.ImageClickedFcn = createCallbackFcn(app, @DropDownPlot_9ImageClicked, true);"
+          },
+          {
+            "line": 2933,
+            "binding": "app.DropDownPlot_10.ImageClickedFcn = createCallbackFcn(app, @DropDownPlot_10ImageClicked, true);"
+          },
+          {
+            "line": 2940,
+            "binding": "app.DropDownPlot_11.ImageClickedFcn = createCallbackFcn(app, @DropDownPlot_11ImageClicked, true);"
+          },
+          {
+            "line": 2947,
+            "binding": "app.DropDownPlot_12.ImageClickedFcn = createCallbackFcn(app, @DropDownPlot_12ImageClicked, true);"
+          },
+          {
+            "line": 2954,
+            "binding": "app.rpmGaugeSettings.ImageClickedFcn = createCallbackFcn(app, @rpmGaugeSettingsImageClicked, true);"
+          },
+          {
+            "line": 2960,
+            "binding": "app.PlayButton.ButtonPushedFcn = createCallbackFcn(app, @PlayButtonPushed, true);"
+          },
+          {
+            "line": 2966,
+            "binding": "app.StopButton.ButtonPushedFcn = createCallbackFcn(app, @StopButtonPushed, true);"
+          },
+          {
+            "line": 2972,
+            "binding": "app.Slider.ValueChangedFcn = createCallbackFcn(app, @SliderValueChanged, true);"
+          },
+          {
+            "line": 3003,
+            "binding": "app.DropDown_8.ValueChangedFcn = createCallbackFcn(app, @DropDown_8ValueChanged, true);"
+          },
+          {
+            "line": 3008,
+            "binding": "app.DrawApexesCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawApexesCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 3020,
+            "binding": "app.LowerLimitEditField.ValueChangedFcn = createCallbackFcn(app, @LowerLimitEditFieldValueChanged, true);"
+          },
+          {
+            "line": 3031,
+            "binding": "app.UpperLimitEditField.ValueChangedFcn = createCallbackFcn(app, @UpperLimitEditFieldValueChanged, true);"
+          },
+          {
+            "line": 3038,
+            "binding": "app.AutoCheckBox.ValueChangedFcn = createCallbackFcn(app, @AutoCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 3044,
+            "binding": "app.ExportasCSVButton.ButtonPushedFcn = createCallbackFcn(app, @ExportasCSVButtonPushed, true);"
+          }
+        ],
+        "sections": [
+          {
+            "line": 276,
+            "title": "%% Chassis Parameters"
+          },
+          {
+            "line": 291,
+            "title": "%% Suspension Parameters"
+          },
+          {
+            "line": 316,
+            "title": "%% Drivetrain Parameters"
+          },
+          {
+            "line": 345,
+            "title": "%% Aerodynamic Parameters"
+          },
+          {
+            "line": 358,
+            "title": "%% Accumulator Parameters"
+          },
+          {
+            "line": 372,
+            "title": "%% Environment Parameters"
+          },
+          {
+            "line": 378,
+            "title": "%% Result Parameters Run 1"
+          },
+          {
+            "line": 389,
+            "title": "%% Result Parameters Run 2"
+          },
+          {
+            "line": 400,
+            "title": "%% Result Parameters Run 3 (Simulation Replay)"
+          },
+          {
+            "line": 441,
+            "title": "%% Set Result Labels"
+          },
+          {
+            "line": 838,
+            "title": "%% Set Result Labels"
+          },
+          {
+            "line": 937,
+            "title": "%% Set Result Labels"
+          },
+          {
+            "line": 1035,
+            "title": "%% Activate / Deactive Checkboxes for sensitivity analysis"
+          }
+        ],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "performanceTest.mlx",
