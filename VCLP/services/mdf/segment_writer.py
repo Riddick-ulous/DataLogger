@@ -72,7 +72,9 @@ class SegmentWriter:
         self.stage_hook = stage_hook
         calibration_depth = 2 if core_depth else 0
         control_depth = 2 if self.retention else 0
-        self.queue = Queue(depth + core_depth + calibration_depth + control_depth)
+        critical_depth = 2 if core_depth else 0
+        self.queue = Queue(depth + core_depth + calibration_depth + control_depth + critical_depth)
+        self.critical_slots = BoundedSemaphore(critical_depth) if critical_depth else None
         self.control_slots = BoundedSemaphore(control_depth) if control_depth else None
         self.calibration_slots = BoundedSemaphore(calibration_depth) if calibration_depth else None
         self.user_slots = BoundedSemaphore(depth) if core_depth else None
@@ -162,19 +164,25 @@ class SegmentWriter:
             if slots and admitted:
                 slots.release()
             self._loss("queue", window)
-            self.dropped_core += bool(window.core)
+            self.dropped_core += bool(window.core or self._system_events(window))
             self.dropped += 1
             self.dropped_observations += len(window.observations)
             self.dropped_raw += len(window.raw)
             return False
 
+    @staticmethod
+    def _system_events(window):
+        return bool(window.events) and all(event.kind not in (13, 16) for _, event in window.events)
+
     def _slots(self, item):
         if isinstance(item, RetentionRequest):
             return self.control_slots
-        if item.events and self.calibration_slots:
-            return self.calibration_slots
+        if self._system_events(item) and self.critical_slots:
+            return self.critical_slots
         if item.core and self.core_slots:
             return self.core_slots
+        if item.events and self.calibration_slots:
+            return self.calibration_slots
         return self.user_slots
 
     def request_retention(self, request):

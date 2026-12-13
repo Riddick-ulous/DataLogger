@@ -95,6 +95,11 @@ def run(build, root, seed):
         release(4*STEP_NS, 4, bus=1)
         host.call('stim-stop', {'object': INPUT}, now=5*STEP_NS)
         release(5*STEP_NS, 4)
+        transport.schedule_bus_state(0, 6*STEP_NS, off=True)
+        transport.schedule_bus_state(0, 7*STEP_NS, off=False)
+        for event in transport.advance(8*STEP_NS):
+            trace.append(event)
+            host.record_sil_bus_transition(event)
         report = host.call('record-stop', {}, now=10**9)
         if report['status'] != 'COMPLETE':
             raise RuntimeError(f"SIL recording incomplete: {report}")

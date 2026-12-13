@@ -33,6 +33,11 @@ class ConnectedSil(unittest.TestCase):
             recording = SessionRecording(first / 'run')
             self.assertEqual(recording.session.status, 'COMPLETE')
             self.assertIn(result['active_revision'], {item[-2] for item in recording.dataset_revisions()})
+            from core.diagnostics.events import RECORD
+            bus_state = [RECORD.unpack(payload) for _, name, payload in recording.event_records()
+                         if name == 'System.Event.RecordV1' and RECORD.unpack(payload)[2] == 6]
+            self.assertEqual([(record[7], record[-3:-1]) for record in bus_state],
+                             [(60_000_000, (1, 3)), (70_000_000, (3, 1))])
             outputs, rx_bits, direction, payloads, counts, buses, fd = [], [], [], [], [], [], []
             for entry in recording.session.manifest['segments']:
                 mdf = Mdf(str(recording.session.segment(entry)), convert_after_read=False)

@@ -12,10 +12,12 @@ from struct import unpack
 from pathlib import Path
 import subprocess
 import sys
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from core.can.frame import CanFrame
 from core.datasets.revision import Dataset
+from core.diagnostics.events import CoreEvent
+from core.diagnostics.profiles import logging_plan
 from core.stimulation.selection import Selection
 from engineering.common.session import EngineeringSession
 from services.calibration.journal import CalibrationEvents, FileJournal
@@ -44,6 +46,7 @@ class HostClient:
         self.selected_stimulation = None
         self.sil_transport = None
         self.sil_tx_counts = [0] * 4
+        self.sil_event_sequence = 0
         self.tick = 0
         self.tick_step_ns = tick_step_ns
         self.journal = journal
@@ -398,11 +401,30 @@ class HostClient:
                     'trigger_queue_rejections': self.trigger_rejections}
         return None
 
+    def record_sil_bus_transition(self, event):
+        if event.state not in {"BUS_OFF_ENTER", "RECOVERED"}:
+            return
+        if not self.sil_transport or event.time_ns < self.tick:
+            raise ValueError("Invalid virtual CAN event clock")
+        self.tick = event.time_ns
+        if self.writer is None:
+            return
+        name = f"System.Can.{event.bus}.State"
+        subject = next(item['uuid'] for item in logging_plan([])['system_core']['periodic'] if item['name'] == name)
+        self.sil_event_sequence += 1
+        old, new = (1, 3) if event.state == "BUS_OFF_ENTER" else (3, 1)
+        record = CoreEvent(1, 6, 1, self.bank.catalog.handle(self.stimulated_input).generation, 0,
+                           self.tick, self.sil_event_sequence, UUID(hex=self.boot), 10, 1, 0, 1, self.tick,
+                           UUID(subject), bytes(32), old, new, uuid5(NAMESPACE_URL, f"vclp:virtual-can:{event.bus}"))
+        self.flush_recording()
+        self.writer.submit(Window(events=((self.tick, record),), end_ns=self.tick))
+
     def core_diagnostics(self):
         providers = {}
         if self.sil_transport is not None:
             for bus in self.sil_transport.diagnostics()[:len(self.sil_tx_counts)]:
                 index, outcomes = bus['bus'], bus['outcomes']
+                providers[f'System.Can.{index}.State'] = (3 if bus['off'] else 1, self.tick)
                 providers[f'System.Can.{index}.Tx'] = (self.sil_tx_counts[index], self.tick)
                 providers[f'System.Can.{index}.Errors'] = (
                     outcomes.get('RX_CORRUPTED', 0) + outcomes.get('BUS_OFF_ENTER', 0), self.tick)
