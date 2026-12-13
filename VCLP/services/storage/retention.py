@@ -89,9 +89,10 @@ class Retention:
         pinned = [item for item in entries if item['name'] in reader_pins or any(
             self._overlaps(item, event['start_ns'], event['end_ns']) for event in events
         ) or (start is not None and self._overlaps(item, start, end))]
-        future_end = max([self.latest_ns, *(event['end_ns'] for event in events),
-                          *([end] if end is not None else [])])
-        buckets = max(0, future_end // SECOND_NS - self.latest_ns // SECOND_NS + 1)
+        ends = [event['end_ns'] for event in events]
+        if end is not None:
+            ends.append(end)
+        buckets = max(0, max(ends) // SECOND_NS - self.latest_ns // SECOND_NS + 1) if ends else 0
         return (sum(item['size'] for item in pinned)
                 + (62 + buckets) * self.profile.bytes_per_second <= self.profile.bytes)
 

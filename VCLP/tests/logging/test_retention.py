@@ -209,6 +209,11 @@ class HybridRetention(unittest.TestCase):
                 query = dict(name='run', identity=str(session.identity))
                 lease = {}
                 files = transfer(root, 'session-files', query | {'active': True}, lease, active_writer=host.writer)
+                other = {}
+                transfer(root, 'session-files', query | {'active': True}, other, active_writer=host.writer)
+                with self.assertRaisesRegex(ValueError, 'reader admission'):
+                    transfer(root, 'session-files', query | {'active': True}, {}, active_writer=host.writer)
+                transfer(root, 'session-release', {}, other)
                 first = next(file for file in files if file['name'].endswith('.mf4'))
                 read = query | {'artifact': first['name'], 'sha256': first['sha256']}
                 body = b64decode(transfer(root, 'session-read', read | {'offset': 0}, lease))
@@ -224,6 +229,23 @@ class HybridRetention(unittest.TestCase):
                 host.writer.queue.join()
                 self.assertFalse((root / 'run' / first['name']).exists())
                 self.assertGreater(host.writer.segments, len(session.manifest['segments']))
+
+    def test_reader_storage_reservation_and_monotonic_expiry(self):
+        from unittest.mock import patch
+        from services.storage.retention import Retention, RetentionProfile
+
+        profile = RetentionProfile(62*1024, 1024, 1)
+        store = Retention(profile, 0)
+        manifest = {'segments': [{'name': 'segment_000001.mf4', 'size': 1}],
+                    'retention': {'events': {}}}
+        with self.assertRaisesRegex(ValueError, 'storage reservation'):
+            store.admit_reader(manifest)
+        store = Retention(RetentionProfile(63*1024, 1024, 1), 0)
+        with patch('services.storage.retention.monotonic_ns', return_value=100):
+            token = store.admit_reader(manifest, ttl_ns=10)
+            self.assertTrue(store.reader_valid(token))
+        with patch('services.storage.retention.monotonic_ns', return_value=110):
+            self.assertFalse(store.reader_valid(token))
 
     def test_run_identity_survives_collision_and_restart(self):
         from services.mdf.segment_writer import SegmentWriter
