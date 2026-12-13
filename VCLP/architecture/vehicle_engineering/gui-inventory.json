@@ -1,5 +1,5 @@
 {
-  "status": "PARTIAL callback census, source extraction checked using ZIP size/CRC; no runtime validation",
+  "status": "PARTIAL — all 24 identified containers read; ZIP size/CRC verified for extracted members; callback semantics and MATLAB execution open",
   "containers": [
     {
       "path": "Accumulator.mlapp",
@@ -2961,7 +2961,17 @@
     {
       "path": "Track.mlx",
       "sha": "fe565a5219fe20bc1c20239cc679d1f5c85d486b",
-      "size": 67526
+      "size": 67526,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 4,
+        "methods": [],
+        "bindings": [],
+        "sections": [],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "TrackAnalyzer.mlapp",
@@ -3092,12 +3102,50 @@
     {
       "path": "TrackGEn2.mlx",
       "sha": "d5201a54dbb58694ae2f51511ac07e3fabee82f7",
-      "size": 3582
+      "size": 3582,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 23,
+        "methods": [],
+        "bindings": [],
+        "sections": [],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "TrackGeneration.mlx",
       "sha": "a4c5b76d37641c09495130aeb7c0665c20c70910",
-      "size": 69701
+      "size": 69701,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 214,
+        "methods": [
+          {
+            "line": 155,
+            "signature": "function [L,R,k] = curvature(X)"
+          },
+          {
+            "line": 189,
+            "signature": "function [R,M,k] = circumcenter(A,B,C)"
+          }
+        ],
+        "bindings": [],
+        "sections": [
+          {
+            "line": 16,
+            "title": "%% Convert Data to UTM"
+          },
+          {
+            "line": 25,
+            "title": "%% Normalize Data to Zero (minimum of x and y)"
+          }
+        ],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "TrackManager.mlapp",
@@ -4061,7 +4109,17 @@
     {
       "path": "performanceTest.mlx",
       "sha": "c7710e5b8de1278336aad3a2ab111401577bfba8",
-      "size": 3767
+      "size": 3767,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 18,
+        "methods": [],
+        "bindings": [],
+        "sections": [],
+        "status": "static source census; semantic execution and reachability not established"
+      }
     }
   ]
 }
