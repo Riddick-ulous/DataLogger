@@ -13,3 +13,7 @@ MAT coverage expanded to all 12 presets (three metadata schema groups), DEFAULT 
 ## AR02 owner review
 
 [All D01–D09 accepted](reviews/VE-AR02.md). Real-time cyclic solving/iteration practically excluded; external licensing mandatory and no purchased software. Next AR03 model interfaces, state and solver. No parent ADR or product implementation released.
+
+## AR03 owner review
+
+[All D01–D12 accepted](reviews/VE-AR03.md). Build-time RT analysis, min/max timing and resource-planner placement constraints, semantic compact types. Existing integration head inspected read-only; no merge, product code or target qualification. AR04 next.

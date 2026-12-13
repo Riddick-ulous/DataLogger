@@ -38,3 +38,9 @@ Each model contract must name source path/blob, equations and algorithm, dimensi
 ## AR02 owner constraints
 
 [Accepted principles](reviews/VE-AR02.md): typed physical and signal ports; hierarchy and independent boundary-conditioned simulation; balances and ownership explicit; model registry and compatible substitution. Native directed evaluation remains efficient; external acausal backends are optional candidates, no universal compiler. No purchased software; license and rights gate before external dependency admission.
+
+## AR03 owner clarification
+
+Owner explicitly accepts compact integral and binary types for discrete data. Physical floating-point precision is separate from semantic data type. Use bool/logical flags for binary quantities, bitsets or packed bit fields for suitable storage/wire layouts, fixed-width integers for counters, indices, enumerations and integer time, and qualified fixed point where useful. A logical one-bit value does not imply a native independently addressable one-bit C++ object; define representation at the storage/IPC boundary. Avoid compiler-dependent bitfield layout as a public ABI. Packing must account for read-modify-write, atomicity, ownership, alignment, endianness and timing cost. No unnecessary floating-point encoding of events or enums. FP64 reference applies to physical numeric computations, not all signal types. Existing signal catalog and ABI representations remain authoritative; any extensions need owner review.
+
+See [accepted AR03](reviews/VE-AR03.md) for capability interfaces, explicit instance state, accepted commit, initial-state provenance, checkpoint/replay, and diagnostics.

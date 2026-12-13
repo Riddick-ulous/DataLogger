@@ -118,3 +118,5 @@ See [seven proposed closure dispositions](semantic/closure-dispositions.json). T
 [VE-AR01](reviews/VE-AR01.md) records all eight owner-accepted design subdecisions. Its C++20 choice, execution domain separation and reuse-first principle supersede corresponding earlier recommendations. Parent ADRs remain proposed until full joint review and closure gate.
 
 [VE-AR02](reviews/VE-AR02.md) records nine owner-accepted design subdecisions including no purchased software, mandatory external license review and practically excluding cyclic RT solving/iteration. Parent ADRs remain proposed.
+
+[VE-AR03](reviews/VE-AR03.md) records twelve owner-accepted design subdecisions, including build-time RT timing/placement analysis and semantic compact data types. Parent ADRs remain proposed.

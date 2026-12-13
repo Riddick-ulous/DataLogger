@@ -98,14 +98,15 @@
         "caller-owned state"
       ],
       "tradeoffs": "More explicit interfaces; test reproducibility",
-      "proposed_decision": "Caller-owned state with explicit initialization, transition and accepted commit",
+      "proposed_decision": "Explicit per-instance native state, side-effect-free trial evaluation, accepted commit, discrete events, provenance-aware initial conditions and versioned checkpoint/replay; external lifecycle and rollback capability declared.",
       "consequences": "More explicit interfaces; test reproducibility",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
         "Existing work package owner review where affected"
       ],
       "verification": "Rejected-step and parallel determinism tests",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR03-D02/D03/D09/D10 accepted."
     },
     {
       "id": "VE-ADR-005",
@@ -176,7 +177,7 @@
         "shared model contracts"
       ],
       "tradeoffs": "Method-specific capability and convergence management",
-      "proposed_decision": "Spatial, dynamic and fixed-step orchestration over shared physics; solver-owned explicit coupling; cyclic real-time equation solving and convergence iteration practically excluded; prefer direct bounded evaluation and pre-resolved models.",
+      "proposed_decision": "Specialized algebraic, steady-state, spatial, dynamic, deterministic and external execution strategies; explicit coupling and loop resolution; no cyclic convergence solving by default; analytical/explicit RT integration with build-time bounded-path and placement analysis.",
       "consequences": "Method-specific capability and convergence management",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
@@ -184,7 +185,7 @@
       ],
       "verification": "Legacy regression, analytic and refinement cases",
       "approval": "PENDING",
-      "owner_review": "AR02-D05 accepted with RT constraint; AR03 details pending."
+      "owner_review": "AR03-D04–D07/D09 accepted; precise methods and qualification pending."
     },
     {
       "id": "VE-ADR-008",
@@ -333,7 +334,7 @@
         "typed capability contracts"
       ],
       "tradeoffs": "Contract complexity and explicit adapter versioning",
-      "proposed_decision": "Typed physical and directed signal ports, hierarchical model contracts, pure evaluation and separately accepted state transition; versioned model catalog and explicit capability resolution.",
+      "proposed_decision": "Typed physical/signal ports and optional capabilities, instance state, model registry and compatibility resolution; explicit validity/diagnostics and semantic types including compact binary/integer representations; qualified numerical profiles.",
       "consequences": "Contract complexity and explicit adapter versioning",
       "dependencies": [
         "Phase 1 contract closure",
@@ -341,7 +342,7 @@
       ],
       "verification": "Model descriptor review, compatibility and invalid-capability tests",
       "approval": "PENDING",
-      "owner_review": "AR02-D01/D02/D03/D04/D06/D08/D09 accepted at principle level; signatures and state details pending."
+      "owner_review": "AR03-D01/D02/D03/D11/D12 accepted; signatures and layouts pending."
     },
     {
       "id": "VE-ADR-014",
@@ -410,7 +411,7 @@
         "existing virtual time and fixed step"
       ],
       "tradeoffs": "RT fidelity restrictions; owner review and scheduling cost",
-      "proposed_decision": "Reuse existing runtime scheduling; integer time, explicit sample/hold, direct bounded cyclic RT execution with no convergence solving by default, measured target admission.",
+      "proposed_decision": "Existing VCLP scheduling and resource manager; pre-resolved RT execution plans with build-time dependency/partition/placement analysis, defensible min/max timing bounds and target evidence, multi-rate causal transfer, no hidden solving/allocation or live migration.",
       "consequences": "RT fidelity restrictions; owner review and scheduling cost",
       "dependencies": [
         "Phase 1 contract closure",
@@ -418,7 +419,7 @@
       ],
       "verification": "Repeated native replay, event order, target WCET and memory",
       "approval": "PENDING",
-      "owner_review": "AR02-D05 RT constraint accepted; scheduling/causality detail pending AR03/06."
+      "owner_review": "AR03-D05/D06/D07/D08/D09/D12 accepted; AR06 precise integration and timing/placement evidence pending."
     }
   ]
 }

@@ -55,3 +55,7 @@ See [VE-AR01](reviews/VE-AR01.md). C++20 native core, C11 FL, Python orchestrati
 ## Owner-accepted AR02 principles
 
 [VE-AR02](reviews/VE-AR02.md): hybrid physical/signal interfaces, independently simulatable hierarchical components and systems, topology templates, explicit solver-owned coupling, separate physics/capability/control, external backends with mandatory license review and no purchased software, model registry and qualified substitution. Real-time cyclic equation solving and convergence iterations practically excluded. Detailed contracts pending.
+
+## Owner-accepted AR03 principles
+
+[VE-AR03](reviews/VE-AR03.md): optional typed model capabilities, explicit per-instance state and accepted commit, specialized solvers, static RT execution plan with build-time analysis of partition/placement and timing bounds integrated with existing resource manager, explicit multi-rate/events/checkpoint semantics, qualified numerical profiles and compact discrete types. No second scheduler or resource manager. Detailed contracts pending.
