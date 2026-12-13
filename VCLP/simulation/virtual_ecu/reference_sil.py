@@ -264,7 +264,15 @@ def simulate(build, root, seed):
                 if installed[i] != chosen:
                     native.expect(f'stim {i} ' + ' '.join(map(str, chosen or (0, 0, 0, 0))), 'stimulation')
                     installed[i] = chosen
-                row, tx = native.step(i, now)
+                row, tx = native.step(i, now, deadline_met=(i, now) != (0, 190*MS))
+                if tx:
+                    if tx.bus != i or tx.accepted_ns != now or tx.generation != GENERATION:
+                        raise RuntimeError('Native CAN request outside its deployment and release')
+                    trace.append(asdict(can.submit(tx.bus, plan['owner'], tx.frame, tx.earliest_ns, tx.deadline_ns,
+                                                    priority=tx.priority, application_request_id=tx.request_id,
+                                                    generation=tx.generation)))
+                if row is None:
+                    continue
                 source = native.request(f'input {i}').split()
                 if len(source) != 4 or source[0] != 'input':
                     raise RuntimeError('Original input evidence unavailable')
@@ -274,12 +282,6 @@ def simulate(build, root, seed):
                 for peer in peers:
                     if peer.source is plan:
                         peer.send(row)
-                if tx:
-                    if tx.bus != i or tx.accepted_ns != now or tx.generation != GENERATION:
-                        raise RuntimeError('Native CAN request outside its deployment and release')
-                    trace.append(asdict(can.submit(tx.bus, plan['owner'], tx.frame, tx.earliest_ns, tx.deadline_ns,
-                                                    priority=tx.priority, application_request_id=tx.request_id,
-                                                    generation=tx.generation)))
                 commits.append({'core': i, 'release': row.release, 'commit': row.commit, 'time_ns': now,
                                 'value': unpack('<d', row.bits.to_bytes(8, 'little'))[0],
                                 'quality': row.quality, 'revision': row.parameter_revision.hex(),
@@ -302,6 +304,7 @@ def simulate(build, root, seed):
             providers[f'System.Can.{lane}.Tx'] = (sum(
                 event['state'] == 'SENT' and event['bus'] == lane and
                 event['request']['application_request_id'] is not None for event in trace), STOP + MS)
+            providers[f'System.Core.{lane}.DeadlineMiss'] = (int(counters[lane][-1]), STOP + MS)
             providers[f'System.Can.{lane}.Drops'] = (diag['outcomes'].get('DROPPED', 0), STOP + MS)
             providers[f'System.Can.{lane}.State'] = (3 if diag['off'] else 1, STOP + MS)
         capture.flush(STOP + MS)

@@ -24,7 +24,13 @@ class FourAppReference(unittest.TestCase):
             self.assertEqual(result['admission']['physical_timing'], 'UNKNOWN')
             commits = {(row['core'], row['time_ns']): row for row in result['commits']}
             self.assertEqual([sum(row['core'] == i for row in result['commits']) for i in range(4)],
-                             [46, 91, 5, 10])
+                             [45, 91, 5, 10])
+            self.assertNotIn((0, 190*MS), commits)
+            self.assertEqual(result['native_tx_diagnostics'][0][-1], 1)
+            timed_out = [row for row in result['can'] if row['state'] == 'SENT' and row['bus'] == 0
+                         and row['request']['requested_ns'] == 190*MS
+                         and row['request']['application_request_id'] == 20]
+            self.assertEqual(len(timed_out), 1)
             self.assertEqual(commits[2, 300*MS]['quality'], 2)  # invalid native sensor.
             self.assertEqual(commits[2, 400*MS]['quality'], 1)  # actual recovery on a later release.
             self.assertEqual(commits[1, 240*MS]['quality'], 2)  # remote input invalidated at partition.

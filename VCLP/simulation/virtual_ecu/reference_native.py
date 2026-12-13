@@ -70,14 +70,14 @@ class NativeVehicle:
     def abort(self):
         self.expect('abort', 'cal 0')
 
-    def step(self, core, now):
-        result = self.request(f'step {core} {now}').split()
-        if result != ['step', str(core), '0']:
+    def step(self, core, now, *, deadline_met=True):
+        result = self.request(f'step {core} {now} {int(deadline_met)}').split()
+        if result != ['step', str(core), '0' if deadline_met else '-8']:
             raise RuntimeError(f'Native release fault: {result}')
         row, tx = None, None
         for _ in range(3):  # one output, one TX, terminator
             line = self._line()
-            if line == 'done' and row is not None:
+            if line == 'done' and (row is not None) == deadline_met:
                 return row, tx
             if line.startswith('data ') and row is None:
                 row = Observation.from_native_line(line[5:])

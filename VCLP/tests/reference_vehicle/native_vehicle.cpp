@@ -46,6 +46,7 @@ struct App {
     runtime::StoreReceiver receiver;
     can::RxRoute rx;
     std::uint64_t next_ns = 0;
+    unsigned deadline_misses = 0;
 
     App(unsigned index, signal_store::Store& store, std::array<std::uint8_t, 16> boot,
         const vclp_app_desc_v1_t* descriptor)
@@ -66,10 +67,11 @@ struct App {
             throw std::runtime_error("reference lifecycle startup failed");
     }
 
-    bool step(std::uint64_t now) {
+    bool step(std::uint64_t now, bool deadline_met) {
         if (now != next_ns) return false;
         next_ns += plan.period;
-        const auto status = loader.app().step(plan.task, now);
+        const auto status = loader.app().step(plan.task, now, deadline_met);
+        if (status == VCLP_TIMEOUT) ++deadline_misses;
         std::cout << "step " << plan.core << ' ' << status << '\n';
         const auto publish = [&](std::span<const runtime::Output> batch, const runtime::CommitIdentity& id) noexcept {
             for (const auto& item : batch) {
@@ -165,7 +167,9 @@ int main() {
             std::cout << "rx " << unsigned(app.rx.decode(frame)) << '\n';
         } else if (command == "step") {
             std::uint64_t now;
-            if (!(std::cin >> now) || now < last_step || !app.step(now)) return 1;
+            unsigned deadline_met;
+            if (!(std::cin >> now >> deadline_met) || deadline_met > 1 || now < last_step ||
+                !app.step(now, deadline_met != 0)) return 1;
             last_step = now;
         } else if (command == "peer") {
             vclp::signal_store::Value value{.generation = 1, .type = 10};
@@ -198,7 +202,8 @@ int main() {
         } else if (command == "diagnostics") {
             const auto& d = app.tx.diagnostics;
             std::cout << "txstats " << d.accepted << ' ' << d.off << ' ' << d.expired << ' '
-                      << d.full << ' ' << d.invalid << ' ' << d.denied << ' ' << d.stale << ' ' << d.peak << '\n';
+                      << d.full << ' ' << d.invalid << ' ' << d.denied << ' ' << d.stale << ' ' << d.peak
+                      << ' ' << app.deadline_misses << '\n';
         } else return 1;
         std::cout << std::flush;
     }
