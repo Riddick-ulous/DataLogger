@@ -1,5 +1,45 @@
 # Implementation status — Run 001
 
+## Connected Logging, Trigger Engine and Hybrid Storage · 2026-12-13
+
+Verified implementation through `4cfdaf2`. Host policy enables hybrid eviction
+only when a session explicitly requests a retention profile. Python remains the
+default recorder. R05 stays closed. No Application ABI or wire changes.
+
+| Scope | New host evidence | Open acceptance |
+|---|---|---|
+| WP3.02 / WP3.03, AC-3.02-01 / AC-3.03-01 (partial) | The admitted Logging Table determines storage independently of measurement and telemetry. Native Signal Store exports feed periodic, source-event, typed change and delta sampling. The sink preserves exact scheduled/capture/source/dispatch times, held flag, quality and original commit, release, epoch, source sequence and revision. An independent MDF reader verified four exact capture times, two held repeats across distinct commits and a missed periodic slot. Empty table evidence includes the 76-channel Core profile with native CAN counters and invalid unavailable providers. Boolean conditions, rising/level rules, debounce, holdoff and a faster periodic burst on confirmed trigger are admitted. A native Boolean edge triggered actual MDF capture; exact UInt64 delta and quality comparison were also tested. | Other ICD-08 trigger sources and edge directions, full target gate behavior, complete Core event and provider coverage, explicit synthetic never-published user rows and combined full-load target profiles. This connected host profile admits 16 user channels and 256 declared samples/s; the approved target limits are unchanged. |
+| WP3.05 / WP3.09, AC-3.05-01 / SC-D03 (partial) | One existing MDF writer owns segment publication and eviction. A 145-second accelerated logical-time scenario committed two overlapping events. An independent reader verified all 121 one-Hz user samples in the second event from 22 s through 142 s. The first event was retriggered from 60 s to 65 s and then released; the second event's hash-verified files remained available. The final manifest contained 248 segments and 8,177,056 retained MDF bytes with 45 segments evicted and a writer queue peak of 2. Deliberate budget exhaustion, a blocked writer and a failure after rename before manifest commit produced explicit incomplete evidence. The recovery scan refused to list an orphan as a verified segment. A loopback operator triggered a session, a reader was denied mutation, and the reader downloaded the stopped incomplete session with its trigger and independently decoded calibration history. | Filesystem crash injection and verification were on tmpfs with accelerated logical time. Physical SSD throughput, wear, slow-storage qualification, full 60-second power-off and power-cut recovery remain open. No automatic append or online resume of interrupted sessions. Download pins for readers of an active rolling session, storage coordination across sessions, and compaction/reuse of the bounded event history are outstanding. |
+| WP1.10 (partial) | A single writer queue has independent admission for 8 user windows, 2 Core windows, 2 calibration windows and 2 control requests, plus one worker window. User backlog did not consume Core or calibration capacity. Hybrid admission counts actual finalized MDF bytes against the per-second and retained segment budgets and reserves 2 MiB separately for immutable Catalog/dataset artifacts. Cancellation and rejected calibration artifact preparation released or preserved the reservation as appropriate. Measurement and telemetry share an actual 8,192-cell host delivery budget; multi-channel telemetry admission is atomic and closure/expiry releases cells. | The free-space check is advisory for the host profile. No physical reservation against other processes or unified platform-wide inventory. Target queue, filesystem and timing qualification remain open. |
+| WP3.07 (carried forward) | Exercised scalar activation against saturated user recording using the independent calibration queue and the existing journal/native readback. | Staging-to-Prepare rebase, reconciliation without a retained native owner and restart-safe response replay remain open. |
+
+The trigger manifest preserves requested and available bounds, retrigger times,
+segment references and release state. Recording outcome includes bounded
+aggregate Capture loss spans and periodic misses. A stopped post-trigger
+window with uncovered time is incomplete. An accepted control request first
+returns `QUEUED`; the sole writer applies byte/event admission before publishing
+the trigger. The file segment budget excludes separately admitted artifacts and
+manifest/pending-file headroom.
+
+Reproduce from `VCLP/` using the host build and MDF environment described in
+[CI instructions](../../ci/README.md). Run
+`TMPDIR=/dev/shm PYTHONPATH=. python -m unittest discover -s tests/logging -v`.
+The connected tests use the actual `vclp_virtual_runtime` executable. For
+loopback authorization, trigger transfer and download, also run
+`python -m unittest discover -s tests/engineering -p test_session_network.py`.
+
+Validation passed for the plan, GA-002 policy, structured calibration
+specification and host ABI layouts. Regression results include Host CTest 20,
+MDF/XCP 31, Logging 11, Calibration 5, Measurement 3, Deployment 7, and
+Catalog/CDF 17. The Engineering discovery run passed 29 tests with 2 Qt tests
+skipped because PySide6 was absent. The subsequent session network run passed
+3 tests including the new remote trigger and incomplete download.
+
+Next dependency-ready tasks are active reader leases, interrupted-session
+lifecycle and exact gap-range reporting, additional trigger providers and
+cross-session storage admission. Follow with paced filesystem tests, full
+approved mixed-rate load and physical qualification.
+
 ## Calibration reliability and platform admission · 2026-12-13
 
 Verified implementation through `da5595a`; the documentation commit follows
