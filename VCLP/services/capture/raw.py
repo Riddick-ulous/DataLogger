@@ -18,3 +18,4 @@ class RawFrame:
     dlc: int = 8
     extended: bool = False
     tx: bool = False
+    request_id: int = 0

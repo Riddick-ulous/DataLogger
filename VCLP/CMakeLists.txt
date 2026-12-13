@@ -151,3 +151,24 @@ add_executable(vclp_native_can_tx core/runtime/host.cpp tests/can/test_native_tx
 target_include_directories(vclp_native_can_tx PRIVATE . contracts/abi)
 target_compile_features(vclp_native_can_tx PRIVATE cxx_std_20)
 add_test(NAME native_can_tx COMMAND vclp_native_can_tx)
+
+add_custom_command(
+  OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/reference_bindings.hpp" "${CMAKE_CURRENT_BINARY_DIR}/reference_tokens.h"
+  BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/reference.catalog.json"
+             "${CMAKE_CURRENT_BINARY_DIR}/reference.dataset.json"
+             "${CMAKE_CURRENT_BINARY_DIR}/reference.profile.json"
+  COMMAND "${CMAKE_COMMAND}" -E env "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}"
+          "${Python3_EXECUTABLE}" -m projects.reference_vehicle.compile_profile "${CMAKE_CURRENT_BINARY_DIR}"
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+  DEPENDS projects/reference_vehicle/compile_profile.py projects/reference_vehicle/interfaces.json
+          projects/reference_vehicle/bus0.dbc projects/reference_vehicle/bus1.dbc
+          projects/reference_vehicle/bus2.dbc projects/reference_vehicle/bus3.dbc
+          core/can/dbc_rx.py core/can/dbc_tx.py core/can/frame.py core/admission/resources.py
+          core/catalog/catalog.py core/config_compiler/runtime_bindings.py core/datasets/revision.py
+  VERBATIM)
+add_executable(vclp_reference_vehicle core/runtime/host.cpp tests/reference_vehicle/native_vehicle.cpp
+  projects/reference_vehicle/dynamics.c projects/reference_vehicle/traction.c
+  projects/reference_vehicle/thermal.c projects/reference_vehicle/energy.c
+  "${CMAKE_CURRENT_BINARY_DIR}/reference_bindings.hpp" "${CMAKE_CURRENT_BINARY_DIR}/reference_tokens.h")
+target_include_directories(vclp_reference_vehicle PRIVATE . contracts/abi "${CMAKE_CURRENT_BINARY_DIR}")
+target_compile_features(vclp_reference_vehicle PRIVATE c_std_11 cxx_std_20)

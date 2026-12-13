@@ -200,6 +200,7 @@ def append_raw_observations(recording, raw_frames):
     """Host capture records with CAN bus layout and VCLP metadata."""
     dtype = np.dtype(CAN_DTYPE.descr + [
         ("CAN_DataFrame.EDL", "u1"), ("CAN_DataFrame.BRS", "u1"), ("CAN_DataFrame.Dir", "u1"),
+        ("CAN_DataFrame.TxRequestId", "<u4"),
         ("CAN_DataFrame.ReceiveNs", "<u8"), ("CAN_DataFrame.Sequence", "<u4"),
         ("CAN_DataFrame.Epoch", "<u4"), ("CAN_DataFrame.Quality", "u1"),
         ("CAN_DataFrame.BootHigh", "<u8"), ("CAN_DataFrame.BootLow", "<u8"),
@@ -211,7 +212,7 @@ def append_raw_observations(recording, raw_frames):
         if len(boot) != 16 or not 0 <= row.bus < 8:
             raise ValueError("invalid virtual CAN capture record")
         fields = {"ID": frame.identifier, "DLC": frame.dlc, "DataLength": len(frame.payload),
-                  "IDE": frame.extended, "Dir": row.tx,
+                  "IDE": frame.extended, "Dir": row.tx, "TxRequestId": row.request_id,
                   "BusChannel": row.bus, "SourceNs": row.source_ns, "ReceiveNs": row.rx_ns,
                   "EDL": row.fd, "BRS": row.brs, "Sequence": row.sequence,
                   "Epoch": row.epoch, "Quality": row.quality,
