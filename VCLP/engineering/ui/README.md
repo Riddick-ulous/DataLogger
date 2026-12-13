@@ -153,3 +153,78 @@ stream. A restarted relay publishes a new descriptor.
 
 - [Verified session and range analysis](../../architecture/verification/desktop/sysinspect-session.png)
 - [Live SysInspect trace](../../architecture/verification/desktop/sysinspect-live.png)
+
+## Calibration Workbench
+
+Launch the loopback Virtual ECU and select **Calibration Workbench** in
+SysAdmin after operator HELLO. Search for `map`, select it from the
+parameter browser and load the confirmed view. Edit table cells or paste a
+rectangular TSV block at the current cell. Use a signed increment for selected
+curve/map cells. Select X or Y in the editor to edit an axis. **Commit patch**
+submits up to 128 edits at the displayed revision. The host checks the active
+base, validates and applies through the native bank, then returns the verified
+revision. Editing preserves a distinction between drafts and confirmed values.
+
+Under **Datasets**, freeze the confirmed working revision using a new name.
+Enter a name or revision to compare or restore. For a three-way merge choose an
+explicit ancestor and target. Preview shows object differences or conflict
+IDs. Commit uses the same native activation path. Undo and redo submit
+revision-checked restore transactions. The host rejects a stale base, including
+disjoint drafts prepared against an older revision.
+
+**Active Cell** shows observed native lookup inputs, cells, weights, revision,
+binding/instance, release status and source provenance. The editor highlights
+cells only for observations at the displayed revision. SysInspect shows
+historical lookup groups when present in the verified recording. It also
+exports selected recorded scalar channels as full-resolution CSV with rational
+timestamps, original values, quality and gap fields.
+
+In the Deployment dock, select the JSON manifest for a project and variant.
+**Compare with device** reports declared components, the active manifest
+digest and generation, available native readback, staging progress and the
+admission result. Activation and rollback still use the existing confirmed
+actions.
+
+- [Workbench map editor](../../architecture/verification/desktop/calibration-workbench.png)
+- [Native Active Cell evidence](../../architecture/verification/desktop/calibration-active-cell.png)
+
+### Windows developer review
+
+Windows execution status is **NOT_RUN**. Use Windows Python 3.12 for the
+desktop and a Linux checkout and supported host build inside WSL2 for the
+Virtual ECU. Run from the Windows `VCLP` directory in PowerShell.
+
+```powershell
+py -3.12 -m venv .venv-engineering
+.\.venv-engineering\Scripts\python.exe -m pip install -r engineering/ui/requirements.txt -r ci/mdf-poc-requirements.txt
+```
+
+Build the WSL2 checkout using the Linux setup in [Host CI](../../ci/README.md).
+Create the private credentials file described in the host instructions. Run
+the Virtual ECU in a dedicated PowerShell window using WSL paths and the
+Python interpreter with the Linux host dependencies installed.
+
+```powershell
+.\engineering\ui\Launch-Engineering.ps1 -App virtual-ecu `
+  -WslProject /home/dev/DataLogger/VCLP -WslPython /home/dev/DataLogger/VCLP/.venv/bin/python `
+  -RunDirectory /tmp/vclp-review -Credentials /home/dev/vclp-keys.json
+.\engineering\ui\Launch-Engineering.ps1 -App findsys
+.\engineering\ui\Launch-Engineering.ps1 -App sysadmin -Profile engineering/ui/demo/calibration-workbench.json
+.\engineering\ui\Launch-Engineering.ps1 -App sysinspect -Mdf C:\vclp-review\recording
+```
+
+The review profile binds the actual Virtual ECU calibration response signal.
+Connect SysAdmin and explicitly start that display. For the calibration review,
+record, edit a map cell, confirm the revision, compare with the frozen
+baseline, restore it, then end recording. Copy the full session directory with
+its manifest and verified artifacts to the Windows host for SysInspect.
+WSL localhost forwarding, UDP discovery and multicast depend on the Windows
+network configuration. SysAdmin also accepts a manual loopback endpoint.
+
+Refresh the review screenshots with the native host build and Qt dependencies
+available.
+
+```sh
+QT_QPA_PLATFORM=offscreen VCLP_DESKTOP_SCREENSHOTS=architecture/verification/desktop \
+  python -m unittest discover -s tests/engineering
+```

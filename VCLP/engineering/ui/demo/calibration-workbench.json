@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Virtual ECU calibration review",
+  "application": "SysAdmin",
+  "geometry": "",
+  "docks": "",
+  "displays": [
+    {
+      "id": "00000000-0000-0000-0000-000000000101",
+      "kind": "Graph",
+      "title": "Calibration response",
+      "bindings": ["00000000-0000-0000-0000-000000000002"],
+      "interval_ms": 0,
+      "gauge_min": 0,
+      "gauge_max": 100
+    }
+  ]
+}

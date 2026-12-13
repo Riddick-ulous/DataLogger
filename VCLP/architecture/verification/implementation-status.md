@@ -1,5 +1,50 @@
 # Implementation status — Run 001
 
+## Calibration Workbench and Engineering workflow · 2026-12-13
+
+Verified implementation through `807c22b`. The plan validator, policy and
+structured specification check passed. Host CTest passed 20 tests.
+Engineering offscreen passed 27, MDF including XCP 31, Calibration 4,
+and Measurement 2. WP acceptance remains partial.
+
+- **WP4.06 / WP3.07, partial connected host evidence.** SysAdmin includes a
+  searchable parameter browser, scalar and structured editors, a curve plot,
+  axis views, bounded TSV paste and signed incremental cell edits. The host
+  admits up to 128 edits at the displayed exact base, validates the resulting
+  immutable Dataset through its Catalog and native bank, and reports confirmed,
+  rejected or uncertain activation. This loopback adapter uses an exact base
+  for the whole revision. Stale disjoint edits require a fresh read and explicit
+  retry. Distributed coordination and dependency-aware auto-rebase remain open.
+- **WP3.06, partial.** Named freezes persist immutable SHA-256 artifacts.
+  Connected clients exercised compare, three-way disjoint object merge, an
+  explicit same-object conflict, rejected Curve axis order, reader denial,
+  verified restore, and reconstruction of activated revisions from committed
+  MDF. Undo/redo in SysAdmin use revision-checked restore transactions.
+  Names refer to immutable snapshots. Persistent movable branch references,
+  selective per-conflict resolution and migration remain open.
+- **CAL-D, partial.** The Workbench uses actual bounded native lookup
+  observations and marks application-reported interpolation by the recorded
+  flag. Live tests verify standard lookups at the new revision. The MDF reader
+  decodes recorded custom lookup provenance where that group exists. The
+  historical fixture verifies cells, weights, revision and release sequence.
+  Replay overlays, physical timing, and multi-instance production evidence
+  remain open. A rapid activation burst during an early test hit the existing
+  recording reservation and correctly entered uncertainty. The paced connected
+  workflow passed. Burst admission and recovery remain separate qualification.
+- **WP4.02 / WP4.07, partial.** SysAdmin can select a local project/variant
+  manifest and compare it with the active manifest digest, device generation,
+  native readback, staged artifacts and existing admission outcome. Existing
+  staging and rollback are reused. Project library migration, complete device
+  history and target loading remain open.
+- **WP4.10, partial.** SysInspect exports full-resolution recorded scalar
+  samples via the verified reader. CSV retains exact rational timestamps,
+  values, quality and explicit gaps. Multi-Y overlays, Math Channels,
+  condition indicators and persistent source bindings remain open.
+- **Desktop review.** PowerShell launcher and a Virtual ECU review workspace
+  are provided. Windows execution is NOT_RUN. The connected Linux Qt tests
+  exercise discovery, native map edit and readback, dataset compare,
+  recording, and deployment comparison. [Reproduction and screenshots](../../engineering/ui/README.md)
+
 ## Session Library, Acquisition Manager and Local/Live · 2026-12-13
 
 - **WP3.09 / WP4.09, partial connected host evidence.** SysInspect scans and
