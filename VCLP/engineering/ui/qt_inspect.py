@@ -11,6 +11,7 @@ from PySide6.QtGui import QShortcut
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDockWidget, QFileDialog, QInputDialog, QLabel, QLineEdit,
                                QListWidget, QPlainTextEdit, QScrollArea)
 
+from engineering.sysinspect.export import export_csv
 from engineering.sysinspect.offline import analyse_range, channels, display_series, inspect_cursor
 from engineering.sysinspect.sources import LiveRecording
 from engineering.ui.chart_format import Axis
@@ -67,7 +68,8 @@ class SysInspect(Shell):
         self.cursor_values = QPlainTextEdit()
         self.cursor_values.setReadOnly(True)
         self.dock('Analysis', panel(button('Analyse full resolution', self.analyse),
-                                   button('Session events and revisions', self.session_history), QLabel('Range statistics'),
+                                   button('Session events and revisions', self.session_history),
+                                   button('Export full-resolution CSV…', self.export_selected), QLabel('Range statistics'),
                                    self.statistics, QLabel('Observed cursor samples'), self.cursor_values))
         self.axis_target = QComboBox()
         self.y_min, self.y_max, self.y_reference = QLineEdit(), QLineEdit(), QLineEdit()
@@ -166,9 +168,27 @@ class SysInspect(Shell):
                 lines.append(f'{segment} · {name} · event {kind}/{sequence} · {first} ns · gen {generation} · domain {domain}/{epoch}')
             for segment, _, _, _, _, _, _, first, _, digest, dataset in islice(source.dataset_revisions(), 128):
                 lines.append(f"{segment} · {first} ns · dataset {digest} · Catalog {dataset['catalog_sha256']}")
+            for record in islice(source.lookup_records(), 128):
+                lines.append(json.dumps(record))
             return '\n'.join(lines)
 
         self.query(work, self.statistics.setPlainText)
+
+    def export_selected(self):
+        selected = self.selected() if isinstance(self.path, (Path, SessionRecording)) else []
+        if not selected or len(selected) > TRACE_LIMIT:
+            self.report(ValueError('Select up to sixteen recorded scalar channels'))
+            return
+        try:
+            window = self.window()
+        except ValueError as error:
+            self.report(error)
+            return
+        path, _ = QFileDialog.getSaveFileName(self, 'Export full-resolution observations', filter='CSV (*.csv)')
+        if path:
+            source = self.path
+            self.query(lambda: export_csv(source, selected, window, path),
+                       lambda count: self.statusBar().showMessage(f'Exported {count} observations'))
 
     def pin_selected(self):
         selected = self.selected() if self.path is not None else []

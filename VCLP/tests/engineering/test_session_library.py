@@ -35,9 +35,31 @@ class SessionLibraryTest(unittest.TestCase):
             self.assertEqual(len(list(range_samples(session, separated, 0, 1))), 1)
             self.assertTrue(points[-1].break_before)
             self.assertEqual([point.quality for point in points], [1, 1, 1])
+            from engineering.sysinspect.export import export_csv
+            import csv
+            destination = root.parent / 'samples.csv'
+            self.assertEqual(export_csv(session, [combined], window, destination), len(points))
+            with destination.open(newline='') as stream:
+                exported = list(csv.DictReader(stream))
+            self.assertEqual([int(item['value']) for item in exported], independent)
+            self.assertEqual([Fraction(int(item['seconds_numerator']), int(item['seconds_denominator']))
+                              for item in exported], [point.stamp for point in points])
             two.write_bytes(b'corrupt')
             corrupt = SessionRecording(root)
             self.assertEqual(corrupt.session.identity, session.session.identity)
             self.assertEqual(corrupt.session.scan['checksum_mismatch'], [two.name])
             self.assertEqual(corrupt.session.status, 'INCOMPLETE')
             self.assertEqual(len(list(discover(root.parent))), 1)
+
+    def test_reads_reported_active_cell_provenance(self):
+        from struct import pack
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            revision = bytes.fromhex('ab' * 32)
+            payload = pack('<32s5d6I', revision, 2., 3., .25, .75, 4., 0, 1, 2, 3, 16, 5)
+            commit_segment(root, 0, lambda path: write_committed(
+                path, (), {}, lookups=((1000, 12, 9, 0, 37, payload),)))
+            record, = SessionRecording(root).lookup_records()
+            self.assertEqual((record['revision'], record['release'], record['ordinal']), (revision.hex(), 37, 9))
+            self.assertEqual((record['cells'], record['weights']), ([0, 1, 2, 3], [.25, .75]))
+            self.assertEqual(record['interpolation'], 'application-reported')

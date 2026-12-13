@@ -134,6 +134,35 @@ class SessionRecording:
                 yield (segment, name, boot.hex(), domain, epoch, generation, subject.hex(), first, sequence,
                        digest.hex(), self.session.dataset(digest.hex()))
 
+    def lookup_records(self):
+        """Actual diagnostic samples from the Python MDF lookup channel group."""
+        from struct import unpack
+        from asammdf import MDF
+        prefix = 'Calibration.Lookup.'
+        names = ('Binding', 'Ordinal', 'ReleaseStatus', 'ReleaseSequence')
+        for entry in self.session.manifest['segments']:
+            if entry['name'] not in self.session.scan['complete']:
+                continue
+            with MDF(self.session.segment(entry), process_bus_logging=False) as file:
+                for group, index in file.whereis(prefix + 'RecordV1'):
+                    companions = [[i for g, i in file.whereis(prefix + name) if g == group] for name in names]
+                    if any(len(indices) != 1 for indices in companions):
+                        raise ValueError('Historical lookup group lacks unique provenance channels')
+                    count = file.groups[group].channel_group.cycles_nr
+                    for offset in range(0, count, 8192):
+                        args = dict(group=group, record_offset=offset, record_count=min(8192, count - offset), raw=True)
+                        signal = file.get(index=index, **args)
+                        metadata = [file.get(index=idx, samples_only=True, **args)[0] for (idx,) in companions]
+                        for time, data, binding, ordinal, status, release in zip(
+                                signal.timestamps, signal.samples, *metadata, strict=True):
+                            revision, x, y, tx, ty, result, x0, x1, y0, y1, flags, instance = unpack('<32s5d6I', bytes(data))
+                            yield {'segment': entry['name'], 'mdf_seconds': float(time), 'revision': revision.hex(),
+                                   'inputs': [x, y], 'weights': [tx, ty], 'result': result, 'cells': [x0, x1, y0, y1],
+                                   'flags': flags, 'instance': instance, 'binding': int(binding), 'ordinal': int(ordinal),
+                                   'release_status': int(status), 'release': int(release),
+                                   'interpolation': 'application-reported' if flags & 16 else 'standard'}
+
+
 
 def clock_identity(channel):
     """Match only known boot/domain/epoch coordinates or a single segment."""
