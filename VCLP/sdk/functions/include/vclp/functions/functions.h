@@ -9,4 +9,5 @@
 #include "vclp/functions/control.h"
 #include "vclp/functions/estimation.h"
 #include "vclp/functions/engineering.h"
+#include "vclp/functions/conditioning.h"
 #endif
