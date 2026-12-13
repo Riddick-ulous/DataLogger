@@ -16,14 +16,11 @@ The cloud host itself has no physical fixture.
 | --- | --- | --- |
 | WP2.01 / HW-001–002 | PARTIAL physical inventory | Close board revision, schematic match, power, exact BSP provenance and complete pin matrix. Distinct local CID hashes observed; duplicate factory USB/CPU serials require provisioning workaround. |
 | WP2.02 / HW-003–004 | PARTIAL physical evidence | Pinned SDK builds, validated RT-A backup, physical MaskROM/RAM loader, normal Loader write and new firmware boot observed. Actual factory restore and formal acceptance remain open. |
-| WP2.03 / AMP-001–003 | PARTIAL supporting mixed AMP hardware evidence | RT-A Linux on two cores plus RT-Thread on CPU2 boots, RPMsg link up. Target three independent RTOS instances, isolation, load and reset tests remain open. |
+| WP2.03 / AMP-001–003 | PARTIAL — native Triple-RTOS first boot HW-PASS | RT-A boots three independent non-SMP RT-Thread instances, correct MPIDRs and 21 complete heartbeat reports. Repeated cold boot, isolation, scheduling/load, fault and reset qualification remain open. |
 | WP2.04 / HW-005–007 | PARTIAL supporting factory-Linux evidence | All four Ethernet links up concurrently; two disabled CAN DT nodes per board. Verify simultaneous CAN/MAC operation, pinmux, PPS/timer, debug, watchdog, clock, IRQ and DMA under target firmware. |
 | WP1.05 / WP2.09 / WP2.11 | Target ABI open | A7/AArch64 compilers and confirmed BSP/ABI profiles. Host C/C++/Rust layout applies to this host only. |
 
-The factory-Linux and mixed AMP tests are physical functional evidence, not formal
-HW/AMP acceptance. RT-A has been flashed with the Pi-specific AMP reference;
-no target triple-RTOS, CAN electrical tests, combined-load qualification or
-vehicle runs have been performed. The four
+Factory-Linux, mixed AMP and native Triple-RTOS smoke tests are physical functional evidence, not formal HW/AMP acceptance. RT-A now runs the native AMP R02 dispatcher and three RT-Thread instances; no CAN electrical tests, combined-load qualification or vehicle runs have been performed. The four
 exclusive User cores, 500 µs CAN requirement and logging independence remain
 acceptance requirements. No work package is closed by this report.
 
@@ -64,12 +61,4 @@ RockUSB factory read path substitutes 0xCC beyond 32 MiB and cannot be used
 for a full backup. Bidirectional UART and factory reboot proven. Backup is
 post-boot factory state; RPMB and actual restoration are outside this result.
 
-Current P0 gates (2026-12-13): verify physical WSL storage and implement minimal
-Linux-free startup. Physical MaskROM access, RAM recovery loader, sampled raw
-reads and return to factory already observed. Separate mixed AMP build, normal
-Loader firmware write and first Pi-specific AMP boot PASS. RT-Thread CPU2 and
-Linux CPUs0/1 boot, RPMsg link established; interactive/data-path smoke test
-next. Factory restore, MaskROM write, full offline backup qualification, target
-triple RTOS and formal acceptance remain open. GMAC1 appears as eth0 with link
-flaps; defer Ethernet tuning until the relevant peripheral work package. See
-living register for evidence and exact limits.
+Current gates (2026-12-13): native Triple-RTOS first boot HW-PASS on RT-A. U-Boot verified all three images, PSCI f01/f02 succeeded, core0 handoff succeeded; UART4 reports all three running with local timer ticks and shared heartbeat visibility for 21 groups. See living register for precise evidence and CP15 snapshots. Final package log/hash and original UART log files have not been received. Next: one full power-removal boot without reflash, then bounded runtime qualification. Factory restore, MaskROM write, full offline backup qualification, physical WSL storage verification and formal AMP acceptance remain open. GMAC1 link flaps observed under Linux reference, defer to peripheral bring-up. No requirement or acceptance threshold changed.
