@@ -21,8 +21,8 @@ SIGNAL = re.compile(
 )
 
 
-def compile_route(source, message, signal):
-    """Select one message and scalar, with optional single-level mux."""
+def compile_message(source, message):
+    """Parse the shared bounded DBC message subset."""
     active = None
     selected = None
     fields = {}
@@ -56,9 +56,19 @@ def compile_route(source, message, signal):
                 raise ValueError("DBC field crosses payload boundary")
             bit = ((bit - 1) if bit % 8 else (bit + 15)) if field.motorola else bit + 1
         fields[name] = field
-    if not selected or signal not in fields:
-        raise ValueError("DBC route not found")
+    if not selected or not fields:
+        raise ValueError("DBC message not found")
     identifier, length = selected
+    if not 0 <= identifier <= 0xffffffff or not 0 <= length <= 64:
+        raise ValueError("DBC message outside CAN bounds")
+    return identifier, length, fields
+
+
+def compile_route(source, message, signal):
+    """Select one standard DLC8 RX scalar, with optional single-level mux."""
+    identifier, length, fields = compile_message(source, message)
+    if signal not in fields:
+        raise ValueError("DBC route not found")
     if identifier > 0x7FF or length != 8:
         raise ValueError("this generator supports standard DLC8 destinations")
     value = fields[signal]

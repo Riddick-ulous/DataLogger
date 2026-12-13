@@ -5,6 +5,7 @@ import hashlib
 import heapq
 
 from core.wire.codec import Receiver
+from simulation.transports.network import NetworkProfile
 
 
 @dataclass
@@ -32,6 +33,7 @@ class VirtualECU:
         self._serial = 0
         self._links = {(a, b): True for a in self.nodes for b in self.nodes if a != b}
         self._wire_ports = {}
+        self._network = {}
         self._recovery_links = {}
         self.trace = []
 
@@ -85,6 +87,12 @@ class VirtualECU:
             raise ValueError("unknown node")
         return self.now_ns + self.nodes[node].clock_offset_ns
 
+    def configure_network(self, source, destination, profile):
+        key = source, destination
+        if key not in self._links or key in self._network or not isinstance(profile, NetworkProfile):
+            raise ValueError("Invalid or already configured virtual network link")
+        self._network[key] = [profile, 0, 0]
+
     def send(self, source: int, destination: int, payload: bytes, delay_ns: int) -> None:
         if source not in self.nodes or destination not in self.nodes or source == destination:
             raise ValueError("invalid transport endpoints")
@@ -93,6 +101,21 @@ class VirtualECU:
         sender = self.nodes[source]
         if not sender.running:
             raise RuntimeError("source node stopped")
+        key = source, destination
+        if key in self._network:
+            state = self._network[key]
+            profile = state[0]
+            state[1] += 1
+            if state[2] == profile.depth:
+                self._record("network_drop", source=source, destination=destination, reason="overflow")
+                return
+            lost, jitter = profile.transmission(self.seed, source, destination, state[1])
+            if lost or not self._links[key]:
+                self._record("network_drop", source=source, destination=destination,
+                             reason="injected_loss" if lost else "partition")
+                return
+            state[2] += 1
+            delay_ns += jitter
         self._schedule(self.now_ns + delay_ns, destination, -1, 0, "packet",
                        (source, sender.boot_id, payload))
 
@@ -186,6 +209,8 @@ class VirtualECU:
                              reason="source node stopped")
         else:
             source, source_boot, payload = data
+            if (state := self._network.get((source, node_id))) is not None:
+                state[2] -= 1
             if not node.running or not self._links[(source, node_id)]:
                 outcome = "gap"
             elif self.nodes[source].boot_id != source_boot:
