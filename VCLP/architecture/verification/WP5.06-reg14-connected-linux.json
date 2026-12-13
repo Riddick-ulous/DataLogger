@@ -1,0 +1,341 @@
+{
+  "active_download": {
+    "commits_at_first_read": [
+      6100,
+      12201,
+      611,
+      1221
+    ],
+    "commits_before_release": [
+      6200,
+      12401,
+      621,
+      1241
+    ],
+    "reader_leases_after_transfer": 0,
+    "recorded_through_before_release": 62000000000,
+    "resumed_prefix_bytes": 12
+  },
+  "active_snapshot_bytes": 6143194,
+  "admission": {
+    "admitted": true,
+    "cores": {
+      "0": {
+        "capacity_ppm": 500000,
+        "used_ppm_ceiling": 100000
+      },
+      "1": {
+        "capacity_ppm": 500000,
+        "used_ppm_ceiling": 100000
+      },
+      "2": {
+        "capacity_ppm": 500000,
+        "used_ppm_ceiling": 100000
+      },
+      "3": {
+        "capacity_ppm": 500000,
+        "used_ppm_ceiling": 100000
+      }
+    },
+    "physical_timing": "UNKNOWN",
+    "rejections": [],
+    "resources": {
+      "calibration_bank_bytes": {
+        "capacity": 4096,
+        "mandatory": 0,
+        "requested": 1024,
+        "used": 1024
+      },
+      "calibration_scratch_bytes": {
+        "capacity": 4096,
+        "mandatory": 0,
+        "requested": 1024,
+        "used": 1024
+      },
+      "can_bits_per_second": {
+        "capacity": 4000000,
+        "mandatory": 0,
+        "requested": 169600,
+        "used": 169600
+      },
+      "capture_bytes_per_second": {
+        "capacity": 512000,
+        "mandatory": 0,
+        "requested": 63680,
+        "used": 63680
+      },
+      "ethernet_bits_per_second": {
+        "capacity": 100000000,
+        "mandatory": 0,
+        "requested": 64000,
+        "used": 64000
+      },
+      "ipc_bytes": {
+        "capacity": 8192,
+        "mandatory": 0,
+        "requested": 4096,
+        "used": 4096
+      },
+      "journal_bytes": {
+        "capacity": 131072,
+        "mandatory": 32768,
+        "requested": 4096,
+        "used": 36864
+      },
+      "measurement_slots": {
+        "capacity": 64,
+        "mandatory": 0,
+        "requested": 8,
+        "used": 8
+      },
+      "recording_bytes_per_second": {
+        "capacity": 4000000,
+        "mandatory": 500000,
+        "requested": 1000000,
+        "used": 1500000
+      },
+      "recording_queue_bytes": {
+        "capacity": 262144,
+        "mandatory": 32768,
+        "requested": 131072,
+        "used": 163840
+      },
+      "signal_store_bytes": {
+        "capacity": 4096,
+        "mandatory": 0,
+        "requested": 1536,
+        "used": 1536
+      },
+      "stack_bytes": {
+        "capacity": 131072,
+        "mandatory": 0,
+        "requested": 65536,
+        "used": 65536
+      },
+      "state_bytes": {
+        "capacity": 32768,
+        "mandatory": 0,
+        "requested": 16384,
+        "used": 16384
+      },
+      "telemetry_slots": {
+        "capacity": 16,
+        "mandatory": 0,
+        "requested": 4,
+        "used": 4
+      },
+      "workspace_bytes": {
+        "capacity": 131072,
+        "mandatory": 0,
+        "requested": 65536,
+        "used": 65536
+      }
+    },
+    "scope": "DECLARED_BUDGET"
+  },
+  "capture": {
+    "bytes_committed": 11910448,
+    "dropped_core": 0,
+    "dropped_observations": 0,
+    "dropped_raw": 0,
+    "dropped_windows": 0,
+    "segments": 256,
+    "status": "COMPLETE"
+  },
+  "capture_queue_peak": 3,
+  "catalog": "edd5dc473b2a51fdd6db25236b0d91aecf9b4672786b556d1c65be824f61d16e",
+  "commit_counts": [
+    12000,
+    24001,
+    1201,
+    2401
+  ],
+  "deployment": {
+    "active": "9e516acd084641734704d76d40931961afe1da76951bbed48f0cb20c9b7e6874",
+    "active_generation": 1,
+    "active_manifest_sha256": "f91d27cdfe868d65922da8df7aa13ff4ebc446b653e81453ff53091edd4f9c72",
+    "previous_good": null,
+    "state": "COMMITTED",
+    "target": null
+  },
+  "final_revision": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+  "final_session_bytes": 11978179,
+  "historical_revisions": [
+    "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+    "b4961633b70f304c3ae211ce8d71d7f9502d7cb79f05fe913050606a92d62ea2"
+  ],
+  "host_peak_rss_kib": 154924,
+  "host_seconds": 7.345232579995354,
+  "independently_verified_user_rows": 484,
+  "initial_revision": "b4961633b70f304c3ae211ce8d71d7f9502d7cb79f05fe913050606a92d62ea2",
+  "native_child_peak_rss_kib": 115512,
+  "native_tx_diagnostics": [
+    {
+      "accepted": 12000,
+      "bus_off": 0,
+      "deadline_misses": 1,
+      "denied": 0,
+      "expired": 0,
+      "invalid": 0,
+      "peak": 1,
+      "queue_full": 0,
+      "stale": 0
+    },
+    {
+      "accepted": 23933,
+      "bus_off": 8,
+      "deadline_misses": 0,
+      "denied": 0,
+      "expired": 0,
+      "invalid": 0,
+      "peak": 1,
+      "queue_full": 0,
+      "stale": 0
+    },
+    {
+      "accepted": 1199,
+      "bus_off": 0,
+      "deadline_misses": 0,
+      "denied": 0,
+      "expired": 0,
+      "invalid": 0,
+      "peak": 1,
+      "queue_full": 0,
+      "stale": 0
+    },
+    {
+      "accepted": 2400,
+      "bus_off": 0,
+      "deadline_misses": 0,
+      "denied": 0,
+      "expired": 0,
+      "invalid": 0,
+      "peak": 1,
+      "queue_full": 0,
+      "stale": 0
+    }
+  ],
+  "package": {
+    "abi": {
+      "major": 1,
+      "minor": 2
+    },
+    "catalog_hash": "sha256:edd5dc473b2a51fdd6db25236b0d91aecf9b4672786b556d1c65be824f61d16e",
+    "components": {
+      "RT_A": {
+        "apps": [
+          "sha256:a3594414fb89b4d62c4e28b83d5c9d196dc3ca3626e2b2f1d1f5f5edbaf5c073",
+          "sha256:1d67b38632edd0793c0756ad764a5aa7a6d3da5fcc34199291048c32bf632d7a"
+        ],
+        "firmware": "sha256:15cec88e43defc4021cb7a1b4e316a7922ea0c4a5ae56fa57aa38a788d743477"
+      },
+      "RT_B": {
+        "apps": [
+          "sha256:45da14f57127e2bc5b500f3ae2a2ae2c9524fb755f0dcab343f9b52e78179ba4",
+          "sha256:b4789932fc51b26b840157bae4634cbb4f18b3d111f51ac3d74d89d2866ad6e7"
+        ],
+        "firmware": "sha256:15cec88e43defc4021cb7a1b4e316a7922ea0c4a5ae56fa57aa38a788d743477"
+      }
+    },
+    "dataset": "sha256:b4961633b70f304c3ae211ce8d71d7f9502d7cb79f05fe913050606a92d62ea2",
+    "deployment_id": "sha256:9e516acd084641734704d76d40931961afe1da76951bbed48f0cb20c9b7e6874",
+    "hardware_profile": "reference-host-prelinked",
+    "logging": "sha256:1766227cfaa9500d0f778ac4e6b51697081dbed32583b05e7d3a5010e1825b10",
+    "project_id": "dd806a15-08f3-52a8-ab91-77682708097e",
+    "resources": "sha256:48bf657ccb6e55918a44c857b73459a917e08888925586388775d7c329d2cc96",
+    "variant_id": "2fec8b27-3f3b-52ee-8b18-47c434373a2b"
+  },
+  "profile": "Linux tmpfs, accelerated logical-time SIL, loopback and multicast",
+  "raw_capture_scope": "Initial fault scenario and first 10 ms of each subsequent logical second",
+  "remote": {
+    "activation": "APPLIED",
+    "boot": "b774d9ea-71ac-1a52-47ba-85dcdd555f93",
+    "catalog": "edd5dc473b2a51fdd6db25236b0d91aecf9b4672786b556d1c65be824f61d16e",
+    "deployment": {
+      "active": "9e516acd084641734704d76d40931961afe1da76951bbed48f0cb20c9b7e6874",
+      "active_generation": 1,
+      "active_manifest_sha256": "f91d27cdfe868d65922da8df7aa13ff4ebc446b653e81453ff53091edd4f9c72",
+      "previous_good": null,
+      "state": "COMMITTED",
+      "target": null
+    },
+    "measurements": {
+      "0": {
+        "dropped": 0,
+        "samples": 4
+      },
+      "59000000000": {
+        "dropped": 228,
+        "samples": 8
+      },
+      "62000000000": {
+        "dropped": 4,
+        "samples": 8
+      }
+    },
+    "reader_write": "ACCESS_DENIED",
+    "sessions": 2,
+    "status_during_recording": {
+      "domains": {
+        "deployment": {
+          "aggregate": "RUNNING",
+          "local": "RUNNING"
+        }
+      },
+      "health": {
+        "deployment": "COMMITTED",
+        "link": null,
+        "logging": "OPEN",
+        "power": null,
+        "time": null
+      },
+      "operating": "RUNNING"
+    },
+    "stop": "COMPLETE"
+  },
+  "retention": {
+    "artifact_bytes": 4970,
+    "evicted_segments": 0,
+    "retained_bytes": 11910448,
+    "retained_segments": 256
+  },
+  "seed": 42,
+  "source_revision": "135b1c1",
+  "sysinspect": {
+    "Reference.Dynamics.Sideslip": {
+      "count": 120,
+      "maximum": 1.2000000000000002,
+      "minimum": 0.8999999999999999,
+      "missing": 1
+    },
+    "Reference.Energy.PowerLimit": {
+      "count": 120,
+      "maximum": 1482.0,
+      "minimum": 1420.0,
+      "missing": 1
+    },
+    "Reference.Thermal.CoolingRequest": {
+      "count": 120,
+      "maximum": 1.0,
+      "minimum": 0.575,
+      "missing": 1
+    },
+    "Reference.Traction.TorqueLimit": {
+      "count": 120,
+      "maximum": 58.75,
+      "minimum": 9.75,
+      "missing": 1
+    }
+  },
+  "terminal_capture_loss": 0,
+  "trigger": "AVAILABLE",
+  "trigger_window_ns": {
+    "available_from_ns": 0,
+    "available_through_ns": 120000000000,
+    "end_ns": 120000000000,
+    "start_ns": 0,
+    "triggers_ns": [
+      60000000000
+    ]
+  }
+}

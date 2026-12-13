@@ -1,5 +1,44 @@
 # Implementation status — Run 001
 
+## Connected Reference Vehicle Deployment and REG-14 · 2026-12-13
+
+Verified code through `135b1c1`. Parallel RK3506 bring-up through `c6d71f6`
+is in the branch history. R05 is closed and Python is the default recorder.
+
+| Work package / criterion | Verified host evidence | Open scope |
+|---|---|---|
+| WP3.12 / WP1.03 | The trusted host package pins the executable, four compiled application descriptors, Catalog, initial Dataset, Logging Table profile and resource demand. Engineering resumes an interrupted Catalog upload, validates hashes and admission, rejects an incompatible ABI and a stale expected generation, activates the initial four-app lifecycle and verifies running task IDs, Dataset and executable digest at generation 1. Killing the native owner after startup and before verification leaves persistent `IN_DOUBT`; a fresh owner cannot establish the previous outcome. | Per-app hot replacement and previous-good under the Reference Vehicle coordinator need separately admitted prelinked descriptors and generation-safe binding for the replaced origin while preserving unaffected peer routing and capture. The existing stand-alone native owner has rollback coverage. Target ELF and physical restart qualification remain open. |
+| WP4.01 / WP4.02 | Existing UDP discovery and TCP HELLO over experimental loopback. Two independently admitted Engineering clients browse and subscribe to all four actual Catalog outputs. The read-only client is denied a scalar write; the operator activates the edit through the native bank and obtains `APPLIED`. A stalled display queue drops its own observations while recording and multicast relay continue. | Persistent Reference Vehicle service outside the scripted driver, broader management commands and production transport qualification. |
+| WP3.05 / WP3.09, REG-20 | Up to two active reader leases per recorder, bounded by independently admitted storage and a 120-second monotonic TTL. Verified segment names and SHA-256 digests are fenced per connection. A network client disconnects after reading a prefix and resumes via an exact artifact digest. Reader release, expiry, quota rejection, overlap with trigger reservation, continued writer progress and eventual rolling eviction are exercised. Host session numbers are durable, uniquely reserved across restart and name collision, and may skip numbers. | Host-only scoped leases. A reconnect can resume only artifacts still advertised at the same digest. Retention and power-off on target storage remain open. |
+| WP5.06, REG-14 | Build, remote stage/deploy, discover, connect, measure, calibrate, record, download while recording, independently verify and replay completed for the initial prelinked package. Available trigger range was 0–120 s with the trigger at logical 60 s. Four 1 Hz user channels gave **484 independently reconstructed rows**, including exact original values, source times, identities, quality, boot and revision. All four apps advanced during the active download. Capture lost zero windows, user observations, raw frames or Core samples. | REG-14 remains partial for replacement/rollback in this four-app flow, broader raw load, production performance and hardware qualification. The full window deliberately uses a sparse host recording profile. |
+| WP4.07, REG-17 | SysAdmin exposes active/local artifact differences and a separate explicit Pull. The host regression pulls the verified active variant, confirms the local manifest is unchanged and rejects a stale generation after rollback. | Production approval, fleet and target deployment admission and Reference Vehicle hot replacement remain open. |
+| WP3.07, CAL-C | Two connected clients stage edits against one revision. After one native activation, Prepare safely rebases a disjoint admitted patch, preserving both values. An overlapping staged patch is rejected. The journal recovers the applied rebased target from the original authenticated intent. | Recovery of in-flight sessions and requests across native owner or boot loss remains conservative. Full Reference Vehicle application-state integration and resumed recording discontinuities remain open under WP1.09/WP3.09. |
+
+Seed 42 produced **39,603 native commits**, 256 retained MDF segments and
+11,910,448 MDF bytes. The recording queue peaked at four windows. The
+active snapshot occupied 6,143,194 bytes including metadata and recorded
+through logical 61 seconds. All four origins advanced and the writer published
+through 62 seconds while the transfer was open. The accelerated run took
+7.35 seconds with 154,924 KiB peak host RSS, including the independent replay.
+The OS reported 115,512 KiB maximum child RSS for the run, including process
+startup. The result is a tmpfs logical-time check with storage-boundary pacing
+by the test driver. Physical CAN timing, sustained throughput, SSD power loss
+and ARM/AMP acceptance remain unverified.
+
+See the [machine-readable package and trace summary](WP5.06-reg14-connected-linux.json)
+and [reproduction commands](../../projects/reference_vehicle/README.md).
+
+The plan validator, policy and structured calibration specifications passed.
+A fresh Release build passed Host CTest 21, SIL 16, Logging 14, Deployment 7,
+Calibration 5, Measurement 3, Catalog/CDF 17, MDF/XCP 31, Application State 2,
+Virtual ECU 15, Wire 4 and Standards 2. Engineering passed 33 tests with pinned
+PySide6 6.8.3 in offscreen mode.
+
+Next dependency-ready tasks are independent prelinked replacement with
+generation-bound bindings under WP3.12, native per-app checkpoint and
+restore under WP1.09, and host interrupted-session discontinuity and
+retention recovery under WP3.09/WP3.05.
+
 ## Native CAN TX and four-application Reference Vehicle SIL · 2026-12-13
 
 Verified implementation through `68387cc` and integrated parallel RK3506
