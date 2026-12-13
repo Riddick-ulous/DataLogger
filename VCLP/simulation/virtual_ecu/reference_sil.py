@@ -12,7 +12,7 @@ from struct import unpack
 from threading import Event
 from uuid import UUID
 
-from contracts.wire.format import Header, PacketType
+from contracts.wire.format import HEADER, Header, PacketType
 from core.can.dbc_tx import compile_tx
 from core.catalog.catalog import Catalog
 from core.datasets.revision import Dataset
@@ -31,6 +31,7 @@ from services.calibration.journal import CalibrationEvents, FileJournal
 from services.calibration.local import LocalCalibration
 from services.capture.raw import RawFrame
 from services.mdf.committed import InputOrigin
+from services.mdf.native_segments import persist
 from services.mdf.segment_writer import SegmentWriter, Window
 from services.measurement.acquisition import AcquisitionManager
 from services.session.transfer import transfer
@@ -41,8 +42,8 @@ from simulation.transports.virtual_can import BusProfile, VirtualCan
 from simulation.virtual_ecu.model import VirtualECU
 from simulation.virtual_ecu.reference_deployment import ReferencePackage
 from simulation.virtual_ecu.reference_native import NativeVehicle, open_native
-from simulation.virtual_ecu.reference_network import ReferenceControls, connect, deploy, remote_engineering
-from simulation.virtual_ecu.reference_telemetry import observation_json, pump_relays, start_relays
+from simulation.virtual_ecu.reference_network import ReferenceControls, connect, deploy, remote_engineering, stage_bundle
+from simulation.virtual_ecu.reference_telemetry import ReferenceRelays, observation_json, pump_relays
 
 
 MS = 1_000_000
@@ -66,6 +67,7 @@ class Peer:
         self.src, self.dst = source['node'] - 1, destination['node'] - 1
         self.types = {self.slot: 10}
         self.epoch = 0
+        self.generation = GENERATION
         self.disconnected = False
         self.reset = True
         self.session = None
@@ -73,21 +75,29 @@ class Peer:
     def send(self, row):
         if self.disconnected:
             return
+        if row.generation != self.generation:
+            raise RuntimeError('Publication outside peer deployment admission')
         if self.reset and (self.session is None or self.session.epoch != self.epoch):
             short_boot = int(row.boot.hex()[-16:], 16)
-            self.session = Session(row.node, self.destination['node'], 1 + row.core, GENERATION,
+            self.session = Session(row.node, self.destination['node'], 1 + row.core, self.generation,
                                    short_boot, self.epoch)
             self.receiver = Receiver()
             self.receiver.install_snapshot(self.session, (row.commit - 1) & 0xffffffff)
         header = Header(PacketType.EXT, 0, self.session.source, self.session.destination, self.session.stream,
-                        GENERATION, self.session.boot, row.commit, self.epoch, row.source_ns, 1)
+                        self.generation, self.session.boot, row.commit, self.epoch, row.source_ns, 1)
         payload = encode(header, [(self.slot, row.quality, 10, 0, row.bits)], self.types)
         self.model.send(self.src, self.dst, payload, 100_000)
 
     def deliver(self, packet):
         if self.disconnected or packet['outcome'] != 'delivered':
             return
-        header, records, lost = self.receiver.accept(bytes.fromhex(packet['payload_hex']), self.types)
+        if self.session is None or self.session.epoch != self.epoch:
+            return
+        wire = bytes.fromhex(packet['payload_hex'])
+        fields = HEADER.unpack_from(wire)
+        if (fields[8], fields[11]) != (self.generation, self.epoch):
+            return
+        header, records, lost = self.receiver.accept(wire, self.types)
         _, quality, _, delta, bits = records[0]
         if lost:
             quality = (quality & ~1) | 4
@@ -95,13 +105,14 @@ class Peer:
             quality |= 16
             self.reset = False
         self.native.expect(f"peer {self.destination['user_core']} {header.sequence} {header.epoch} "
-                           f"{header.base_time_ns + delta} {quality} {bits}", 'mirrored')
+                           f"{header.base_time_ns + delta} {quality} {bits} {self.generation}", 'mirrored')
 
     def transition(self, up, now):
         self.disconnected = not up
         self.epoch += 1
         self.reset = True
-        self.native.expect(f"peer {self.destination['user_core']} 0 {self.epoch} {now} 16 0", 'mirrored')
+        self.native.expect(f"peer {self.destination['user_core']} 0 {self.epoch} {now} 16 0 {self.generation}",
+                           'mirrored')
 
 
 class Capture:
@@ -199,7 +210,9 @@ class DownloadClient:
         return result
 
 
-def simulate(build, root, seed, *, multicast=False, full_window=False, network=False):
+def simulate(build, root, seed, *, multicast=False, full_window=False, network=False, selective=False):
+    if selective and not (network and full_window):
+        raise ValueError('Selective qualification requires the connected full-window profile')
     design = json.loads((build / 'reference.profile.json').read_text())
     plans = design['apps']
     if not design['admission']['admitted']:
@@ -228,6 +241,7 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
     commit_counts, tx_counts = [0]*4, [0]*4
     active_download = {}
     remote_evidence = {}
+    transitions = []
     stop = 2*TRIGGER_NS if full_window else STOP
     raw_seq = [0] * 4
     core_ids = {row['name']: UUID(row['uuid']) for row in logging_plan([])['system_core']['periodic']}
@@ -268,6 +282,7 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
             deployment.session.activate_deployment(package.raw)
             deployment_status = deployment.session.deployment()
         calibration = LocalCalibration(catalog, dataset, native, authorize=authorized, journal=journal_transition)
+        deployment.runtime.calibration_busy = lambda: calibration.pending is not None
         engineers = [EngineeringSession(role, calibration=calibration, authorize=authorized)
                      for role in ('operator', 'reader')]
         if network:
@@ -331,15 +346,91 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
             acquisition.subscribe_many(token, ((slot, 0, 4) for slot in sources.values()))
         now = 0
         if multicast:
-            streams = start_relays(owners, acquisition, sources, plans, boots, catalog.sha256, lambda: now)
+            relays = ReferenceRelays(owners, acquisition, sources, plans, boots, catalog.sha256,
+                                     lambda: now, selective=selective)
         else:
             relay = Profiles(acquisition, sources)
             telemetry = acquisition.open('reader', expires_ns=stop + SECOND, now_ns=0)
             relay.attach(telemetry, list(sources), 0)
         peers = [Peer(plans[app['peer_core']], app, model, native) for app in plans if app['peer']]
+        generations = [GENERATION]*4
+        if selective:
+            for variant, manifest in package.bundles.items():
+                if variant:
+                    remotely(stage_bundle, operator, package, manifest.decode())
+                digest = sha256(manifest).hexdigest()
+                if capture.writer.artifact_bytes + len(manifest) > capture.writer.artifact_budget:
+                    raise ValueError('Reference deployment artifacts exceed recording admission')
+                persist(capture.writer.root / f'deployment-{digest}.json', manifest)
+                capture.writer.artifact_bytes += len(manifest)
         cursor = len(model.trace)
         installed = [None] * 4
         core_seq = 0
+        if selective:
+            deployment.runtime.logical_time = lambda: now
+
+        schedule = {
+            29*SECOND: ('activate', 3, 'INVALID_REQUEST'),
+            30*SECOND: ('activate', 1, None),
+            40*SECOND: ('rollback', 0, None),
+            45*SECOND: ('activate', 2, 'SERVICE_STATE'),
+            46*SECOND: ('recover', 0, None),
+            TRIGGER_NS + SECOND + 500*MS: ('verify-interrupted', 1, 'SERVICE_STATE'),
+            TRIGGER_NS + SECOND + 510*MS: ('verify', 1, None),
+            TRIGGER_NS + 3*SECOND: ('rollback', 0, None),
+        }
+
+        def selective_boundary(now):
+            nonlocal core_seq
+            operation, variant, expected_error = schedule[now]
+            manifest = package.bundles[variant]
+            method = 'activate' if operation == 'verify-interrupted' else operation
+            status = deployment.session.deployment()
+            capture.flush(now)
+            verify = deployment.runtime.verify
+            if operation == 'verify-interrupted':
+                # Withhold the first readback after a real activation. A later
+                # explicit Verify has to obtain independent native readback.
+                deployment.runtime.verify = lambda _: False
+            try:
+                remotely(operator.call, f'deploy-{method}', manifest=manifest.decode(),
+                         expected_generation=status['active_generation'])
+            except RemoteError as error:
+                if error.code != expected_error:
+                    raise
+            else:
+                if expected_error is not None:
+                    raise RuntimeError('Reference deployment unexpectedly succeeded')
+            finally:
+                deployment.runtime.verify = verify
+            actual, apps = native.applications()
+            if actual != generations[0]:
+                generations[0] = actual
+                for event in can.bind_generation(plans[0]['owner'], actual):
+                    bus_event(event)
+                acquisition.invalidate_source(plans[0]['output_slot'])
+                if multicast:
+                    relays.replace_dynamics(actual)
+                for peer in peers:
+                    if peer.source is plans[0]:
+                        peer.generation = actual
+                        peer.transition(not peer.disconnected, now)
+            digest = sha256(manifest).hexdigest()
+            snapshot = remotely(operator.call, 'deploy-status')
+            live_state = native.dynamics_state()
+            transitions.append({'time_ns': now, 'operation': operation, 'variant': variant,
+                                'manifest_sha256': digest, 'deployment': snapshot, 'apps': apps,
+                                'commit_counts': commit_counts.copy(), 'state': live_state,
+                                'checkpoint': deployment.runtime.last_state, 'error': expected_error,
+                                'dataset': native.revision()})
+            core_seq += 1
+            phases = {'activate': 1, 'verify-interrupted': 2, 'verify': 2, 'rollback': 3, 'recover': 4}
+            outcome = 1 if expected_error == 'INVALID_REQUEST' else 2 if expected_error else 0
+            event = CoreEvent(1, 14, 5, actual, 0, now, core_seq, UUID(hex=boots[0]), 10, 1, 0, 1, now,
+                              UUID(int=900 + core_seq), bytes.fromhex(digest), phases[operation], outcome,
+                              UUID('d60c925b-9500-51c9-a77b-a96f727d3489'))
+            if not capture.writer.submit(Window(events=((now, event),), end_ns=now)):
+                raise RuntimeError('Reference deployment event was not admitted')
 
         def core_window(now):
             providers = {}
@@ -405,6 +496,8 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
             if full_window and now > STOP:
                 del model.trace[cursor:]
             cursor = len(model.trace)
+            if selective and now in schedule:
+                selective_boundary(now)
             if now == 200*MS:
                 if network:
                     tx = str(UUID(int=300))
@@ -442,7 +535,7 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
                     installed[i] = chosen
                 row, tx = native.step(i, now, deadline_met=(i, now) != (0, 190*MS))
                 if tx:
-                    if tx.bus != i or tx.accepted_ns != now or tx.generation != GENERATION:
+                    if tx.bus != i or tx.accepted_ns != now or tx.generation != generations[i]:
                         raise RuntimeError('Native CAN request outside its deployment and release')
                     result = can.submit(tx.bus, plan['owner'], tx.frame, tx.earliest_ns, tx.deadline_ns,
                                         priority=tx.priority, application_request_id=tx.request_id,
@@ -473,7 +566,7 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
                     commits[-1].update(source_ns=row.source_ns, seq=row.source_seq, boot=row.boot.hex(),
                                        node=row.node, task=row.task, epoch=row.epoch,
                                        generation=row.generation, domain=row.domain)
-            relayed = pump_relays(streams) if multicast else relay.poll(telemetry, now)['observations']
+            relayed = pump_relays(relays.streams) if multicast else relay.poll(telemetry, now)['observations']
             for slot_id, slot in sources.items():
                 samples = relayed[slot_id]['samples']
                 for token in measurement:
@@ -542,9 +635,11 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
             raise RuntimeError('Reference applications did not shut down cleanly')
     return {'seed': seed, 'catalog': catalog.sha256, 'initial_revision': dataset.identity,
             'final_revision': final_revision, 'admission': design['admission'], 'commits': commits,
-            'deployment': deployment_status,
+            'deployment': {key: value for key, value in deployment_status.items()
+                           if network or key != 'active_incarnation'},
             'native_tx_diagnostics': counters,
             'virtual_can': can.diagnostics(), 'wire': model.trace, 'can': trace,
+            **({'selective_transitions': transitions} if selective else {}),
             **({'remote': remote_evidence} if network else {}),
             **({'commit_counts': commit_counts, 'active_download': active_download,
                 'package': json.loads(package.raw),
@@ -555,9 +650,10 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
                                                              'dropped_raw', 'dropped_core', 'dropped_observations')}}
 
 
-def run(build, root, seed, *, multicast=False, full_window=False, network=False):
+def run(build, root, seed, *, multicast=False, full_window=False, network=False, selective=False):
     root.mkdir(exist_ok=True, parents=True)
-    result = simulate(build, root, seed, multicast=multicast, full_window=full_window, network=network)
+    result = simulate(build, root, seed, multicast=multicast, full_window=full_window, network=network,
+                      selective=selective)
     if any(value for key, value in result['capture'].items() if key.startswith('dropped_')):
         raise RuntimeError(f"Unadmitted loss in the reference recorder: {result['capture']}")
     client = DownloadClient(root / 'recordings' if network else root)
@@ -567,6 +663,9 @@ def run(build, root, seed, *, multicast=False, full_window=False, network=False)
     result['historical_revisions'] = sorted({item[-2] for item in record.dataset_revisions()})
     selected = {channel.name: channel for channel in record.parts
                 if channel.name.rsplit('.', 1)[-1] in {'Sideslip', 'TorqueLimit', 'CoolingRequest', 'PowerLimit'}}
+    if selective:
+        selected = {f'{channel.name} [generation {channel.context[0][4]}]': channel for channel in record.parts
+                    if channel.name in selected}
     window = TimeWindow(0, 2*TRIGGER_NS + 1 if full_window else 1)
     series = {name: (sample for sample, _ in record.observations(channel, window))
               for name, channel in selected.items()}
@@ -585,9 +684,10 @@ def main():
     parser.add_argument('--multicast', action='store_true')
     parser.add_argument('--full-window', action='store_true')
     parser.add_argument('--network', action='store_true')
+    parser.add_argument('--selective', action='store_true')
     args = parser.parse_args()
     print(json.dumps(run(args.build, args.root, args.seed, multicast=args.multicast, full_window=args.full_window,
-                         network=args.network),
+                         network=args.network, selective=args.selective),
                      indent=2, default=lambda raw: raw.hex()))
 
 

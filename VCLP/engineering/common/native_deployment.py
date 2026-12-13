@@ -125,7 +125,8 @@ class EngineeringDeployment:
             return manifest
 
         self.deployment = LocalDeployment(root / "state.json", authorize=authorize, admit=admit,
-                                          runtime=self.runtime, read_generation=lambda: self.runtime.verified_generation)
+                                          runtime=self.runtime, read_generation=lambda: self.runtime.verified_generation,
+                                          read_incarnation=getattr(self.runtime, 'incarnation', None))
         self.session = EngineeringSession(principal, calibration=None, authorize=authorize,
                                           deployment_service=self.deployment)
 

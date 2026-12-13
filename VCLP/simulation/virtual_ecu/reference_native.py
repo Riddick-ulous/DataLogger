@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from hashlib import file_digest
 from pathlib import Path
+from secrets import token_hex
 from struct import Struct, pack
 import subprocess
 
@@ -39,7 +40,7 @@ class NativeRequest:
 class NativeVehicle:
     def __init__(self, process, boot, plans):
         self.process, self.plans = process, plans
-        self.expect(' '.join(boot), 'ready')
+        self.expect(' '.join((*boot, token_hex(32))), 'ready')
 
     def request(self, command):
         self.process.stdin.write(command + '\n')
@@ -69,6 +70,24 @@ class NativeVehicle:
             raise RuntimeError('No verified native lifecycle state')
         return int(generation), tuple(map(int, tasks))
 
+    def applications(self):
+        prefix, generation, *apps = self.request('deploy-apps').split()
+        if prefix != 'apps':
+            raise RuntimeError('No verified application deployment state')
+        return int(generation), tuple(tuple(map(int, app.split(':'))) for app in apps)
+
+    def deployment_incarnation(self):
+        prefix, boot = self.request('deploy-boot').split()
+        if prefix != 'boot' or len(bytes.fromhex(boot)) != 32:
+            raise RuntimeError('Native deployment incarnation unavailable')
+        return boot
+
+    def dynamics_state(self):
+        prefix, generation, value, retired = self.request('state-read').split()
+        if prefix != 'state':
+            raise RuntimeError('Dynamics state is unavailable')
+        return int(generation), int(value), int(retired)
+
     def executable_digest(self):
         # Host-only readback. The live process owns the inode even if a
         # subsequent build replaces its former pathname.
@@ -77,12 +96,14 @@ class NativeVehicle:
 
     def operating_state(self):
         generation, tasks = self.deployment_status()
-        state = 'RUNNING' if generation and len(tasks) == len(self.plans) else 'READY'
+        state = 'RUNNING' if len(tasks) == len(self.plans) else 'DEGRADED' if generation else 'READY'
         return {'local': state, 'aggregate': state}
 
     def readback(self):
-        generation, tasks = self.deployment_status()
-        return 'reference-four-app', NativePublication(generation, tasks)
+        generation, apps = self.applications()
+        values = tuple({'task': plan['task'], 'generation': app[0], 'variant': app[1], 'running': bool(app[2])}
+                       for plan, app in zip(self.plans, apps))
+        return 'reference-four-app', NativePublication(generation, values)
 
     def prepare(self, base, candidate):
         values = (int.from_bytes(pack('<d', candidate.read(plan['gain'])), 'little') for plan in self.plans)
@@ -96,6 +117,8 @@ class NativeVehicle:
 
     def step(self, core, now, *, deadline_met=True):
         result = self.request(f'step {core} {now} {int(deadline_met)}').split()
+        if result == ['offline']:
+            return None, None
         if result != ['step', str(core), '0' if deadline_met else '-8']:
             raise RuntimeError(f'Native release fault: {result}')
         row, tx = None, None

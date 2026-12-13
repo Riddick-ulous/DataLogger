@@ -109,11 +109,7 @@ def deploy(endpoint, credentials, package):
         progress = client.call('deploy-stage', manifest=manifest)
         if progress[digest]['received'] != 16:
             raise RuntimeError('Deployment upload resume did not retain the verified offset')
-        for digest, status in progress.items():
-            blob = package.blobs[digest]
-            for offset in range(status['received'], len(blob), 24*1024):
-                client.call('deploy-upload', manifest=manifest, digest=digest, offset=offset,
-                            hex=blob[offset:offset + 24*1024].hex())
+        stage_bundle(client, package, manifest, progress=progress)
         client.call('deploy-validate', manifest=manifest)
         try:
             client.call('deploy-activate', manifest=manifest, expected_generation=1)
@@ -124,3 +120,13 @@ def deploy(endpoint, credentials, package):
             raise RuntimeError('An unexpected deployment generation was accepted')
         state = client.call('deploy-activate', manifest=manifest, expected_generation=0)['status']
     return state
+
+
+def stage_bundle(client, package, manifest, *, progress=None):
+    if progress is None:
+        progress = client.call('deploy-stage', manifest=manifest)
+    for digest, status in progress.items():
+        blob = package.blobs[digest]
+        for offset in range(status['received'], len(blob), 24*1024):
+            client.call('deploy-upload', manifest=manifest, digest=digest, offset=offset,
+                        hex=blob[offset:offset + 24*1024].hex())

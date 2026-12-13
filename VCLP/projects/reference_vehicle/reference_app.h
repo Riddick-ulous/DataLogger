@@ -16,7 +16,8 @@ static inline vclp_status_t reference_lifecycle(vclp_ctx_t* ctx) {
 }
 
 static inline vclp_status_t reference_step(vclp_ctx_t* ctx, const reference_binding* binding,
-                                          uint32_t* sequence, double (*compute)(double, double)) {
+                                          uint32_t generation, uint32_t* sequence,
+                                          double (*compute)(double, double)) {
     const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
     vclp_value_t input = {0}, peer = {0}, out = {0};
     const uint64_t now = api->now_ns(ctx);
@@ -31,7 +32,7 @@ static inline vclp_status_t reference_step(vclp_ctx_t* ctx, const reference_bind
         input.source_ns <= now && now - input.source_ns <= 120000000ull &&
         (!binding->peer || (peer.source_ns <= now && now - peer.source_ns <= 120000000ull));
     out.type = 10;
-    out.generation = input.generation;
+    out.generation = generation;
     out.source_ns = now;
     out.source_seq = ++*sequence;
     double result = 0.0;
@@ -68,7 +69,7 @@ static inline vclp_status_t reference_step(vclp_ctx_t* ctx, const reference_bind
         static const reference_binding binding = {                                       \
             REF_INPUT_##INDEX, REF_OUTPUT_##INDEX, REF_PEER_##INDEX, REF_GAIN_##INDEX,     \
             REF_TX_##INDEX, REF_PERIOD_##INDEX, REF_BUS_##INDEX};                         \
-        return reference_step(ctx, &binding, &sequence, COMPUTE);                         \
+        return reference_step(ctx, &binding, 1, &sequence, COMPUTE);                      \
     }                                                                                   \
     static const vclp_task_entry_t task[] = {{REF_TASK_##INDEX, step}};                    \
     const vclp_app_desc_v1_t* reference_##NAME(void) {                                    \

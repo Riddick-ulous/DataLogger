@@ -12,6 +12,12 @@ from services.session.library import discover, open_session, verified_file
 CHUNK = 64 * 1024
 
 
+def _immutable_artifacts(root):
+    for path in sorted(root.iterdir()):
+        if match := re.fullmatch(r'(?:dataset|deployment)-([0-9a-f]{64})\.json', path.name):
+            yield path, match[1]
+
+
 def _files(session):
     for entry in session.manifest['segments']:
         if entry['name'] in session.scan['complete']:
@@ -20,9 +26,7 @@ def _files(session):
                 yield (session.root / entry['name']).with_suffix('.plan.json'), entry['plan_sha256']
     if isinstance(digest := session.manifest.get('catalog_sha256'), str) and re.fullmatch(r'[a-f0-9]{64}', digest):
         yield session.root / f'catalog-{digest}.json', digest
-    for path in sorted(session.root.glob('dataset-*.json')):
-        if match := re.fullmatch(r'dataset-([0-9a-f]{64})\.json', path.name):
-            yield path, match[1]
+    yield from _immutable_artifacts(session.root)
     for name in ('manifest.json', 'capture_status.json'):
         path = session.root / name
         if not path.is_symlink() and path.is_file():
@@ -52,9 +56,7 @@ def _active_files(writer, identity, snapshot):
         digest = manifest.get('catalog_sha256')
         if digest:
             paths[f'catalog-{digest}.json'] = digest
-        for path in writer.root.glob('dataset-*.json'):
-            if match := re.fullmatch(r'dataset-([0-9a-f]{64})\.json', path.name):
-                paths[path.name] = match[1]
+        paths.update((path.name, digest) for path, digest in _immutable_artifacts(writer.root))
         files = []
         for name, digest in paths.items():
             path = verified_file(writer.root / name, digest)

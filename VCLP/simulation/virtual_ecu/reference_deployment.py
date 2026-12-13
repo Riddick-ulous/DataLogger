@@ -1,12 +1,21 @@
-"""Content-addressed package and initial prelinked Reference Vehicle deployment."""
+"""Content-addressed package and bounded prelinked Reference Vehicle deployment."""
+from copy import deepcopy
 from hashlib import sha256
 import json
+from struct import Struct
 from uuid import uuid5
 
+from core.app_state.checkpoint import StateCheckpoint
 from core.diagnostics.profiles import logging_plan
 from engineering.common.native_deployment import EngineeringDeployment
 from projects.reference_vehicle.compile_profile import NS, resource_contract
 from services.deployment.manifest import DeploymentManifest
+
+
+STATE_SCHEMA = sha256(b'reference:Dynamics:release-sequence:u32le:v1').hexdigest()
+# The store checks the schema separately. The payload binds the sequence state
+# to generation, owner incarnation, application artifact and logical time.
+STATE_REGION = Struct('<II32s32sQ')
 
 
 def canonical(value):
@@ -40,8 +49,22 @@ class ReferencePackage:
             'components': groups, 'dataset': dataset, 'logging': logging, 'resources': resources,
             'abi': {'major': 1, 'minor': 2},
         }
-        identity = sha256(canonical(definition)).hexdigest()
-        self.raw = canonical(dict(definition, deployment_id=f'sha256:{identity}'))
+        self.bundles = {}
+        self.variants = {}
+        self.applications = {}
+        for variant in range(4):
+            candidate = deepcopy(definition)
+            dynamics = design['apps'][0]
+            descriptor = {'firmware': firmware, 'catalog': self.catalog, 'application': dynamics,
+                          'prelinked_variant': variant, 'state_schema': STATE_SCHEMA if variant != 3 else 'incompatible'}
+            app = self.add(canonical(descriptor))
+            self.applications[variant] = app[7:]
+            candidate['components']['RT_A']['apps'][0] = app
+            identity = sha256(canonical(candidate)).hexdigest()
+            raw = canonical(dict(candidate, deployment_id=f'sha256:{identity}'))
+            self.bundles[variant] = raw
+            self.variants[DeploymentManifest.parse(raw)] = variant
+        self.raw = self.bundles[0]
         self.manifest = DeploymentManifest.parse(self.raw)
 
     def add(self, data):
@@ -52,47 +75,101 @@ class ReferencePackage:
     def service(self, root, native, principal, authorize):
         root.mkdir(exist_ok=True)
         profile = {
-            'manifest_digests': [sha256(self.raw).hexdigest()],
+            'manifest_digests': [sha256(raw).hexdigest() for raw in self.bundles.values()],
             'components': {digest: len(data) for digest, data in self.blobs.items()},
             'resource_profile': self.resource_profile, 'hardware': self.manifest.hardware,
             'catalog': self.manifest.catalog, 'abi': self.manifest.abi,
         }
         return EngineeringDeployment(root, profile, native, principal, authorize,
-                                     runtime=InitialReferenceDeployment(native, self),
+                                     runtime=ReferenceDeployment(native, self, root / 'dynamics-state'),
                                      extra_references=(self.manifest.catalog,))
 
-    def stage(self, service):
-        for digest, status in service.transfer_status(self.raw).items():
+    def stage(self, service, variant=0):
+        raw = self.bundles[variant]
+        for digest, status in service.transfer_status(raw).items():
             data = self.blobs[digest]
             for offset in range(status['received'], len(data), 64*1024):
-                service.upload(self.raw, digest, offset, data[offset:offset + 64*1024])
+                service.upload(raw, digest, offset, data[offset:offset + 64*1024])
 
 
-class InitialReferenceDeployment:
-    """Derive commitment from native lifecycle readback at the initial boundary."""
-    def __init__(self, native, package):
+class ReferenceDeployment:
+    """Use the existing Deployment owner for one independently replaceable slot."""
+    def __init__(self, native, package, checkpoint_path):
         self.native, self.package = native, package
+        self.checkpoint = StateCheckpoint(checkpoint_path, schema_digest=STATE_SCHEMA, region_bytes=STATE_REGION.size)
         self.verified_generation = None
+        self.logical_time = lambda: 0
+        self.calibration_busy = lambda: False
+        self.last_state = None
+
+    def incarnation(self):
+        return self.native.deployment_incarnation()
 
     def check_candidate(self, manifest):
-        if manifest != self.package.manifest:
+        variant = self.package.variants.get(manifest)
+        if variant is None:
             raise ValueError('Bundle does not match the admitted four prelinked applications')
+        if variant == 3:
+            raise ValueError('Incompatible Dynamics state schema')
+        return variant
 
     def prepare(self, manifest):
-        self.check_candidate(manifest)
-        if self.native.request('deploy-prepare 0') != 'prepared':
-            raise ValueError('Reference application generation is already running')
-        return manifest.identity
+        return self._prepare(manifest, recovery=False)
+
+    def prepare_failed_start_recovery(self, manifest):
+        return self._prepare(manifest, recovery=True)
+
+    def _prepare(self, manifest, *, recovery):
+        variant = self.check_candidate(manifest)
+        generation, apps = self.native.applications()
+        if generation >= 8 or self.calibration_busy():
+            raise ValueError('Reference prelink slots exhausted or calibration is prepared')
+        state = 0
+        self.last_state = None
+        if generation:
+            current, active_variant, running = apps[0]
+            if recovery:
+                previous, state, boot, artifact, _ = STATE_REGION.unpack(self.checkpoint.restore())
+                if (running or previous + 1 != current or boot.hex() != self.incarnation()
+                        or artifact.hex() != self.package.applications[variant]):
+                    raise ValueError('Checkpoint does not identify the last verified Dynamics application')
+                self.last_state = {'source_generation': previous, 'value': state, 'restored': False}
+            else:
+                if not running or active_variant == variant:
+                    raise ValueError('Reference application generation is already running or faulted')
+                observed_generation, state, _ = self.native.dynamics_state()
+                if observed_generation != current:
+                    raise RuntimeError('Native state generation changed during preparation')
+                payload = STATE_REGION.pack(current, state, bytes.fromhex(self.incarnation()),
+                                            bytes.fromhex(self.package.applications[active_variant]), self.logical_time())
+                digest = self.checkpoint.stage(payload)
+                self.checkpoint.commit(digest)
+                if self.checkpoint.restore() != payload:
+                    raise RuntimeError('Dynamics state checkpoint verification failed')
+                self.last_state = {'source_generation': current, 'value': state, 'digest': digest, 'restored': False}
+        if self.native.request(f'deploy-prepare {generation} {variant} {int(recovery)} {state}') != 'prepared':
+            raise ValueError('Reference candidate is not admitted for this generation or lifecycle')
+        return generation + 1, state
 
     def activate_at_boundary(self, candidate):
-        if candidate != self.package.manifest.identity:
-            raise ValueError('Unknown prelinked reference deployment')
+        generation, expected_state = candidate
         self.native.expect('deploy-activate', 'activated')
+        if self.native.dynamics_state()[:2] != (generation, expected_state):
+            raise RuntimeError('Dynamics state restore verification failed')
+        if self.last_state is not None:
+            self.last_state.update(restored=True, target_generation=generation)
+
+    def recover_failed_start_at_boundary(self, candidate):
+        self.activate_at_boundary(candidate)
 
     def verify(self, manifest):
-        self.check_candidate(manifest)
+        self.verified_generation = None
+        variant = self.check_candidate(manifest)
         generation, tasks = self.native.deployment_status()
-        if (generation != 1 or tasks != self.package.tasks or self.native.revision() != self.package.dataset
+        actual_generation, apps = self.native.applications()
+        if (not generation or generation != actual_generation or tasks != self.package.tasks
+                or apps != ((generation, variant, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1))
+                or (generation == 1 and self.native.revision() != self.package.dataset)
                 or self.native.executable_digest() != self.package.firmware):
             return False
         self.verified_generation = generation
