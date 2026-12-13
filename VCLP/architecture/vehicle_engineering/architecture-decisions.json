@@ -17,14 +17,15 @@
         "shared domain kernel"
       ],
       "tradeoffs": "Migration complexity; consistency and independent qualification",
-      "proposed_decision": "Shared kernel with solver-owned state and method",
+      "proposed_decision": "Hybrid shared physical model contracts, hierarchical system/vehicle assembly and topology templates; separate physics, capability and control; independently simulatable subsystems and external backend adapters.",
       "consequences": "Migration complexity; consistency and independent qualification",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
         "Existing work package owner review where affected"
       ],
       "verification": "Model contracts; V1/V2 equivalence",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR02-D01/D03/D04/D06 accepted."
     },
     {
       "id": "VE-ADR-002",
@@ -175,14 +176,15 @@
         "shared model contracts"
       ],
       "tradeoffs": "Method-specific capability and convergence management",
-      "proposed_decision": "Spatial, dynamic and fixed-step orchestration over shared physics",
+      "proposed_decision": "Spatial, dynamic and fixed-step orchestration over shared physics; solver-owned explicit coupling; cyclic real-time equation solving and convergence iteration practically excluded; prefer direct bounded evaluation and pre-resolved models.",
       "consequences": "Method-specific capability and convergence management",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
         "Existing work package owner review where affected"
       ],
       "verification": "Legacy regression, analytic and refinement cases",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR02-D05 accepted with RT constraint; AR03 details pending."
     },
     {
       "id": "VE-ADR-008",
@@ -305,7 +307,7 @@
         "capability-based fidelity"
       ],
       "tradeoffs": "Variant qualification and scheduling cost",
-      "proposed_decision": "Four functional execution domains with independent model fidelity, precision and domain qualification; immutable study runs; no RT claim without measured target budgets.",
+      "proposed_decision": "Four functional execution domains with independent fidelity, precision and domain qualification; versioned model substitution between comparable experiments; real-time cyclic solving/iteration practically excluded; immutable study runs.",
       "consequences": "Variant qualification and scheduling cost",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
@@ -313,7 +315,7 @@
       ],
       "verification": "Convergence, optimization replay and measured target WCET",
       "approval": "PENDING",
-      "owner_review": "AR01-D06/D07 accepted; detailed admission contracts pending."
+      "owner_review": "AR01-D06/D07 and AR02-D05/D09 accepted; detailed admission contracts pending."
     },
     {
       "id": "VE-ADR-013",
@@ -331,14 +333,15 @@
         "typed capability contracts"
       ],
       "tradeoffs": "Contract complexity and explicit adapter versioning",
-      "proposed_decision": "Typed model capability contracts with pure evaluation and separately accepted state transition",
+      "proposed_decision": "Typed physical and directed signal ports, hierarchical model contracts, pure evaluation and separately accepted state transition; versioned model catalog and explicit capability resolution.",
       "consequences": "Contract complexity and explicit adapter versioning",
       "dependencies": [
         "Phase 1 contract closure",
         "Applicable existing WP owner review"
       ],
       "verification": "Model descriptor review, compatibility and invalid-capability tests",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR02-D01/D02/D03/D04/D06/D08/D09 accepted at principle level; signatures and state details pending."
     },
     {
       "id": "VE-ADR-014",
@@ -356,7 +359,7 @@
         "qualify and reuse existing FL only"
       ],
       "tradeoffs": "May defer dependent features; larger maps handled by domain contract",
-      "proposed_decision": "Reuse-first: prefer existing suitable VCLP/LTS and third-party implementations behind backend contracts; justify custom development; qualified FL via WP1.12, frozen library and FL08 gate preserved.",
+      "proposed_decision": "Reuse-first: prefer suitable owned VCLP/LTS and third-party implementations behind backend contracts; mandatory external licensing review, no purchased software; justify custom development; qualified FL via WP1.12, frozen library and FL08 gate preserved.",
       "consequences": "May defer dependent features; larger maps handled by domain contract",
       "dependencies": [
         "Phase 1 contract closure",
@@ -364,7 +367,7 @@
       ],
       "verification": "Pinned FL evidence, owner acceptance and native regression where applicable",
       "approval": "PENDING",
-      "owner_review": "AR01-D08 accepted as architecture principle; actual dependency admission pending."
+      "owner_review": "AR01-D08 and AR02-D07 accepted with licensing constraint; actual dependency admission pending."
     },
     {
       "id": "VE-ADR-015",
@@ -407,14 +410,15 @@
         "existing virtual time and fixed step"
       ],
       "tradeoffs": "RT fidelity restrictions; owner review and scheduling cost",
-      "proposed_decision": "Reuse existing runtime scheduling; integer time, explicit sample/hold, bounded plant and measured target admission",
+      "proposed_decision": "Reuse existing runtime scheduling; integer time, explicit sample/hold, direct bounded cyclic RT execution with no convergence solving by default, measured target admission.",
       "consequences": "RT fidelity restrictions; owner review and scheduling cost",
       "dependencies": [
         "Phase 1 contract closure",
         "Applicable existing WP owner review"
       ],
       "verification": "Repeated native replay, event order, target WCET and memory",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR02-D05 RT constraint accepted; scheduling/causality detail pending AR03/06."
     }
   ]
 }

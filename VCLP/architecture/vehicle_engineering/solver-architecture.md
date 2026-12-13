@@ -15,3 +15,7 @@ Reference candidate bindings as pinned: Dynamics 10 ms yaw-rate input -> sidesli
 
 ## Studies
 Parameter sweeps create immutable child experiment revisions with shared input identities and deterministic seeds. Objective/constraint functions consume typed results; invalid runs are distinguishable from penalized valid runs. Optimizers must declare bounds, scaling, stopping and budget, preserve all evaluated configurations and support repeatable replay. Parallel execution must not share mutable plant state. No optimizer-owned physics. See [data model](data-model.md), [V&V](verification-validation.md).
+
+## AR02 real-time clarification (owner accepted)
+
+Owner clarification: practically exclude numerical equation solving, convergence iterations and online optimization from the cyclic real-time model path. Prefer direct algebraic evaluation, bounded lookup/interpolation, pre-resolved coupling and explicit fixed-cost state updates. Ordinary fixed-count arithmetic, traversal, and explicit time integration are not iterative convergence solves. Initialization, precomputation and offline optimization may use appropriate solvers outside cyclic RT. No exception to cyclic solving is implicitly approved; any proposed exception requires separate owner review and target qualification. This does not relax existing task budgets, safety/actuator authority, logging or scheduling. Detailed implementation interpretation and budgets to be reviewed in AR03/06.

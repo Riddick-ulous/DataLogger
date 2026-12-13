@@ -34,3 +34,7 @@ event_indicators(...) -> crossing values; transition(...) -> proposed next state
 Accepted step owns state commit; rejected trial has no side effects.
 
 Each model contract must name source path/blob, equations and algorithm, dimensions/signs, state and initialization, dependencies, limits, numerical accuracy, test vectors, and applicable fidelity. Per-model contracts not fully closed. Use [V&V](verification-validation.md) and [solver architecture](solver-architecture.md).
+
+## AR02 owner constraints
+
+[Accepted principles](reviews/VE-AR02.md): typed physical and signal ports; hierarchy and independent boundary-conditioned simulation; balances and ownership explicit; model registry and compatible substitution. Native directed evaluation remains efficient; external acausal backends are optional candidates, no universal compiler. No purchased software; license and rights gate before external dependency admission.

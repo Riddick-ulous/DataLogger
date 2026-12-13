@@ -21,3 +21,5 @@ VE-WP00 remains open; VE-WP01 review preparation only. No final architecture app
 - [Closure dispositions](semantic/closure-dispositions.json) · [Semantic review evidence report](semantic/verification-evidence.md)
 
 - [VE-AR01 owner decisions and D07 refinement](reviews/VE-AR01.md)
+
+- [VE-AR02 owner decisions: physical core and assembly](reviews/VE-AR02.md)

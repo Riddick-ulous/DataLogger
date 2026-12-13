@@ -51,3 +51,7 @@ Close architecture-affecting Phase 1 gaps; approve physical contracts, file/seri
 ## Owner-accepted AR01 principles
 
 See [VE-AR01](reviews/VE-AR01.md). C++20 native core, C11 FL, Python orchestration, modular library architecture, versioned independent C facade, frozen resolved topology, independent worker instances, separate Real-Time Control/Real-Time Plant/Live Engineering/Offline Engineering domains and reuse-first dependency selection. Earlier language-selection alternatives above are historical; target qualification and precise interfaces remain open. This draft is not Rev 1.0.
+
+## Owner-accepted AR02 principles
+
+[VE-AR02](reviews/VE-AR02.md): hybrid physical/signal interfaces, independently simulatable hierarchical components and systems, topology templates, explicit solver-owned coupling, separate physics/capability/control, external backends with mandatory license review and no purchased software, model registry and qualified substitution. Real-time cyclic equation solving and convergence iterations practically excluded. Detailed contracts pending.

@@ -9,3 +9,7 @@ MAT coverage expanded to all 12 presets (three metadata schema groups), DEFAULT 
 ## AR01 owner review
 
 [All D01–D08 accepted](reviews/VE-AR01.md). Four functional domains and reuse-first principle confirmed. Concrete dependencies, model contracts and qualification pending. Parent ADRs and VE-WP00 gate remain open. Next: VE-AR02 physical model core and vehicle assembly. No product implementation.
+
+## AR02 owner review
+
+[All D01–D09 accepted](reviews/VE-AR02.md). Real-time cyclic solving/iteration practically excluded; external licensing mandatory and no purchased software. Next AR03 model interfaces, state and solver. No parent ADR or product implementation released.
