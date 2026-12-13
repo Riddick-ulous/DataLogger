@@ -206,14 +206,15 @@
         "existing Virtual ECU"
       ],
       "tradeoffs": "Dependency on approved binding and FL08 where applicable",
-      "proposed_decision": "Extend WP5.03 adapter with actual native execution; FMI via WP5.05",
+      "proposed_decision": "Actual native application SIL over existing virtual time/runtime; separate plant ground truth, virtual sensors/actuators and commands; reproducible scenarios, integration levels and replay; optional qualified ECU deployment and FMI through WP5.05.",
       "consequences": "Dependency on approved binding and FL08 where applicable",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
         "Existing work package owner review where affected"
       ],
       "verification": "Actual closed-loop capture, timing and causality tests",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR06-D01–D06/D09–D12 accepted; recommend hardware/HiL before vehicle use without universal mandatory HiL policy."
     },
     {
       "id": "VE-ADR-009",
@@ -286,7 +287,7 @@
         "staged V1–V4"
       ],
       "tradeoffs": "Rights-cleared fixtures and independent holdout required",
-      "proposed_decision": "V1–V4 staged verification and validation, traceable measurement chains, uncertainty propagation with covariance, common comparison/residuals, sensitivity/identifiability and inverse precision requirements; integration/RT separate.",
+      "proposed_decision": "V1–V4 verification/validation, traceable measurement uncertainty, sensitivity/identifiability and common comparison; profile-bound integration/RT evidence separate. Hardware/HiL encouraged before vehicle use; mandatory hard-RT admission unchanged.",
       "consequences": "Rights-cleared fixtures and independent holdout required",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
@@ -294,7 +295,7 @@
       ],
       "verification": "Evidence schema and repeatability review",
       "approval": "PENDING",
-      "owner_review": "AR04-D09/D10 and AR05-D05/D06/D10/D11 accepted; methods/thresholds pending AR07."
+      "owner_review": "AR06-D02/D03/D08/D13 accepted; AR07 criteria and thresholds pending."
     },
     {
       "id": "VE-ADR-012",
@@ -313,7 +314,7 @@
         "capability-based fidelity"
       ],
       "tradeoffs": "Variant qualification and scheduling cost",
-      "proposed_decision": "Four functional domains, independent fidelity/precision/qualification, versioned model substitution, no cyclic RT convergence solves by default, immutable studies and sensitivity/uncertainty analysis for parameter precision requirements.",
+      "proposed_decision": "Four functional domains, independent fidelity/precision/qualification, standalone engineering endpoints and optional qualified deployment; immutable studies, model substitution, uncertainty/sensitivity and no cyclic convergence solving by default.",
       "consequences": "Variant qualification and scheduling cost",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
@@ -321,7 +322,7 @@
       ],
       "verification": "Convergence, optimization replay and measured target WCET",
       "approval": "PENDING",
-      "owner_review": "AR01/02 principles and AR04-D10 accepted; quantitative methods pending."
+      "owner_review": "AR06-D01/D09/D13 accepted; offline models need not be ECU deployable."
     },
     {
       "id": "VE-ADR-013",
@@ -416,7 +417,7 @@
         "existing virtual time and fixed step"
       ],
       "tradeoffs": "RT fidelity restrictions; owner review and scheduling cost",
-      "proposed_decision": "Existing VCLP scheduling and resource manager; pre-resolved RT execution plans with build-time dependency/partition/placement analysis, defensible min/max timing bounds and target evidence, multi-rate causal transfer, no hidden solving/allocation or live migration.",
+      "proposed_decision": "Existing VCLP scheduler/resource manager; pre-resolved partitionable computational units with build-time dependency/placement analysis, defensible timing bounds and target evidence, multi-rate causal transfer, no hidden solving/allocation/live migration; mandatory hard-RT admission; profile-bound requalification.",
       "consequences": "RT fidelity restrictions; owner review and scheduling cost",
       "dependencies": [
         "Phase 1 contract closure",
@@ -424,7 +425,7 @@
       ],
       "verification": "Repeated native replay, event order, target WCET and memory",
       "approval": "PENDING",
-      "owner_review": "AR03-D05/D06/D07/D08/D09/D12 accepted; AR06 precise integration and timing/placement evidence pending."
+      "owner_review": "AR03 and AR06-D06–D09/D13 accepted. Full HiL encouraged but not a universal release gate. Exact admission interface and bounds pending."
     }
   ]
 }

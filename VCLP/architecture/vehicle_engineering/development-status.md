@@ -25,3 +25,7 @@ MAT coverage expanded to all 12 presets (three metadata schema groups), DEFAULT 
 ## AR04 D11 and AR05 owner review
 
 AR04 D11 refined principle accepted; all 12 AR04 and [all 12 AR05](reviews/VE-AR05.md) accepted. Prior pending statements are historical. Naming profile, scripting/live support and MDF4-first recorded. Next AR06. No parent ADR or product implementation released.
+
+## AR06 owner review
+
+[All 13 AR06](reviews/VE-AR06.md) accepted; AR05 initial naming vocabulary and all prior refinements confirmed. Hardware/HiL encouraged before vehicle use, not mandatory for all customer workflows; hard-RT admission unchanged. Standalone engineering endpoints independent of ECU deployment. AR07 next. 66 accepted subdecisions; no final ADR/phase release.

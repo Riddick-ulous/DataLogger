@@ -72,7 +72,7 @@
       "implementation_requirements": "Documentation/qualification only; no product code",
       "integration_requirements": "ARCH/ICD/MIP, WP4.09/10, WP5.03, WP1.12; existing owner review and regression as applicable",
       "estimated_complexity": "medium (qualitative provisional estimate; no duration commitment)",
-      "progress": "AR01 (8), AR02 (9), AR03 (12), AR04 (12), AR05 (12): 53 accepted design subdecisions. Naming profile, host scripting/live derived calculations, MDF4-first, multi-dataset calibration confirmed. AR06 next; parent ADRs and VE-WP00 remain open."
+      "progress": "AR01 (8), AR02 (9), AR03 (12), AR04 (12), AR05 (12), AR06 (13): 66 owner-accepted design subdecisions. Initial naming vocabulary confirmed. Optional ECU deployment, recommended hardware/HiL before vehicle use, mandatory hard-RT admission preserved. AR07 next; parent ADRs and VE-WP00 remain open."
     },
     {
       "id": "VE-WP02",

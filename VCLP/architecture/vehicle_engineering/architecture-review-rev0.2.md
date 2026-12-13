@@ -126,3 +126,5 @@ See [seven proposed closure dispositions](semantic/closure-dispositions.json). T
 AR04-D11 owner requires multiple calibration datasets per ECU project and sparse subset import. See [refinement](reviews/VE-AR04.md); contract remains proposed, no new authority or implementation.
 
 AR04 D11 accepted; [AR05](reviews/VE-AR05.md) all twelve accepted including naming, scripting/live applicability and MDF4-first. Parent ADRs remain proposed.
+
+[VE-AR06](reviews/VE-AR06.md) all thirteen accepted, and AR05 naming vocabulary confirmed. HiL recommended, no universal mandatory customer gate; mandatory hard-RT admission retained; standalone engineering endpoints. Parent ADRs remain proposed.
