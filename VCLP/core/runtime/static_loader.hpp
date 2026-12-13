@@ -77,6 +77,9 @@ public:
                                       std::span<const ParameterValue> values) noexcept {
         return context_ ? context_->prepare_parameters(expected, revision, values) : VCLP_NOT_FOUND;
     }
+    bool attach_can(can::TxPort& port) noexcept {
+        return app_ && app_->state() == lifecycle::State::loaded && context_->attach_can(port);
+    }
     bool select_input(std::uint16_t slot, const std::optional<signal_store::Replacement>& replacement) noexcept {
         return context_ && context_->select_input(slot, replacement);
     }

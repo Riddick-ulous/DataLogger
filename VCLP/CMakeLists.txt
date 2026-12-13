@@ -146,3 +146,8 @@ target_include_directories(vclp_native_deployment_owner PRIVATE . contracts/abi 
 target_compile_features(vclp_native_deployment_owner PRIVATE c_std_11 cxx_std_20)
 set_tests_properties(deployment_staging PROPERTIES
   ENVIRONMENT "VCLP_DEPLOYMENT_OWNER=$<TARGET_FILE:vclp_native_deployment_owner>")
+
+add_executable(vclp_native_can_tx core/runtime/host.cpp tests/can/test_native_tx.cpp)
+target_include_directories(vclp_native_can_tx PRIVATE . contracts/abi)
+target_compile_features(vclp_native_can_tx PRIVATE cxx_std_20)
+add_test(NAME native_can_tx COMMAND vclp_native_can_tx)

@@ -89,6 +89,7 @@ vclp_status_t HostContext::invoke(vclp_hook_t hook, Phase phase, std::uint64_t t
     attempts_ = used_ = lookups_ = parameter_reads_ = copied_bytes_ = 0;
     trace_count_ = trace_drops_ = trace_ordinal_ = 0;
     staging_status_ = VCLP_OK;
+    tx_attempts_ = 0;
     if (phase == Phase::step) {
         ++releases_;
         snapshot_.begin(time_ns);
@@ -394,13 +395,20 @@ bool HostContext::append_trace(vclp_handle_t token, const LookupTrace& trace) no
     return true;
 }
 
+vclp_status_t HostContext::can_send(vclp_ctx_t* ctx, const void* data, std::uint32_t size) noexcept {
+    auto* self = active(ctx);
+    if (!self) return VCLP_INVALID;
+    if (self->phase_ != Phase::step) return VCLP_DENIED;
+    if (!self->tx_) return VCLP_UNSUPPORTED;
+    if (self->tx_attempts_ == self->limits_.can_requests) return VCLP_NO_RESOURCE;
+    ++self->tx_attempts_;
+    return self->tx_->submit(self->generation_, self->time_ns_, data, size);
+}
+
 const vclp_api_v1_t HostContext::api_{
     sizeof(api_), 1, 2, read, publish,
     param_read, now,
-    [](vclp_ctx_t* ctx, const void*, std::uint32_t) -> vclp_status_t {
-        const auto* self = active(ctx);
-        return !self ? VCLP_INVALID : self->phase_ == Phase::step ? VCLP_UNSUPPORTED : VCLP_DENIED;
-    },
+    can_send,
     [](vclp_ctx_t* ctx, std::uint32_t, const void*, std::uint32_t) -> vclp_status_t {
         return active(ctx) ? VCLP_UNSUPPORTED : VCLP_INVALID;
     },
