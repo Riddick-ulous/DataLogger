@@ -1,5 +1,5 @@
 {
-  "status": "PARTIAL representative schema decode; no data arrays or coefficient values published",
+  "status": "PARTIAL metadata audit of all 12 presets, DEFAULT and selected fixtures/maps; no numeric arrays or coefficient values published",
   "source_commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
   "decoder_scope": "MAT v5 little-endian, zlib Adler32 validated, nested cells/struct metadata; MATLAB objects not decoded, no MATLAB runtime cross-check; unsupported opaque/object header fields intentionally not interpreted. GUI evidence source line positions refer to extracted CDATA; non-ASCII labels may show byte-decoding artifacts.",
   "records": [
@@ -2887,6 +2887,5613 @@
         "unsupported": 1
       },
       "status": "partial object payload"
+    },
+    {
+      "id": "VE-DATA-016",
+      "path": "Presets/TY19_LowDownforce.mat",
+      "blob": "a5dd2aec32280baac6fa66a6bd128b658f535949",
+      "bytes": 10504,
+      "format": "MAT v5 little endian",
+      "variables": [
+        {
+          "name": "m_ges",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_va",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_X",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Y",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Z",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "wheelbase",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "track",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "J_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUX",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUY",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "k_R",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "FB",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "camber",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ph",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "brakeBias_setup",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ptype",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "drivetrain_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "invertor_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_chaindrive",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_sprocket",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "trq_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "engine_param",
+          "dimensions": [
+            874,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "num_motors",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "gearbox",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "i_P",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "i_param",
+          "dimensions": [
+            5,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_shift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_downshift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_shift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "idleRPM",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_w",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "A",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_data",
+          "dimensions": [
+            4,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "aero_pv",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "c_d_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ConstantDownforce",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS_Radius",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "V_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "Energy_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Parallel",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Reihe",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "capacity_cell",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "R_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "g",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        }
+      ],
+      "counters": {
+        "compressed": 61,
+        "matrices": 61,
+        "unsupported": 0
+      },
+      "status": "decoded metadata including nested cell/struct field types; numeric arrays not copied"
+    },
+    {
+      "id": "VE-DATA-017",
+      "path": "Presets/TY19_MedDownforce.mat",
+      "blob": "e45762c0ce5ef707d1e27608e6b788fd255c7df8",
+      "bytes": 10502,
+      "format": "MAT v5 little endian",
+      "variables": [
+        {
+          "name": "m_ges",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_va",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_X",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Y",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Z",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "wheelbase",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "track",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "J_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUX",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUY",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "k_R",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "FB",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "camber",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ph",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "brakeBias_setup",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ptype",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "drivetrain_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "invertor_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_chaindrive",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_sprocket",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "trq_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "engine_param",
+          "dimensions": [
+            874,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "num_motors",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "gearbox",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "i_P",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "i_param",
+          "dimensions": [
+            5,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_shift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_downshift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_shift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "idleRPM",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_w",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "A",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_data",
+          "dimensions": [
+            4,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "aero_pv",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "c_d_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ConstantDownforce",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS_Radius",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "V_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "Energy_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Parallel",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Reihe",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "capacity_cell",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "R_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "g",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        }
+      ],
+      "counters": {
+        "compressed": 61,
+        "matrices": 61,
+        "unsupported": 0
+      },
+      "status": "decoded metadata including nested cell/struct field types; numeric arrays not copied"
+    },
+    {
+      "id": "VE-DATA-018",
+      "path": "Presets/TY19_NoDownforce.mat",
+      "blob": "71bf628b921b094825923cb3dbf80847a0f31b2d",
+      "bytes": 10502,
+      "format": "MAT v5 little endian",
+      "variables": [
+        {
+          "name": "m_ges",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_va",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_X",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Y",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Z",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "wheelbase",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "track",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "J_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUX",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUY",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "k_R",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "FB",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "camber",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ph",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "brakeBias_setup",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ptype",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "drivetrain_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "invertor_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_chaindrive",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_sprocket",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "trq_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "engine_param",
+          "dimensions": [
+            874,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "num_motors",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "gearbox",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "i_P",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "i_param",
+          "dimensions": [
+            5,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_shift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_downshift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_shift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "idleRPM",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_w",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "A",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_data",
+          "dimensions": [
+            4,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "aero_pv",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "c_d_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ConstantDownforce",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS_Radius",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "V_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "Energy_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Parallel",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Reihe",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "capacity_cell",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "R_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "g",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        }
+      ],
+      "counters": {
+        "compressed": 61,
+        "matrices": 61,
+        "unsupported": 0
+      },
+      "status": "decoded metadata including nested cell/struct field types; numeric arrays not copied"
+    },
+    {
+      "id": "VE-DATA-020",
+      "path": "Presets/TY20_LowDownforce.mat",
+      "blob": "9fe86d5774ae9da1f125102e4421aac4a4f50942",
+      "bytes": 10386,
+      "format": "MAT v5 little endian",
+      "variables": [
+        {
+          "name": "m_ges",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_va",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_X",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Y",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Z",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "wheelbase",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "track",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "J_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUX",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUY",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "k_R",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "FB",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "camber",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ph",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ptype",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "drivetrain_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "invertor_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_chaindrive",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_sprocket",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "trq_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "engine_param",
+          "dimensions": [
+            874,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "num_motors",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "gearbox",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "i_P",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "i_param",
+          "dimensions": [
+            4,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_shift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_downshift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_shift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_w",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "A",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_data",
+          "dimensions": [
+            4,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "aero_pv",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "c_d_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ConstantDownforce",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS_Radius",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "V_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "Energy_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Parallel",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Reihe",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "capacity_cell",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "R_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "g",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        }
+      ],
+      "counters": {
+        "compressed": 59,
+        "matrices": 59,
+        "unsupported": 0
+      },
+      "status": "decoded metadata including nested cell/struct field types; numeric arrays not copied"
+    },
+    {
+      "id": "VE-DATA-021",
+      "path": "Presets/TY20_MedDownforce.mat",
+      "blob": "c176c58760a1b19501430dc6e3fb41fee420e44e",
+      "bytes": 10384,
+      "format": "MAT v5 little endian",
+      "variables": [
+        {
+          "name": "m_ges",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_va",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_X",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Y",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Z",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "wheelbase",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "track",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "J_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUX",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUY",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "k_R",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "FB",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "camber",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ph",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ptype",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "drivetrain_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "invertor_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_chaindrive",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_sprocket",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "trq_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "engine_param",
+          "dimensions": [
+            874,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "num_motors",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "gearbox",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "i_P",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "i_param",
+          "dimensions": [
+            4,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_shift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_downshift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_shift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_w",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "A",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_data",
+          "dimensions": [
+            4,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "aero_pv",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "c_d_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ConstantDownforce",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS_Radius",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "V_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "Energy_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Parallel",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Reihe",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "capacity_cell",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "R_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "g",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        }
+      ],
+      "counters": {
+        "compressed": 59,
+        "matrices": 59,
+        "unsupported": 0
+      },
+      "status": "decoded metadata including nested cell/struct field types; numeric arrays not copied"
+    },
+    {
+      "id": "VE-DATA-022",
+      "path": "Presets/TY20_NoDownforce.mat",
+      "blob": "4429f2e4ce9d31a9e8305cccfee1e9f2a3d9540c",
+      "bytes": 10384,
+      "format": "MAT v5 little endian",
+      "variables": [
+        {
+          "name": "m_ges",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_va",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_X",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Y",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Z",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "wheelbase",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "track",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "J_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUX",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUY",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "k_R",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "FB",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "camber",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ph",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ptype",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "drivetrain_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "invertor_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_chaindrive",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_sprocket",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "trq_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "engine_param",
+          "dimensions": [
+            874,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "num_motors",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "gearbox",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "i_P",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "i_param",
+          "dimensions": [
+            4,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_shift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_downshift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_shift",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_w",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "A",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_data",
+          "dimensions": [
+            4,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "aero_pv",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "c_d_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ConstantDownforce",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS_Radius",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "V_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "Energy_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Parallel",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Reihe",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "capacity_cell",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "R_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "g",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        }
+      ],
+      "counters": {
+        "compressed": 59,
+        "matrices": 59,
+        "unsupported": 0
+      },
+      "status": "decoded metadata including nested cell/struct field types; numeric arrays not copied"
+    },
+    {
+      "id": "VE-DATA-024",
+      "path": "Presets/TY22_LowDownforce.mat",
+      "blob": "890071aa1ea12901c8e667ea9252b018ee922ae7",
+      "bytes": 3254,
+      "format": "MAT v5 little endian",
+      "variables": [
+        {
+          "name": "m_ges",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_va",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_X",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Y",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Z",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "wheelbase",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "track",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "J_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUX",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUY",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "k_R",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "FB",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "camber",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ph",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ptype",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "drivetrain_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "invertor_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_chaindrive",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_sprocket",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "trq_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "engine_param",
+          "dimensions": [
+            7,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "num_motors",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "gearbox",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "i_P",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "i_param",
+          "dimensions": [
+            0,
+            0
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_shift",
+          "dimensions": [
+            0,
+            0
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_downshift",
+          "dimensions": [
+            0,
+            0
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_shift",
+          "dimensions": [
+            0,
+            0
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_w",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "A",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_data",
+          "dimensions": [
+            4,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "aero_pv",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "c_d_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ConstantDownforce",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS_Radius",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "V_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "Energy_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Parallel",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Reihe",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "capacity_cell",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "R_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "g",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        }
+      ],
+      "counters": {
+        "compressed": 59,
+        "matrices": 59,
+        "unsupported": 0
+      },
+      "status": "decoded metadata including nested cell/struct field types; numeric arrays not copied"
+    },
+    {
+      "id": "VE-DATA-025",
+      "path": "Presets/TY22_MedDownforce.mat",
+      "blob": "c25be6b9528030bfc64a52c7bab5bbcd65f94ce3",
+      "bytes": 3252,
+      "format": "MAT v5 little endian",
+      "variables": [
+        {
+          "name": "m_ges",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_va",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_X",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Y",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Z",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "wheelbase",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "track",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "J_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUX",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUY",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "k_R",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "FB",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "camber",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ph",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ptype",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "drivetrain_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "invertor_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_chaindrive",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_sprocket",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "trq_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "engine_param",
+          "dimensions": [
+            7,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "num_motors",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "gearbox",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "i_P",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "i_param",
+          "dimensions": [
+            0,
+            0
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_shift",
+          "dimensions": [
+            0,
+            0
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_downshift",
+          "dimensions": [
+            0,
+            0
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_shift",
+          "dimensions": [
+            0,
+            0
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_w",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "A",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_data",
+          "dimensions": [
+            4,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "aero_pv",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "c_d_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ConstantDownforce",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS_Radius",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "V_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "Energy_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Parallel",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Reihe",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "capacity_cell",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "R_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "g",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        }
+      ],
+      "counters": {
+        "compressed": 59,
+        "matrices": 59,
+        "unsupported": 0
+      },
+      "status": "decoded metadata including nested cell/struct field types; numeric arrays not copied"
+    },
+    {
+      "id": "VE-DATA-026",
+      "path": "Presets/TY22_NoDownforce.mat",
+      "blob": "de20624153bc562589707feed78676a946cbdaf9",
+      "bytes": 3252,
+      "format": "MAT v5 little endian",
+      "variables": [
+        {
+          "name": "m_ges",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_va",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_driver",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "h_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "x_cog_ballast",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_X",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Y",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "thetaV_Z",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "wheelbase",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "track",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "J_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_Tire",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUX",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "LMUY",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "k_R",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "FB",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "camber",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "m_ph",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ptype",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_max",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "drivetrain_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "invertor_eff",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_chaindrive",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "z_sprocket",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "trq_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "engine_param",
+          "dimensions": [
+            7,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "num_motors",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "gearbox",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "i_P",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "i_param",
+          "dimensions": [
+            0,
+            0
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_shift",
+          "dimensions": [
+            0,
+            0
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n_downshift",
+          "dimensions": [
+            0,
+            0
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_shift",
+          "dimensions": [
+            0,
+            0
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_w",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "A",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_data",
+          "dimensions": [
+            4,
+            2
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "downforce_multiplier",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "aero_pv",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "uint8",
+          "logical": true,
+          "complex": false
+        },
+        {
+          "name": "c_d_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "c_l_DRS",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "ConstantDownforce",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "DRS_Radius",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "V_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "Energy_i",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Parallel",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "nZellen_Reihe",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "capacity_cell",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "t_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "p_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "R_L",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "g",
+          "dimensions": [
+            1,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        }
+      ],
+      "counters": {
+        "compressed": 59,
+        "matrices": 59,
+        "unsupported": 0
+      },
+      "status": "decoded metadata including nested cell/struct field types; numeric arrays not copied"
+    },
+    {
+      "id": "VE-DATA-030",
+      "path": "Simulation/CorrectedDischargeInterpolated.mat",
+      "blob": "f2a7dd9989618652cda86c259c9df030b0cee80a",
+      "bytes": 15263,
+      "format": "MAT v5 little endian",
+      "variables": [
+        {
+          "name": "CorrectedDischargeInterpolated",
+          "dimensions": [
+            1,
+            2000
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        }
+      ],
+      "counters": {
+        "compressed": 1,
+        "matrices": 1,
+        "unsupported": 0
+      },
+      "status": "decoded metadata including nested cell/struct field types; numeric arrays not copied"
+    },
+    {
+      "id": "VE-DATA-032",
+      "path": "Simulation/Emrax_efficiency_Calc/Emraxefficiencydata.mat",
+      "blob": "92b90e0e837f3cdc2cffae65be28ca6caaf0582b",
+      "bytes": 461,
+      "format": "MAT v5 little endian",
+      "variables": [
+        {
+          "name": "M",
+          "dimensions": [
+            63,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "eff208",
+          "dimensions": [
+            63,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        },
+        {
+          "name": "n",
+          "dimensions": [
+            63,
+            1
+          ],
+          "class": "double",
+          "logical": false,
+          "complex": false
+        }
+      ],
+      "counters": {
+        "compressed": 3,
+        "matrices": 3,
+        "unsupported": 0
+      },
+      "status": "decoded metadata including nested cell/struct field types; numeric arrays not copied"
+    }
+  ],
+  "preset_schema_groups": [
+    {
+      "id": "legacy-schema-1",
+      "paths": [
+        "Presets/TY19_HighDownforce.mat",
+        "Presets/TY19_LowDownforce.mat",
+        "Presets/TY19_MedDownforce.mat",
+        "Presets/TY19_NoDownforce.mat"
+      ],
+      "criterion": "same top-level variable name/class/dimensions/logical/complex metadata; not proof of same data or units"
+    },
+    {
+      "id": "legacy-schema-2",
+      "paths": [
+        "Presets/TY20_HighDownforce.mat",
+        "Presets/TY20_LowDownforce.mat",
+        "Presets/TY20_MedDownforce.mat",
+        "Presets/TY20_NoDownforce.mat"
+      ],
+      "criterion": "same top-level variable name/class/dimensions/logical/complex metadata; not proof of same data or units"
+    },
+    {
+      "id": "legacy-schema-3",
+      "paths": [
+        "Presets/TY22_HighDownforce.mat",
+        "Presets/TY22_LowDownforce.mat",
+        "Presets/TY22_MedDownforce.mat",
+        "Presets/TY22_NoDownforce.mat"
+      ],
+      "criterion": "same top-level variable name/class/dimensions/logical/complex metadata; not proof of same data or units"
     }
   ]
 }
