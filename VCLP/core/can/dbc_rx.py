@@ -17,7 +17,7 @@ class Field:
 
 SIGNAL = re.compile(
     r"SG_\s+(\w+)(?:\s+(M|m\d+))?\s*:\s*(\d+)\|(\d+)@([01])([+-])"
-    r"\s*\(([^,]+),([^)]*)\)\s*\[[^]]+\]\s*\"[^\"]*\"\s*\S.*"
+    r"\s*\(([^,]+),([^)]*)\)\s*\[([^]]+)\]\s*\"[^\"]*\"\s*\S.*"
 )
 
 
@@ -25,7 +25,7 @@ def compile_message(source, message):
     """Parse the shared bounded DBC message subset."""
     active = None
     selected = None
-    fields = {}
+    fields, limits = {}, {}
     for original in source.splitlines():
         line = original.strip()
         if line.startswith("BO_ "):
@@ -44,7 +44,7 @@ def compile_message(source, message):
         item = SIGNAL.fullmatch(line)
         if not item:
             raise ValueError("unsupported DBC signal declaration")
-        name, role, start, width, order, sign, factor, offset = item.groups()
+        name, role, start, width, order, sign, factor, offset, bounds = item.groups()
         field = Field(int(start), int(width), order == "0", sign == "-",
                       float(factor), float(offset), role or "")
         if name in fields or not 1 <= field.width <= 64 or not (
@@ -56,17 +56,18 @@ def compile_message(source, message):
                 raise ValueError("DBC field crosses payload boundary")
             bit = ((bit - 1) if bit % 8 else (bit + 15)) if field.motorola else bit + 1
         fields[name] = field
+        limits[name] = bounds
     if not selected or not fields:
         raise ValueError("DBC message not found")
     identifier, length = selected
     if not 0 <= identifier <= 0xffffffff or not 0 <= length <= 64:
         raise ValueError("DBC message outside CAN bounds")
-    return identifier, length, fields
+    return identifier, length, fields, limits
 
 
 def compile_route(source, message, signal):
     """Select one standard DLC8 RX scalar, with optional single-level mux."""
-    identifier, length, fields = compile_message(source, message)
+    identifier, length, fields, _ = compile_message(source, message)
     if signal not in fields:
         raise ValueError("DBC route not found")
     if identifier > 0x7FF or length != 8:

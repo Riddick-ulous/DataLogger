@@ -24,12 +24,17 @@ class TxField:
     factor: Fraction
     offset: Fraction
     selector: int | None
+    minimum: Fraction
+    maximum: Fraction
 
     def raw(self, value):
         if (type(value) not in (int, float) or (type(value) is float and not isfinite(value))
                 or (type(value) is int and value.bit_length() > 1024)):
             raise ValueError(f'{self.name}: finite scalar required')
-        number = (Fraction(str(value)) - self.offset) / self.factor
+        physical = Fraction(str(value))
+        if not self.minimum <= physical <= self.maximum:
+            raise ValueError(f'{self.name}: value outside the declared DBC range')
+        number = (physical - self.offset) / self.factor
         bound = 1 << (len(self.bits) - int(self.signed))
         if number.denominator != 1 or not (-bound if self.signed else 0) <= number < bound:
             raise ValueError(f'{self.name}: value is not representable by the DBC field')
@@ -63,7 +68,9 @@ class TxMessage:
 
 
 def compile_tx(source, message, *, fd=False, brs=False):
-    identifier, length, definitions = compile_message(source, message)
+    if any(line.lstrip().startswith('SG_MUL_VAL_') for line in source.splitlines()):
+        raise ValueError('Extended multiplexing is outside the scalar TX subset')
+    identifier, length, definitions, bounds = compile_message(source, message)
     extended = bool(identifier & 0x80000000)
     identifier &= 0x7fffffff
     if length not in DLC_LENGTHS or (not fd and length > 8):
@@ -75,8 +82,14 @@ def compile_tx(source, message, *, fd=False, brs=False):
         if not field.factor:
             raise ValueError('Noninvertible DBC TX factor')
         selector = int(field.role[1:]) if field.role.startswith('m') else None
+        try:
+            minimum, maximum = map(Fraction, bounds[name].split('|'))
+        except (ValueError, ZeroDivisionError) as error:
+            raise ValueError('Invalid DBC TX range') from error
+        if maximum < minimum:
+            raise ValueError('Inverted DBC TX range')
         entry = TxField(name, _positions(field), field.signed, Fraction(str(field.factor)),
-                        Fraction(str(field.offset)), selector)
+                        Fraction(str(field.offset)), selector, minimum, maximum)
         if field.role == 'M':
             if mux is not None or entry.signed:
                 raise ValueError('Invalid TX multiplexer')

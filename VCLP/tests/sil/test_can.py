@@ -22,6 +22,9 @@ class VirtualCanTests(unittest.TestCase):
             intel.encode({'Multiplex': 2, 'Value': 2.1})
         with self.assertRaises(ValueError):
             intel.encode({'Multiplex': 1, 'Value': 2})
+        limited = compile_tx((dbc / 'bus0.dbc').read_text().replace('[0|1025]', '[1|2]'), 'Intel')
+        with self.assertRaisesRegex(ValueError, 'declared DBC range'):
+            limited.encode({'Multiplex': 2, 'Value': 3})
         source = """BO_ 2147483939 Extended: 12 Node
  SG_ Mux M : 0|4@1+ (1,0) [0|15] "" Node
  SG_ Torque m1 : 15|12@0- (0.25,0) [-512|511] "Nm" Node
@@ -54,6 +57,16 @@ class VirtualCanTests(unittest.TestCase):
         self.assertEqual([event.state for event in bus.advance(950_000)],
                          ['QUEUED', 'BUS_OFF_ENTER', 'BUS_OFF', 'BUS_OFF', 'RECOVERED', 'QUEUED', 'SENT'])
         self.assertEqual(bus.diagnostics()[0]['high_water'], 2)
+
+    def test_delayed_can_loss_keeps_successful_tx_distinct_from_rx(self):
+        message = frame(3)
+        profile = BusProfile(1_000_000, 4_000_000, 1, loss_ppm=1_000_000, delay_ns=100)
+        engine = VirtualCan(0, [profile], {(0, 3, False): 'restbus'})
+        queued = engine.submit(0, 'restbus', message, 500, 300_000)
+        self.assertEqual((queued.request.earliest_ns, queued.request.ready_ns), (500, 600))
+        sent, = engine.advance(300_000)
+        self.assertEqual((sent.state, sent.started_ns, sent.rx), ('SENT', 600, 'RX_LOST'))
+        self.assertEqual(sent.time_ns, 600 + profile.duration(message))
 
     def test_gateway_cycle_and_rate_limit(self):
         source, target = frame(1), frame(2)

@@ -50,6 +50,7 @@ class TxRequest:
     number: int
     requested_ns: int
     earliest_ns: int
+    ready_ns: int
     deadline_ns: int
     priority: int
 
@@ -126,11 +127,11 @@ class VirtualCan:
         if self.serial == 0xffffffff:
             raise ValueError('CAN TX request identity exhausted')
         self.serial += 1
-        request = TxRequest(owner, frame, self.serial, self.now_ns,
+        request = TxRequest(owner, frame, self.serial, self.now_ns, earliest_ns,
                             max(earliest_ns, self.now_ns) + state.profile.delay_ns, deadline_ns, priority)
         if state.off:
             return self._event(bus, 'BUS_OFF', request)
-        if request.earliest_ns + state.profile.duration(frame) > deadline_ns:
+        if request.ready_ns + state.profile.duration(frame) > deadline_ns:
             return self._event(bus, 'EXPIRED', request)
         occupancy = len(state.waiting) + int(state.in_flight is not None)
         if occupancy >= state.profile.depth:
@@ -151,7 +152,8 @@ class VirtualCan:
     def schedule_bus_state(self, bus, time_ns, *, off):
         self._bus(bus)
         if (type(time_ns) is not int or not self.now_ns <= time_ns < 2**64
-                or type(off) is not bool or len(self.faults) >= 64):
+                or type(off) is not bool or len(self.faults) >= 64
+                or any(when == time_ns and lane == bus for when, lane, _ in self.faults)):
             raise ValueError('Invalid scheduled CAN bus state')
         self.faults.append((time_ns, bus, off))
         self.faults.sort()
@@ -179,7 +181,9 @@ class VirtualCan:
             if bus.in_flight:
                 times.append(bus.in_flight[0])
             elif bus.waiting:
-                times.append(max(self.now_ns, min(req.earliest_ns for req in bus.waiting)))
+                times.append(max(self.now_ns, min(req.ready_ns for req in bus.waiting)))
+            if bus.waiting:
+                times.append(min(req.deadline_ns for req in bus.waiting))
         return min(times, default=None)
 
     def advance(self, through_ns):
@@ -215,9 +219,13 @@ class VirtualCan:
                     rule.next_ns += rule.interval_ns
                     yield self.submit(rule.bus, rule.owner, rule.frame, due, min(due + rule.budget_ns, 2**64 - 1))
             for index, bus in enumerate(self.buses):
+                for request in tuple(bus.waiting):
+                    if request.deadline_ns <= due:
+                        bus.waiting.remove(request)
+                        yield self._event(index, 'EXPIRED', request)
                 if bus.in_flight or bus.off:
                     continue
-                ready = [req for req in bus.waiting if req.earliest_ns <= due]
+                ready = [req for req in bus.waiting if req.ready_ns <= due]
                 for request in sorted(ready, key=lambda req: (req.frame.arbitration, req.priority, req.number)):
                     bus.waiting.remove(request)
                     end = due + bus.profile.duration(request.frame)
