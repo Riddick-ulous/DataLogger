@@ -8,3 +8,7 @@
 - VE-F023: semantic GUI/callback and reachability review pending.
 - VE-F024: brake helper incomplete signature; not automatically canonical.
 - See [findings](technical-findings.json), [review packages](review-packages.json), and [closure](phase1-closure.md).
+
+## VE-WP00 semantic dispositions
+
+[Decision-ready disposition register](semantic/closure-dispositions.json) separates architecture boundary decisions from later model, import, native and physical qualification gates. All remain pending owner acceptance; no legacy data rights or model qualification is inferred.

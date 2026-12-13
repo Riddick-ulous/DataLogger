@@ -49,7 +49,7 @@
       "implementation_requirements": "Documentation/qualification only; no product code",
       "integration_requirements": "Model and data inventory contracts; existing owner review and regression as applicable",
       "estimated_complexity": "high (qualitative provisional estimate; no duration commitment)",
-      "progress": "Architecture-critical semantic review, representative MAT schema decoding, targeted GUI source trace and analytical checks published; remaining uncertainties require explicit owner disposition and independent evidence."
+      "progress": "Targeted state/coupling and dimensional source analysis, all 12 legacy presets and seven additional MAT files, seven GUI/Live Script producer traces, 16 new findings, 16 proposed model-family contracts and ten analytical checks; owner dispositions and independent qualification remain."
     },
     {
       "id": "VE-WP01",

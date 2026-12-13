@@ -1,6 +1,6 @@
 # Development plan — proposed
 
-No implementation authorized; all VE-WPs remain not started. Existing project WP IDs are untouched. Full [machine-readable plan](implementation-plan.json) contains dependencies, interfaces, deliverables, verification and exits.
+No product implementation authorized. VE-WP00 IN_PROGRESS; VE-WP01 REVIEW_PREPARATION_ONLY; VE-WP02–13 PROPOSED_NOT_STARTED. Existing project WP IDs are untouched. Full [machine-readable plan](implementation-plan.json) contains dependencies, interfaces, deliverables, verification and exits.
 
 - **VE-WP00 — Phase 1 semantic closure:** Per-model contracts, callback attribution, data decoding/provenance, independent reference plan. Depends on Phase 1 review. Exit: All architecture-relevant uncertainties resolved or explicitly accepted by owner; evidence and applicable owner review recorded.
 - **VE-WP01 — Architecture and interface acceptance:** Review ADRs, ownership boundaries, conventions and schemas. Depends on VE-WP00. Exit: Owner approval and no duplicate authority; evidence and applicable owner review recorded.

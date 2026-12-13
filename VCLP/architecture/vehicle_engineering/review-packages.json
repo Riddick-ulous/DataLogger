@@ -28,7 +28,7 @@
     {
       "id": "VE-A06",
       "status": "PARTIAL",
-      "evidence": "Data manifest; nested structs, objects, large files, schema migration not fully decoded. Eight representative MAT files metadata decoded, including nested experiment struct; two partial opaque payloads; older capacity unit and remaining dataset variants unresolved."
+      "evidence": "19 MAT files metadata audited including all 12 presets, DEFAULT, nested experiment struct, selected fixtures and map metadata. Three legacy preset schema groups confirmed; two partial opaque payloads; older capacity unit, hardpoint frame, full large-map schemas and data rights remain unresolved."
     },
     {
       "id": "VE-A07",

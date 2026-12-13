@@ -108,3 +108,7 @@ Approval: PENDING.
 ## Proposed acceptance conditions
 
 Resolve or explicitly disposition all architecture-affecting open issues (see [semantic review](semantic/semantic-review.md)); rights/opaque/unit uncertainties remain blocked at adapter admission, not silently accepted as model evidence. Approve core domain boundaries and the 16 ADRs individually; confirm open implementation questions and test plan, with native and data-engine owners. Only then publish **Vehicle Engineering Architecture Rev. 1.0** as approved, distinguishing approved design from unqualified implementation. VE-WP00 remains IN_PROGRESS and VE-WP01 review-preparation only. No merge or product implementation.
+
+## VE-WP00 boundary disposition
+
+See [seven proposed closure dispositions](semantic/closure-dispositions.json). The owner can approve safe deferral of implementation/qualification evidence without approving the unresolved legacy adapter, coefficient rights, native integration or physical model. Until that disposition and the ADR review are explicitly accepted, VE-G1 remains open and Rev 1.0 is not released.

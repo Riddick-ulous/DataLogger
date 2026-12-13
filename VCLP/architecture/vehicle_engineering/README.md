@@ -17,3 +17,5 @@ Draft documentation sub-tree under existing VCLP architecture; not an approved r
 - [Model family contracts](semantic/model-contract-matrix.json) · [Analytical checks](semantic/analytical-checks.json) · [VE-WP01 ADR review packet](architecture-review-rev0.2.md)
 
 VE-WP00 remains open; VE-WP01 review preparation only. No final architecture approval.
+
+- [Closure dispositions](semantic/closure-dispositions.json) · [Semantic review evidence report](semantic/verification-evidence.md)
