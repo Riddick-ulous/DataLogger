@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QHBoxL
                                QTableWidget, QTableWidgetItem, QTreeView, QVBoxLayout, QWidget)
 
 from engineering.sysadmin.can_routes import preview_route
+from engineering.ui.calibration_workbench import Workbench
 from engineering.ui.catalog_browser import CatalogModel, signal_compatible
 from engineering.ui.desktop_services import DesktopServices, endpoint, identity
 from engineering.ui.legacy_layout import migrate_live_layout, read_layout_file
@@ -177,6 +178,10 @@ class SysAdmin(Shell):
                                                        button("Stop recording", self.record_stop),
                                                        button("Read recording status", self.record_status),
                                                        self.record_state))
+        self.workbench = Workbench(self)
+        self.workbench_dock = self.dock('Calibration Workbench', self.workbench)
+        self.workbench_dock.hide()
+        self.centralWidget().layout().insertWidget(2, button("Calibration Workbench", self.workbench_dock.show))
         self.calibration_dock = self.make_calibration()
         self.deployment_dock = self.make_deployment()
         self.dbc_dock = self.make_dbc_manager()
@@ -201,6 +206,7 @@ class SysAdmin(Shell):
         self.connecting = True
         self.device = None
         self.model.reset([])
+        self.workbench.reset()
         self.connection.setText("Connecting…")
         address, key, expected = self.endpoint_input.text(), self.key.text(), self.expected
 
@@ -216,6 +222,7 @@ class SysAdmin(Shell):
             self.credential = key
             self.key.clear()
             self.model.reset(rows)
+            self.workbench.reset()
             self.catalog.expandToDepth(0)
             self.catalog.setColumnWidth(0, 175)
             for view in self.registry.views.values():
@@ -243,6 +250,7 @@ class SysAdmin(Shell):
         self.device = None
         self.credential = ""
         self.model.reset([])
+        self.workbench.reset()
         for view in self.registry.views.values():
             view.update_bindings()
         self.connection.setText("Disconnected")
@@ -252,13 +260,13 @@ class SysAdmin(Shell):
         self.deployment.clear()
         self.parameter.clear()
 
-    def submit_connected(self, work, done):
+    def submit_connected(self, work, done, failed=None):
         version = self.connection_version
 
         def fenced(callback):
             return lambda result: callback(result) if version == self.connection_version and not self.closing else None
 
-        self.submit(work, fenced(done), fenced(self.report))
+        self.submit(work, fenced(done), fenced(failed or self.report))
 
     def request(self, command, done, **fields):
         device, key = self.device, self.credential
@@ -497,8 +505,23 @@ class SysAdmin(Shell):
             actions.addWidget(button(op.title(), lambda _, action=op: self.deploy(action)))
         commands = QWidget()
         commands.setLayout(actions)
-        return self.dock("Deployment", panel(self.manifest, commands,
+        return self.dock("Deployment", panel(self.manifest, button("Select project/variant manifest…", self.choose_manifest),
+                                             button("Compare with device", self.review_deployment), commands,
                                              button("Upload component…", self.upload), self.deployment))
+
+    def choose_manifest(self):
+        path, _ = QFileDialog.getOpenFileName(self, 'Select deployment manifest', filter='JSON (*.json)')
+        if path:
+            self.manifest.setText(path)
+            self.review_deployment()
+
+    def review_deployment(self):
+        device, key, path = self.device, self.credential, self.manifest.text()
+        if not device or not path or 'prelinked-deployment' not in device.capabilities:
+            self.report(ValueError('Connect to a deployment owner and choose a manifest'))
+            return
+        self.submit_connected(lambda: self.service.review_deployment(device, key, path),
+                              lambda result: show_json(self.deployment, result))
 
     def deploy(self, operation):
         device, key, manifest = self.device, self.credential, self.manifest.text()

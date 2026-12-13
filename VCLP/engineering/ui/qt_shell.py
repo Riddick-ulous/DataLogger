@@ -195,10 +195,11 @@ class Trace(QLabel):
     cursorRequested = Signal(object)
     rangeSelected = Signal(object)
 
-    def __init__(self):
+    def __init__(self, *, x_unit="s"):
         super().__init__()
         self.setMinimumHeight(155)
         self.points = ()
+        self.x_unit = x_unit
         self.unit = ""
         self.window = None
         self.axis = Axis()
@@ -312,7 +313,7 @@ class Trace(QLabel):
         painter.restore()
         painter.setPen(QColor("#aebfd6"))
         painter.drawText(QRectF(bounds.left(), bounds.bottom() + 6, bounds.width(), 18), Qt.AlignCenter,
-                         f"{format_number(left)}–{format_number(right)} s  ·  {self.unit or 'unitless'}")
+                         f"{format_number(left)}–{format_number(right)} {self.x_unit}  ·  {self.unit or 'unitless'}")
 
     @staticmethod
     def draw_segment(painter, segment):

@@ -117,6 +117,11 @@ class DesktopServices:
                 client, _ = self.live.pop(key)
                 client.__exit__()
 
+    def commit_workbench(self, device, key, command, **fields):
+        from engineering.common.calibration_client import apply
+        with self.connect(device, key) as client:
+            return apply(client, command, **fields)
+
     def apply_calibration(self, device, key, *, kind, object_id=None, coordinates=(), value=None, revision=None):
         tx = str(uuid4())
         with self.connect(device, key) as client:
@@ -130,6 +135,32 @@ class DesktopServices:
             client.call("prepare", tx=tx)
             outcome = client.call("activate", tx=tx)
             return outcome, client.call("status")["active_revision"]
+
+    def review_deployment(self, device, key, manifest_path):
+        from dataclasses import asdict
+        from hashlib import sha256
+        from engineering.network.client import RemoteError
+        from services.deployment.manifest import DeploymentManifest
+
+        with Path(manifest_path).open('rb') as stream:
+            raw = stream.read(1024 * 1024 + 1)
+        local = DeploymentManifest.parse(raw)
+        digest = sha256(raw).hexdigest()
+        with self.connect(device, key) as client:
+            active = client.call('deploy-status')
+            result = {'local': asdict(local) | {'project': str(local.project), 'variant': str(local.variant),
+                                               'manifest_sha256': digest}, 'device': active,
+                      'matches_active': active.get('active_manifest_sha256') == digest}
+            for label, command, fields in (
+                ('native_readback', 'deploy-readback', {}),
+                ('staged_artifacts', 'deploy-stage', {'manifest': raw.decode('utf-8')}),
+                ('admission', 'deploy-validate', {'manifest': raw.decode('utf-8')}),
+            ):
+                try:
+                    result[label] = client.call(command, **fields)
+                except RemoteError as error:
+                    result[label] = {'code': error.code, 'detail': str(error)}
+        return result
 
     def deploy(self, device, key, operation, manifest_path):
         with self.connect(device, key) as client:
