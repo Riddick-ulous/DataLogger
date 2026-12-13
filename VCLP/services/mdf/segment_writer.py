@@ -13,6 +13,7 @@ from core.diagnostics.events import CoreEvent
 from services.mdf.committed import write_committed
 from services.mdf.native_segments import persist
 from services.mdf.session_probe import _sync_directory, commit_segment, publish_manifest, scan_probe_session
+from services.session.run_identity import reserve_run
 from services.storage.retention import Retention, RetentionRequest
 
 
@@ -55,11 +56,13 @@ class SegmentWriter:
         if self.artifact_budget is not None and self.artifact_bytes > self.artifact_budget:
             raise ValueError("Initial immutable artifacts exceed retention admission")
         self.reserved_dataset = None
+        run_counter = reserve_run(root.parent) if session_context is not None else None
         root.mkdir(parents=True, exist_ok=False)
         self.root = root
         self.retention = Retention(retention_profile, session_context['started_ns']) if retention_profile else None
         if session_context is not None:
-            manifest = {'schema_version': 1, 'session_id': str(uuid4()), 'segments': [], 'context': session_context}
+            manifest = {'schema_version': 1, 'session_id': str(uuid4()), 'segments': [], 'context': session_context,
+                        'run_counter': run_counter}
             if catalog is not None:
                 persist(root / f'catalog-{catalog.sha256}.json', catalog.export())
                 manifest['catalog_sha256'] = catalog.sha256
@@ -205,16 +208,28 @@ class SegmentWriter:
             finally:
                 self.queue.task_done()
 
+    def lease_snapshot(self, identity):
+        if not self.retention:
+            raise ValueError('This recording has no active snapshot support')
+        with self.retention.reader_lock:
+            if self.closed or self.failure:
+                raise ValueError('Recording is no longer an active lease source')
+            manifest = json.loads((self.root / 'manifest.json').read_bytes())
+            if manifest.get('session_id') != identity:
+                raise ValueError('Recording identity changed')
+            return manifest, self.retention.admit_reader(manifest)
+
     def _retain(self, request):
         operation = {'operation': request.operation, 'event': request.event, 'timestamp_ns': request.timestamp_ns}
         try:
             if self.failure:
                 raise ValueError('Writer unavailable')
-            manifest = json.loads((self.root / 'manifest.json').read_bytes())
-            self.retention.request(manifest, request)
-            removed = self.retention.trim(manifest, manifest['segments'], self.retention.latest_ns)
-            publish_manifest(self.root, manifest)
-            self._retained(manifest, removed)
+            with self.retention.reader_lock:
+                manifest = json.loads((self.root / 'manifest.json').read_bytes())
+                self.retention.request(manifest, request)
+                removed = self.retention.trim(manifest, manifest['segments'], self.retention.latest_ns)
+                publish_manifest(self.root, manifest)
+                self._retained(manifest, removed)
             operation['status'] = 'COMMITTED'
         except ValueError as error:
             operation.update(status='REJECTED', reason=str(error))
@@ -238,6 +253,7 @@ class SegmentWriter:
             if self.failure:
                 self._count_failed(window)
                 continue
+            lock_acquired = False
             try:
                 work_start = perf_counter()
                 events = window.events
@@ -262,7 +278,9 @@ class SegmentWriter:
                 retained = None
 
                 def update(manifest, entry, size):
-                    nonlocal retained
+                    nonlocal retained, lock_acquired
+                    self.retention.reader_lock.acquire()
+                    lock_acquired = True
                     removed = self.retention.commit(manifest, entry, self._start_ns(window), window.end_ns, size)
                     retained = manifest, removed
 
@@ -289,6 +307,9 @@ class SegmentWriter:
             except Exception as error:
                 self.failure = error
                 self._count_failed(window)
+            finally:
+                if lock_acquired:
+                    self.retention.reader_lock.release()
 
     def _checkpoints(self, window):
         if not self.datasets:

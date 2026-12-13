@@ -9,7 +9,16 @@ from services.session.transfer import CHUNK
 
 def download(client, session, directory):
     query = {'name': session['name'], 'identity': session['identity']}
-    files = client.call('session-files', **query)
+    active = session.get('status') == 'OPEN'
+    files = client.call('session-files', **query, **({'active': True} if active else {}))
+    try:
+        _download_files(client, query, files, directory)
+    finally:
+        if active:
+            client.call('session-release')
+
+
+def _download_files(client, query, files, directory):
     directory.mkdir(parents=True, exist_ok=True)
     for artifact in sorted(files, key=lambda row: row['name'] == 'manifest.json'):
         name, digest, size = (artifact[key] for key in ('name', 'sha256', 'size'))

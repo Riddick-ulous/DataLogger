@@ -26,7 +26,7 @@ from simulation.virtual_ecu.model import VirtualECU
 from services.telemetry.profiles import Profiles
 from services.calibration.named import NamedDatasets
 from services.calibration.patch import revision_sets
-from services.session.transfer import transfer
+from services.session.transfer import release, transfer
 
 READS = frozenset({"catalog", "status", "history", "parameter", "record-status", "stim-status"})
 WRITES = frozenset({"calibration-reconcile", "calibration-patch", "cell", "scalar", "calibration-rollback", "validate", "prepare", "activate", "abort", "outcome",
@@ -148,10 +148,10 @@ class HostService:
                         raise ConnectionError("measurement session expired")
                     else:
                         host.acquisition.renew(token, expires_ns=host.tick + LEASE_NS, now_ns=host.tick)
-                        if command in {'session-list', 'session-files', 'session-read'}:
+                        if command in {'session-list', 'session-files', 'session-read', 'session-release'}:
                             session._check('read', 'recording')
                             result = await asyncio.to_thread(transfer, self.root / 'recordings', command, request,
-                                                             download_snapshot)
+                                                             download_snapshot, active_writer=host.writer)
                         else:
                             result = self.dispatch(session, token, command, request)
                     reply = {"result": result}
@@ -166,6 +166,7 @@ class HostService:
         except (OSError, TimeoutError, ValueError):
             pass
         finally:
+            await asyncio.to_thread(release, download_snapshot)
             self.telemetry.streams.pop(token, None)
             if token in host.acquisition.sessions:
                 host.acquisition.close(token)

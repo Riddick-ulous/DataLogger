@@ -193,3 +193,50 @@ class HybridRetention(unittest.TestCase):
                 self.assertEqual(recovered['status'], 'INCOMPLETE')
                 self.assertEqual(recovered['segments'], before)
                 self.assertTrue(recovered['scan']['orphan' if interrupt else 'open'])
+
+    def test_active_download_pin_survives_rolling_eviction_and_releases(self):
+        from base64 import b64decode
+        from hashlib import sha256
+        from services.session.transfer import transfer
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            with open_host(BUILD, root / 'journal', uuid4().hex, 'operator', editable=True) as host:
+                start(host, root)
+                host.call('frame', {}, now=0)
+                host.writer.queue.join()
+                session = open_session(root / 'run')
+                query = dict(name='run', identity=str(session.identity))
+                lease = {}
+                files = transfer(root, 'session-files', query | {'active': True}, lease, active_writer=host.writer)
+                first = next(file for file in files if file['name'].endswith('.mf4'))
+                read = query | {'artifact': first['name'], 'sha256': first['sha256']}
+                body = b64decode(transfer(root, 'session-read', read | {'offset': 0}, lease))
+                for i in range(1, 64):
+                    host.call('frame', {}, now=i*SEC)
+                    host.writer.queue.join()
+                self.assertTrue((root / 'run' / first['name']).is_file())
+                resumed = b64decode(transfer(root, 'session-read', read | {'offset': 12}, lease))
+                self.assertEqual(body[:12] + resumed, body)
+                self.assertEqual(sha256(body).hexdigest(), first['sha256'])
+                transfer(root, 'session-release', {}, lease)
+                host.call('frame', {}, now=64*SEC)
+                host.writer.queue.join()
+                self.assertFalse((root / 'run' / first['name']).exists())
+                self.assertGreater(host.writer.segments, len(session.manifest['segments']))
+
+    def test_run_identity_survives_collision_and_restart(self):
+        from services.mdf.segment_writer import SegmentWriter
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            session_context = {'started_ns': 0}
+            SegmentWriter(root / 'run', {}, session_context=session_context).close()
+            first = open_session(root / 'run')
+            with self.assertRaises(FileExistsError):
+                SegmentWriter(root / 'run', {}, session_context=session_context)
+            (root / 'run-counter.tmp').write_bytes(b'{')
+            SegmentWriter(root / 'run-restart', {}, session_context=session_context).close()
+            second = open_session(root / 'run-restart')
+            self.assertEqual((first.metadata['run_counter'], second.metadata['run_counter']), (1, 3))
+            self.assertNotEqual(first.identity, second.identity)
