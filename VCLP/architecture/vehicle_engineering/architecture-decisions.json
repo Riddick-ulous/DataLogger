@@ -72,7 +72,7 @@
         "implicit conversion"
       ],
       "tradeoffs": "Contract work and historical equivalence",
-      "proposed_decision": "Typed physical quantities with canonical and display units, explicit hierarchical frames, signs and reference points using FL06; strict source adapters.",
+      "proposed_decision": "Canonical typed quantities, hierarchical frames and strict source adapters using FL06; versioned naming profile with metadata-backed token semantics and stable identities.",
       "consequences": "Contract work and historical equivalence",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
@@ -80,7 +80,7 @@
       ],
       "verification": "Per-model sign cases and unit round trips",
       "approval": "PENDING",
-      "owner_review": "AR04-D05/D06 accepted; legacy sign/unit evidence still required."
+      "owner_review": "AR04-D05/D06 and AR05-D02 accepted; concrete token grammar and legacy conversions pending."
     },
     {
       "id": "VE-ADR-004",
@@ -152,7 +152,7 @@
         "typed domain maps"
       ],
       "tradeoffs": "Separate model data from Calibration authority; adapter effort",
-      "proposed_decision": "Versioned hierarchical vehicle/component/setup definitions; typed override layers and immutable resolved snapshots; derived parameter dependencies; N-dimensional map descriptor, qualified reduction and reusable storage; immutable provenance, optional uncertainty and sensitivity. Existing Calibration authority preserved.",
+      "proposed_decision": "Versioned hierarchical vehicle/component/setup data, typed overrides/derived dependencies and maps, provenance/uncertainty, hybrid repository; multiple calibration/configuration datasets, project manifest and scoped import; qualified adapters preserve existing Calibration authority.",
       "consequences": "Separate model data from Calibration authority; adapter effort",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
@@ -160,7 +160,7 @@
       ],
       "verification": "Schema, shape, axes, limits and memory tests",
       "approval": "PENDING",
-      "owner_review": "AR04-D01–D10/D12 accepted; D11 bidirectional adapter proposal pending."
+      "owner_review": "All AR04 principles accepted; schema and multi-group/partial-import qualification pending."
     },
     {
       "id": "VE-ADR-007",
@@ -232,7 +232,7 @@
         "existing reader adapter plus manifest"
       ],
       "tradeoffs": "Owner coordination and explicit quality/provenance",
-      "proposed_decision": "Typed run manifest with WP4.09 adapter; preserve measured/derived/simulated source identity, provenance and uncertainty; evaluate existing MDF/array storage options; recorder unchanged.",
+      "proposed_decision": "MDF4-first logged data with standard mechanisms, compatible extensions/sidecars before justified alternative formats; common typed multi-domain descriptors, source/provenance/uncertainty and lazy/chunk access, existing recorder unchanged.",
       "consequences": "Owner coordination and explicit quality/provenance",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
@@ -240,7 +240,7 @@
       ],
       "verification": "Round trip, large-file, quality and existing reader tests",
       "approval": "PENDING",
-      "owner_review": "AR04-D09/D10/D12 owner requirement accepted; AR05 result contracts pending."
+      "owner_review": "AR05-D01/D03/D07/D08/D09 accepted; representative format and interoperability tests pending."
     },
     {
       "id": "VE-ADR-010",
@@ -259,14 +259,15 @@
         "extend existing workspaces"
       ],
       "tradeoffs": "UI API compatibility, async orchestration",
-      "proposed_decision": "Extend WP4.09/10 services and workspace/display infrastructure",
+      "proposed_decision": "Extend WP4.09/10 data/analysis and selectable SysInspect workbenches; semantic mapping, naming profile, presets/expressions/full host scripting and causal live derived computation, virtual measurement and shared comparisons; no duplicate acquisition or signal authority.",
       "consequences": "UI API compatibility, async orchestration",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
         "Existing work package owner review where affected"
       ],
       "verification": "Vertical slice, cursor, cancellation and regression tests",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR05-D01/D02/D04/D05/D10/D12 accepted; scripting language/API and UI pending."
     },
     {
       "id": "VE-ADR-011",
@@ -285,7 +286,7 @@
         "staged V1–V4"
       ],
       "tradeoffs": "Rights-cleared fixtures and independent holdout required",
-      "proposed_decision": "V1 analytical verification, V2 numerical regression, V3 historical validation, V4 new physical validation; traceable measurement uncertainty, correlated error propagation and sensitivity-informed precision requirements; integration/RT separate.",
+      "proposed_decision": "V1–V4 staged verification and validation, traceable measurement chains, uncertainty propagation with covariance, common comparison/residuals, sensitivity/identifiability and inverse precision requirements; integration/RT separate.",
       "consequences": "Rights-cleared fixtures and independent holdout required",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
@@ -293,7 +294,7 @@
       ],
       "verification": "Evidence schema and repeatability review",
       "approval": "PENDING",
-      "owner_review": "AR04-D09/D10 owner requirement accepted; validation thresholds and AR07 pending."
+      "owner_review": "AR04-D09/D10 and AR05-D05/D06/D10/D11 accepted; methods/thresholds pending AR07."
     },
     {
       "id": "VE-ADR-012",

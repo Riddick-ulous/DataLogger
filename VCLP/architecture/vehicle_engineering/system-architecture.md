@@ -63,3 +63,7 @@ See [VE-AR01](reviews/VE-AR01.md). C++20 native core, C11 FL, Python orchestrati
 ## Owner-reviewed AR04 principles
 
 [VE-AR04](reviews/VE-AR04.md): hierarchical vehicle/component/setup data, typed resolution, reference frames and maps, derived dependencies, immutable provenance, uncertainty/sensitivity and hybrid metadata/artifacts. D11 adapter proposal pending; existing Calibration authority unchanged. Alternative physical estimators and uncertainty propagation are shared engineering capabilities, not competing signal authorities.
+
+## Owner-accepted AR04 D11 and AR05 principles
+
+AR04 D11 multiple datasets and scoped import accepted (see [AR04](reviews/VE-AR04.md)). [AR05](reviews/VE-AR05.md): common data engine, semantic identity and versioned naming profile, multi-domain arrays/series, derived signal presets through host scripting with streaming capability checks, metrology/uncertainty and comparison, MDF4-first logged data, selectable workbenches. Detailed schemas/dependencies pending. Prior D11 pending statements superseded.

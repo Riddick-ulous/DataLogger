@@ -21,3 +21,7 @@ MAT coverage expanded to all 12 presets (three metadata schema groups), DEFAULT 
 ## AR04 owner review
 
 [11 of 12 accepted](reviews/VE-AR04.md); D11 multi-dataset/scoped-import owner requirement confirmed; refined group and activation contract pending. D09/D10 extend to measurement-chain quality, derived estimates, correlated uncertainty propagation and sensitivity-driven precision requirements. AR05 provisional review remains open; no schema or product release.
+
+## AR04 D11 and AR05 owner review
+
+AR04 D11 refined principle accepted; all 12 AR04 and [all 12 AR05](reviews/VE-AR05.md) accepted. Prior pending statements are historical. Naming profile, scripting/live support and MDF4-first recorded. Next AR06. No parent ADR or product implementation released.

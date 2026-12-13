@@ -27,3 +27,5 @@ VE-WP00 remains open; VE-WP01 review preparation only. No final architecture app
 - [VE-AR03 owner decisions: interfaces, state, solver and RT planning](reviews/VE-AR03.md)
 
 - [VE-AR04 owner decisions and measurement uncertainty requirements](reviews/VE-AR04.md)
+
+- [VE-AR05 owner decisions: data engine, naming, scripting and MDF4](reviews/VE-AR05.md)

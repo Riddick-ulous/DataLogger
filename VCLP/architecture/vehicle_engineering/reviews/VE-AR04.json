@@ -1,6 +1,6 @@
 {
   "review": "VE-AR04",
-  "status": "PARTIAL_OWNER_ACCEPTANCE",
+  "status": "OWNER_ACCEPTED",
   "review_base": "3401c8ef380292ec20d7305d53f3b871733d7fe0",
   "decisions": [
     {
@@ -65,8 +65,8 @@
     },
     {
       "id": "AR04-D11",
-      "decision": "Existing Calibration authority retained; owner requests multiple independently maintainable datasets per ECU project (OEM/system, customer setup, CAN/analog processing) and sparse subset import updating only explicitly included parameter objects. Refined group/package/activation contract proposed for review.",
-      "status": "OWNER_REQUIREMENT_CONFIRMED_DETAIL_PROPOSED",
+      "decision": "Multiple independently versioned calibration/configuration datasets per ECU project, versioned dataset manifest, full and partial import/export/compare/merge; sparse import changes only explicit authorized parameters. Organization separate from technical consistency, dependencies, permissions and activation. Qualified bidirectional VE adapters preserve existing Calibration authority.",
+      "status": "OWNER_ACCEPTED",
       "adr_trace": "VE-ADR-006"
     },
     {
@@ -79,10 +79,10 @@
   "owner_requirements": {
     "measurement_uncertainty_and_sensitivity": "Owner explicitly requires measurement-quality and provenance-aware comparison of alternative determinations of the same physical quantity, automatic error propagation, and sensitivity-driven parameter identification/measurement precision requirements. Example: longitudinal acceleration via IMU, force balance using measured drivetrain and brake torque, or differentiated XYZ trajectory; these are distinct estimates of the same quantity only after matching reference point, frame, gravity/specific-force conventions, filtering/bandwidth, clocks and validity. Do not equate wheel torque divided by radius with net vehicle force without declaring inertia, losses, aerodynamic drag, grade and contact assumptions. XYZ differentiation can amplify noise and introduces time correlation; IMU includes bias, mounting, gravity and rotation corrections. Preserve raw series; each derived series records source IDs/revisions, measurement chain/calibration, algorithm/build, transforms, parameters, uncertainty model, sample quality, validity and effective time/bandwidth. Unknown uncertainty is UNKNOWN, not zero. Distinguish tolerance/specification limits, standard uncertainty, confidence/coverage intervals, stochastic noise, systematic bias, model discrepancy and timing uncertainty. Shared sensors/parameters produce covariance; do not assume independence or count same data twice. Proposed implementation detail: analytical/automatic/finite-difference Jacobians and covariance propagation for locally linear cases; sampling/Monte Carlo for nonlinear or discontinuous cases, using reusable libraries and explicit assumptions. Compare residuals with joint covariance (including cross-covariance), bias, coverage, alignment and uncertainty; no automatic claim of independent validation. Sensitivity studies quantify influence on engineering objectives and solve inverse uncertainty-budget allocation (what parameter/sensor uncertainty is tolerable for a specified lap-time, energy or force-estimation uncertainty), accounting for identifiability and correlations. Exact methods, schemas, thresholds, UI and work-package integration to be reviewed in AR05/07."
   },
-  "pending": "D11 refined group and sparse-import principle requested by owner; detailed architecture proposal pending explicit acceptance. Existing Calibration authority remains mandatory.",
-  "formal_gate": "11 of 12 design subdecisions accepted; parent ADRs and Phase 1 gate remain open; no implementation or schema release.",
+  "pending": "None at AR04 design-principle level; exact schema, implementation and qualification remain pending.",
+  "formal_gate": "All 12 design subdecisions owner accepted; parent ADRs and Phase 1 gate remain open; no implementation or schema release.",
   "calibration_group_refinement": {
-    "status": "OWNER_REQUIREMENT_CONFIRMED_DETAIL_PROPOSED",
+    "status": "OWNER_ACCEPTED_PRINCIPLE_DETAIL_PENDING",
     "integration_head": "7f12a6c66129ffc5573432984d518fdc7fce7364",
     "owner_requirement": "One ECU project supports several calibration datasets; e.g. VCLP OEM/system parameters including IP settings, customer setup, CAN and analog signal processing. Import a CAN01-only parameter file into its matching dataset, replacing only included parameters.",
     "existing_evidence": [

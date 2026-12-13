@@ -124,3 +124,5 @@ See [seven proposed closure dispositions](semantic/closure-dispositions.json). T
 [VE-AR04](reviews/VE-AR04.md) records 11 owner-accepted subdecisions and D11 pending, including measurement quality, alternative estimates, error propagation and sensitivity-derived precision requirements. Parent ADRs remain proposed.
 
 AR04-D11 owner requires multiple calibration datasets per ECU project and sparse subset import. See [refinement](reviews/VE-AR04.md); contract remains proposed, no new authority or implementation.
+
+AR04 D11 accepted; [AR05](reviews/VE-AR05.md) all twelve accepted including naming, scripting/live applicability and MDF4-first. Parent ADRs remain proposed.
