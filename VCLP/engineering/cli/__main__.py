@@ -39,6 +39,7 @@ class HostClient:
         self.native_writer = native_writer
         self.native_can_writer = native_can_writer
         self.record_rows = []
+        self.calibration_window = None
         self.authorize = authorize or (lambda actor, action, _: actor == principal and (
             editable or action.lower() in {"read", "open", "subscribe", "status"}))
         self.service = LocalCalibration(bank.catalog, dataset, bank, authorize=self.authorize,
@@ -111,10 +112,32 @@ class HostClient:
             self.native_recording.transition(entry)
             for session, _, _ in self.record_groups.values():
                 session.transition(entry)
-        if self.writer is not None and entry.phase in {"ACTIVATE", "COMMIT"}:
-            self.flush_recording()
-            if not self.writer.submit(Window(events=self.encoder.transition(entry), end_ns=entry.time_ns)):
-                raise RuntimeError("recording could not reserve calibration event")
+        if self.writer is not None and entry.phase in {"ACTIVATE", "COMMIT", "RECONCILE"}:
+            if self.calibration_window is None:
+                raise RuntimeError('Calibration activation requires a Capture reservation')
+            self.calibration_window.extend(self.encoder.transition(entry))
+
+    def apply_calibration_boundary(self, eng, tx, now, *, reconcile=False):
+        target = eng._own(tx, 'activate').target
+        preflight = getattr(self.journal, 'admit_activation', None)
+        if preflight is not None:
+            preflight()
+        writer = self.writer
+        if writer is not None:
+            writer.reserve_calibration(target)
+            self.calibration_window = []
+        try:
+            if reconcile:
+                eng.reconcile(tx, now)
+            else:
+                eng.activate_at_boundary(tx, now)
+        finally:
+            if writer is not None:
+                events, self.calibration_window = self.calibration_window, None
+                rows = tuple(self.record_rows) if events else ()
+                if events:
+                    self.record_rows.clear()
+                writer.finish_calibration(Window(rows, events=tuple(events), end_ns=now) if events else None)
 
     def _recording_deadline(self, lease):
         if type(lease) is not int or not 1 <= lease <= (1 << 64) - 1 - self.tick:
@@ -437,7 +460,7 @@ class HostClient:
         tx = UUID(args["tx"])
         now = args.get("time_ns", self.tick)
         if cmd == 'calibration-patch':
-            return eng.stage_patch(tx, args['base'], args['edits'], now)
+            return eng.stage_patch(tx, args['base'], args['edits'], now, expected=args.get('expected'))
         if cmd == "cell":
             return str(eng.stage_cell(tx, args["base"], args["object"], args["coordinates"],
                                       args["value"], now, operation=args.get("operation", "set")))
@@ -449,17 +472,25 @@ class HostClient:
             return eng.compare(eng._own(tx, "read").target)
         if cmd == "outcome":
             return eng.outcome(tx)
-        if cmd in {"validate", "prepare", "activate", "abort"}:
+        if cmd in {"validate", "prepare", "activate", "abort", "calibration-reconcile"}:
+            eng._own(tx, "activate" if cmd == "calibration-reconcile" else cmd)
+            status = eng.outcome(tx)
+            if (cmd, status) in {('prepare', 'PREPARED'), ('prepare', 'APPLIED'), ('activate', 'APPLIED'), ('abort', 'ABORTED')}:
+                return status
             if cmd == "activate" and self.native_recording:
                 target = eng._own(tx, "activate").target
                 for session in self._active_recordings():
                     session.reserve_activation()
                 for session in self._active_recordings():
                     session.add_dataset(target)
-            if cmd == "activate" and self.writer:
-                self.writer.register_dataset(eng._own(tx, "activate").target)
-            method = "activate_at_boundary" if cmd == "activate" else cmd
-            getattr(eng, method)(tx, now)
+            if cmd == "activate":
+                self.apply_calibration_boundary(eng, tx, now)
+            elif cmd == 'calibration-reconcile':
+                if self.native_recording:
+                    raise ValueError('Stop experimental native recording before local reconciliation')
+                self.apply_calibration_boundary(eng, tx, now, reconcile=True)
+            else:
+                getattr(eng, cmd)(tx, now)
             return eng.outcome(tx)
         raise ValueError("unknown engineering command")
 

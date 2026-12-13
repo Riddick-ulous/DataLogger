@@ -2,6 +2,7 @@
 from dataclasses import asdict
 import json
 import os
+from shutil import disk_usage
 
 from core.diagnostics.events import CoreEvent
 
@@ -19,8 +20,16 @@ class FileJournal:
 
         return recover_requests(self.path)
 
+    def admit_activation(self):
+        # One owner and bounded records. This is a conservative host
+        # storage preflight. The durable STARTED append is the arm barrier.
+        used = self.path.stat().st_size if self.path.exists() else 0
+        headroom = 16 * 1024
+        if used + headroom > 32 * 1024 * 1024 or disk_usage(self.path.parent).free < headroom:
+            raise ValueError('Calibration journal admission exhausted')
+
     def __call__(self, transition):
-        record = asdict(transition)
+        record = {key: value for key, value in asdict(transition).items() if value is not None}
         record["transaction"] = str(transition.transaction)
         created = not self.path.exists()
         with self.path.open("a", encoding="utf-8") as file:
@@ -56,6 +65,6 @@ class CalibrationEvents:
     def transition(self, entry):
         event = self._event(entry.time_ns, 13, entry.transaction, entry.target,
                             PHASES.index(entry.phase), OUTCOMES.index(entry.outcome))
-        if (entry.phase, entry.outcome) == ("ACTIVATE", "SUCCEEDED"):
+        if entry.phase in ("ACTIVATE", "RECONCILE") and entry.outcome == "SUCCEEDED":
             return event, self.checkpoint(entry.time_ns, entry.target)
         return (event,)

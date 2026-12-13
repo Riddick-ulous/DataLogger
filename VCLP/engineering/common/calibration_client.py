@@ -7,6 +7,10 @@ from engineering.network.client import RemoteError
 
 def apply(client, command, **request):
     transaction = str(uuid4())
+    if command == 'calibration-patch':
+        evidence = client.call('calibration-revisions', base=request['base'],
+                               objects=sorted({edit['object'] for edit in request['edits']}))
+        request |= evidence
     target = client.call(command, tx=transaction, **request)
     if isinstance(target, dict):
         if target['conflicts']:

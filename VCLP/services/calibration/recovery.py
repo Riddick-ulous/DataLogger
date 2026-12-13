@@ -28,6 +28,8 @@ def recover_requests(path):
                 status = "APPLIED"
             elif phase == "ABORT" and outcome == "SUCCEEDED":
                 status = "ABORTED"
+            elif phase == "RECONCILE" and outcome in ("SUCCEEDED", "FAILED"):
+                status = "APPLIED" if outcome == "SUCCEEDED" else "ABORTED"
             elif phase == "PREPARE" and outcome == "SUCCEEDED":
                 status = "PREPARED"
             requests[identity] = actor, target, status

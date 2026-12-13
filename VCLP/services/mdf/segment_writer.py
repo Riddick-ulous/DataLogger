@@ -60,6 +60,7 @@ class SegmentWriter:
         self.limit = window_limit
         self.stage_hook = stage_hook
         self.queue = Queue(depth)
+        self.calibration_reserved = False
         self.dropped = self.dropped_observations = self.dropped_raw = 0
         self.terminal_loss = 0
         self.bytes_committed = 0
@@ -82,6 +83,21 @@ class SegmentWriter:
             raise ValueError("dataset registry exceeds admission")
         self.datasets[verified.identity] = verified
 
+    def reserve_calibration(self, dataset):
+        """Reserve one window for the complete activation audit before arming."""
+        if (self.calibration_reserved or self.queue.full() or self.failure is not None
+                or self.input_error is not None or self.limit < 4):
+            raise ValueError('Recording calibration reservation exhausted')
+        self.register_dataset(dataset)
+        self.calibration_reserved = True
+
+    def finish_calibration(self, window=None):
+        if not self.calibration_reserved:
+            raise RuntimeError('No calibration window reserved')
+        self.calibration_reserved = False
+        if window is not None and not self.submit(window):
+            raise RuntimeError('Reserved calibration window was unavailable')
+
     def submit(self, window):
         if self.closed:
             raise RuntimeError("recording is closed")
@@ -90,6 +106,8 @@ class SegmentWriter:
             raise ValueError("Capture window exceeds admission")
         self.terminal_loss += window.terminal_loss
         try:
+            if self.calibration_reserved and self.queue.qsize() >= self.queue.maxsize - 1:
+                raise Full
             self.queue.put_nowait(window)
             self.peak_depth = max(self.peak_depth, self.queue.qsize())
             return True

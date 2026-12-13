@@ -164,7 +164,6 @@ class NativeSession:
         needed = 2 if self.online_events else len(self.events) + 4
         if (self.event_exhausted or "calibration-events" in self.event_errors or
                 needed > self.event_capacity):
-            self.event_exhausted = True
             raise ValueError("mandatory calibration event reservation exhausted")
 
     def transition(self, entry):

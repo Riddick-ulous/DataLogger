@@ -17,6 +17,8 @@ class Transition:
     time_ns: int
     phase: str
     outcome: str
+    requested_base: str | None = None
+    request_sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -50,10 +52,10 @@ class LocalCalibration:
         self.recovered = read_history() if read_history else {}
         self.fault = any(item[2] == "IN_DOUBT" for item in self.recovered.values())
 
-    def _record(self, tx, now, phase, outcome):
+    def _record(self, tx, now, phase, outcome, *, request_audit=None):
         try:
             self.journal(Transition(tx.identity, tx.actor, tx.base, tx.target.identity,
-                                    now, phase, outcome))
+                                    now, phase, outcome, *(request_audit or (None, None))))
         except Exception:
             self.fault = True
             raise
@@ -75,7 +77,7 @@ class LocalCalibration:
             raise PermissionError("calibration transaction status denied")
         return status
 
-    def stage(self, identity, actor, base, target, now):
+    def stage(self, identity, actor, base, target, now, *, request_audit=None):
         self._check_owner()
         if not isinstance(identity, UUID) or identity.int == 0:
             raise ValueError("a nonzero transaction UUID is required")
@@ -88,7 +90,7 @@ class LocalCalibration:
             if existing != tx or state != "STAGED":
                 raise ValueError("transaction identity already used")
             return existing
-        self._record(tx, now, "STAGE", "SUCCEEDED")
+        self._record(tx, now, "STAGE", "SUCCEEDED", request_audit=request_audit)
         self.transactions[identity] = (tx, "STAGED")
         return tx
 
@@ -205,6 +207,28 @@ class LocalCalibration:
         self.history[self.active.identity] = self.active
         self.transactions[tx.identity] = (tx, "APPLIED")
         self.pending = None
+
+    def reconcile(self, tx, now):
+        """Resolve only a live in-doubt transaction using native bank readback."""
+        if get_ident() != self.owner or self.transactions.get(tx.identity) != (tx, 'IN_DOUBT'):
+            raise ValueError('No live uncertain transaction to reconcile')
+        if any(item[2] == 'IN_DOUBT' for item in self.recovered.values()):
+            raise ValueError('A prior boot has unresolved calibration evidence')
+        self._authorize(tx, now, 'RECONCILE')
+        revision = self.runtime.revision()
+        if revision == tx.target.identity:
+            self._record(tx, now, 'RECONCILE', 'SUCCEEDED')
+            self.active = tx.target
+            self.history[revision] = tx.target
+            self.transactions[tx.identity] = (tx, 'APPLIED')
+        elif revision == tx.base:
+            self.runtime.abort()
+            self._record(tx, now, 'RECONCILE', 'FAILED')
+            self.transactions[tx.identity] = (tx, 'ABORTED')
+        else:
+            raise ValueError('Native revision differs from both recorded candidates')
+        self.pending = None
+        self.fault = False
 
     def abort(self, tx, now):
         self._check_owner()

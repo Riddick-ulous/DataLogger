@@ -25,10 +25,11 @@ from engineering.network.peer_domain import PEER_SOURCE, PeerDomain
 from simulation.virtual_ecu.model import VirtualECU
 from services.telemetry.profiles import Profiles
 from services.calibration.named import NamedDatasets
+from services.calibration.patch import revision_sets
 from services.session.transfer import transfer
 
 READS = frozenset({"catalog", "status", "history", "parameter", "record-status"})
-WRITES = frozenset({"calibration-patch", "cell", "scalar", "calibration-rollback", "validate", "prepare", "activate", "abort", "outcome",
+WRITES = frozenset({"calibration-reconcile", "calibration-patch", "cell", "scalar", "calibration-rollback", "validate", "prepare", "activate", "abort", "outcome",
                     "record-start", "record-stop"})
 LIMIT = 64 * 1024
 LEASE_NS = 60_000_000_000
@@ -189,8 +190,36 @@ class HostService:
             except OSError:
                 pass
 
+    def calibration_context(self):
+        return {'boot': str(self.device.boot), 'generation': self.device.generation,
+                'catalog_hash': self.device.catalog_hash,
+                'deployment_generation': (self.deployment.session.deployment().get('active_generation', 0)
+                                          if self.deployment else 0)}
+
     def dispatch(self, session, token, command, request):
         host = self.host
+        if command == 'calibration-revisions':
+            session._check('read', 'calibration')
+            active = host.service.active
+            revision = host.service.history.get(request.get('base', active.identity))
+            objects = request['objects']
+            if (revision is None or not isinstance(objects, list) or not 1 <= len(objects) <= 128
+                    or any(not isinstance(key, str) for key in objects)):
+                raise ValueError('Invalid calibration snapshot revision query')
+            writes, dependencies = revision_sets(host.service.catalog, revision, objects)
+            return {'base': revision.identity, 'expected': {'objects': writes, 'dependencies': dependencies},
+                    'context': self.calibration_context()}
+        fences = session.calibration_fences
+        transaction = request.get('tx')
+        if command in {'prepare', 'validate', 'activate', 'calibration-reconcile'} and isinstance(transaction, str):
+            canonical = str(UUID(transaction))
+            if canonical in fences and fences[canonical] != self.calibration_context():
+                raise StaleGeneration('Calibration deployment changed after staging')
+        if command == 'calibration-patch' and ('expected' in request or 'context' in request):
+            if not isinstance(transaction, str) or str(UUID(transaction)) != transaction:
+                raise ValueError('Canonical transaction UUID required')
+            if request.get('context') != self.calibration_context() or 'expected' not in request:
+                raise StaleGeneration('Calibration boot, deployment or Catalog changed')
         if command == 'calibration-view':
             session._check('read', 'calibration')
             active = host.service.active
@@ -236,7 +265,7 @@ class HostService:
             if self.deployment is None:
                 raise RuntimeError("deployment owner unavailable")
             operation = command.removeprefix("deploy-")
-            session._check("read" if operation in {"status", "readback"} else "deploy", "deployment")
+            session._check("read" if operation in {"status", "readback", "resource-admission"} else "deploy", "deployment")
             return deploy_dispatch(self.deployment, request | {"command": operation})
         if command == "diagnostics":
             return self.diagnostics(session)
@@ -290,7 +319,10 @@ class HostService:
             if path.exists() or path.is_symlink():
                 raise ValueError("recording name already exists")
             request = {"path": str(path)}
-        return host.call(command, request, now=monotonic_ns() - self.origin, engineering=session)
+        result = host.call(command, request, now=monotonic_ns() - self.origin, engineering=session)
+        if command == 'calibration-patch':
+            fences.setdefault(str(UUID(transaction)), self.calibration_context())
+        return result
 
 
 @contextmanager

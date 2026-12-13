@@ -48,3 +48,33 @@ def materialize(catalog, base, edits, authorize):
             except IndexError as error:
                 raise ValueError('Calibration coordinate is out of bounds') from error
     return Dataset.create(catalog, parameters)
+
+
+def revision_sets(catalog, dataset, objects):
+    """Hash the writes and Catalog-derived dependency closure in the given revision."""
+    from hashlib import sha256
+    from core.catalog.catalog import canonical_bytes
+
+    values = json.loads(dataset.serialized)['parameters']
+    writes = set(objects)
+    if not writes or not writes <= values.keys():
+        raise ValueError('Patch writes must identify admitted objects')
+    graph = {identity: set() for identity in values}
+    for identity in graph:
+        declared = catalog.resolve(catalog.handle(identity)).get('dependencies', [])
+        if (not isinstance(declared, list) or any(not isinstance(item, str) or item not in graph for item in declared)
+                or len(set(declared)) != len(declared)):
+            raise ValueError('Catalog dependency is not admitted in the local calibration group')
+        for other in declared:
+            graph[identity].add(other)
+            graph[other].add(identity)
+    closure, pending = set(writes), list(writes)
+    while pending:
+        for dep in graph[pending.pop()] - closure:
+            closure.add(dep)
+            pending.append(dep)
+
+    def revisions(keys):
+        return {key: sha256(canonical_bytes(values[key])).hexdigest() for key in sorted(keys)}
+
+    return revisions(writes), revisions(closure - writes)

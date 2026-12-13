@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import sleep
 import unittest
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from engineering.common.calibration_client import apply
 from engineering.network.client import Client, RemoteError
@@ -69,3 +69,133 @@ class CalibrationWorkbenchTest(unittest.TestCase):
             self.assertEqual(a.call('record-stop')['status'], 'COMPLETE')
             history = list(SessionRecording(root / 'recordings/calibration').dataset_revisions())
             self.assertTrue({left['revision'], merged['target'], base} <= {record[-2] for record in history})
+
+    def test_revision_sets_idempotence_and_session_fencing(self):
+        with TemporaryDirectory() as folder, ExitStack() as stack:
+            host = test_network.NetworkEngineering()
+            stack.callback(host.doCleanups)
+            _, device = host.start(Path(folder))
+            a, b = [stack.enter_context(Client(device['endpoint'])) for _ in range(2)]
+            for client in (a, b):
+                client.hello(device, test_network.KEYS['operator'])
+            keys = {row['name']: row['object_id'] for row in a.call('catalog', parameters_only=True)}
+            scalar, curve = keys['Parameter.Gain'], keys['curve']
+            for client in (a, b):
+                self.assertIn('active_revision', client.call('status'))
+            left = a.call('calibration-revisions', objects=[scalar])
+            right = b.call('calibration-revisions', objects=[curve])
+            self.assertEqual(left['base'], right['base'])
+
+            def patch(obj, plane, coordinate, value, evidence):
+                return dict(evidence, tx=str(uuid4()), edits=[dict(
+                    object=obj, plane=plane, coordinates=coordinate, operation='set', value=value)])
+
+            x = patch(scalar, 'scalar', [], 3.0, left)
+            y = patch(curve, 'cell', [1], 6.0, right)
+            target = a.call('calibration-patch', **x)
+            with self.assertRaises(RemoteError):
+                b.call('calibration-patch', **x)
+            with self.assertRaises(RemoteError):
+                a.call('calibration-patch', **(x | {'base': '0' * 64}))
+            for phase in ('prepare', 'activate', 'activate'):
+                a.call(phase, tx=x['tx'])
+            self.assertEqual(a.call('calibration-patch', **x), target)
+            with self.assertRaisesRegex(RemoteError, 'Calibration conflict'):
+                b.call('calibration-patch', **patch(scalar, 'scalar', [], 4.0, left))
+            with self.assertRaises(RemoteError) as stale:
+                b.call('calibration-patch', **(y | {'context': y['context'] | {'boot': str(uuid4())}}))
+            self.assertEqual(stale.exception.code, 'STALE_GENERATION')
+            y_target = b.call('calibration-patch', **y)
+            for phase in ('prepare', 'activate'):
+                b.call(phase, tx=y['tx'])
+            self.assertEqual(b.call('status')['active_revision'], y_target)
+            self.assertEqual(b.call('parameter', object=scalar), 3.0)
+            self.assertEqual(b.call('parameter', object=curve)['values'][1], 6.0)
+
+    def test_recording_backpressure_rejects_before_native_activation(self):
+        from threading import Event
+        from engineering.cli.__main__ import open_host
+
+        with TemporaryDirectory() as folder, ExitStack() as stack:
+            root = Path(folder)
+            host = stack.enter_context(open_host(Path('build/host'), root / 'journal', uuid4().hex,
+                                                 'operator', editable=True))
+            # The worker is stopped after one dequeued write. The ordinary
+            # bounded host queue can then be driven to exhaustion deterministically.
+            entered, release = Event(), Event()
+            stack.callback(release.set)
+            host.call('record-start', {'path': str(root / 'burst')})
+
+            def stall(_):
+                entered.set()
+                if not release.wait(5):
+                    raise RuntimeError('Test did not release Capture writer')
+
+            host.writer.stage_hook = stall
+            ids = {row['name']: row['object_id'] for row in host.call('catalog', {})}
+            committed = []
+            rejected = None
+            for index in range(20):
+                base = host.service.active.identity
+                tx = str(uuid4())
+                args = dict(tx=tx, object=ids['map'] if index % 2 else ids['Parameter.Gain'],
+                            base=base, value=10 + index)
+                if index % 2:
+                    args['coordinates'] = [1, 1]
+                host.call('cell' if index % 2 else 'scalar', args)
+                host.call('prepare', {'tx': tx})
+                try:
+                    host.call('activate', {'tx': tx})
+                except ValueError as error:
+                    self.assertIn('reservation exhausted', str(error))
+                    self.assertEqual(host.bank.revision(), base)
+                    self.assertEqual(host.call('outcome', {'tx': tx}), 'PREPARED')
+                    self.assertFalse(host.service.fault)
+                    host.call('abort', {'tx': tx})
+                    rejected = tx
+                    break
+                committed.append(host.service.active.identity)
+                if index == 0:
+                    self.assertTrue(entered.wait(5))
+            self.assertIsNotNone(rejected)
+            self.assertGreaterEqual(len(committed), 2)
+            release.set()
+            self.assertEqual(host.call('record-stop', {})['status'], 'COMPLETE')
+            from core.datasets.revision import checkpoints_from_events
+            recording = SessionRecording(root / 'burst')
+            checkpoints = checkpoints_from_events(payload for _, name, payload in recording.event_records()
+                                                  if name == 'System.Event.RecordV1')
+            self.assertEqual([revision for _, revision in checkpoints][1:], committed)
+
+    def test_uncertain_activation_reconciles_using_native_readback(self):
+        from engineering.cli.__main__ import open_host
+
+        with TemporaryDirectory() as folder, open_host(
+            Path('build/host'), Path(folder) / 'journal', uuid4().hex, 'operator', editable=True
+        ) as host:
+            tx = str(uuid4())
+            base = host.service.active.identity
+            scalar = next(row['object_id'] for row in host.call('catalog', {}) if row['name'] == 'Parameter.Gain')
+            host.call('scalar', dict(tx=tx, base=base, object=scalar, value=4.0))
+            host.call('prepare', {'tx': tx})
+            journal = host.journal
+
+            def fail_verification(entry):
+                if entry.phase == 'VERIFY':
+                    raise OSError('injected journal verification failure')
+                journal(entry)
+
+            # Keep durable preflight installed while injecting just one append boundary failure.
+            fail_verification.admit_activation = journal.admit_activation
+            host.journal = fail_verification
+            with self.assertRaisesRegex(OSError, 'injected'):
+                host.call('activate', {'tx': tx})
+            host.journal = journal
+            self.assertEqual(host.call('outcome', {'tx': tx}), 'IN_DOUBT')
+            actual = host.bank.revision()
+            self.assertNotEqual(base, actual)
+            self.assertEqual(host.call('calibration-reconcile', {'tx': tx}), 'APPLIED')
+            self.assertEqual(host.service.active.identity, actual)
+            self.assertEqual(host.call('parameter', {'object': scalar}), 4.0)
+            self.assertEqual(host.call('activate', {'tx': tx}), 'APPLIED')
+            self.assertEqual(journal.recovered_requests()[UUID(tx)][-1], 'APPLIED')

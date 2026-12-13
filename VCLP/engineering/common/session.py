@@ -1,8 +1,11 @@
 """In-process engineering client over admitted host services (ICD-12)."""
+from hashlib import sha256
 import json
 
+from core.catalog.catalog import canonical_bytes
+
 from core.datasets.revision import Dataset, merge
-from services.calibration.patch import materialize
+from services.calibration.patch import materialize, revision_sets
 
 
 class EngineeringSession:
@@ -19,6 +22,8 @@ class EngineeringSession:
         self.deployment_service = deployment_service
         self.closed = False
         self._transactions = {}
+        self._patch_requests = {}
+        self.calibration_fences = {}
 
     def close(self):
         self.closed = True
@@ -51,9 +56,9 @@ class EngineeringSession:
         self._check("read", "dataset")
         return tuple(self.calibration.history)
 
-    def stage(self, identity, base, target, time_ns):
+    def stage(self, identity, base, target, time_ns, *, request_audit=None):
         self._check_new_transaction(identity)
-        tx = self.calibration.stage(identity, self.principal, base, target, time_ns)
+        tx = self.calibration.stage(identity, self.principal, base, target, time_ns, request_audit=request_audit)
         self._transactions[identity] = tx
         return identity
 
@@ -76,14 +81,44 @@ class EngineeringSession:
         self._transactions[identity] = tx
         return identity
 
-    def stage_patch(self, identity, base, edits, now):
+    def stage_patch(self, identity, base, edits, now, *, expected=None):
         self._check_new_transaction(identity)
+        request = sha256(canonical_bytes([base, edits, expected])).hexdigest()
+        if identity in self._transactions:
+            if self._patch_requests.get(identity) != request:
+                raise ValueError('Transaction identity already used for different intent')
+            tx = self._own(identity, 'read')
+            return tx.target.identity
         current = self.calibration.active
-        if current.identity != base:
-            raise ValueError('stale calibration base')
+        if expected is None:
+            if current.identity != base:
+                raise ValueError('stale calibration base')
+        else:
+            if not isinstance(edits, list) or not 1 <= len(edits) <= 128:
+                raise ValueError('Invalid calibration edits')
+            objects = [edit.get('object') if isinstance(edit, dict) else None for edit in edits]
+            if any(not isinstance(key, str) for key in objects):
+                raise ValueError('Invalid patch write set')
+            original = self.calibration.history.get(base)
+            if original is None:
+                raise ValueError('Unknown calibration base')
+            if not all(self.authorize(self.principal, 'CELL', key) for key in objects):
+                raise PermissionError('Calibration edit object is denied')
+            keys = ('objects', 'dependencies')
+            if not isinstance(expected, dict) or set(expected) != set(keys):
+                raise ValueError('Expected object and dependency revision sets are required')
+            baseline = dict(zip(keys, revision_sets(self.calibration.catalog, original, objects)))
+            if expected != baseline:
+                raise ValueError('Expected revisions do not match the authoritative base and dependency set')
+            actual = dict(zip(keys, revision_sets(self.calibration.catalog, current, objects)))
+            conflicts = sorted(key for kind in keys for key, revision in baseline[kind].items()
+                               if actual[kind].get(key) != revision)
+            if conflicts:
+                raise ValueError('Calibration conflict: ' + ', '.join(conflicts))
         target = materialize(self.calibration.catalog, current, edits,
                              lambda obj: self.authorize(self.principal, 'CELL', obj))
-        self.stage(identity, base, target, now)
+        self.stage(identity, current.identity, target, now, request_audit=(base, request))
+        self._patch_requests[identity] = request
         return target.identity
 
     def merge_datasets(self, base, left, right):
@@ -109,6 +144,9 @@ class EngineeringSession:
 
     def activate_at_boundary(self, identity, time_ns):
         self.calibration.activate_at_boundary(self._own(identity, "activate"), time_ns)
+
+    def reconcile(self, identity, time_ns):
+        self.calibration.reconcile(self._own(identity, 'activate'), time_ns)
 
     def abort(self, identity, time_ns):
         self.calibration.abort(self._own(identity, "abort"), time_ns)
