@@ -257,7 +257,10 @@ class HostService:
                             'changes': session.compare(target) if target else {}}
             else:
                 target = resolve('target')
-            session.stage(UUID(request['tx']), active.identity, target, host.tick)
+            identity = UUID(request['tx'])
+            context = self.calibration_context()
+            session.stage(identity, active.identity, target, host.tick)
+            fences.setdefault(str(identity), context)
             return {'target': target.identity, 'conflicts': []}
         if command == "system-status":
             return self.status(session)
@@ -319,10 +322,13 @@ class HostService:
             if path.exists() or path.is_symlink():
                 raise ValueError("recording name already exists")
             request = {"path": str(path)}
-        result = host.call(command, request, now=monotonic_ns() - self.origin, engineering=session)
-        if command == 'calibration-patch':
-            fences.setdefault(str(UUID(transaction)), self.calibration_context())
-        return result
+        if command in {'calibration-patch', 'cell', 'scalar', 'calibration-rollback'}:
+            context = self.calibration_context()
+            identity = str(UUID(transaction))
+            result = host.call(command, request, now=monotonic_ns() - self.origin, engineering=session)
+            fences.setdefault(identity, context)
+            return result
+        return host.call(command, request, now=monotonic_ns() - self.origin, engineering=session)
 
 
 @contextmanager

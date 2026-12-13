@@ -184,6 +184,11 @@ class NetworkEngineering(unittest.TestCase):
                     display.call("deploy-activate", manifest=first_manifest, expected_generation=0)
                 self.assertEqual(denied.exception.code, "ACCESS_DENIED")
                 self.assertEqual(control.call("record-start", name="run")["status"], "OPEN")
+                retired = str(UUID(int=911))
+                base = control.call('status')['active_revision']
+                gain_id = control.call('catalog', filter='Parameter.Gain')[0]['object_id']
+                control.call('scalar', tx=retired, base=base, object=gain_id, value=9.0)
+                control.call('prepare', tx=retired)
                 for manifest, artifacts, generation in (
                         (first_manifest, fixed + [b"A"], 0), (second_manifest, [b"BB"], 3)):
                     control.call("deploy-stage", manifest=manifest)
@@ -195,6 +200,11 @@ class NetworkEngineering(unittest.TestCase):
                 self.assertEqual(display.call("deploy-readback")["values"][0], 128)
                 control.call("deploy-rollback", manifest=first_manifest, expected_generation=4)
                 self.assertEqual(display.call("deploy-readback")["values"][0], 43)
+                with self.assertRaises(RemoteError) as fenced:
+                    control.call('activate', tx=retired)
+                self.assertEqual(fenced.exception.code, 'STALE_GENERATION')
+                self.assertEqual(control.call('status')['active_revision'], base)
+                self.assertEqual(control.call('abort', tx=retired), 'ABORTED')
                 peer_rows = display.call("measure", source="peer-group")["samples"]
                 self.assertTrue(any(group["valid"] and len(group["values"]) == 2 for group in peer_rows))
                 control.call("peer-fault", fault="link_down")
