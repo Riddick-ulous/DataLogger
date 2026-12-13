@@ -53,8 +53,19 @@ def _bind_snapshot(directory, query, files):
         expected = seen | {f'.{name}.{digest}.partial' for name, digest, _ in inventory}
         if any(path.name not in expected for path in directory.iterdir()):
             raise ValueError('Existing directory contains artifacts outside the requested snapshot')
+        # Older clients did not bind a destination to its snapshot. Check
+        # every complete legacy artifact before starting a new transfer.
+        for name, digest, _ in inventory:
+            path = directory / name
+            if path.is_symlink() or path.exists() and not _matches(path, digest):
+                raise ValueError(f'Existing artifact has different content: {name}')
         with receipt.open('xb') as marker:
             marker.write(identity)
+
+
+def _matches(path, digest):
+    with path.open('rb') as stream:
+        return file_digest(stream, 'sha256').hexdigest() == digest
 
 
 def _download_files(client, query, files, directory):
@@ -65,9 +76,8 @@ def _download_files(client, query, files, directory):
         if final.is_symlink() or partial.is_symlink():
             raise ValueError('Unsafe local download path')
         if final.exists():
-            with final.open('rb') as stream:
-                if file_digest(stream, 'sha256').hexdigest() != digest:
-                    raise ValueError(f'Existing artifact has different content: {name}')
+            if not _matches(final, digest):
+                raise ValueError(f'Existing artifact has different content: {name}')
             continue
         with partial.open('ab') as stream:
             offset = stream.tell()
@@ -78,9 +88,7 @@ def _download_files(client, query, files, directory):
                     raise ValueError('Incomplete session transfer')
                 stream.write(data)
                 offset += len(data)
-        with partial.open('rb') as stream:
-            matches = file_digest(stream, 'sha256').hexdigest() == digest
-        if not matches:
+        if not _matches(partial, digest):
             partial.unlink()
             raise ValueError(f'Artifact checksum mismatch: {name}')
         partial.replace(final)
