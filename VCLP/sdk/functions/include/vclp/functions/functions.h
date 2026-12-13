@@ -7,4 +7,5 @@
 #include "vclp/functions/events.h"
 #include "vclp/functions/filters.h"
 #include "vclp/functions/control.h"
+#include "vclp/functions/estimation.h"
 #endif
