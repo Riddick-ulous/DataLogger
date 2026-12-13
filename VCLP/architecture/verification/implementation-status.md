@@ -1,5 +1,25 @@
 # Implementation status — Run 001
 
+## Native CAN TX and four-application Reference Vehicle SIL · 2026-12-13
+
+Verified implementation through `68387cc` and integrated parallel RK3506
+bring-up at `f75fe9a`. R05 remains closed. Python remains the default recorder.
+No ABI field, SDK function signature or wire format changed.
+
+| Scope | New implementation and evidence | Remaining acceptance |
+|---|---|---|
+| WP1.07 / WP1.11, Native CAN TX (partial) | The existing SDK trampoline validates and copies the 96-byte ICD-05 request into an admitted native SPSC port. Per-context admission, exact bus/ID/format ownership, generation checks at attach/retirement and drain, state, deadline and queue validation are tested. The simulated transport independently models queue, send completion and receive disposition. A native request accepted before a hook fault remained queued. In the combined scenario one deadline-missed release discarded its staged output and still transmitted its accepted CAN request. | Target HAL binding, physical controller timing and admission, full target lifecycle/epoch verification and supported hardware formats. |
+| WP5.03 / WP5.06, reference runtime (partial) | Four separately compiled C applications use Catalog/DBC generated bindings, native snapshots, exclusive logical cores, two Stores, native lifecycle and output commits. Thermal feeds Traction and Dynamics feeds Energy through validated ICD-04 EXT traffic. Seed 42 repeats the same 450 ms result: 151 commits, 80 native-originated CAN FD completions. A simulated bus-off produced eight native rejections. Sensor failure and peer partition yielded explicit invalid values and verified recovery. Admission checks declared budgets at 100,000 ppm per core, native TX peak one of four entries per App, virtual CAN peak two of four per bus. | Physical multicore execution and latency, target four-bus load, full deployment and reviewed Function Library integration. The scenario runs under one serialized host coordinator using scripted sensor values. |
+| WP3.07 / WP3.09 / WP3.10 / WP4.09, Engineering and Capture (partial) | Two independently admitted in-process Engineering sessions observed the same native commits as the telemetry profiles. The connected replay also exercised actual multicast relay and receiver for both source boots. Online gain activation populated all four native snapshots and verified the effective revision. The triggered Python recording carried 15 verified segments and 434,144 bytes with zero Capture drops. Independent MDF CAN reading matched all 80 completions and the stopped-session download reconstructed both datasets and SysInspect statistics. | Remote four-app management endpoint and full-window/throughput qualification. The short run reports an incomplete post-trigger window, with the original requested duration retained. |
+| WP1.08 / WP1.13, stimulation and diagnostics (partial) | Two Float64 input overrides ran simultaneously and expired by TTL. Native selected input bits, timestamp and quality and original Store values are available in MDF. Core records include authoritative simulated bus state, accepted transmit outcomes and native missed-release counters. | Persistent control-owner audit, broader scalar types and physical scheduler, clock and controller providers. |
+| WP5.05, FMI preparation (partial) | Bounded fixed-step contract exercises monotonic logical times, explicit units and immutable parameter identities. An invalid backend result requires restart. | FMI 2/3 adapter, FMU qualification, tolerances/licensing and separate plant integration. |
+
+Fresh Release Host CTest passed 21 tests. SIL passed 13 tests, Engineering offscreen
+with pinned PySide6 passed all 33, MDF/XCP passed 31, Logging 11, Virtual ECU 15,
+Calibration 5, Measurement 3, Catalog/CDF 17, Deployment 7, and Standards 2.
+Plan, policy and structured specification checks passed. Physical timing remains
+`UNKNOWN`. See [the reproduction and limit notes](../../projects/reference_vehicle/README.md).
+
 ## Virtual CAN, Signal Stimulation and Connected SIL · 2026-12-13
 
 Verified implementation through `0bb58c1`. All timing here is logical host
