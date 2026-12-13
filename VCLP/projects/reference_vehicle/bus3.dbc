@@ -1,0 +1,6 @@
+VERSION "VCLP SIL reference interface 1"
+BU_: Plant Energy
+BO_ 1286 EnergyPlant: 8 Plant
+ SG_ BusVoltage : 0|32@1- (0.001,0) [-2147483.648|2147483.647] "V" Energy
+BO_ 1287 EnergyReport: 8 Energy
+ SG_ PowerLimit : 0|32@1- (0.001,0) [-2147483.648|2147483.647] "W" Plant

@@ -1,0 +1,6 @@
+VERSION "VCLP SIL reference interface 1"
+BU_: Plant Dynamics
+BO_ 1280 DynamicsPlant: 8 Plant
+ SG_ YawRate : 0|32@1- (0.001,0) [-2147483.648|2147483.647] "rad/s" Dynamics
+BO_ 1281 DynamicsReport: 8 Dynamics
+ SG_ Sideslip : 0|32@1- (0.001,0) [-2147483.648|2147483.647] "rad" Plant

@@ -1,0 +1,177 @@
+{
+  "schema": 1,
+  "scope": "host-interface-draft",
+  "apps": [
+    {
+      "owner": "Dynamics",
+      "user_core": 0,
+      "period_ns": 10000000,
+      "deadline_ns": 10000000,
+      "inputs": [
+        "bba0407f-8698-57f2-84b4-452822589548"
+      ],
+      "outputs": [
+        "96128d99-6cac-5f43-9d6d-e6e67c77867f"
+      ],
+      "declared_execution_budget_ns": 1000000,
+      "stack_bytes": 16384,
+      "state_bytes": 4096,
+      "workspace_bytes": 16384,
+      "max_output_values_per_release": 1,
+      "can_requests_per_release": 1
+    },
+    {
+      "owner": "Traction",
+      "user_core": 1,
+      "period_ns": 5000000,
+      "deadline_ns": 5000000,
+      "inputs": [
+        "8e871fbf-eaae-5e03-8d95-bcf0b0ad10a6"
+      ],
+      "outputs": [
+        "a82134fb-77a6-5219-bcfb-3e0e6ee0bd38"
+      ],
+      "declared_execution_budget_ns": 500000,
+      "stack_bytes": 16384,
+      "state_bytes": 4096,
+      "workspace_bytes": 16384,
+      "max_output_values_per_release": 1,
+      "can_requests_per_release": 1
+    },
+    {
+      "owner": "Thermal",
+      "user_core": 2,
+      "period_ns": 100000000,
+      "deadline_ns": 100000000,
+      "inputs": [
+        "df532cb2-805d-52d2-abf6-97184d5e1bcb"
+      ],
+      "outputs": [
+        "304cbfec-15a4-5030-b22d-248b6adaf421"
+      ],
+      "declared_execution_budget_ns": 10000000,
+      "stack_bytes": 16384,
+      "state_bytes": 4096,
+      "workspace_bytes": 16384,
+      "max_output_values_per_release": 1,
+      "can_requests_per_release": 1
+    },
+    {
+      "owner": "Energy",
+      "user_core": 3,
+      "period_ns": 50000000,
+      "deadline_ns": 50000000,
+      "inputs": [
+        "9b8dc8e5-d0be-525c-b842-cfc392d8322b"
+      ],
+      "outputs": [
+        "8d8ddf5a-9c81-5f8b-845c-900f69fbcf27"
+      ],
+      "declared_execution_budget_ns": 5000000,
+      "stack_bytes": 16384,
+      "state_bytes": 4096,
+      "workspace_bytes": 16384,
+      "max_output_values_per_release": 1,
+      "can_requests_per_release": 1
+    }
+  ],
+  "units": {
+    "rad/s": "angular_velocity",
+    "rad": "angle",
+    "Nm": "torque",
+    "K": "temperature",
+    "1": "scalar",
+    "V": "voltage",
+    "W": "power"
+  },
+  "signals": [
+    {
+      "object_id": "bba0407f-8698-57f2-84b4-452822589548",
+      "name": "Reference.Dynamics.YawRate",
+      "owner": "PlantCAN",
+      "bus": 0,
+      "identifier": 1280,
+      "message": "DynamicsPlant",
+      "signal": "YawRate",
+      "unit": "rad/s",
+      "dimension": "angular_velocity"
+    },
+    {
+      "object_id": "96128d99-6cac-5f43-9d6d-e6e67c77867f",
+      "name": "Reference.Dynamics.Sideslip",
+      "owner": "Dynamics",
+      "bus": 0,
+      "identifier": 1281,
+      "message": "DynamicsReport",
+      "signal": "Sideslip",
+      "unit": "rad",
+      "dimension": "angle"
+    },
+    {
+      "object_id": "8e871fbf-eaae-5e03-8d95-bcf0b0ad10a6",
+      "name": "Reference.Traction.WheelSpeed",
+      "owner": "PlantCAN",
+      "bus": 1,
+      "identifier": 1282,
+      "message": "TractionPlant",
+      "signal": "WheelSpeed",
+      "unit": "rad/s",
+      "dimension": "angular_velocity"
+    },
+    {
+      "object_id": "a82134fb-77a6-5219-bcfb-3e0e6ee0bd38",
+      "name": "Reference.Traction.TorqueLimit",
+      "owner": "Traction",
+      "bus": 1,
+      "identifier": 1283,
+      "message": "TractionReport",
+      "signal": "TorqueLimit",
+      "unit": "Nm",
+      "dimension": "torque"
+    },
+    {
+      "object_id": "df532cb2-805d-52d2-abf6-97184d5e1bcb",
+      "name": "Reference.Thermal.CoolantTemperature",
+      "owner": "PlantCAN",
+      "bus": 2,
+      "identifier": 1284,
+      "message": "ThermalPlant",
+      "signal": "CoolantTemperature",
+      "unit": "K",
+      "dimension": "temperature"
+    },
+    {
+      "object_id": "304cbfec-15a4-5030-b22d-248b6adaf421",
+      "name": "Reference.Thermal.CoolingRequest",
+      "owner": "Thermal",
+      "bus": 2,
+      "identifier": 1285,
+      "message": "ThermalReport",
+      "signal": "CoolingRequest",
+      "unit": "1",
+      "dimension": "scalar"
+    },
+    {
+      "object_id": "9b8dc8e5-d0be-525c-b842-cfc392d8322b",
+      "name": "Reference.Energy.BusVoltage",
+      "owner": "PlantCAN",
+      "bus": 3,
+      "identifier": 1286,
+      "message": "EnergyPlant",
+      "signal": "BusVoltage",
+      "unit": "V",
+      "dimension": "voltage"
+    },
+    {
+      "object_id": "8d8ddf5a-9c81-5f8b-845c-900f69fbcf27",
+      "name": "Reference.Energy.PowerLimit",
+      "owner": "Energy",
+      "bus": 3,
+      "identifier": 1287,
+      "message": "EnergyReport",
+      "signal": "PowerLimit",
+      "unit": "W",
+      "dimension": "power"
+    }
+  ]
+}

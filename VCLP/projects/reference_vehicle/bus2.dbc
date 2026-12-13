@@ -1,0 +1,6 @@
+VERSION "VCLP SIL reference interface 1"
+BU_: Plant Thermal
+BO_ 1284 ThermalPlant: 8 Plant
+ SG_ CoolantTemperature : 0|32@1- (0.001,0) [-2147483.648|2147483.647] "K" Thermal
+BO_ 1285 ThermalReport: 8 Thermal
+ SG_ CoolingRequest : 0|32@1- (0.001,0) [-2147483.648|2147483.647] "1" Plant

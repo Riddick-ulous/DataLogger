@@ -1,0 +1,6 @@
+VERSION "VCLP SIL reference interface 1"
+BU_: Plant Traction
+BO_ 1282 TractionPlant: 8 Plant
+ SG_ WheelSpeed : 0|32@1- (0.001,0) [-2147483.648|2147483.647] "rad/s" Traction
+BO_ 1283 TractionReport: 8 Traction
+ SG_ TorqueLimit : 0|32@1- (0.001,0) [-2147483.648|2147483.647] "Nm" Plant
