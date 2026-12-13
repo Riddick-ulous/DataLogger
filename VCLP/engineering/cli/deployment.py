@@ -22,6 +22,14 @@ def dispatch(service, request):
         return service.system_status()
     if command == "readback":
         return service.readback()
+    if command in {"active-bundle", "artifact-read"}:
+        current = session.deployment().get("active_generation", 0)
+        expected = request["expected_generation"]
+        if type(expected) is not int or expected != current:
+            raise StaleGeneration("deployment generation changed, refresh status")
+        if command == "active-bundle":
+            return service.active_bundle(expected)
+        return service.read_active_component(expected, request["digest"], request["offset"])
     raw = request["manifest"].encode()
     if command == "resource-admission":
         return service.describe_resources(raw)

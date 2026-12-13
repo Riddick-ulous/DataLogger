@@ -6,6 +6,8 @@ from secrets import token_hex
 
 from engineering.common.session import EngineeringSession
 from engineering.common.system_status import view
+from services.mdf.native_segments import persist
+from services.session.library import verified_file
 from services.deployment.local import LocalDeployment
 from services.deployment.manifest import DeploymentManifest, admit_deployment
 from services.deployment.native import NativePublication, PrelinkedDeployment
@@ -92,6 +94,8 @@ class EngineeringDeployment:
         self.principal, self.authorize = principal, authorize
         self.manifests = frozenset(profile["manifest_digests"])
         self.staging = ComponentStaging(root / "stage", profile["components"])
+        self.manifest_root = root / "verified-manifests"
+        self.manifest_root.mkdir(exist_ok=True)
         self.owner = owner
         self.extra_references = tuple(extra_references)
         self.resource_profile = profile.get("resource_profile")
@@ -105,11 +109,20 @@ class EngineeringDeployment:
                 self.resource_profile, components[manifest.resources])['admitted']
 
         def admit(actor, raw):
-            return admit_deployment(
+            manifest = admit_deployment(
                 raw, actor=actor, authorize=authorize, hardware=profile["hardware"],
                 catalog=profile["catalog"], abi=tuple(profile["abi"]), staging=self.staging,
                 verify_bundle=lambda data, _: sha256(data).hexdigest() in self.manifests,
                 admit_resources=resources, extra_references=self.extra_references)
+            digest = sha256(raw).hexdigest()
+            path = self.manifest_root / f'{digest}.json'
+            if path.exists():
+                verified_file(path, digest)
+            else:
+                # The single management owner may have died before rename.
+                path.with_suffix('.tmp').unlink(missing_ok=True)
+                persist(path, raw)
+            return manifest
 
         self.deployment = LocalDeployment(root / "state.json", authorize=authorize, admit=admit,
                                           runtime=self.runtime, read_generation=lambda: self.runtime.verified_generation)
@@ -137,6 +150,38 @@ class EngineeringDeployment:
 
     def _references(self, manifest):
         return dict.fromkeys((*manifest.references(), *self.extra_references))
+
+    def _active_manifest(self, generation):
+        state = self.session.deployment()
+        if (state['state'] != 'COMMITTED' or type(generation) is not int
+                or generation != state.get('active_generation')):
+            raise ValueError('Active deployment changed or is unverified')
+        digest = state['active_manifest_sha256']
+        path = self.manifest_root / f'{digest}.json'
+        if not path.is_file():
+            raise ValueError('Committed manifest archive unavailable')
+        raw = verified_file(path, digest).read_bytes()
+        manifest = DeploymentManifest.parse(raw)
+        if manifest.identity != state['active']:
+            raise ValueError('Committed deployment identity mismatch')
+        return digest, raw, manifest
+
+    def active_bundle(self, generation):
+        digest, raw, manifest = self._active_manifest(generation)
+        files = {key: self.staging.verify_component(key).stat().st_size for key in self._references(manifest)}
+        return {'generation': generation, 'manifest': raw.decode(), 'sha256': digest, 'artifacts': files}
+
+    def read_active_component(self, generation, digest, offset):
+        _, _, manifest = self._active_manifest(generation)
+        size = self.staging.components.get(digest) if digest in self._references(manifest) else None
+        if size is None or type(offset) is not int or not 0 <= offset < size:
+            raise ValueError('Requested component range is outside the active bundle')
+        path = self.staging.root / digest
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('Active component unavailable')
+        with path.open('rb') as stream:
+            stream.seek(offset)
+            return stream.read(24*1024).hex()
 
     def _check_manifest(self, manifest, raw, action):
         if (not self.authorize(self.principal, action, manifest.identity)

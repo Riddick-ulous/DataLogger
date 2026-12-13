@@ -507,6 +507,7 @@ class SysAdmin(Shell):
         commands.setLayout(actions)
         return self.dock("Deployment", panel(self.manifest, button("Select project/variant manifest…", self.choose_manifest),
                                              button("Compare with device", self.review_deployment), commands,
+                                             button("Pull active bundle…", self.pull_deployment),
                                              button("Upload component…", self.upload), self.deployment))
 
     def choose_manifest(self):
@@ -522,6 +523,16 @@ class SysAdmin(Shell):
             return
         self.submit_connected(lambda: self.service.review_deployment(device, key, path),
                               lambda result: show_json(self.deployment, result))
+
+    def pull_deployment(self):
+        device, key = self.device, self.credential
+        if not device or "prelinked-deployment" not in device.capabilities:
+            self.report(ValueError("Deployment capability unavailable for this connection"))
+            return
+        directory = QFileDialog.getExistingDirectory(self, "Select parent for a new deployment copy")
+        if directory:
+            self.submit_connected(lambda: self.service.pull_deployment(device, key, directory),
+                                  lambda result: show_json(self.deployment, result))
 
     def deploy(self, operation):
         device, key, manifest = self.device, self.credential, self.manifest.text()

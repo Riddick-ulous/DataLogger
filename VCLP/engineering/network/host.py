@@ -153,6 +153,12 @@ class HostService:
                             session._check('read', 'recording')
                             result = await asyncio.to_thread(transfer, self.root / 'recordings', command, request,
                                                              download_snapshot, active_writer=host.writer)
+                        elif command in {'deploy-active-bundle', 'deploy-artifact-read'}:
+                            session._check('read', 'deployment')
+                            if self.deployment is None:
+                                raise RuntimeError('deployment owner unavailable')
+                            result = await asyncio.to_thread(deploy_dispatch, self.deployment,
+                                                             request | {'command': command[7:]})
                         else:
                             result = self.dispatch(session, token, command, request)
                     reply = {"result": result}
