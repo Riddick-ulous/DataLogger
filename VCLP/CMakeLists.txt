@@ -27,6 +27,7 @@ file(WRITE "${CMAKE_BINARY_DIR}/toolchain.json"
   "{\"compiler\":\"${actual_compiler}\",\"cmake\":\"${CMAKE_VERSION}\",\"ninja\":\"${ninja_version}\",\"python\":\"${Python3_VERSION}\"}\n")
 
 enable_testing()
+include(cmake/FunctionLibrary.cmake)
 add_executable(vclp_host_smoke tests/infrastructure/host_smoke.cpp)
 target_compile_features(vclp_host_smoke PRIVATE cxx_std_20)
 add_test(NAME host_smoke COMMAND vclp_host_smoke)
