@@ -183,8 +183,10 @@ int main() {
         } else if (command == "input") {
             vclp::signal_store::Value value{};
             app.store.read(app.plan.input, value);
+            const auto used = app.loader.captured_input(app.plan.input).value_or(vclp::signal_store::Value{});
             std::cout << "input " << value.bits << ' ' << value.source_ns << ' '
-                      << unsigned(value.quality) << '\n';
+                      << unsigned(value.quality) << ' ' << used.bits << ' ' << used.source_ns
+                      << ' ' << unsigned(used.quality) << '\n';
         } else if (command == "stim") {
             vclp::signal_store::Replacement value{};
             if (!(std::cin >> value.source_id >> value.value.source_ns >> value.valid_until_ns >> value.value.bits) ||

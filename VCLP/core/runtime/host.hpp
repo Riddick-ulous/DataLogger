@@ -127,6 +127,9 @@ public:
     bool select_input(std::uint16_t slot, const std::optional<signal_store::Replacement>& replacement) noexcept {
         return snapshot_.select(slot, replacement);
     }
+    std::optional<signal_store::Value> captured_input(std::uint16_t slot) const noexcept {
+        return snapshot_.captured(slot);
+    }
     bool attach_can(can::TxPort& port) noexcept {
         if (tx_ || !limits_.can_requests || releases_ || current_ || !port.claim(generation_)) return false;
         tx_ = &port;

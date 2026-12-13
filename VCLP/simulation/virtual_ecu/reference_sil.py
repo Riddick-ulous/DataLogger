@@ -13,6 +13,8 @@ from core.can.dbc_tx import compile_tx
 from core.catalog.catalog import Catalog
 from core.datasets.revision import Dataset
 from core.diagnostics.core_samples import core_samples
+from core.diagnostics.events import CoreEvent
+from core.diagnostics.profiles import logging_plan
 from core.stimulation.selection import Selection
 from core.wire.codec import Receiver, Session, encode
 from engineering.common.session import EngineeringSession
@@ -181,6 +183,7 @@ def simulate(build, root, seed, *, multicast=False):
     model.schedule_fault(280*MS, 1, 'link_up', peer=0)
     trace, commits = [], []
     raw_seq = [0] * 4
+    core_ids = {row['name']: UUID(row['uuid']) for row in logging_plan([])['system_core']['periodic']}
     with ExitStack() as owners:
         capture = owners.enter_context(Capture(root, catalog, plans, dataset, boots[0], seed))
         process = owners.enter_context(open_native(build))
@@ -215,14 +218,12 @@ def simulate(build, root, seed, *, multicast=False):
             if event.state in {'BUS_OFF_ENTER', 'RECOVERED'}:
                 off = event.state == 'BUS_OFF_ENTER'
                 native.expect(f'bus {bus} {int(off)}', 'state')
-                from core.diagnostics.events import CoreEvent
-
                 capture.flush(event.time_ns)
                 old, new = (1, 3) if off else (3, 1)
                 core_seq += 1
                 item = CoreEvent(1, 6, 1, GENERATION, 0, event.time_ns, core_seq,
                                  UUID(hex=boots[bus//2]), 10, plans[bus]['node'], bus, 1, event.time_ns,
-                                 UUID(int=902+bus), bytes(32), old, new, UUID(int=890+bus))
+                                 core_ids[f"System.Can.{bus}.State"], bytes(32), old, new, UUID(int=890+bus))
                 capture.writer.submit(Window(events=((event.time_ns, item),), end_ns=event.time_ns))
             if event.state != 'SENT':
                 return
@@ -282,9 +283,10 @@ def simulate(build, root, seed, *, multicast=False):
                 if row is None:
                     continue
                 source = native.request(f'input {i}').split()
-                if len(source) != 4 or source[0] != 'input':
+                if len(source) != 7 or source[0] != 'input':
                     raise RuntimeError('Original input evidence unavailable')
-                row = replace(row, input_origin=InputOrigin(*map(int, source[1:]), chosen[0] if chosen else 0))
+                row = replace(row, input_origin=InputOrigin(*map(int, source[1:4]), chosen[0] if chosen else 0,
+                                                           *map(int, source[4:])))
                 capture.rows.append(row)
                 acquisition.publish((boots[0], GENERATION), row.slot, row.source_ns, row, now_ns=now)
                 for peer in peers:
@@ -307,13 +309,16 @@ def simulate(build, root, seed, *, multicast=False):
 
         for event in can.advance(STOP + MS):
             bus_event(event)
-        counters = [native.request(f'diagnostics {i}').split()[1:] for i in range(4)]
+        names = ('accepted', 'bus_off', 'expired', 'queue_full', 'invalid', 'denied', 'stale',
+                 'peak', 'deadline_misses')
+        counters = [dict(zip(names, map(int, native.request(f'diagnostics {i}').split()[1:]), strict=True))
+                    for i in range(4)]
         providers = {}
         for lane, diag in enumerate(can.diagnostics()):
             providers[f'System.Can.{lane}.Tx'] = (sum(
                 event['state'] == 'SENT' and event['bus'] == lane and
                 event['request']['application_request_id'] is not None for event in trace), STOP + MS)
-            providers[f'System.Core.{lane}.DeadlineMiss'] = (int(counters[lane][-1]), STOP + MS)
+            providers[f'System.Core.{lane}.DeadlineMiss'] = (counters[lane]['deadline_misses'], STOP + MS)
             providers[f'System.Can.{lane}.Drops'] = (diag['outcomes'].get('DROPPED', 0), STOP + MS)
             providers[f'System.Can.{lane}.State'] = (3 if diag['off'] else 1, STOP + MS)
         capture.flush(STOP + MS)
@@ -325,9 +330,9 @@ def simulate(build, root, seed, *, multicast=False):
             raise RuntimeError('Reference applications did not shut down cleanly')
     return {'seed': seed, 'catalog': catalog.sha256, 'initial_revision': dataset.identity,
             'final_revision': final_revision, 'admission': design['admission'], 'commits': commits,
-            'native_tx_diagnostics': [list(map(int, row)) for row in counters],
+            'native_tx_diagnostics': counters,
             'virtual_can': can.diagnostics(), 'wire': model.trace, 'can': trace,
-            'capture': {key: capture.report[key] for key in ('status', 'segments', 'dropped_windows',
+            'capture': {key: capture.report[key] for key in ('status', 'segments', 'bytes_committed', 'dropped_windows',
                                                              'dropped_raw', 'dropped_core', 'dropped_observations')}}
 
 

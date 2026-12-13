@@ -54,7 +54,12 @@ public:
     void end() noexcept { active_ = false; }
 
     std::optional<signal_store::Value> read(std::uint16_t slot) const noexcept {
-        if (!active_) return std::nullopt;
+        return active_ ? captured(slot) : std::nullopt;
+    }
+
+    // Internal capture by the dispatch owner after the hook. The SDK read
+    // remains inaccessible outside the active snapshot.
+    std::optional<signal_store::Value> captured(std::uint16_t slot) const noexcept {
         const auto position = std::lower_bound(slots_.begin(), slots_.end(), slot);
         if (position == slots_.end() || *position != slot) return std::nullopt;
         return values_[position - slots_.begin()];
