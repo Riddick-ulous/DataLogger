@@ -1,5 +1,11 @@
 # Implementation status — Run 001
 
+## WP1.12 / FL08 Function Library Integration · 2026-12-13
+
+Partial host integration on `vclp-functionlibrary-integration`; **not merge-ready**. FL01–FL07 are frozen at `a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493`. The isolated published runner passed 212/212 test executions across GCC/Clang Release and ASan/UBSan. The optional central CMake module, C/C++ link probes, native REG-16 prefix through Capture and existing ABI reference passed isolated host tests. All 81 source blob identities match the reviewed library. Resource metadata, WP1.10 declared host budget example and generated function reference are available. WP5.06 handoff uses the existing draft interfaces without changing applications.
+
+Full pinned root build, plan/policy and repository regression are blocked by checkout/toolchain availability. REG-16 remains open: the native fixture exercises direct parameter-bank activation, not an authorized Dataset transaction and independent MDF readback. Windows/MSVC, ARM, Qt and physical G4 remain unqualified. No acceptance or gate status is promoted. See [FL08 merge-readiness](function_library/merge-readiness.md) and [machine-readable host summary](function_library/host-summary.json).
+
 ## Virtual CAN, Signal Stimulation and Connected SIL · 2026-12-13
 
 Verified implementation through `0bb58c1`. All timing here is logical host

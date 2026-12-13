@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "work_package": "WP5.06",
+  "status": "PREPARED_NOT_IMPLEMENTED",
+  "source_revision": "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+  "interface_revision": "047c7c322afedb18fa4e332a649470be97e5eb70",
+  "interface_git_blob_sha1": "3727a8e42543d5b1467d2eb4817ca1b8c0e67282",
+  "apps": [
+    {
+      "owner": "Dynamics",
+      "user_core": 0,
+      "period_ns": 10000000,
+      "deadline_ns": 10000000,
+      "inputs": [
+        "bba0407f-8698-57f2-84b4-452822589548"
+      ],
+      "outputs": [
+        "96128d99-6cac-5f43-9d6d-e6e67c77867f"
+      ],
+      "declared_execution_budget_ns": 1000000,
+      "stack_bytes": 16384,
+      "state_bytes": 4096,
+      "workspace_bytes": 16384,
+      "max_output_values_per_release": 1,
+      "can_requests_per_release": 1,
+      "input_descriptors": [
+        {
+          "object_id": "bba0407f-8698-57f2-84b4-452822589548",
+          "name": "Reference.Dynamics.YawRate",
+          "owner": "PlantCAN",
+          "bus": 0,
+          "identifier": 1280,
+          "message": "DynamicsPlant",
+          "signal": "YawRate",
+          "unit": "rad/s",
+          "dimension": "angular_velocity"
+        }
+      ],
+      "output_descriptors": [
+        {
+          "object_id": "96128d99-6cac-5f43-9d6d-e6e67c77867f",
+          "name": "Reference.Dynamics.Sideslip",
+          "owner": "Dynamics",
+          "bus": 0,
+          "identifier": 1281,
+          "message": "DynamicsReport",
+          "signal": "Sideslip",
+          "unit": "rad",
+          "dimension": "angle"
+        }
+      ],
+      "candidate_functions": [
+        "vclp_fn_pt1_alpha_f64",
+        "vclp_fn_smooth_init_f64",
+        "vclp_fn_smooth_step_f64",
+        "vclp_fn_eng_slip_angle_f64",
+        "vclp_fn_kf_predict_f64"
+      ],
+      "missing": [
+        "vehicle-frame longitudinal/lateral velocity with compatible timestamps or an admitted estimator model and measurements",
+        "minimum speed and appropriate filter calibration"
+      ],
+      "note": "Yaw rate alone does not determine sideslip."
+    },
+    {
+      "owner": "Traction",
+      "user_core": 1,
+      "period_ns": 5000000,
+      "deadline_ns": 5000000,
+      "inputs": [
+        "8e871fbf-eaae-5e03-8d95-bcf0b0ad10a6"
+      ],
+      "outputs": [
+        "a82134fb-77a6-5219-bcfb-3e0e6ee0bd38"
+      ],
+      "declared_execution_budget_ns": 500000,
+      "stack_bytes": 16384,
+      "state_bytes": 4096,
+      "workspace_bytes": 16384,
+      "max_output_values_per_release": 1,
+      "can_requests_per_release": 1,
+      "input_descriptors": [
+        {
+          "object_id": "8e871fbf-eaae-5e03-8d95-bcf0b0ad10a6",
+          "name": "Reference.Traction.WheelSpeed",
+          "owner": "PlantCAN",
+          "bus": 1,
+          "identifier": 1282,
+          "message": "TractionPlant",
+          "signal": "WheelSpeed",
+          "unit": "rad/s",
+          "dimension": "angular_velocity"
+        }
+      ],
+      "output_descriptors": [
+        {
+          "object_id": "a82134fb-77a6-5219-bcfb-3e0e6ee0bd38",
+          "name": "Reference.Traction.TorqueLimit",
+          "owner": "Traction",
+          "bus": 1,
+          "identifier": 1283,
+          "message": "TractionReport",
+          "signal": "TorqueLimit",
+          "unit": "Nm",
+          "dimension": "torque"
+        }
+      ],
+      "candidate_functions": [
+        "vclp_fn_eng_wheel_speed_f64",
+        "vclp_fn_eng_slip_ratio_f64",
+        "vclp_fn_eng_torque_limit_f64"
+      ],
+      "missing": [
+        "rolling radius",
+        "ground speed",
+        "minimum speed",
+        "available torque and power limits; motor speed/gear relationship if applicable"
+      ],
+      "note": "Wheel speed alone does not determine traction torque."
+    },
+    {
+      "owner": "Thermal",
+      "user_core": 2,
+      "period_ns": 100000000,
+      "deadline_ns": 100000000,
+      "inputs": [
+        "df532cb2-805d-52d2-abf6-97184d5e1bcb"
+      ],
+      "outputs": [
+        "304cbfec-15a4-5030-b22d-248b6adaf421"
+      ],
+      "declared_execution_budget_ns": 10000000,
+      "stack_bytes": 16384,
+      "state_bytes": 4096,
+      "workspace_bytes": 16384,
+      "max_output_values_per_release": 1,
+      "can_requests_per_release": 1,
+      "input_descriptors": [
+        {
+          "object_id": "df532cb2-805d-52d2-abf6-97184d5e1bcb",
+          "name": "Reference.Thermal.CoolantTemperature",
+          "owner": "PlantCAN",
+          "bus": 2,
+          "identifier": 1284,
+          "message": "ThermalPlant",
+          "signal": "CoolantTemperature",
+          "unit": "K",
+          "dimension": "temperature"
+        }
+      ],
+      "output_descriptors": [
+        {
+          "object_id": "304cbfec-15a4-5030-b22d-248b6adaf421",
+          "name": "Reference.Thermal.CoolingRequest",
+          "owner": "Thermal",
+          "bus": 2,
+          "identifier": 1285,
+          "message": "ThermalReport",
+          "signal": "CoolingRequest",
+          "unit": "1",
+          "dimension": "scalar"
+        }
+      ],
+      "candidate_functions": [
+        "vclp_fn_eng_derating_f64",
+        "vclp_fn_eng_thermal_rc_f64"
+      ],
+      "missing": [
+        "authorized temperature thresholds and application cooling-request convention",
+        "ambient temperature, heat input, resistance, heat capacity and explicit time step if thermal model is used"
+      ],
+      "note": "No new thermal network or request policy."
+    },
+    {
+      "owner": "Energy",
+      "user_core": 3,
+      "period_ns": 50000000,
+      "deadline_ns": 50000000,
+      "inputs": [
+        "9b8dc8e5-d0be-525c-b842-cfc392d8322b"
+      ],
+      "outputs": [
+        "8d8ddf5a-9c81-5f8b-845c-900f69fbcf27"
+      ],
+      "declared_execution_budget_ns": 5000000,
+      "stack_bytes": 16384,
+      "state_bytes": 4096,
+      "workspace_bytes": 16384,
+      "max_output_values_per_release": 1,
+      "can_requests_per_release": 1,
+      "input_descriptors": [
+        {
+          "object_id": "9b8dc8e5-d0be-525c-b842-cfc392d8322b",
+          "name": "Reference.Energy.BusVoltage",
+          "owner": "PlantCAN",
+          "bus": 3,
+          "identifier": 1286,
+          "message": "EnergyPlant",
+          "signal": "BusVoltage",
+          "unit": "V",
+          "dimension": "voltage"
+        }
+      ],
+      "output_descriptors": [
+        {
+          "object_id": "8d8ddf5a-9c81-5f8b-845c-900f69fbcf27",
+          "name": "Reference.Energy.PowerLimit",
+          "owner": "Energy",
+          "bus": 3,
+          "identifier": 1287,
+          "message": "EnergyReport",
+          "signal": "PowerLimit",
+          "unit": "W",
+          "dimension": "power"
+        }
+      ],
+      "candidate_functions": [
+        "vclp_fn_eng_electrical_power_f64",
+        "vclp_fn_eng_battery_step_f64",
+        "vclp_fn_eng_battery_limits_f64"
+      ],
+      "missing": [
+        "current, capacity and initial SOC",
+        "open circuit voltage, internal resistance, terminal voltage and current limits for power-limit model"
+      ],
+      "note": "Bus voltage alone does not determine available power."
+    }
+  ],
+  "requirements": [
+    "Use existing Catalog/Task bindings. Missing signals and parameters need explicit WP5.06 owner review and admission.",
+    "No default/synthetic values, additional authority or duplicate physical models.",
+    "Do not use measured host benchmark time as declared target budget. Verify target sizeof and simultaneous workspace lifetimes.",
+    "Link only the optional library to the actual applications; preserve ABI and use FL07 quality/provenance handling."
+  ],
+  "application_changes": 0
+}
