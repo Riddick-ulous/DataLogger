@@ -8,12 +8,12 @@
     {
       "id": "VE-A02",
       "status": "PARTIAL",
-      "evidence": "All 44 selected sources statically read; 1350 indexed statements, signatures and lexical graph; semantic units/state/reachability review remains."
+      "evidence": "All 44 selected sources statically read; 1350 indexed statements, signatures and lexical graph; semantic units/state/reachability review remains. Rev 0.3 targeted state/coupling and dimensional source analysis, 16 new architecture-critical findings; proposed model-family contracts."
     },
     {
       "id": "VE-A03",
       "status": "PARTIAL",
-      "evidence": "Rev 0.1 MF5.2 findings retained; independent reference and contact/validity contract not qualified."
+      "evidence": "Rev 0.1 MF5.2 findings retained; independent reference and contact/validity contract not qualified. Force-law vs inverse vs QSS capacity boundary traced; signs, calibrated domain and independent coefficient reference remain unresolved."
     },
     {
       "id": "VE-A04",
@@ -23,12 +23,12 @@
     {
       "id": "VE-A05",
       "status": "PARTIAL",
-      "evidence": "All 24 identified MLAPP/MLX/SLX containers read and selected XML verified; 13 apps, 395 method declarations, 287 binding candidate lines. Callback behavior not exhaustively assessed."
+      "evidence": "All 24 identified MLAPP/MLX/SLX containers read and selected XML verified; 13 apps, 395 method declarations, 287 binding candidate lines. Callback behavior not exhaustively assessed. Seven architecture-critical GUI/Live Script sources traced to parameter producer/geometry paths; exhaustive semantics still open."
     },
     {
       "id": "VE-A06",
       "status": "PARTIAL",
-      "evidence": "Data manifest; nested structs, objects, large files, schema migration not fully decoded."
+      "evidence": "Data manifest; nested structs, objects, large files, schema migration not fully decoded. Eight representative MAT files metadata decoded, including nested experiment struct; two partial opaque payloads; older capacity unit and remaining dataset variants unresolved."
     },
     {
       "id": "VE-A07",
@@ -63,12 +63,12 @@
     {
       "id": "VE-A13",
       "status": "DRAFT COMPLETE",
-      "evidence": "Independent V1–V4 strategy specified; thresholds pending approval."
+      "evidence": "Independent V1–V4 strategy specified; thresholds pending approval. Ten synthetic analytical sanity/counterexample assertions executed in JavaScript; no MATLAB/VCLP code execution."
     },
     {
       "id": "VE-A14",
       "status": "GATE ASSESSED — OPEN",
-      "evidence": "Closure rejected because detailed semantic inventory, data/provenance and model contracts incomplete."
+      "evidence": "Open after Rev 0.3 semantic review; owner disposition, model sign/domain, full schema/rights and independent baseline remain."
     }
   ],
   "gate": "OPEN"

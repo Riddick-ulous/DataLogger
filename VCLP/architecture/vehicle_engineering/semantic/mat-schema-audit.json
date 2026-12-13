@@ -1,7 +1,7 @@
 {
   "status": "PARTIAL representative schema decode; no data arrays or coefficient values published",
   "source_commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
-  "decoder_scope": "MAT v5 little-endian, zlib Adler32 validated, nested cells/struct metadata; MATLAB objects not decoded, no MATLAB runtime cross-check",
+  "decoder_scope": "MAT v5 little-endian, zlib Adler32 validated, nested cells/struct metadata; MATLAB objects not decoded, no MATLAB runtime cross-check; unsupported opaque/object header fields intentionally not interpreted. GUI evidence source line positions refer to extracted CDATA; non-ASCII labels may show byte-decoding artifacts.",
   "records": [
     {
       "id": "VE-DATA-015",
@@ -2147,13 +2147,8 @@
         },
         {
           "name": "MCOS",
-          "dimensions": [
-            1181903220
-          ],
           "class": "opaque",
-          "logical": false,
-          "complex": false,
-          "decode_status": "object/function/opaque payload not decoded"
+          "decode_status": "Unsupported payload; standard matrix header assumptions invalid; name token is not an authoritative variable name."
         },
         {
           "name": "KinematicPointsFront",
@@ -2719,11 +2714,8 @@
               },
               "TrackFileName": {
                 "name": "MCOS",
-                "dimensions": [],
                 "class": "opaque",
-                "logical": false,
-                "complex": false,
-                "decode_status": "object/function/opaque payload not decoded"
+                "decode_status": "Unsupported payload; standard matrix header assumptions invalid; name token is not an authoritative variable name."
               },
               "brakeFunction": {
                 "name": "",

@@ -10,3 +10,10 @@ Draft documentation sub-tree under existing VCLP architecture; not an approved r
 - [SysInspect integration](sysinspect-integration.md) · [Verification architecture](verification-architecture.md) · [ADRs](architecture-decisions.md) · [Development plan](implementation-plan.md)
 
 - [Publication evidence](publication-evidence.md)
+
+## VE-WP00 semantic review · Rev 0.3
+
+- [Semantic review](semantic/semantic-review.md) · [Parameter migration](semantic/parameter-migration.md) · [MAT schemas](semantic/mat-schema-audit.json) · [GUI producer evidence](semantic/gui-parameter-evidence.json)
+- [Model family contracts](semantic/model-contract-matrix.json) · [Analytical checks](semantic/analytical-checks.json) · [VE-WP01 ADR review packet](architecture-review-rev0.2.md)
+
+VE-WP00 remains open; VE-WP01 review preparation only. No final architecture approval.
