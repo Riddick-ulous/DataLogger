@@ -23,6 +23,7 @@ class EngineeringSession:
         self.closed = False
         self._transactions = {}
         self._patch_requests = {}
+        self._patch_intents = {}
         self.calibration_fences = {}
 
     def close(self):
@@ -88,7 +89,8 @@ class EngineeringSession:
 
     def stage_patch(self, identity, base, edits, now, *, expected=None):
         self._check_new_transaction(identity)
-        request = sha256(canonical_bytes([base, edits, expected])).hexdigest()
+        intent = canonical_bytes([base, edits, expected])
+        request = sha256(intent).hexdigest()
         if identity in self._transactions:
             if self._patch_requests.get(identity) != request:
                 raise ValueError('Transaction identity already used for different intent')
@@ -99,32 +101,37 @@ class EngineeringSession:
             if current.identity != base:
                 raise ValueError('stale calibration base')
         else:
-            if not isinstance(edits, list) or not 1 <= len(edits) <= 128:
-                raise ValueError('Invalid calibration edits')
-            objects = [edit.get('object') if isinstance(edit, dict) else None for edit in edits]
-            if any(not isinstance(key, str) for key in objects):
-                raise ValueError('Invalid patch write set')
-            original = self.calibration.history.get(base)
-            if original is None:
-                raise ValueError('Unknown calibration base')
-            if not all(self.authorize(self.principal, 'CELL', key) for key in objects):
-                raise PermissionError('Calibration edit object is denied')
-            keys = ('objects', 'dependencies')
-            if not isinstance(expected, dict) or set(expected) != set(keys):
-                raise ValueError('Expected object and dependency revision sets are required')
-            baseline = dict(zip(keys, revision_sets(self.calibration.catalog, original, objects)))
-            if expected != baseline:
-                raise ValueError('Expected revisions do not match the authoritative base and dependency set')
-            actual = dict(zip(keys, revision_sets(self.calibration.catalog, current, objects)))
-            conflicts = sorted(key for kind in keys for key, revision in baseline[kind].items()
-                               if actual[kind].get(key) != revision)
-            if conflicts:
-                raise ValueError('Calibration conflict: ' + ', '.join(conflicts))
+            self._verify_patch_revisions(base, edits, expected, current)
         target = materialize(self.calibration.catalog, current, edits,
                              lambda obj: self.authorize(self.principal, 'CELL', obj))
         self.stage(identity, current.identity, target, now, request_audit=(base, request))
         self._patch_requests[identity] = request
+        if expected is not None:
+            self._patch_intents[identity] = intent
         return target.identity
+
+    def _verify_patch_revisions(self, base, edits, expected, current):
+        if not isinstance(edits, list) or not 1 <= len(edits) <= 128:
+            raise ValueError('Invalid calibration edits')
+        objects = [edit.get('object') if isinstance(edit, dict) else None for edit in edits]
+        if any(not isinstance(key, str) for key in objects):
+            raise ValueError('Invalid patch write set')
+        original = self.calibration.history.get(base)
+        if original is None:
+            raise ValueError('Unknown calibration base')
+        if not all(self.authorize(self.principal, 'CELL', key) for key in objects):
+            raise PermissionError('Calibration edit object is denied')
+        keys = ('objects', 'dependencies')
+        if not isinstance(expected, dict) or set(expected) != set(keys):
+            raise ValueError('Expected object and dependency revision sets are required')
+        baseline = dict(zip(keys, revision_sets(self.calibration.catalog, original, objects)))
+        if expected != baseline:
+            raise ValueError('Expected revisions do not match the authoritative base and dependency set')
+        actual = dict(zip(keys, revision_sets(self.calibration.catalog, current, objects)))
+        conflicts = sorted(key for kind in keys for key, revision in baseline[kind].items()
+                           if actual[kind].get(key) != revision)
+        if conflicts:
+            raise ValueError('Calibration conflict: ' + ', '.join(conflicts))
 
     def merge_datasets(self, base, left, right):
         self._check('read', 'dataset')
@@ -145,7 +152,16 @@ class EngineeringSession:
         self.calibration.validate(self._own(identity, "validate"), time_ns)
 
     def prepare(self, identity, time_ns):
-        self.calibration.prepare(self._own(identity, "prepare"), time_ns)
+        tx = self._own(identity, "prepare")
+        current = self.calibration.active
+        if tx.base != current.identity and identity in self._patch_intents:
+            base, edits, expected = json.loads(self._patch_intents[identity])
+            self._verify_patch_revisions(base, edits, expected, current)
+            target = materialize(self.calibration.catalog, current, edits,
+                                 lambda obj: self.authorize(self.principal, 'CELL', obj))
+            tx = self.calibration.rebase_staged(tx, target, time_ns, request_audit=(base, self._patch_requests[identity]))
+            self._transactions[identity] = tx
+        self.calibration.prepare(tx, time_ns)
 
     def activate_at_boundary(self, identity, time_ns):
         self.calibration.activate_at_boundary(self._own(identity, "activate"), time_ns)

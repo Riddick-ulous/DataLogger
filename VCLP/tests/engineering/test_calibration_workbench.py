@@ -93,6 +93,9 @@ class CalibrationWorkbenchTest(unittest.TestCase):
             x = patch(scalar, 'scalar', [], 3.0, left)
             y = patch(curve, 'cell', [1], 6.0, right)
             target = a.call('calibration-patch', **x)
+            y_staged = b.call('calibration-patch', **y)
+            conflicting = patch(scalar, 'scalar', [], 4.0, left)
+            b.call('calibration-patch', **conflicting)
             with self.assertRaises(RemoteError):
                 b.call('calibration-patch', **x)
             with self.assertRaises(RemoteError):
@@ -101,16 +104,24 @@ class CalibrationWorkbenchTest(unittest.TestCase):
                 a.call(phase, tx=x['tx'])
             self.assertEqual(a.call('calibration-patch', **x), target)
             with self.assertRaisesRegex(RemoteError, 'Calibration conflict'):
+                b.call('prepare', tx=conflicting['tx'])
+            self.assertEqual(b.call('status')['active_revision'], target)
+            with self.assertRaisesRegex(RemoteError, 'Calibration conflict'):
                 b.call('calibration-patch', **patch(scalar, 'scalar', [], 4.0, left))
             with self.assertRaises(RemoteError) as stale:
                 b.call('calibration-patch', **(y | {'context': y['context'] | {'boot': str(uuid4())}}))
             self.assertEqual(stale.exception.code, 'STALE_GENERATION')
-            y_target = b.call('calibration-patch', **y)
             for phase in ('prepare', 'activate'):
                 b.call(phase, tx=y['tx'])
+            y_target = b.call('calibration-patch', **y)
+            self.assertNotEqual(y_target, y_staged)
             self.assertEqual(b.call('status')['active_revision'], y_target)
             self.assertEqual(b.call('parameter', object=scalar), 3.0)
             self.assertEqual(b.call('parameter', object=curve)['values'][1], 6.0)
+            from services.calibration.recovery import recover_requests
+
+            recovered = recover_requests(Path(folder) / 'calibration.journal')
+            self.assertEqual(recovered[UUID(y['tx'])], ('operator', y_target, 'APPLIED'))
 
     def test_recording_backpressure_rejects_before_native_activation(self):
         from threading import Event

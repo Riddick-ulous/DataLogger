@@ -167,6 +167,22 @@ class LocalCalibration:
             raise
         self._record(tx, now, "VALIDATE", "SUCCEEDED")
 
+    def rebase_staged(self, tx, target, now, *, request_audit):
+        """Record a verified patch target before attempting native preparation."""
+        self._check_owner()
+        if self.transactions.get(tx.identity) != (tx, "STAGED"):
+            raise ValueError("transaction is not staged")
+        if self.pending is not None:
+            raise RuntimeError("local bank already reserved")
+        if self.runtime.revision() != self.active.identity:
+            raise ValueError("native calibration has changed")
+        updated = Transaction(tx.identity, tx.actor, self.active.identity,
+                              Dataset.load(self.catalog, target.serialized, target.identity))
+        self._authorize(updated, now, "PREPARE")
+        self._record(updated, now, "PREPARE", "STARTED", request_audit=request_audit)
+        self.transactions[tx.identity] = (updated, "STAGED")
+        return updated
+
     def prepare(self, tx, now):
         self._check_owner()
         self._authorize(tx, now, "PREPARE")

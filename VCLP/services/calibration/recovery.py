@@ -6,6 +6,7 @@ from uuid import UUID
 def recover_requests(path):
     """Return original actors, targets and terminal status; incomplete applies are uncertain."""
     requests = {}
+    patch_intents = {}
     if not path.exists():
         return requests
     with path.open(encoding="utf-8") as journal:
@@ -17,9 +18,16 @@ def recover_requests(path):
                 if identity in requests:
                     raise ValueError("duplicate transaction in calibration audit")
                 requests[identity] = (row["actor"], row["target"], "STAGED")
+                if row.get('request_sha256') and row.get('requested_base'):
+                    patch_intents[identity] = row['requested_base'], row['request_sha256']
             if identity not in requests or outcome == "REJECTED":
                 continue
             actor, target, status = requests[identity]
+            if phase == "PREPARE" and outcome == "STARTED":
+                intent = row.get('requested_base'), row.get('request_sha256')
+                if status != "STAGED" or actor != row["actor"] or patch_intents.get(identity) != intent:
+                    raise ValueError("calibration audit rebase does not match the staged patch")
+                target = row["target"]
             if (actor, target) != (row["actor"], row["target"]):
                 raise ValueError("calibration audit identity changed")
             if phase == "ACTIVATE":
