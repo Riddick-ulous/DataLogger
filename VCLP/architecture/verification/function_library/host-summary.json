@@ -6,7 +6,7 @@
   "merge_ready": false,
   "source_revision": "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
   "initial_integration_revision": "11326be312934fe43414f1762fd1d940bf1450e9",
-  "latest_imported_integration_revision": "51ccb23bb1dde05b62c9f8835c4f14cab8bb579b",
+  "latest_imported_integration_revision": "3f69fefaf1a362a4af1eee985a09e1e8f8d72c0c",
   "qualification_source_revision": "047c7c322afedb18fa4e332a649470be97e5eb70",
   "library_version": "0.7.0",
   "source_git_blob_sha1": {
@@ -235,7 +235,8 @@
       "SKIP": 0
     },
     "ctest_sha256": "7da5729f6a290047b2f66696f4001c1aedee0900c545ba2475a1033165267520",
-    "reason": "Full repository checkout and pinned CMake/Ninja/Python toolchain not available; root pins unchanged."
+    "reason": "Full repository checkout and pinned CMake/Ninja/Python toolchain not available; root pins unchanged.",
+    "authorized_capture_test": "PASS (isolated parent CMake/CTest; four tests)"
   },
   "abi_sdk": {
     "status": "PASS",
@@ -263,9 +264,22 @@
     "capture_drops": 1,
     "scope": "Actual Store, TaskSnapshot, native app, Function Library, native ParameterBank prepare/activate, StoreReceiver, CommittedQueue; invalid input, fallback/recovery, source reset, lifecycle reset, publication and Capture capacity failure.",
     "blockers": [
-      "Direct fixture bank revisions are not canonical authorized Dataset digests; LocalCalibration end-to-end transaction not demonstrated.",
-      "Pinned asammdf and mdfreader unavailable; no MDF serialization, independent readback or dataset history reconstruction performed."
-    ]
+      "Connected existing SegmentWriter and mdfreader positive execution blocked by unavailable pinned dependencies; test definition and prerequisite rejection implemented.",
+      "Full pinned VCLP checkout/toolchain and root regressions remain blocked."
+    ],
+    "authorized_capture": {
+      "status": "PASS",
+      "configurations": 4,
+      "recorded_commits": 13,
+      "recorded_rows": 35,
+      "checkpoints_ns": [
+        0,
+        45,
+        125
+      ],
+      "evidence": "reg16-qualification-summary.json"
+    },
+    "connected_mdf_status": "BLOCKED"
   },
   "resource_manifest": {
     "status": "PASS",

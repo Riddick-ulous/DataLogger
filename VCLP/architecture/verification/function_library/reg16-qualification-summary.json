@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "increment": "FL08",
+  "baseline": "f19573946693bdcb7a680a8b5dd3c8c05eda4644",
+  "reviewed_library_revision": "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+  "imported_integration_revision": "3f69fefaf1a362a4af1eee985a09e1e8f8d72c0c",
+  "status": "PARTIAL",
+  "merge_ready": false,
+  "source_git_blob_sha1": {
+    "VCLP/tests/function_library/reg16_authorized.cpp": "7133091c12169a4a75036650101a4a22829c7d40",
+    "VCLP/tests/function_library/reg16_authorized.py": "b719fec640f4cbd5a579e289703209059a9fa512",
+    "VCLP/tests/function_library/reg16_mdf.py": "1dc7adc1b265c8a3f9989234097f3765e8e4e5ac",
+    "VCLP/cmake/FunctionLibrary.cmake": "b5dc70145bb43710ce358208067ec4015ca7e92e"
+  },
+  "materialized_dependency_git_blob_sha1": {
+    "VCLP/contracts/catalog/model.py": "8005da4bce2db12636f3919a7c61c655b7cb964e",
+    "VCLP/core/catalog/catalog.py": "c70aa9a34747e4bf12d28399e96b87afe96b33af",
+    "VCLP/core/datasets/revision.py": "6a68b368295a9bf019a7c135971f6942c2f231f5",
+    "VCLP/services/calibration/local.py": "4b013bbc5161283e938ed502f7f5ff25770280c6",
+    "VCLP/tests/function_library/reg16_app.c": "09bb31c2ed35d8c088e5f8a14bc1b56ae36a1fa1",
+    "VCLP/core/runtime/host.cpp": "883a22b0960171f245d3be110546e5b7d1c086ab",
+    "VCLP/core/runtime/host.hpp": "00b8fc2017fe6cb4cd300edcceb2670d41db1a3b",
+    "VCLP/core/runtime/parameter_image.hpp": "fee6714507034200c30a6854ee933c2498134217",
+    "VCLP/core/runtime/store_receiver.hpp": "a09d95cf6e47edfeef2765abda58ae5939dfab50",
+    "VCLP/core/lifecycle/host.hpp": "d6bba93d623092d82de417c20f117185cd999cd7",
+    "VCLP/core/scheduler/task_snapshot.hpp": "1e4006d6b6615a9e87d530156571b1cc6757a8ee",
+    "VCLP/core/signal_store/store.hpp": "987e17aa433ac6beca3a54300f944202e111e017",
+    "VCLP/services/capture/committed.hpp": "a43d7584daba769bf63089e5ec2e0118877d8ff7",
+    "VCLP/contracts/abi/vclp_abi.h": "2ec5accd2e64576249f2fb0159785b39c89a6072",
+    "VCLP/ci/mdf-poc-requirements.txt": "90a3aa469c66c41b0803f812f3af0a3f9bda49cf"
+  },
+  "authorized_capture": {
+    "status": "PASS",
+    "runs": [
+      {
+        "configuration": "gcc-release",
+        "compiler_version": "14.2.0",
+        "binary_sha256": "f1ef05fd8e723166c9e45d5399f81ada4d3134215cd2034adfc18d47f8d86f88",
+        "status": "PASS",
+        "capture_sha256": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+        "live_callback_audit": "PASS",
+        "sanitizers": []
+      },
+      {
+        "configuration": "clang-release",
+        "compiler_version": "17.0.0",
+        "binary_sha256": "a7d322a00139f96f85758a1fc167f8463b584084c7d1427f9089a5320985681a",
+        "status": "PASS",
+        "capture_sha256": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+        "live_callback_audit": "PASS",
+        "sanitizers": []
+      },
+      {
+        "configuration": "gcc-sanitized",
+        "compiler_version": "14.2.0",
+        "binary_sha256": "4f0bb664c349f7c70d064cb7f5502c24524034dd34c03b3a63569ed1fe1fc06e",
+        "status": "PASS",
+        "capture_sha256": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+        "live_callback_audit": "PASS",
+        "sanitizers": [
+          "ASan",
+          "UBSan"
+        ]
+      },
+      {
+        "configuration": "clang-sanitized",
+        "compiler_version": "17.0.0",
+        "binary_sha256": "c69002c3f25c212b9f3f2c4c3f48a745174839db2984b82b9c7dc58d93e9fa13",
+        "status": "PASS",
+        "capture_sha256": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+        "live_callback_audit": "PASS",
+        "sanitizers": [
+          "ASan",
+          "UBSan"
+        ]
+      }
+    ],
+    "recorded_commits": 13,
+    "recorded_rows": 35,
+    "checkpoints_ns": [
+      0,
+      45,
+      125
+    ],
+    "catalog_sha256": "b51a177967a5df5778eb61b785965f8f630e60af43434584a16d92bccdd28842",
+    "dataset_digests": [
+      "b5622d70139ef97806e4e7633ec264b1e3c0ee0b7ce778da514480162bdfbad1",
+      "31baae9f4845de61b4fce5aec03fd5db31b2304d954829d27a82d49d1128e804"
+    ],
+    "journal_entries": 19,
+    "source_scope": "actual LocalCalibration and canonical Dataset, test-only synchronous native bank adapter, native C11 app, native capture observations; logical dispatch strand; in-memory journal; live callback audit; not MDF evidence",
+    "resource_exhaustion": "covered by existing REG16.native_prefix test; not repeated in authorized scenario"
+  },
+  "central_module": {
+    "status": "PASS",
+    "scope": "isolated parent Release configuration, not the pinned VCLP root",
+    "ctest_counts": {
+      "PASS": 4,
+      "FAIL": 0,
+      "SKIP": 0
+    },
+    "junit_sha256": "be8c6f13e02a8afed7dd1c9a7da3e45866ddca6a8f80b4fe14bf06ec2ce52326",
+    "capture_sha256": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f"
+  },
+  "connected_mdf": {
+    "status": "BLOCKED",
+    "test": "REG16.connected_mdf",
+    "implementation": "opt-in test definition; syntax and prerequisite rejection verified; positive path NOT_RUN",
+    "dependency_mismatches": 14,
+    "missing": [
+      "asammdf",
+      "canmatrix",
+      "deflate",
+      "isal",
+      "mdfreader",
+      "zstd"
+    ],
+    "ctest_exit_code": 8,
+    "test_process_exit_code": 2,
+    "junit_sha256": "43c0e104601e9236994adad48e7f95ad5fcb9ecafae58920d29fb30ce52516fd",
+    "preflight_sha256": "d066b9fe3dded91ac296171ab5e61d9dc54489b6f08c0793211d5eeb52869c07",
+    "mf4_created": false,
+    "independent_readback": "NOT_RUN",
+    "note": "Nonzero CTest is intentional for an explicitly requested qualification with unavailable dependencies; not a numerical or recorder failure."
+  },
+  "full_pinned_regression": {
+    "status": "BLOCKED",
+    "tests_executed": 0,
+    "reason": "No complete checkout in isolated test container; Git DNS resolution failure; pinned toolchain missing. No pins loosened.",
+    "expected": {
+      "cmake": "4.5.1",
+      "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+      "python": "3.12.14",
+      "gcc": "14.2.0"
+    },
+    "actual": {
+      "cmake": "3.31.6",
+      "ninja": "1.12.1",
+      "python": "3.13.5",
+      "gcc": "14.2.0"
+    },
+    "preflight_sha256": "cfe97901461ad62acf2dac6eccf9b542a34b3c396dd9e230831737a9ab6b5e38",
+    "checkout_exit_code": 128,
+    "pip_download_exit_code": 1
+  },
+  "target_wcet_ns": null,
+  "physical_g4": "NOT_RUN",
+  "archive": {
+    "filename": "FL08-reg16-qualification-evidence.zip",
+    "sha256": "3ef4abf5adeca0dee897866fefbb1dcc7eeb0a52813320ca789bf4390f1f2518",
+    "bytes": 24017
+  }
+}
