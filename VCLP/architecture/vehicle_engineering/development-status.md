@@ -1,0 +1,3 @@
+# Development handover
+
+Phase 1 OPEN; baseline verified; Phase 2 pending draft; Phase 3 NOT STARTED. Branch vclp-vehicle-engineering-development from a935ab566868a7fe9615934ddfe4594614b2d09e. Current committed revision to be obtained from git rev-parse HEAD; do not treat base as published HEAD. Next: review the generated inventories, verify model contracts, nested MAT fields, source-call reachability and data rights; draft architecture without approving interfaces. No product implementation or test execution. See [closure assessment](phase1-closure.md) and [integration dependencies](integration-dependencies.md).

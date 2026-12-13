@@ -1,0 +1,830 @@
+{
+  "status": "provisional",
+  "dependencies": [
+    {
+      "feature": "VE-D01",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D02",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D03",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D04",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D05",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D06",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D07",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D08",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D09",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D10",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D11",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D12",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D13",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D14",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-D15",
+      "existing_work_packages": [
+        "WP3.04",
+        "WP4.08",
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V01",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V02",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V03",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V04",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V05",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V06",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V07",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V08",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V09",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [
+        "VE-V08"
+      ],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V10",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V11",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V12",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V13",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V14",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V15",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V16",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V17",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V18",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V19",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V20",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V21",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V22",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-V23",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P01",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P02",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P03",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P04",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P05",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P06",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P07",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P08",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P09",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P10",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [
+        "VE-P09"
+      ],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P11",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P12",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P13",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-P14",
+      "existing_work_packages": [
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T01",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T02",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T03",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [
+        "VE-D09"
+      ],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T04",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T05",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T06",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T07",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T08",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T09",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T10",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T11",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [
+        "VE-T09",
+        "VE-T01"
+      ],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T12",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T13",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-T14",
+      "existing_work_packages": [
+        "WP4.09",
+        "WP4.10"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S01",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [
+        "VE-V01",
+        "VE-T01",
+        "VE-V08",
+        "VE-V21",
+        "VE-P03",
+        "VE-D04"
+      ],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S02",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [
+        "VE-V01",
+        "VE-V07",
+        "VE-V08",
+        "VE-P03"
+      ],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S03",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S04",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S05",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S06",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S07",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S08",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S09",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [
+        "VE-S02",
+        "VE-S10",
+        "VE-D01"
+      ],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S10",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S11",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S12",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [
+        "VE-D04",
+        "VE-D11"
+      ],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S13",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [
+        "VE-S01",
+        "VE-D04"
+      ],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S14",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [
+        "VE-S13"
+      ],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S15",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [
+        "VE-D01",
+        "VE-D04",
+        "VE-T01",
+        "VE-S01"
+      ],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S16",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S17",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S18",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S19",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    },
+    {
+      "feature": "VE-S20",
+      "existing_work_packages": [
+        "WP5.03",
+        "WP5.05",
+        "WP1.12"
+      ],
+      "feature_dependencies": [],
+      "status": "provisional; empty list is not proof of independence"
+    }
+  ]
+}

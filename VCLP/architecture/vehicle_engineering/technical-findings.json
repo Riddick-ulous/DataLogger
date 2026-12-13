@@ -1,0 +1,320 @@
+{
+  "findings": [
+    {
+      "id": "TYR-01",
+      "observation": "Fx-Funktionen verwenden innerhalb eines Terms den unverschobenen Schlupf statt des horizontal verschobenen Schlupfs",
+      "priority": "see parent finding",
+      "consequence": "Vergleich mit unabhängiger MF5.2-Referenz erforderlich",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "TYR-02",
+      "observation": "`LVYKA` wird aus `TIRparam.LYKA` übernommen",
+      "priority": "see parent finding",
+      "consequence": "Parameterzuordnung prüfen",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "TYR-03",
+      "observation": "`FZMIN` und `FZMAX` werden gelesen, aber nicht konsequent als Modellgrenzen durchgesetzt",
+      "priority": "see parent finding",
+      "consequence": "Gültigkeitsbereich definieren",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "TYR-04",
+      "observation": "Divisionen können bei sehr kleiner oder null Radlast singulär werden",
+      "priority": "see parent finding",
+      "consequence": "Explizite Kontaktzustände erforderlich",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "TYR-05",
+      "observation": "Pure- und Combined-Slip-Dateien enthalten duplizierte Gleichungen",
+      "priority": "see parent finding",
+      "consequence": "Gemeinsamen physikalischen Kernel erwägen",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "TYR-06",
+      "observation": "Inverse Alpha-Berechnung verwendet eine iterative Suche ohne erkennbare harte Iterationsgrenze",
+      "priority": "see parent finding",
+      "consequence": "Konvergenz und Mehrdeutigkeit untersuchen",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "TYR-07",
+      "observation": "Maximalwertsuche basiert auf festen Schlupfintervallen",
+      "priority": "see parent finding",
+      "consequence": "Genauigkeit und Kosten überprüfen",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-01",
+      "observation": "131 serielle Zellgruppen fest in mehreren Berechnungen hinterlegt",
+      "priority": "see parent finding",
+      "consequence": "Topologie generalisieren",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-02",
+      "observation": "Stromintegration wird teilweise als Energie bezeichnet",
+      "priority": "see parent finding",
+      "consequence": "Dimensionsprüfung",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-03",
+      "observation": "Kennfeldgrenzen werden teilweise gegen die Track-Länge geprüft",
+      "priority": "see parent finding",
+      "consequence": "Konkreter Indexierungsverdacht",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-04",
+      "observation": "SOC- und Spannungsberechnung verwenden teilweise unterschiedliche Schrittindizes",
+      "priority": "see parent finding",
+      "consequence": "Zustandsfortschreibung prüfen",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-05",
+      "observation": "Leere `catch`-Blöcke können Kennfeldfehler verdecken",
+      "priority": "see parent finding",
+      "consequence": "Explizite Fehlerbehandlung",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-06",
+      "observation": "Ähnliche Batterieimplementierung zusätzlich in `calculateAccumulatorData.m`",
+      "priority": "see parent finding",
+      "consequence": "Doppelimplementierung konsolidieren",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-07",
+      "observation": "Kein nachgewiesenes dynamisches RC-Polarisationsmodell",
+      "priority": "see parent finding",
+      "consequence": "Erweiterungspotenzial",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-08",
+      "observation": "Kein thermisch gekoppeltes Zellmodell",
+      "priority": "see parent finding",
+      "consequence": "Erweiterungspotenzial",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-09",
+      "observation": "Rekuperation und elektrische Leistung nicht durchgehend konsistent",
+      "priority": "see parent finding",
+      "consequence": "Energie- und Leistungsbilanz prüfen",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-001",
+      "observation": "Historisches LTS-Verhalten noch nicht reproduzierbar eingefroren",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-002",
+      "observation": "Teilweise uneinheitliche physikalische Einheiten",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-003",
+      "observation": "Unterschiede in Koordinaten- und Vorzeichenkonventionen",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-004",
+      "observation": "Drittanbieterrechte an Reifen- und Kennfelddaten",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-005",
+      "observation": "MAT-Setup-Schemata historisch unterschiedlich",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-006",
+      "observation": "Kein vollständig verschaltetes zeitbasiertes SLX-Modell",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-007",
+      "observation": "Keine umfassende quantitative historische Validation Evidence gefunden",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-008",
+      "observation": "Doppelte Pure-/Combined-Slip-Gleichungen",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-009",
+      "observation": "Teilweise nicht konsequente Combined-Slip-Kopplung im LTS",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-010",
+      "observation": "Radlast-Indexierung im finalen Forward Pass fraglich",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-011",
+      "observation": "Wankmoment-Einheiten und laterale Lastverteilung",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-012",
+      "observation": "Brake-Bias-Prozentdefinition",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-013",
+      "observation": "Energie- und Leistungsbilanz bei Mehrmotorantrieb und Rekuperation",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-014",
+      "observation": "Batterie-Kennfeldgrenzen und Zustandsindizes",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-015",
+      "observation": "Sensitivitätsparameter und abgeleitete Fahrzeuggrößen",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-016",
+      "observation": "Track Resampling und Lap Closure",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-017",
+      "observation": "Zeit und Distanz werden teilweise als austauschbare Darstellungsachsen behandelt",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-018",
+      "observation": "Kein gemeinsames Simulationsresultatmodell",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-019",
+      "observation": "Native Reference Vehicle Applications noch nicht vollständig über alle Branches qualifiziert",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-020",
+      "observation": "Teilweise experimentelle oder nicht ausgeführte MATLAB-Tests",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    }
+  ],
+  "new_findings": [
+    {
+      "id": "VE-F021",
+      "priority": "P0",
+      "observation": "FL08 connected MDF positive test and full pinned regression blocked; separate branch diverged.",
+      "status": "OPEN",
+      "source": "0ab9dce5cb29b9aa64de23a1c3b3139e328c4ac2"
+    },
+    {
+      "id": "VE-F022",
+      "priority": "P0",
+      "observation": "Detailed per-model contracts and nested MAT/object schema not complete; do not release import or physical model interfaces.",
+      "status": "OPEN"
+    },
+    {
+      "id": "VE-F023",
+      "priority": "P1",
+      "observation": "Lexical call-site audit cannot prove reachability or functional behavior.",
+      "status": "OPEN"
+    },
+    {
+      "id": "VE-F024",
+      "priority": "P1",
+      "observation": "calculateBrakeTorque.m refers to R_o, R_i, i outside its explicit signature; no direct main solver call in selected scan.",
+      "status": "OPEN",
+      "source": "Simulation/calculateBrakeTorque.m"
+    }
+  ]
+}

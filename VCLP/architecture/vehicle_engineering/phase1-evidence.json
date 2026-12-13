@@ -1,0 +1,45 @@
+{
+  "scope": "actual remote static reads and generated metadata only",
+  "base": "a935ab566868a7fe9615934ddfe4594614b2d09e",
+  "source_files_reviewed": [
+    "Simulation/Vehiclesim_Endurance_GUI_Version.m",
+    "Simulation/simulationManager.m",
+    "Simulation/calculateAeroforce.m",
+    "Simulation/calculateAeroforceOnWheels.m",
+    "Simulation/calculateVehicleResistancesForces.m",
+    "Simulation/calculateWheelloadLongDisp.m",
+    "Simulation/calculateAxleloads.m",
+    "Simulation/calculateBrakeTorque.m",
+    "Tests/SimulationTests.m"
+  ],
+  "blob_counts": [
+    [
+      "Riddick-ulous/DataLogger",
+      568,
+      false
+    ],
+    [
+      "baltic-racing/Lap_Time_Simulation",
+      299,
+      false
+    ],
+    [
+      "Riddick-ulous/ClusterManager",
+      118,
+      false
+    ]
+  ],
+  "model_records": 44,
+  "data_records": 70,
+  "feature_records": 86,
+  "findings": 36,
+  "tests_executed": 0,
+  "archive": "rendered line-based prior review",
+  "checks": {
+    "unique_feature_ids": true,
+    "unique_model_ids": true,
+    "all_dependency_ids_resolve": true,
+    "all_json_parse": true,
+    "no_binary_data_copied": true
+  }
+}

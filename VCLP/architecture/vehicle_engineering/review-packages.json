@@ -1,0 +1,75 @@
+{
+  "packages": [
+    {
+      "id": "VE-A01",
+      "status": "BASELINE VERIFIED",
+      "evidence": "Remote refs and three recursive blob inventories; legacy historical inspection carried from pinned review."
+    },
+    {
+      "id": "VE-A02",
+      "status": "PARTIAL",
+      "evidence": "Selected source equations and direct calls; branch reachability/units/initial conditions require semantic review."
+    },
+    {
+      "id": "VE-A03",
+      "status": "PARTIAL",
+      "evidence": "Rev 0.1 MF5.2 findings retained; independent reference and contact/validity contract not qualified."
+    },
+    {
+      "id": "VE-A04",
+      "status": "STRUCTURAL REVIEW",
+      "evidence": "SLX structural analysis carried forward at unchanged hash; root and member census rechecked; no MATLAB/Simulink execution."
+    },
+    {
+      "id": "VE-A05",
+      "status": "PARTIAL",
+      "evidence": "App and Live Script container file census; individual callback behavior and test coverage not exhaustively assessed."
+    },
+    {
+      "id": "VE-A06",
+      "status": "PARTIAL",
+      "evidence": "Data manifest; nested structs, objects, large files, schema migration not fully decoded."
+    },
+    {
+      "id": "VE-A07",
+      "status": "PARTIAL",
+      "evidence": "Historical headers and candidate datasets retained; full signal map, setup match, independence and rights open."
+    },
+    {
+      "id": "VE-A08",
+      "status": "REVIEWED WITH LIMITS",
+      "evidence": "Unchanged SysInspect sources; previous static review and pinned WP evidence, no rerun."
+    },
+    {
+      "id": "VE-A09",
+      "status": "REVIEWED WITH LIMITS",
+      "evidence": "FL source and integration pins checked, frozen library, FL08 not merge-ready."
+    },
+    {
+      "id": "VE-A10",
+      "status": "PARTIAL",
+      "evidence": "Native interfaces and FL08 report checked; closed loop and all reference apps not qualified."
+    },
+    {
+      "id": "VE-A11",
+      "status": "REVIEWED WITH LIMITS",
+      "evidence": "Existing first-party reuse assessment and ClusterManager inventory; no full historical re-audit."
+    },
+    {
+      "id": "VE-A12",
+      "status": "PARTIAL",
+      "evidence": "86 prior feature IDs retained; provisional dependency/reuse map; semantic callback audit pending."
+    },
+    {
+      "id": "VE-A13",
+      "status": "DRAFT COMPLETE",
+      "evidence": "Independent V1–V4 strategy specified; thresholds pending approval."
+    },
+    {
+      "id": "VE-A14",
+      "status": "GATE ASSESSED — OPEN",
+      "evidence": "Closure rejected because detailed semantic inventory, data/provenance and model contracts incomplete."
+    }
+  ],
+  "gate": "OPEN"
+}

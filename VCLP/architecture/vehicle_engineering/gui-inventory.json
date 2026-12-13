@@ -1,0 +1,125 @@
+{
+  "status": "PARTIAL file census; historical static analysis in Rev 0.1; no callback-level coverage claim",
+  "containers": [
+    {
+      "path": "Accumulator.mlapp",
+      "sha": "12a57d0676619ca7a4dda449650bd52c9393bc99",
+      "size": 31252
+    },
+    {
+      "path": "Aerodynamik.mlapp",
+      "sha": "46bfaf06d83bbf17b21592ad827121ed7cc930ae",
+      "size": 37867
+    },
+    {
+      "path": "BrakeCalculation.mlx",
+      "sha": "7b895a4b901575e4c10f177029b1824d5a87e01b",
+      "size": 4862
+    },
+    {
+      "path": "Chassis.mlapp",
+      "sha": "f8cafd83fa14d7f7edd125f5532669649e0e0265",
+      "size": 70132
+    },
+    {
+      "path": "Customization.mlapp",
+      "sha": "af79a8e3c035dff820cc845c2874cf3e35d5d6fa",
+      "size": 64684
+    },
+    {
+      "path": "DataAnalysisGUI.mlapp",
+      "sha": "32af20b617150c64dcaf0cc2f89ab242a0d29849",
+      "size": 171898
+    },
+    {
+      "path": "Drivetrain.mlapp",
+      "sha": "59e8d75e129812b8cc857b88afeefc09bdace011",
+      "size": 155037
+    },
+    {
+      "path": "Environment.mlapp",
+      "sha": "89deed1ec27ef4c584a0cf44b191221938933321",
+      "size": 20149
+    },
+    {
+      "path": "ExtendTrackData.mlx",
+      "sha": "e3b67befe3508658cee4f0d5626ec6d4fdd3bbf7",
+      "size": 24884
+    },
+    {
+      "path": "GenerateTrackData.mlx",
+      "sha": "3b2782197a1f69829829fff89985f000181bfb25",
+      "size": 91912
+    },
+    {
+      "path": "KinematicPointsGUI.mlapp",
+      "sha": "7330068a9ccfbbba558731f8310a220dc595ca67",
+      "size": 6946
+    },
+    {
+      "path": "PedalPlot.mlx",
+      "sha": "2e6f953206d2b1e5a13908d312a798e9e8153488",
+      "size": 25118
+    },
+    {
+      "path": "RuntimeOptimizationViewer.mlx",
+      "sha": "00fefdbd5760241ee0e355c739e36182d557e7a1",
+      "size": 59170
+    },
+    {
+      "path": "Simulation/Simulink_Car_Model.slx",
+      "sha": "bb5fb96ad345ab66d9f256e77460a4f224b9d6ee",
+      "size": 47687
+    },
+    {
+      "path": "Simulation/SuspensionKinematicsTest.mlx",
+      "sha": "4fd9d0b61e845b0243cd4018353a9a9a64716c93",
+      "size": 18009
+    },
+    {
+      "path": "Suspension.mlapp",
+      "sha": "9bd5f83615888f60754a74d91352a8155e2aae28",
+      "size": 145861
+    },
+    {
+      "path": "TelemetryConverter.mlapp",
+      "sha": "c79991d13072e8c8ad4994e743b892a1291848bc",
+      "size": 72971
+    },
+    {
+      "path": "Track.mlx",
+      "sha": "fe565a5219fe20bc1c20239cc679d1f5c85d486b",
+      "size": 67526
+    },
+    {
+      "path": "TrackAnalyzer.mlapp",
+      "sha": "68c2087a660fe6cf937e183310fe244adf923c71",
+      "size": 56649
+    },
+    {
+      "path": "TrackGEn2.mlx",
+      "sha": "d5201a54dbb58694ae2f51511ac07e3fabee82f7",
+      "size": 3582
+    },
+    {
+      "path": "TrackGeneration.mlx",
+      "sha": "a4c5b76d37641c09495130aeb7c0665c20c70910",
+      "size": 69701
+    },
+    {
+      "path": "TrackManager.mlapp",
+      "sha": "12a5a31d35ec15d75126074c3565124c04d73f53",
+      "size": 18369
+    },
+    {
+      "path": "laptime_Simulation_GUI.mlapp",
+      "sha": "10cdba9cc8241787b18632fd1b1e0756ae392f32",
+      "size": 358882
+    },
+    {
+      "path": "performanceTest.mlx",
+      "sha": "c7710e5b8de1278336aad3a2ab111401577bfba8",
+      "size": 3767
+    }
+  ]
+}
