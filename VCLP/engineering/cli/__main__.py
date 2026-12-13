@@ -78,7 +78,7 @@ class HostClient:
         self.latest_lookups = {}
         self.acquisition = AcquisitionManager((boot, 3), [self.source, self.observation, self.record_source, self.diagnostic,
                                                           self.operating_point, *self.native_sources.values(),
-                                                          *self.measurement_routes.values(), *extra_sources], self.authorize, max_slots=4099)
+                                                          *self.measurement_routes.values(), *extra_sources], self.authorize, max_slots=4099, max_queue_cells=8192)
         self.subscription = self.acquisition.open(principal, expires_ns=(1 << 64) - 1, now_ns=0)
         self.acquisition.subscribe(self.subscription, self.source, interval_ns=0, depth=16)
         self.acquisition.subscribe(self.subscription, self.diagnostic, interval_ns=0, depth=16)

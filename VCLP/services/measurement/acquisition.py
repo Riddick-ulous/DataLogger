@@ -16,11 +16,15 @@ class Delivery:
 class AcquisitionManager:
     """Consumes already exported observations. All calls use the service owner."""
     def __init__(self, incarnation, sources, authorize, *, max_sessions=16,
-                 max_slots=256, max_depth=64):
+                 max_slots=256, max_depth=64, max_queue_cells=None):
         if any(type(n) is not int or n < 1 for n in (max_sessions, max_slots, max_depth)):
             raise ValueError("invalid acquisition capacities")
         self.incarnation, self.sources, self.authorize = incarnation, frozenset(sources), authorize
         self.max_sessions, self.max_slots, self.max_depth = max_sessions, max_slots, max_depth
+        self.max_queue_cells = max_slots * max_depth if max_queue_cells is None else max_queue_cells
+        if type(self.max_queue_cells) is not int or self.max_queue_cells < 1:
+            raise ValueError("invalid acquisition queue capacity")
+        self.used_slots = self.used_queue_cells = 0
         self.sessions, self.routes = {}, defaultdict(set)
         self.observed = defaultdict(int)
         self.owner = get_ident()
@@ -41,17 +45,31 @@ class AcquisitionManager:
         return token
 
     def subscribe(self, token, source, *, interval_ns, depth):
+        self.subscribe_many(token, ((source, interval_ns, depth),))
+
+    def subscribe_many(self, token, selections):
+        """Reserve deliveries as one profile before changing routing state."""
         self._owner()
         principal, _, routes = self.sessions[token]
-        if source not in self.sources or not self.authorize(principal, "subscribe", source):
-            raise PermissionError("measurement source denied")
-        if (type(interval_ns) is not int or interval_ns < 0 or
-                type(depth) is not int or not 1 <= depth <= self.max_depth):
-            raise ValueError("subscription profile not admitted")
-        if source in routes or sum(len(s[2]) for s in self.sessions.values()) >= self.max_slots:
-            raise ValueError("subscription already exists or limit reached")
-        routes[source] = Delivery(depth, interval_ns)
-        self.routes[source].add(token)
+        pending = {}
+        cells = 0
+        for source, interval_ns, depth in selections:
+            if source not in self.sources or not self.authorize(principal, "subscribe", source):
+                raise PermissionError("measurement source denied")
+            if (type(interval_ns) is not int or interval_ns < 0 or
+                    type(depth) is not int or not 1 <= depth <= self.max_depth):
+                raise ValueError("subscription profile not admitted")
+            if source in routes or source in pending or self.used_slots + len(pending) >= self.max_slots:
+                raise ValueError("subscription already exists or limit reached")
+            cells += depth
+            if self.used_queue_cells + cells > self.max_queue_cells:
+                raise ValueError("acquisition queue capacity exhausted")
+            pending[source] = Delivery(depth, interval_ns)
+        routes.update(pending)
+        for source in pending:
+            self.routes[source].add(token)
+        self.used_slots += len(pending)
+        self.used_queue_cells += cells
 
     def publish(self, incarnation, source, source_ns, value, *, now_ns):
         self._owner()
@@ -109,6 +127,8 @@ class AcquisitionManager:
     def close(self, token):
         self._owner()
         _, _, routes = self.sessions.pop(token)
+        self.used_slots -= len(routes)
+        self.used_queue_cells -= sum(delivery.depth for delivery in routes.values())
         for source in routes:
             self.routes[source].remove(token)
 

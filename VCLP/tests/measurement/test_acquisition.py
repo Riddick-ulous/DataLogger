@@ -48,3 +48,22 @@ class Acquisition(unittest.TestCase):
             manager.close(client)
         self.assertTrue(manager.publish((1, 3), src, 3, 3, now_ns=3))
         self.assertEqual(manager.drain(recorder, src, now_ns=3), (((3, 3),), 0))
+
+    def test_telemetry_reserves_all_cells_or_none_and_releases_on_expiry(self):
+        from services.telemetry.profiles import Profiles
+
+        sources = {'speed': 1, 'state': 2}
+        manager = AcquisitionManager(('boot', 3), sources.values(), lambda *_: True, max_queue_cells=32)
+        measurement = manager.open('display', expires_ns=10, now_ns=0)
+        telemetry = manager.open('relay', expires_ns=20, now_ns=0)
+        manager.subscribe(measurement, 1, interval_ns=0, depth=1)
+        profiles = Profiles(manager, sources)
+        with self.assertRaisesRegex(ValueError, 'queue capacity'):
+            profiles.attach(telemetry, ['speed', 'state'], 0)
+        self.assertEqual((manager.used_slots, manager.used_queue_cells), (1, 1))
+        self.assertEqual(manager.sessions[telemetry][2], {})
+        manager.expire(10)
+        profiles.attach(telemetry, ['speed', 'state'], 0)
+        self.assertEqual((manager.used_slots, manager.used_queue_cells), (2, 32))
+        manager.close(telemetry)
+        self.assertEqual((manager.used_slots, manager.used_queue_cells), (0, 0))

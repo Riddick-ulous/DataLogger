@@ -17,14 +17,9 @@ class Profiles:
         profile = tuple(sorted(objects)), interval_ns
         if any(state[0] == profile and other in self.owner.sessions for other, state in self.streams.items()):
             raise ValueError('Telemetry profile already has an active stream')
-        principal, _, routes = self.owner.sessions[token]
-        current = sum(len(session[2]) for session in self.owner.sessions.values())
-        if routes or current + len(objects) > self.owner.max_slots:
+        if self.owner.sessions[token][2]:
             raise ValueError('Telemetry requires independently admitted delivery slots')
-        if not all(self.owner.authorize(principal, 'subscribe', self.routes[key]) for key in objects):
-            raise PermissionError('Telemetry profile access denied')
-        for key in profile[0]:
-            self.owner.subscribe(token, self.routes[key], interval_ns=interval_ns, depth=16)
+        self.owner.subscribe_many(token, ((self.routes[key], interval_ns, 16) for key in profile[0]))
         stream = str(uuid4())
         self.streams[token] = profile, stream
         return {'stream': stream, 'objects': profile[0], 'interval_ns': interval_ns}
