@@ -1,8 +1,10 @@
 # Vehicle Engineering — development entry point
 
-Draft documentation sub-tree under existing VCLP architecture; not an approved replacement for ARCH/ICD/MIP.
+Draft documentation sub-tree under existing VCLP architecture; not an approved replacement for ARCH/ICD/MIP. Phase 1 OPEN, Phase 2 provisional, implementation NOT STARTED.
 
 - [Charter](project-charter.md) · [Baseline](repository-baseline.json) · [Historical technical inventory Rev 0.1](historical/technical-inventory-rev0.1.md) · [File inventory](file-inventory.json)
-- [Model](model-inventory.json) · [Data](data-inventory.json) · [GUI](gui-inventory.json) · [Capability](capability-matrix.json) · [Dependency](dependency-matrix.json)
-- [Reuse](reuse-consolidation.md) · [Findings](technical-findings.json) · [V&V](verification-validation.md) · [Review packages](review-packages.json)
+- [Model](model-inventory.json) · [Model call graph](model-call-graph.json) · [Data](data-inventory.json) · [GUI](gui-inventory.json) · [Capability](capability-matrix.json) · [Dependency](dependency-matrix.json)
+- [Reuse](reuse-consolidation.md) · [Findings](technical-findings.json) · [V&V](verification-validation.md) · [Review packages](review-packages.json) · [Phase 1 evidence](phase1-evidence.json)
 - [Phase 1 closure assessment](phase1-closure.md) · [Integration dependencies](integration-dependencies.md) · [Open issues](open-issues.md) · [Handover](development-status.md)
+- [Architecture](system-architecture.md) · [Physical contracts](physical-model-contracts.md) · [Solver architecture](solver-architecture.md) · [Data model](data-model.md) · [Experiment schema](experiment-schema.json)
+- [SysInspect integration](sysinspect-integration.md) · [Verification architecture](verification-architecture.md) · [ADRs](architecture-decisions.md) · [Development plan](implementation-plan.md)

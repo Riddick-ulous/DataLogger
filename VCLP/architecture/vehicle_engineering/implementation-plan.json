@@ -1,0 +1,310 @@
+{
+  "status": "PROPOSED; no implementation authorized",
+  "gates": [
+    {
+      "id": "VE-G1",
+      "wp": "VE-WP00"
+    },
+    {
+      "id": "VE-G2",
+      "wp": "VE-WP01"
+    },
+    {
+      "id": "VE-G3",
+      "wp": "VE-WP07"
+    },
+    {
+      "id": "VE-G4",
+      "wp": "VE-WP08"
+    },
+    {
+      "id": "VE-G5",
+      "wp": [
+        "VE-WP10",
+        "VE-WP12"
+      ]
+    },
+    {
+      "id": "VE-G6",
+      "wp": "VE-WP13"
+    }
+  ],
+  "work_packages": [
+    {
+      "id": "VE-WP00",
+      "title": "Phase 1 semantic closure",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [],
+      "scope": "Per-model contracts, callback attribution, data decoding/provenance, independent reference plan",
+      "deliverables": "Updated inventories and closure assessment",
+      "interfaces": "Model and data inventory contracts",
+      "acceptance_criteria": "All architecture-relevant uncertainties resolved or explicitly accepted by owner",
+      "tests": "Static review, rights and reference audit",
+      "exit_criteria": "All architecture-relevant uncertainties resolved or explicitly accepted by owner; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP01",
+      "title": "Architecture and interface acceptance",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP00"
+      ],
+      "scope": "Review ADRs, ownership boundaries, conventions and schemas",
+      "deliverables": "Accepted ADR set, approved domain/adapter contracts",
+      "interfaces": "ARCH/ICD/MIP, WP4.09/10, WP5.03, WP1.12",
+      "acceptance_criteria": "Owner approval and no duplicate authority",
+      "tests": "Interface and dependency review",
+      "exit_criteria": "Owner approval and no duplicate authority; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP02",
+      "title": "Track geometry and projection",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP01"
+      ],
+      "scope": "Qualify legacy track geometry helpers and explicit projection",
+      "deliverables": "Track service and import adapter",
+      "interfaces": "Track/series schema",
+      "acceptance_criteria": "Analytic straight/circle, open/closed and ambiguity cases pass",
+      "tests": "V1/V2, degenerate geometry",
+      "exit_criteria": "Analytic straight/circle, open/closed and ambiguity cases pass; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP03",
+      "title": "Vehicle setup and parameter/map import",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP01"
+      ],
+      "scope": "Typed setup, rights-cleared MAT/TIR/CSV migration and map contracts",
+      "deliverables": "Resolved immutable setup and map adapter",
+      "interfaces": "Vehicle/model parameter contracts; existing Calibration separate",
+      "acceptance_criteria": "Version migration, bounds, rights, invalid-file cases pass",
+      "tests": "Schema/roundtrip/axis/units",
+      "exit_criteria": "Version migration, bounds, rights, invalid-file cases pass; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP04",
+      "title": "Physics core and first aero/load models",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP01",
+        "VE-WP03"
+      ],
+      "scope": "Portable model contract and qualified historical aero/load behavior",
+      "deliverables": "Core library and model evidence",
+      "interfaces": "ModelDescriptor and evaluation boundary",
+      "acceptance_criteria": "Analytic and legacy equivalence, sign/units and contact checks pass",
+      "tests": "V1/V2, cross-toolchain",
+      "exit_criteria": "Analytic and legacy equivalence, sign/units and contact checks pass; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP05",
+      "title": "Tire and vehicle dynamics models",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP03",
+        "VE-WP04"
+      ],
+      "scope": "MF5.2, combined slip, kinematics, wheel-load and inverse contracts",
+      "deliverables": "Qualified tire/vehicle variants",
+      "interfaces": "Model core, map and frame contracts",
+      "acceptance_criteria": "Rights-cleared coefficient fixture; contact, signs, continuity, convergence pass",
+      "tests": "V1/V2 independent reference",
+      "exit_criteria": "Rights-cleared coefficient fixture; contact, signs, continuity, convergence pass; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP06",
+      "title": "Powertrain brake and energy models",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP03",
+        "VE-WP04"
+      ],
+      "scope": "Torque/gear/brake/battery loss balance, explicit active legacy paths",
+      "deliverables": "Qualified model variants",
+      "interfaces": "Model core, parameter contracts",
+      "acceptance_criteria": "Signed power, charge/energy balance and constraint tests pass",
+      "tests": "V1/V2, negative and boundary cases",
+      "exit_criteria": "Signed power, charge/energy balance and constraint tests pass; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP07",
+      "title": "Spatial solver and historical LTS regression",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP02",
+        "VE-WP04",
+        "VE-WP05",
+        "VE-WP06"
+      ],
+      "scope": "Backward/forward constraints, periodic convergence, legacy variant",
+      "deliverables": "Spatial solver and traceable comparison",
+      "interfaces": "Track, model and run contracts",
+      "acceptance_criteria": "Analytic cases, independent reference, grid convergence and legacy regression pass",
+      "tests": "V1/V2, zero-speed and closed track",
+      "exit_criteria": "Analytic cases, independent reference, grid convergence and legacy regression pass; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP08",
+      "title": "Result adapter and SysInspect vertical slice",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP02",
+        "VE-WP03",
+        "VE-WP04",
+        "VE-WP07"
+      ],
+      "scope": "Typed simulation series, existing plots/workspace and provenance",
+      "deliverables": "Offline end-to-end slice",
+      "interfaces": "WP4.09/10, existing reader, run manifest",
+      "acceptance_criteria": "Actual integration with existing data engine; cancel/failure and provenance verified",
+      "tests": "Workflow regression and analytic fixture",
+      "exit_criteria": "Actual integration with existing data engine; cancel/failure and provenance verified; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP09",
+      "title": "Dynamic solver and model state extensions",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP04",
+        "VE-WP05",
+        "VE-WP06"
+      ],
+      "scope": "ODE/DAE and event handling, time-state variants",
+      "deliverables": "Dynamic solver and state contracts",
+      "interfaces": "Core derivative/residual interfaces",
+      "acceptance_criteria": "Refinement, event causality, rejected-step and conservation tests pass",
+      "tests": "V1/V2 independent numerical cases",
+      "exit_criteria": "Refinement, event causality, rejected-step and conservation tests pass; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP10",
+      "title": "Validation and real-data mapping",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP08"
+      ],
+      "scope": "Measured holdout and residual pipeline",
+      "deliverables": "Validation records and approved thresholds",
+      "interfaces": "MeasurementSessionRef, WP4.09/10",
+      "acceptance_criteria": "Independent rights-cleared measurement; aligned metrics/coverage reported",
+      "tests": "V3; thresholds approved before holdout",
+      "exit_criteria": "Independent rights-cleared measurement; aligned metrics/coverage reported; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP11",
+      "title": "Study and optimization orchestration",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP08"
+      ],
+      "scope": "Repeatable batch sweeps, objectives and constraints",
+      "deliverables": "Study service and plots",
+      "interfaces": "Experiment/run contracts, WP4.10",
+      "acceptance_criteria": "Seeded replay and invalid-run distinction verified",
+      "tests": "Reproducibility, cancellation, parallel isolation",
+      "exit_criteria": "Seeded replay and invalid-run distinction verified; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP12",
+      "title": "Actual native SIL plant integration",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP09"
+      ],
+      "scope": "Fixed-step adapter to actual applications and Virtual ECU",
+      "deliverables": "Native closed-loop capture and readback",
+      "interfaces": "WP5.03/5.05/5.06, existing Catalog/ABI, MDF; FL08 where required",
+      "acceptance_criteria": "Actual outputs, deterministic scheduling and positive connected MDF evidence; no synthetic substitution",
+      "tests": "V4 actual execution, timestamp/capture regression",
+      "exit_criteria": "Actual outputs, deterministic scheduling and positive connected MDF evidence; no synthetic substitution; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    },
+    {
+      "id": "VE-WP13",
+      "title": "RT qualification and deployment review",
+      "status": "PROPOSED_NOT_STARTED",
+      "dependencies": [
+        "VE-WP12"
+      ],
+      "scope": "Measure target runtime and resource budget",
+      "deliverables": "Target performance and admission evidence",
+      "interfaces": "Existing hardware/runtime ICD",
+      "acceptance_criteria": "Measured WCET, deadline, memory and overload within approved limits",
+      "tests": "Target tests; no host extrapolation",
+      "exit_criteria": "Measured WCET, deadline, memory and overload within approved limits; evidence and applicable owner review recorded",
+      "out_of_scope": "Unapproved changes to existing authority, unrelated branches, and premature implementation",
+      "risks": "Unresolved Phase 1 contracts; integration and data rights as applicable",
+      "owner": "TBD; existing WP owners retain authority"
+    }
+  ],
+  "critical_dependency_chain_to_slice": [
+    "VE-WP00",
+    "VE-WP01",
+    "VE-WP03",
+    "VE-WP04",
+    "VE-WP05",
+    "VE-WP07",
+    "VE-WP08"
+  ],
+  "parallel_branches": [
+    [
+      "VE-WP02",
+      "VE-WP03"
+    ],
+    [
+      "VE-WP05",
+      "VE-WP06"
+    ],
+    [
+      "VE-WP09",
+      "VE-WP08"
+    ],
+    [
+      "VE-WP10",
+      "VE-WP11",
+      "VE-WP12"
+    ]
+  ],
+  "critical_path_note": "Dependency chain, not time-estimated CPM; WP06 also gates WP07, WP02 gates WP07 and WP08. Actual critical path requires estimates."
+}

@@ -1,0 +1,317 @@
+{
+  "revision": "0.1-draft",
+  "decisions": [
+    {
+      "id": "VE-ADR-001",
+      "title": "Shared model core",
+      "status": "PROPOSED",
+      "context": "One physics definition for three solver types",
+      "problem": "One physics definition for three solver types",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "No production implementation before approval",
+        "Traceability and independent qualification"
+      ],
+      "alternatives": [
+        "separate per-solver equations",
+        "shared domain kernel"
+      ],
+      "tradeoffs": "Migration complexity; consistency and independent qualification",
+      "proposed_decision": "Shared kernel with solver-owned state and method",
+      "consequences": "Migration complexity; consistency and independent qualification",
+      "dependencies": [
+        "Phase 1 OPEN; resolve applicable contract/rights issues",
+        "Existing work package owner review where affected"
+      ],
+      "verification": "Model contracts; V1/V2 equivalence",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-002",
+      "title": "Language and host boundary",
+      "status": "PROPOSED",
+      "context": "Reuse Python UI while enabling deterministic native plant",
+      "problem": "Reuse Python UI while enabling deterministic native plant",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "No production implementation before approval",
+        "Traceability and independent qualification"
+      ],
+      "alternatives": [
+        "Python-only",
+        "C11",
+        "C++20 native",
+        "MATLAB runtime"
+      ],
+      "tradeoffs": "FFI and build complexity; no application ABI changes",
+      "proposed_decision": "Python orchestration plus portable native C-compatible host interface; evaluate C11 vs C++20 before selection",
+      "consequences": "FFI and build complexity; no application ABI changes",
+      "dependencies": [
+        "Phase 1 OPEN; resolve applicable contract/rights issues",
+        "Existing work package owner review where affected"
+      ],
+      "verification": "Toolchain prototype, resource and numerical tests",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-003",
+      "title": "Units and frames",
+      "status": "PROPOSED",
+      "context": "Legacy signs/units inconsistent or unclear",
+      "problem": "Legacy signs/units inconsistent or unclear",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "No production implementation before approval",
+        "Traceability and independent qualification"
+      ],
+      "alternatives": [
+        "retain legacy globally",
+        "translate at adapters",
+        "implicit conversion"
+      ],
+      "tradeoffs": "Contract work and historical equivalence",
+      "proposed_decision": "SI and explicit right-handed frames with source adapter",
+      "consequences": "Contract work and historical equivalence",
+      "dependencies": [
+        "Phase 1 OPEN; resolve applicable contract/rights issues",
+        "Existing work package owner review where affected"
+      ],
+      "verification": "Per-model sign cases and unit round trips",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-004",
+      "title": "State ownership",
+      "status": "PROPOSED",
+      "context": "Trial/rejected integration steps must not mutate committed state",
+      "problem": "Trial/rejected integration steps must not mutate committed state",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "No production implementation before approval",
+        "Traceability and independent qualification"
+      ],
+      "alternatives": [
+        "hidden state",
+        "mutable singleton",
+        "caller-owned state"
+      ],
+      "tradeoffs": "More explicit interfaces; test reproducibility",
+      "proposed_decision": "Caller-owned state with explicit initialization, transition and accepted commit",
+      "consequences": "More explicit interfaces; test reproducibility",
+      "dependencies": [
+        "Phase 1 OPEN; resolve applicable contract/rights issues",
+        "Existing work package owner review where affected"
+      ],
+      "verification": "Rejected-step and parallel determinism tests",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-005",
+      "title": "Track and domain mapping",
+      "status": "PROPOSED",
+      "context": "Spatial and time series require explicit mapping",
+      "problem": "Spatial and time series require explicit mapping",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "No production implementation before approval",
+        "Traceability and independent qualification"
+      ],
+      "alternatives": [
+        "time-only",
+        "implicit index alignment",
+        "directed track revision"
+      ],
+      "tradeoffs": "Projection ambiguity and discontinuities need handling",
+      "proposed_decision": "Versioned geometry and explicit time/distance projection with quality",
+      "consequences": "Projection ambiguity and discontinuities need handling",
+      "dependencies": [
+        "Phase 1 OPEN; resolve applicable contract/rights issues",
+        "Existing work package owner review where affected"
+      ],
+      "verification": "Analytical track geometry, alignment tests",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-006",
+      "title": "Data/parameter and map contracts",
+      "status": "PROPOSED",
+      "context": "Legacy MAT/TIR and large maps exceed assumed capacity",
+      "problem": "Legacy MAT/TIR and large maps exceed assumed capacity",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "No production implementation before approval",
+        "Traceability and independent qualification"
+      ],
+      "alternatives": [
+        "reuse FL07 for all",
+        "ad hoc data structs",
+        "typed domain maps"
+      ],
+      "tradeoffs": "Separate model data from Calibration authority; adapter effort",
+      "proposed_decision": "Versioned typed parameter/map contract; do not modify FL; rights and capacity gates",
+      "consequences": "Separate model data from Calibration authority; adapter effort",
+      "dependencies": [
+        "Phase 1 OPEN; resolve applicable contract/rights issues",
+        "Existing work package owner review where affected"
+      ],
+      "verification": "Schema, shape, axes, limits and memory tests",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-007",
+      "title": "Solver separation",
+      "status": "PROPOSED",
+      "context": "Spatial, time, RT integration have different requirements",
+      "problem": "Spatial, time, RT integration have different requirements",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "No production implementation before approval",
+        "Traceability and independent qualification"
+      ],
+      "alternatives": [
+        "one universal solver",
+        "independent physics",
+        "shared model contracts"
+      ],
+      "tradeoffs": "Method-specific capability and convergence management",
+      "proposed_decision": "Spatial, dynamic and fixed-step orchestration over shared physics",
+      "consequences": "Method-specific capability and convergence management",
+      "dependencies": [
+        "Phase 1 OPEN; resolve applicable contract/rights issues",
+        "Existing work package owner review where affected"
+      ],
+      "verification": "Legacy regression, analytic and refinement cases",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-008",
+      "title": "Native SIL integration",
+      "status": "PROPOSED",
+      "context": "Must run actual ECU apps and preserve runtime contracts",
+      "problem": "Must run actual ECU apps and preserve runtime contracts",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "No production implementation before approval",
+        "Traceability and independent qualification"
+      ],
+      "alternatives": [
+        "synthetic outputs",
+        "separate scheduler",
+        "existing Virtual ECU"
+      ],
+      "tradeoffs": "Dependency on approved binding and FL08 where applicable",
+      "proposed_decision": "Extend WP5.03 adapter with actual native execution; FMI via WP5.05",
+      "consequences": "Dependency on approved binding and FL08 where applicable",
+      "dependencies": [
+        "Phase 1 OPEN; resolve applicable contract/rights issues",
+        "Existing work package owner review where affected"
+      ],
+      "verification": "Actual closed-loop capture, timing and causality tests",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-009",
+      "title": "Result storage and series",
+      "status": "PROPOSED",
+      "context": "Measured and predicted sources must be distinguishable",
+      "problem": "Measured and predicted sources must be distinguishable",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "No production implementation before approval",
+        "Traceability and independent qualification"
+      ],
+      "alternatives": [
+        "fake sessions",
+        "standalone format",
+        "existing reader adapter plus manifest"
+      ],
+      "tradeoffs": "Owner coordination and explicit quality/provenance",
+      "proposed_decision": "Typed run manifest with WP4.09 adapter; evaluate MDF/array storage options; Python recorder unchanged",
+      "consequences": "Owner coordination and explicit quality/provenance",
+      "dependencies": [
+        "Phase 1 OPEN; resolve applicable contract/rights issues",
+        "Existing work package owner review where affected"
+      ],
+      "verification": "Round trip, large-file, quality and existing reader tests",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-010",
+      "title": "SysInspect UI ownership",
+      "status": "PROPOSED",
+      "context": "Avoid duplicate visualization stack",
+      "problem": "Avoid duplicate visualization stack",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "No production implementation before approval",
+        "Traceability and independent qualification"
+      ],
+      "alternatives": [
+        "new app",
+        "MATLAB GUI port",
+        "extend existing workspaces"
+      ],
+      "tradeoffs": "UI API compatibility, async orchestration",
+      "proposed_decision": "Extend WP4.09/10 services and workspace/display infrastructure",
+      "consequences": "UI API compatibility, async orchestration",
+      "dependencies": [
+        "Phase 1 OPEN; resolve applicable contract/rights issues",
+        "Existing work package owner review where affected"
+      ],
+      "verification": "Vertical slice, cursor, cancellation and regression tests",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-011",
+      "title": "Verification and validation",
+      "status": "PROPOSED",
+      "context": "Legacy presence is not independent proof",
+      "problem": "Legacy presence is not independent proof",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "No production implementation before approval",
+        "Traceability and independent qualification"
+      ],
+      "alternatives": [
+        "port equality only",
+        "single lap metric",
+        "staged V1–V4"
+      ],
+      "tradeoffs": "Rights-cleared fixtures and independent holdout required",
+      "proposed_decision": "Independent analytical, numerical, measured and system evidence with approved thresholds",
+      "consequences": "Rights-cleared fixtures and independent holdout required",
+      "dependencies": [
+        "Phase 1 OPEN; resolve applicable contract/rights issues",
+        "Existing work package owner review where affected"
+      ],
+      "verification": "Evidence schema and repeatability review",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-012",
+      "title": "Execution fidelity and optimization",
+      "status": "PROPOSED",
+      "context": "Offline speed and RT predictability differ",
+      "problem": "Offline speed and RT predictability differ",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "No production implementation before approval",
+        "Traceability and independent qualification"
+      ],
+      "alternatives": [
+        "max fidelity everywhere",
+        "solver-specific duplication",
+        "capability-based fidelity"
+      ],
+      "tradeoffs": "Variant qualification and scheduling cost",
+      "proposed_decision": "Composable fidelity variants and immutable study runs; no RT claim without measured target budgets",
+      "consequences": "Variant qualification and scheduling cost",
+      "dependencies": [
+        "Phase 1 OPEN; resolve applicable contract/rights issues",
+        "Existing work package owner review where affected"
+      ],
+      "verification": "Convergence, optimization replay and measured target WCET",
+      "approval": "PENDING"
+    }
+  ]
+}
