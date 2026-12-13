@@ -154,7 +154,14 @@
           "source": "Minv=bsxfun(@rdivide,adjM,detM);"
         }
       ],
-      "source_lines": 108
+      "source_lines": 108,
+      "signature_inputs": [
+        "Vertices",
+        "Lines"
+      ],
+      "signature_outputs": [
+        "k"
+      ]
     },
     {
       "id": "VE-M002",
@@ -225,7 +232,14 @@
           "source": "N(:,2)= D(:,1)./LL;"
         }
       ],
-      "source_lines": 48
+      "source_lines": 48,
+      "signature_inputs": [
+        "Vertices",
+        "Lines"
+      ],
+      "signature_outputs": [
+        "N"
+      ]
     },
     {
       "id": "VE-M003",
@@ -367,7 +381,13 @@
           "source": "[~, ApexIndizes] = findpeaks(abs(1./R),'MinPeakDistance',MinPeakDistance,'MinPeakHeight',minPeakHeight,'MinPeakProminence',MinPeakProminence);"
         }
       ],
-      "source_lines": 37
+      "source_lines": 37,
+      "signature_inputs": [
+        "R"
+      ],
+      "signature_outputs": [
+        "ApexIndizes"
+      ]
     },
     {
       "id": "VE-M005",
@@ -560,7 +580,14 @@
           "source": "R = 1./K;   % [m] Radius an jeder Stelle"
         }
       ],
-      "source_lines": 14
+      "source_lines": 14,
+      "signature_inputs": [
+        "X",
+        "Y"
+      ],
+      "signature_outputs": [
+        "R"
+      ]
     },
     {
       "id": "VE-M008",
@@ -999,6 +1026,15 @@
         "TYR-05",
         "TYR-06",
         "TYR-07"
+      ],
+      "signature_inputs": [
+        "FY",
+        "Fz_r",
+        "GAMMA",
+        "TIRparam"
+      ],
+      "signature_outputs": [
+        "ALPHA"
       ]
     },
     {
@@ -1359,6 +1395,16 @@
         "TYR-05",
         "TYR-06",
         "TYR-07"
+      ],
+      "signature_inputs": [
+        "ALPHA",
+        "Fz_r",
+        "GAMMA",
+        "KAPPA",
+        "TIRparam"
+      ],
+      "signature_outputs": [
+        "FX"
       ]
     },
     {
@@ -1663,6 +1709,16 @@
         "TYR-05",
         "TYR-06",
         "TYR-07"
+      ],
+      "signature_inputs": [
+        "ALPHA",
+        "Fz_r",
+        "GAMMA",
+        "KAPPA",
+        "TIRparam"
+      ],
+      "signature_outputs": [
+        "FX"
       ]
     },
     {
@@ -2083,6 +2139,16 @@
         "TYR-05",
         "TYR-06",
         "TYR-07"
+      ],
+      "signature_inputs": [
+        "ALPHA",
+        "Fz_r",
+        "GAMMA",
+        "KAPPA",
+        "TIRparam"
+      ],
+      "signature_outputs": [
+        "FY"
       ]
     },
     {
@@ -2399,6 +2465,16 @@
         "TYR-05",
         "TYR-06",
         "TYR-07"
+      ],
+      "signature_inputs": [
+        "ALPHA",
+        "Fz_r",
+        "GAMMA",
+        "KAPPA",
+        "TIRparam"
+      ],
+      "signature_outputs": [
+        "FY"
       ]
     },
     {
@@ -3603,6 +3679,16 @@
         "F-002",
         "F-003",
         "F-013"
+      ],
+      "signature_inputs": [
+        "startingParameters",
+        "minValue",
+        "minValue2",
+        "sensitivityID",
+        "sensitivityID2"
+      ],
+      "signature_outputs": [
+        "result"
       ]
     },
     {
@@ -3707,6 +3793,17 @@
         "BAT-07",
         "BAT-08",
         "BAT-09"
+      ],
+      "signature_inputs": [
+        "Accumulator",
+        "P_el",
+        "P_M",
+        "P_Bh",
+        "t",
+        "i"
+      ],
+      "signature_outputs": [
+        "Accumulator"
       ]
     },
     {
@@ -3752,6 +3849,19 @@
         "F-002",
         "F-003",
         "F-010"
+      ],
+      "signature_inputs": [
+        "downforce_multiplier",
+        "c_l",
+        "A_S",
+        "rho_L",
+        "vV",
+        "ConstantDownforce",
+        "c_l_DRS",
+        "DRS_status"
+      ],
+      "signature_outputs": [
+        "Faero"
       ]
     },
     {
@@ -3804,6 +3914,17 @@
         "F-002",
         "F-003",
         "F-010"
+      ],
+      "signature_inputs": [
+        "Faero",
+        "aero_ph",
+        "aero_pv"
+      ],
+      "signature_outputs": [
+        "dFWZrl_aero",
+        "dFWZrr_aero",
+        "dFWZfl_aero",
+        "dFWZfr_aero"
       ]
     },
     {
@@ -3851,6 +3972,17 @@
         "F-002",
         "F-003",
         "F-010"
+      ],
+      "signature_inputs": [
+        "FWZ_rl",
+        "FWZ_rr",
+        "FWZ_fl",
+        "FWZ_fr"
+      ],
+      "signature_outputs": [
+        "FWZr",
+        "FWZf",
+        "FWZges"
       ]
     },
     {
@@ -3914,6 +4046,19 @@
       "known_findings": [
         "VE-F024",
         "F-012"
+      ],
+      "signature_inputs": [
+        "vV",
+        "n_wheel",
+        "BrakePressure",
+        "boreFront",
+        "boreRear"
+      ],
+      "signature_outputs": [
+        "BT_fl",
+        "BT_fr",
+        "BT_rl",
+        "BT_rr"
       ]
     },
     {
@@ -4149,6 +4294,49 @@
         "F-002",
         "F-003",
         "F-013"
+      ],
+      "signature_inputs": [
+        "FB_in",
+        "Track",
+        "ApexIndexes",
+        "vAPEXmax",
+        "m_tot",
+        "downforce_multiplier",
+        "c_l",
+        "c_d",
+        "A_S",
+        "rho_L",
+        "ConstantDownforce",
+        "c_l_DRS",
+        "DRS_status",
+        "aero_ph",
+        "aero_pv",
+        "vV",
+        "k_R",
+        "FG",
+        "h_COG",
+        "wheelbase",
+        "track_f",
+        "track_r",
+        "lr",
+        "lf",
+        "GAMMA",
+        "TIRparam",
+        "FWZ_fl_stat",
+        "FWZ_fr_stat",
+        "FWZ_rl_stat",
+        "FWZ_rr_stat",
+        "R",
+        "s",
+        "brakeBias_setup",
+        "brakeFunction",
+        "h_rc_f",
+        "h_rc_r"
+      ],
+      "signature_outputs": [
+        "BrakeIndexes",
+        "NonBrakeApexes",
+        "vRev"
       ]
     },
     {
@@ -4286,6 +4474,25 @@
       "known_findings": [
         "F-012",
         "F-013"
+      ],
+      "signature_inputs": [
+        "FB",
+        "m_tot",
+        "Fdr",
+        "FWXmax_fl",
+        "FWXmax_fr",
+        "FWXmax_rl",
+        "FWXmax_rr",
+        "BrakeBias_setup"
+      ],
+      "signature_outputs": [
+        "FB_fl",
+        "FB_fr",
+        "FB_rl",
+        "FB_rr",
+        "aRev",
+        "BrakeBias",
+        "ABS"
       ]
     },
     {
@@ -4346,6 +4553,23 @@
         "TYR-05",
         "TYR-06",
         "TYR-07"
+      ],
+      "signature_inputs": [
+        "R0",
+        "FWZ_vl",
+        "FWZ_vr",
+        "FWZ_hl",
+        "FWZ_hr",
+        "cZ_vl",
+        "cZ_vr",
+        "cZ_hr",
+        "cZ_hl"
+      ],
+      "signature_outputs": [
+        "Rdyn_fl",
+        "Rdyn_fr",
+        "Rdyn_rl",
+        "Rdyn_rr"
       ]
     },
     {
@@ -4444,6 +4668,28 @@
         "F-002",
         "F-003",
         "F-013"
+      ],
+      "signature_inputs": [
+        "gearbox",
+        "idleRPM",
+        "n_shift",
+        "n_downshift",
+        "vV",
+        "gr",
+        "gear",
+        "Rdyn_rl",
+        "Rdyn_rr",
+        "i_G",
+        "n_Mmax",
+        "t_x",
+        "rpm_in",
+        "t",
+        "t_last"
+      ],
+      "signature_outputs": [
+        "rpm",
+        "gear",
+        "t_x"
       ]
     },
     {
@@ -4572,6 +4818,26 @@
         "TYR-05",
         "TYR-06",
         "TYR-07"
+      ],
+      "signature_inputs": [
+        "FWZ_vl",
+        "FWZ_vr",
+        "FWZ_hl",
+        "FWZ_hr",
+        "GAMMA",
+        "TIRparam",
+        "alpha_f",
+        "alpha_r"
+      ],
+      "signature_outputs": [
+        "FWYmax_fl",
+        "FWYmax_fr",
+        "FWYmax_rl",
+        "FWYmax_rr",
+        "FWYmax_f",
+        "FWYmax_r",
+        "alpha_f",
+        "alpha_r"
       ]
     },
     {
@@ -4655,6 +4921,24 @@
         "TYR-05",
         "TYR-06",
         "TYR-07"
+      ],
+      "signature_inputs": [
+        "FWZ_vl",
+        "FWZ_vr",
+        "FWZ_hl",
+        "FWZ_hr",
+        "GAMMA",
+        "TIRparam",
+        "alpha_f",
+        "alpha_r"
+      ],
+      "signature_outputs": [
+        "FWXmax_fl",
+        "FWXmax_fr",
+        "FWXmax_rl",
+        "FWXmax_rr",
+        "FWXmax_f",
+        "FWXmax_r"
       ]
     },
     {
@@ -4733,6 +5017,23 @@
         "F-002",
         "F-003",
         "F-011"
+      ],
+      "signature_inputs": [
+        "aVY",
+        "m_tot",
+        "h_cog",
+        "m_pr",
+        "h_rc_f",
+        "h_rc_r",
+        "g",
+        "x_va",
+        "x_cog",
+        "wheelbase"
+      ],
+      "signature_outputs": [
+        "rollMoment_f",
+        "rollMoment_r",
+        "rollAngleChassis"
       ]
     },
     {
@@ -4860,6 +5161,36 @@
         "F-002",
         "F-003",
         "F-013"
+      ],
+      "signature_inputs": [
+        "downforce_multiplier",
+        "c_l",
+        "A_S",
+        "rho_L",
+        "ConstantDownforce",
+        "c_l_DRS",
+        "DRS_status",
+        "m_tot",
+        "lr",
+        "lf",
+        "wheelbase",
+        "track_f",
+        "track_r",
+        "aero_ph",
+        "aero_pv",
+        "h_COG",
+        "GAMMA",
+        "TIRparam",
+        "FWZ_fl_stat",
+        "FWZ_fr_stat",
+        "FWZ_rl_stat",
+        "FWZ_rr_stat",
+        "h_rc_f",
+        "h_rc_r"
+      ],
+      "signature_outputs": [
+        "t_skidpad",
+        "vV_skidpad"
       ]
     },
     {
@@ -4976,6 +5307,40 @@
         "F-002",
         "F-003",
         "F-010"
+      ],
+      "signature_inputs": [
+        "wheelbase",
+        "R",
+        "lr",
+        "lf",
+        "vV",
+        "FWZ_fl",
+        "FWZ_rl",
+        "FWZ_fr",
+        "FWZ_rr",
+        "track_f",
+        "cZ_fl",
+        "cZ_fr",
+        "cZ_rl",
+        "cZ_rr",
+        "alpha_f",
+        "alpha_r"
+      ],
+      "signature_outputs": [
+        "delta",
+        "beta",
+        "psi1",
+        "alpha_f",
+        "alpha_r",
+        "alpha_fr",
+        "alpha_fl",
+        "alpha_rr",
+        "alpha_rl",
+        "delta_fl",
+        "delta_fr",
+        "delta_sw",
+        "ackermann",
+        "ackermannPercent"
       ]
     },
     {
@@ -5124,6 +5489,36 @@
         "F-002",
         "F-003",
         "F-013"
+      ],
+      "signature_inputs": [
+        "Mi",
+        "num_motors",
+        "i_G",
+        "gr",
+        "Rdyn_fl",
+        "Rdyn_fr",
+        "Rdyn_rl",
+        "Rdyn_rr",
+        "t_x",
+        "gear",
+        "FWXmax_f",
+        "FWXmax_r",
+        "t_shift",
+        "FWYmax_f",
+        "FWYmax_r",
+        "FWYf",
+        "FWYr"
+      ],
+      "signature_outputs": [
+        "FVX_fl",
+        "FVX_fr",
+        "FVX_rl",
+        "FVX_rr",
+        "FVX_r",
+        "FVX_f",
+        "TC_f",
+        "TC_r",
+        "t_x"
       ]
     },
     {
@@ -5195,6 +5590,34 @@
         "F-002",
         "F-003",
         "F-010"
+      ],
+      "signature_inputs": [
+        "k_R",
+        "FWZges",
+        "rho_L",
+        "vV",
+        "c_d",
+        "A_S",
+        "m_tot",
+        "R",
+        "FVX",
+        "FVX_f",
+        "c_d_DRS",
+        "DRS_status",
+        "rpm",
+        "n_Mmax",
+        "FB_fl",
+        "FB_fr",
+        "FB_rl",
+        "FB_rr"
+      ],
+      "signature_outputs": [
+        "FR",
+        "FL",
+        "Fdr",
+        "FVY",
+        "aVX",
+        "aVY"
       ]
     },
     {
@@ -5256,6 +5679,20 @@
         "TYR-05",
         "TYR-06",
         "TYR-07"
+      ],
+      "signature_inputs": [
+        "Fz",
+        "cZ_tire",
+        "FWZ_fl",
+        "FWZ_fr",
+        "FWZ_rl",
+        "FWZ_rr"
+      ],
+      "signature_outputs": [
+        "cZ_fl",
+        "cZ_fr",
+        "cZ_rl",
+        "cZ_rr"
       ]
     },
     {
@@ -5344,6 +5781,31 @@
         "F-002",
         "F-003",
         "F-011"
+      ],
+      "signature_inputs": [
+        "h_COG",
+        "track_f",
+        "track_r",
+        "lr",
+        "lf",
+        "wheelbase",
+        "FVY",
+        "h_rc_f",
+        "h_rc_r"
+      ],
+      "signature_outputs": [
+        "dFWZfl_y",
+        "dFWZfr_y",
+        "dFWZrl_y",
+        "dFWZrr_y",
+        "dFWZfl_geometric",
+        "dFWZfr_geometric",
+        "dFWZrl_geometric",
+        "dFWZrr_geometric",
+        "dFWZfl_elastic",
+        "dFWZfr_elastic",
+        "dFWZrl_elastic",
+        "dFWZrr_elastic"
       ]
     },
     {
@@ -5396,6 +5858,18 @@
         "F-002",
         "F-003",
         "F-010"
+      ],
+      "signature_inputs": [
+        "h_COG",
+        "m_ges",
+        "aVX",
+        "wheelbase"
+      ],
+      "signature_outputs": [
+        "dFWZfl_x",
+        "dFWZfr_x",
+        "dFWZrl_x",
+        "dFWZrr_x"
       ]
     },
     {
@@ -5535,7 +6009,13 @@
           "source": "A = reshape(A, sz0) ; % reshape into original format"
         }
       ],
-      "source_lines": 154
+      "source_lines": 154,
+      "signature_inputs": [
+        "varargin"
+      ],
+      "signature_outputs": [
+        "A"
+      ]
     },
     {
       "id": "VE-M037",
@@ -5610,7 +6090,17 @@
           "source": "k = G'/R^2;   % Curvature vector"
         }
       ],
-      "source_lines": 26
+      "source_lines": 26,
+      "signature_inputs": [
+        "A",
+        "B",
+        "C"
+      ],
+      "signature_outputs": [
+        "R",
+        "M",
+        "k"
+      ]
     },
     {
       "id": "VE-M038",
@@ -5681,7 +6171,15 @@
           "source": "k = k(:,1:2);"
         }
       ],
-      "source_lines": 28
+      "source_lines": 28,
+      "signature_inputs": [
+        "X"
+      ],
+      "signature_outputs": [
+        "L",
+        "R",
+        "k"
+      ]
     },
     {
       "id": "VE-M039",
@@ -6159,6 +6657,15 @@
         "F-002",
         "F-003",
         "F-010"
+      ],
+      "signature_inputs": [
+        "sim",
+        "FB",
+        "Track",
+        "ApexIndexes"
+      ],
+      "signature_outputs": [
+        "sim"
       ]
     },
     {
@@ -6283,6 +6790,12 @@
         "TYR-05",
         "TYR-06",
         "TYR-07"
+      ],
+      "signature_inputs": [
+        "FileNameLocation"
+      ],
+      "signature_outputs": [
+        "originalTyre"
       ]
     },
     {
@@ -6514,7 +7027,23 @@
           "source": "ApexIndexes = ApexIndexes.*3;"
         }
       ],
-      "source_lines": 102
+      "source_lines": 102,
+      "signature_inputs": [
+        "TrackFileName",
+        "disciplineID",
+        "numOfLaps",
+        "expandData"
+      ],
+      "signature_outputs": [
+        "x_Track",
+        "y_Track",
+        "z_Track",
+        "s",
+        "R",
+        "Track",
+        "ApexIndexes",
+        "lapLength"
+      ]
     },
     {
       "id": "VE-M042",
@@ -6624,7 +7153,11 @@
       "source_lines": 76,
       "known_findings": [
         "F-015"
-      ]
+      ],
+      "signature_inputs": [
+        "startingParameters"
+      ],
+      "signature_outputs": []
     },
     {
       "id": "VE-M043",
@@ -6785,7 +7318,12 @@
         "F-002",
         "F-003",
         "F-013"
-      ]
+      ],
+      "signature_inputs": [
+        "app",
+        "exportApp"
+      ],
+      "signature_outputs": []
     },
     {
       "id": "VE-M044",
@@ -6888,7 +7426,15 @@
           "source": "distances(i)=norm(P_intersect-PA(i,:)-ui*Si(i,:));"
         }
       ],
-      "source_lines": 37
+      "source_lines": 37,
+      "signature_inputs": [
+        "PA",
+        "PB"
+      ],
+      "signature_outputs": [
+        "P_intersect",
+        "distances"
+      ]
     }
   ],
   "source_audits": [

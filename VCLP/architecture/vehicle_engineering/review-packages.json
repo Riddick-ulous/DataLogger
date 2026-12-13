@@ -8,7 +8,7 @@
     {
       "id": "VE-A02",
       "status": "PARTIAL",
-      "evidence": "Selected source equations and direct calls; branch reachability/units/initial conditions require semantic review."
+      "evidence": "All 44 selected sources statically read; 1350 indexed statements, signatures and lexical graph; semantic units/state/reachability review remains."
     },
     {
       "id": "VE-A03",
@@ -18,12 +18,12 @@
     {
       "id": "VE-A04",
       "status": "STRUCTURAL REVIEW",
-      "evidence": "SLX structural analysis carried forward at unchanged hash; root and member census rechecked; no MATLAB/Simulink execution."
+      "evidence": "SLX ZIP and extracted XML CRC/size checked; 14 systems, 27 root blocks and 19 root line elements; no runtime validation."
     },
     {
       "id": "VE-A05",
       "status": "PARTIAL",
-      "evidence": "App and Live Script container file census; individual callback behavior and test coverage not exhaustively assessed."
+      "evidence": "All 24 identified MLAPP/MLX/SLX containers read and selected XML verified; 13 apps, 395 method declarations, 287 binding candidate lines. Callback behavior not exhaustively assessed."
     },
     {
       "id": "VE-A06",
@@ -58,7 +58,7 @@
     {
       "id": "VE-A12",
       "status": "PARTIAL",
-      "evidence": "86 prior feature IDs retained; provisional dependency/reuse map; semantic callback audit pending."
+      "evidence": "86 prior feature IDs retained; provisional reuse/dependency matrix, callback census, model lexical graph; feature-level semantic attribution remains."
     },
     {
       "id": "VE-A13",

@@ -16,7 +16,8 @@
       "same_basename": [],
       "units": "not asserted; verify schema/channel definitions",
       "integrity": "remote Git blob identity only; no full numerical content check",
-      "migration": "metadata only; no raw data copied"
+      "migration": "metadata only; no raw data copied",
+      "validation_note": "Candidate real measurement; channel definitions, setup mapping and independence must be established. Related exports not automatically separate holdouts."
     },
     {
       "id": "VE-DATA-002",
@@ -50,7 +51,8 @@
       "same_basename": [],
       "units": "not asserted; verify schema/channel definitions",
       "integrity": "remote Git blob identity only; no full numerical content check",
-      "migration": "metadata only; no raw data copied"
+      "migration": "metadata only; no raw data copied",
+      "validation_note": "Candidate real measurement; channel definitions, setup mapping and independence must be established. Related exports not automatically separate holdouts."
     },
     {
       "id": "VE-DATA-004",
@@ -84,7 +86,8 @@
       "same_basename": [],
       "units": "not asserted; verify schema/channel definitions",
       "integrity": "remote Git blob identity only; no full numerical content check",
-      "migration": "metadata only; no raw data copied"
+      "migration": "metadata only; no raw data copied",
+      "validation_note": "Candidate real measurement; channel definitions, setup mapping and independence must be established. Related exports not automatically separate holdouts."
     },
     {
       "id": "VE-DATA-006",
@@ -458,7 +461,8 @@
       "same_basename": [],
       "units": "not asserted; verify schema/channel definitions",
       "integrity": "remote Git blob identity only; no full numerical content check",
-      "migration": "metadata only; no raw data copied"
+      "migration": "metadata only; no raw data copied",
+      "validation_note": "Historical review reports newer track_f/track_r versus legacy track; schema migration needs verified field-level decoder."
     },
     {
       "id": "VE-DATA-028",
@@ -805,7 +809,7 @@
       "kind": "tire",
       "format": "tir",
       "metadata": "not newly decoded; selected dimensions/header observations in Rev 0.1 §§17–18",
-      "rights": "BLOCKED until provenance/redistribution clarified (TIR confidentiality noted in Rev 0.1)",
+      "rights": "Third-party tire data; confidentiality/licensing not cleared; no distribution or copy.",
       "identical_blobs": [],
       "same_basename": [],
       "units": "not asserted; verify schema/channel definitions",
@@ -827,7 +831,11 @@
       "same_basename": [],
       "units": "not asserted; verify schema/channel definitions",
       "integrity": "remote Git blob identity only; no full numerical content check",
-      "migration": "metadata only; no raw data copied"
+      "migration": "metadata only; no raw data copied",
+      "historical_observation": {
+        "dimensions": "4400 × 5",
+        "evidence": "Rev 0.1; not freshly decoded"
+      }
     },
     {
       "id": "VE-DATA-049",
@@ -878,7 +886,11 @@
       "same_basename": [],
       "units": "not asserted; verify schema/channel definitions",
       "integrity": "remote Git blob identity only; no full numerical content check",
-      "migration": "metadata only; no raw data copied"
+      "migration": "metadata only; no raw data copied",
+      "historical_observation": {
+        "dimensions": "1000 × 5",
+        "evidence": "Rev 0.1; not freshly decoded"
+      }
     },
     {
       "id": "VE-DATA-052",
@@ -912,7 +924,11 @@
       "same_basename": [],
       "units": "not asserted; verify schema/channel definitions",
       "integrity": "remote Git blob identity only; no full numerical content check",
-      "migration": "metadata only; no raw data copied"
+      "migration": "metadata only; no raw data copied",
+      "historical_observation": {
+        "dimensions": "5897 × 5",
+        "evidence": "Rev 0.1; not freshly decoded"
+      }
     },
     {
       "id": "VE-DATA-054",
@@ -1082,7 +1098,11 @@
       "same_basename": [],
       "units": "not asserted; verify schema/channel definitions",
       "integrity": "remote Git blob identity only; no full numerical content check",
-      "migration": "metadata only; no raw data copied"
+      "migration": "metadata only; no raw data copied",
+      "historical_observation": {
+        "dimensions": "301 × 5",
+        "evidence": "Rev 0.1; not freshly decoded"
+      }
     },
     {
       "id": "VE-DATA-064",
