@@ -1,0 +1,1605 @@
+{
+  "schema_version": 1,
+  "source_revision": "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+  "library_version": "0.7.0",
+  "function_count": 305,
+  "families": [
+    {
+      "header": "include/vclp/functions/math.h",
+      "increment": "FL01",
+      "contract": "README.md",
+      "example": "tests/test_unit.c",
+      "functions": [
+        {
+          "name": "vclp_fn_bilerp_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_bilerp_f32(float z00, float z10, float z01, float z11, float tx, float ty, float *out);"
+        },
+        {
+          "name": "vclp_fn_bilerp_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_bilerp_f64(double z00, double z10, double z01, double z11, double tx, double ty, double *out);"
+        },
+        {
+          "name": "vclp_fn_clamp_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_clamp_f32(float x, float lo, float hi, float *out);"
+        },
+        {
+          "name": "vclp_fn_clamp_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_clamp_f64(double x, double lo, double hi, double *out);"
+        },
+        {
+          "name": "vclp_fn_deadband_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_deadband_f32(float x, float half_width, float *out);"
+        },
+        {
+          "name": "vclp_fn_deadband_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_deadband_f64(double x, double half_width, double *out);"
+        },
+        {
+          "name": "vclp_fn_gain_offset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_gain_offset_f32(float x, float gain, float offset, float *out);"
+        },
+        {
+          "name": "vclp_fn_gain_offset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_gain_offset_f64(double x, double gain, double offset, double *out);"
+        },
+        {
+          "name": "vclp_fn_lerp_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_lerp_f32(float a, float b, float t, float *out);"
+        },
+        {
+          "name": "vclp_fn_lerp_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_lerp_f64(double a, double b, double t, double *out);"
+        },
+        {
+          "name": "vclp_fn_map_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_map_f32(float x, float in_lo, float in_hi, float out_lo, float out_hi, vclp_fn_range_policy_t policy, float *out);"
+        },
+        {
+          "name": "vclp_fn_map_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_map_f64(double x, double in_lo, double in_hi, double out_lo, double out_hi, vclp_fn_range_policy_t policy, double *out);"
+        },
+        {
+          "name": "vclp_fn_normalize_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_normalize_f32(float x, float lo, float hi, vclp_fn_range_policy_t policy, float *out);"
+        },
+        {
+          "name": "vclp_fn_normalize_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_normalize_f64(double x, double lo, double hi, vclp_fn_range_policy_t policy, double *out);"
+        },
+        {
+          "name": "vclp_fn_safe_div_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_safe_div_f32(float numerator, float denominator, float min_abs_denominator, float *out);"
+        },
+        {
+          "name": "vclp_fn_safe_div_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_safe_div_f64(double numerator, double denominator, double min_abs_denominator, double *out);"
+        },
+        {
+          "name": "vclp_fn_wrap_deg_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_wrap_deg_f32(float angle, float *out);"
+        },
+        {
+          "name": "vclp_fn_wrap_deg_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_wrap_deg_f64(double angle, double *out);"
+        },
+        {
+          "name": "vclp_fn_wrap_rad_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_wrap_rad_f32(float angle, float *out);"
+        },
+        {
+          "name": "vclp_fn_wrap_rad_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_wrap_rad_f64(double angle, double *out);"
+        }
+      ]
+    },
+    {
+      "header": "include/vclp/functions/signal.h",
+      "increment": "FL01",
+      "contract": "README.md",
+      "example": "tests/test_unit.c",
+      "functions": [
+        {
+          "name": "vclp_fn_hysteresis_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_hysteresis_init_f32(vclp_fn_hysteresis_f32_t *state, float lower, float upper, uint32_t initial_value);"
+        },
+        {
+          "name": "vclp_fn_hysteresis_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_hysteresis_init_f64(vclp_fn_hysteresis_f64_t *state, double lower, double upper, uint32_t initial_value);"
+        },
+        {
+          "name": "vclp_fn_hysteresis_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_hysteresis_reset_f32(vclp_fn_hysteresis_f32_t *state, uint32_t initial_value);"
+        },
+        {
+          "name": "vclp_fn_hysteresis_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_hysteresis_reset_f64(vclp_fn_hysteresis_f64_t *state, uint32_t initial_value);"
+        },
+        {
+          "name": "vclp_fn_hysteresis_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_hysteresis_step_f32(vclp_fn_hysteresis_f32_t *state, float x, uint32_t *out);"
+        },
+        {
+          "name": "vclp_fn_hysteresis_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_hysteresis_step_f64(vclp_fn_hysteresis_f64_t *state, double x, uint32_t *out);"
+        }
+      ]
+    },
+    {
+      "header": "include/vclp/functions/statistics.h",
+      "increment": "FL02",
+      "contract": "FL02.md",
+      "example": "tests/test_fl02.c",
+      "functions": [
+        {
+          "name": "vclp_fn_minmax_get_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_minmax_get_f32(const vclp_fn_minmax_f32_t *s, vclp_fn_minmax_result_t *out);"
+        },
+        {
+          "name": "vclp_fn_minmax_get_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_minmax_get_f64(const vclp_fn_minmax_f64_t *s, vclp_fn_minmax_result_t *out);"
+        },
+        {
+          "name": "vclp_fn_minmax_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_minmax_init_f32(vclp_fn_minmax_f32_t *s, vclp_fn_minmax_node_f32_t *tree, size_t node_count, uint32_t capacity);"
+        },
+        {
+          "name": "vclp_fn_minmax_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_minmax_init_f64(vclp_fn_minmax_f64_t *s, vclp_fn_minmax_node_f64_t *tree, size_t node_count, uint32_t capacity);"
+        },
+        {
+          "name": "vclp_fn_minmax_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_minmax_reset_f32(vclp_fn_minmax_f32_t *s);"
+        },
+        {
+          "name": "vclp_fn_minmax_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_minmax_reset_f64(vclp_fn_minmax_f64_t *s);"
+        },
+        {
+          "name": "vclp_fn_minmax_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_minmax_step_f32(vclp_fn_minmax_f32_t *s, float x);"
+        },
+        {
+          "name": "vclp_fn_minmax_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_minmax_step_f64(vclp_fn_minmax_f64_t *s, double x);"
+        },
+        {
+          "name": "vclp_fn_minmax_workspace_count",
+          "profile": "shared",
+          "signature": "size_t vclp_fn_minmax_workspace_count(uint32_t capacity);"
+        },
+        {
+          "name": "vclp_fn_moving_get_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_moving_get_f32(const vclp_fn_moving_f32_t *s, vclp_fn_moving_result_t *out);"
+        },
+        {
+          "name": "vclp_fn_moving_get_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_moving_get_f64(const vclp_fn_moving_f64_t *s, vclp_fn_moving_result_t *out);"
+        },
+        {
+          "name": "vclp_fn_moving_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_moving_init_f32(vclp_fn_moving_f32_t *s, float *buffer, size_t buffer_count, uint32_t capacity, double max_abs);"
+        },
+        {
+          "name": "vclp_fn_moving_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_moving_init_f64(vclp_fn_moving_f64_t *s, double *buffer, size_t buffer_count, uint32_t capacity, double max_abs);"
+        },
+        {
+          "name": "vclp_fn_moving_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_moving_reset_f32(vclp_fn_moving_f32_t *s);"
+        },
+        {
+          "name": "vclp_fn_moving_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_moving_reset_f64(vclp_fn_moving_f64_t *s);"
+        },
+        {
+          "name": "vclp_fn_moving_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_moving_step_f32(vclp_fn_moving_f32_t *s, float x);"
+        },
+        {
+          "name": "vclp_fn_moving_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_moving_step_f64(vclp_fn_moving_f64_t *s, double x);"
+        },
+        {
+          "name": "vclp_fn_running_get",
+          "profile": "shared",
+          "signature": "vclp_fn_status_t vclp_fn_running_get(const vclp_fn_running_t *s, vclp_fn_running_result_t *out);"
+        },
+        {
+          "name": "vclp_fn_running_init",
+          "profile": "shared",
+          "signature": "vclp_fn_status_t vclp_fn_running_init(vclp_fn_running_t *s);"
+        },
+        {
+          "name": "vclp_fn_running_reset",
+          "profile": "shared",
+          "signature": "vclp_fn_status_t vclp_fn_running_reset(vclp_fn_running_t *s);"
+        },
+        {
+          "name": "vclp_fn_running_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_running_step_f32(vclp_fn_running_t *s, float x);"
+        },
+        {
+          "name": "vclp_fn_running_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_running_step_f64(vclp_fn_running_t *s, double x);"
+        }
+      ]
+    },
+    {
+      "header": "include/vclp/functions/events.h",
+      "increment": "FL02",
+      "contract": "FL02.md",
+      "example": "tests/test_fl02.c",
+      "functions": [
+        {
+          "name": "vclp_fn_debounce_init",
+          "profile": "shared",
+          "signature": "vclp_fn_status_t vclp_fn_debounce_init(vclp_fn_debounce_t *s, uint32_t initial, uint32_t rise_samples, uint32_t fall_samples);"
+        },
+        {
+          "name": "vclp_fn_debounce_reset",
+          "profile": "shared",
+          "signature": "vclp_fn_status_t vclp_fn_debounce_reset(vclp_fn_debounce_t *s, uint32_t initial);"
+        },
+        {
+          "name": "vclp_fn_debounce_step",
+          "profile": "shared",
+          "signature": "vclp_fn_status_t vclp_fn_debounce_step(vclp_fn_debounce_t *s, uint32_t input, vclp_fn_edge_result_t *out);"
+        },
+        {
+          "name": "vclp_fn_edge_init",
+          "profile": "shared",
+          "signature": "vclp_fn_status_t vclp_fn_edge_init(vclp_fn_edge_t *s, uint32_t initial);"
+        },
+        {
+          "name": "vclp_fn_edge_reset",
+          "profile": "shared",
+          "signature": "vclp_fn_status_t vclp_fn_edge_reset(vclp_fn_edge_t *s, uint32_t initial);"
+        },
+        {
+          "name": "vclp_fn_edge_step",
+          "profile": "shared",
+          "signature": "vclp_fn_status_t vclp_fn_edge_step(vclp_fn_edge_t *s, uint32_t input, vclp_fn_edge_result_t *out);"
+        },
+        {
+          "name": "vclp_fn_peak_init",
+          "profile": "shared",
+          "signature": "vclp_fn_status_t vclp_fn_peak_init(vclp_fn_peak_t *s, double min_height);"
+        },
+        {
+          "name": "vclp_fn_peak_reset",
+          "profile": "shared",
+          "signature": "vclp_fn_status_t vclp_fn_peak_reset(vclp_fn_peak_t *s);"
+        },
+        {
+          "name": "vclp_fn_peak_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_peak_step_f32(vclp_fn_peak_t *s, float x, vclp_fn_peak_result_t *out);"
+        },
+        {
+          "name": "vclp_fn_peak_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_peak_step_f64(vclp_fn_peak_t *s, double x, vclp_fn_peak_result_t *out);"
+        }
+      ]
+    },
+    {
+      "header": "include/vclp/functions/filters.h",
+      "increment": "FL03",
+      "contract": "FL03.md",
+      "example": "tests/test_fl03.c",
+      "functions": [
+        {
+          "name": "vclp_fn_biquad_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_biquad_init_f32(vclp_fn_biquad_f32_t *s,const vclp_fn_sos_coeff_f32_t *c,float z1,float z2);"
+        },
+        {
+          "name": "vclp_fn_biquad_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_biquad_init_f64(vclp_fn_biquad_f64_t *s,const vclp_fn_sos_coeff_f64_t *c,double z1,double z2);"
+        },
+        {
+          "name": "vclp_fn_biquad_reconfigure_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_biquad_reconfigure_f32(vclp_fn_biquad_f32_t *s,const vclp_fn_sos_coeff_f32_t *c);"
+        },
+        {
+          "name": "vclp_fn_biquad_reconfigure_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_biquad_reconfigure_f64(vclp_fn_biquad_f64_t *s,const vclp_fn_sos_coeff_f64_t *c);"
+        },
+        {
+          "name": "vclp_fn_biquad_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_biquad_reset_f32(vclp_fn_biquad_f32_t *s,float z1,float z2);"
+        },
+        {
+          "name": "vclp_fn_biquad_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_biquad_reset_f64(vclp_fn_biquad_f64_t *s,double z1,double z2);"
+        },
+        {
+          "name": "vclp_fn_biquad_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_biquad_step_f32(vclp_fn_biquad_f32_t *s,float x,float *out);"
+        },
+        {
+          "name": "vclp_fn_biquad_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_biquad_step_f64(vclp_fn_biquad_f64_t *s,double x,double *out);"
+        },
+        {
+          "name": "vclp_fn_butterworth_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_butterworth_f32(uint32_t kind,float fs,float fc,uint32_t order,vclp_fn_sos_coeff_f32_t *out,uint32_t capacity);"
+        },
+        {
+          "name": "vclp_fn_butterworth_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_butterworth_f64(uint32_t kind,double fs,double fc,uint32_t order,vclp_fn_sos_coeff_f64_t *out,uint32_t capacity);"
+        },
+        {
+          "name": "vclp_fn_cascade_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_cascade_init_f32(vclp_fn_cascade_f32_t *s,const vclp_fn_sos_coeff_f32_t *c,uint32_t count);"
+        },
+        {
+          "name": "vclp_fn_cascade_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_cascade_init_f64(vclp_fn_cascade_f64_t *s,const vclp_fn_sos_coeff_f64_t *c,uint32_t count);"
+        },
+        {
+          "name": "vclp_fn_cascade_reconfigure_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_cascade_reconfigure_f32(vclp_fn_cascade_f32_t *s,const vclp_fn_sos_coeff_f32_t *c,uint32_t count);"
+        },
+        {
+          "name": "vclp_fn_cascade_reconfigure_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_cascade_reconfigure_f64(vclp_fn_cascade_f64_t *s,const vclp_fn_sos_coeff_f64_t *c,uint32_t count);"
+        },
+        {
+          "name": "vclp_fn_cascade_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_cascade_reset_f32(vclp_fn_cascade_f32_t *s);"
+        },
+        {
+          "name": "vclp_fn_cascade_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_cascade_reset_f64(vclp_fn_cascade_f64_t *s);"
+        },
+        {
+          "name": "vclp_fn_cascade_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_cascade_step_f32(vclp_fn_cascade_f32_t *s,float x,float *out);"
+        },
+        {
+          "name": "vclp_fn_cascade_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_cascade_step_f64(vclp_fn_cascade_f64_t *s,double x,double *out);"
+        },
+        {
+          "name": "vclp_fn_complementary_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_complementary_step_f32(vclp_fn_smooth_f32_t *s,float prediction,float measurement,float *out);"
+        },
+        {
+          "name": "vclp_fn_complementary_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_complementary_step_f64(vclp_fn_smooth_f64_t *s,double prediction,double measurement,double *out);"
+        },
+        {
+          "name": "vclp_fn_diff_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_diff_init_f32(vclp_fn_diff_f32_t *s,float dt,float alpha,float previous,float initial);"
+        },
+        {
+          "name": "vclp_fn_diff_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_diff_init_f64(vclp_fn_diff_f64_t *s,double dt,double alpha,double previous,double initial);"
+        },
+        {
+          "name": "vclp_fn_diff_reconfigure_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_diff_reconfigure_f32(vclp_fn_diff_f32_t *s,float dt,float alpha);"
+        },
+        {
+          "name": "vclp_fn_diff_reconfigure_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_diff_reconfigure_f64(vclp_fn_diff_f64_t *s,double dt,double alpha);"
+        },
+        {
+          "name": "vclp_fn_diff_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_diff_reset_f32(vclp_fn_diff_f32_t *s,float previous,float initial);"
+        },
+        {
+          "name": "vclp_fn_diff_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_diff_reset_f64(vclp_fn_diff_f64_t *s,double previous,double initial);"
+        },
+        {
+          "name": "vclp_fn_diff_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_diff_step_f32(vclp_fn_diff_f32_t *s,float x,float *out);"
+        },
+        {
+          "name": "vclp_fn_diff_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_diff_step_f64(vclp_fn_diff_f64_t *s,double x,double *out);"
+        },
+        {
+          "name": "vclp_fn_fir_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_fir_init_f32(vclp_fn_fir_f32_t *s,const float *c,uint32_t count,float *workspace,uint32_t capacity,float initial);"
+        },
+        {
+          "name": "vclp_fn_fir_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_fir_init_f64(vclp_fn_fir_f64_t *s,const double *c,uint32_t count,double *workspace,uint32_t capacity,double initial);"
+        },
+        {
+          "name": "vclp_fn_fir_reconfigure_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_fir_reconfigure_f32(vclp_fn_fir_f32_t *s,const float *c,uint32_t count);"
+        },
+        {
+          "name": "vclp_fn_fir_reconfigure_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_fir_reconfigure_f64(vclp_fn_fir_f64_t *s,const double *c,uint32_t count);"
+        },
+        {
+          "name": "vclp_fn_fir_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_fir_reset_f32(vclp_fn_fir_f32_t *s,float initial);"
+        },
+        {
+          "name": "vclp_fn_fir_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_fir_reset_f64(vclp_fn_fir_f64_t *s,double initial);"
+        },
+        {
+          "name": "vclp_fn_fir_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_fir_step_f32(vclp_fn_fir_f32_t *s,float x,float *out);"
+        },
+        {
+          "name": "vclp_fn_fir_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_fir_step_f64(vclp_fn_fir_f64_t *s,double x,double *out);"
+        },
+        {
+          "name": "vclp_fn_highpass_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_highpass_init_f32(vclp_fn_highpass_f32_t *s,float pole,float previous,float initial);"
+        },
+        {
+          "name": "vclp_fn_highpass_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_highpass_init_f64(vclp_fn_highpass_f64_t *s,double pole,double previous,double initial);"
+        },
+        {
+          "name": "vclp_fn_highpass_pole_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_highpass_pole_f32(float tau,float dt,float *out);"
+        },
+        {
+          "name": "vclp_fn_highpass_pole_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_highpass_pole_f64(double tau,double dt,double *out);"
+        },
+        {
+          "name": "vclp_fn_highpass_reconfigure_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_highpass_reconfigure_f32(vclp_fn_highpass_f32_t *s,float pole);"
+        },
+        {
+          "name": "vclp_fn_highpass_reconfigure_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_highpass_reconfigure_f64(vclp_fn_highpass_f64_t *s,double pole);"
+        },
+        {
+          "name": "vclp_fn_highpass_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_highpass_reset_f32(vclp_fn_highpass_f32_t *s,float previous,float initial);"
+        },
+        {
+          "name": "vclp_fn_highpass_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_highpass_reset_f64(vclp_fn_highpass_f64_t *s,double previous,double initial);"
+        },
+        {
+          "name": "vclp_fn_highpass_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_highpass_step_f32(vclp_fn_highpass_f32_t *s,float x,float *out);"
+        },
+        {
+          "name": "vclp_fn_highpass_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_highpass_step_f64(vclp_fn_highpass_f64_t *s,double x,double *out);"
+        },
+        {
+          "name": "vclp_fn_integrator_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_integrator_init_f32(vclp_fn_integrator_f32_t *s,float dt,uint32_t method,float initial,float previous);"
+        },
+        {
+          "name": "vclp_fn_integrator_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_integrator_init_f64(vclp_fn_integrator_f64_t *s,double dt,uint32_t method,double initial,double previous);"
+        },
+        {
+          "name": "vclp_fn_integrator_reconfigure_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_integrator_reconfigure_f32(vclp_fn_integrator_f32_t *s,float dt,uint32_t method);"
+        },
+        {
+          "name": "vclp_fn_integrator_reconfigure_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_integrator_reconfigure_f64(vclp_fn_integrator_f64_t *s,double dt,uint32_t method);"
+        },
+        {
+          "name": "vclp_fn_integrator_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_integrator_reset_f32(vclp_fn_integrator_f32_t *s,float initial,float previous);"
+        },
+        {
+          "name": "vclp_fn_integrator_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_integrator_reset_f64(vclp_fn_integrator_f64_t *s,double initial,double previous);"
+        },
+        {
+          "name": "vclp_fn_integrator_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_integrator_step_f32(vclp_fn_integrator_f32_t *s,float x,float *out);"
+        },
+        {
+          "name": "vclp_fn_integrator_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_integrator_step_f64(vclp_fn_integrator_f64_t *s,double x,double *out);"
+        },
+        {
+          "name": "vclp_fn_leaky_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_leaky_init_f32(vclp_fn_leaky_f32_t *s,float tau,float dt,float initial);"
+        },
+        {
+          "name": "vclp_fn_leaky_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_leaky_init_f64(vclp_fn_leaky_f64_t *s,double tau,double dt,double initial);"
+        },
+        {
+          "name": "vclp_fn_leaky_reconfigure_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_leaky_reconfigure_f32(vclp_fn_leaky_f32_t *s,float tau,float dt);"
+        },
+        {
+          "name": "vclp_fn_leaky_reconfigure_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_leaky_reconfigure_f64(vclp_fn_leaky_f64_t *s,double tau,double dt);"
+        },
+        {
+          "name": "vclp_fn_leaky_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_leaky_reset_f32(vclp_fn_leaky_f32_t *s,float initial);"
+        },
+        {
+          "name": "vclp_fn_leaky_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_leaky_reset_f64(vclp_fn_leaky_f64_t *s,double initial);"
+        },
+        {
+          "name": "vclp_fn_leaky_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_leaky_step_f32(vclp_fn_leaky_f32_t *s,float x,float *out);"
+        },
+        {
+          "name": "vclp_fn_leaky_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_leaky_step_f64(vclp_fn_leaky_f64_t *s,double x,double *out);"
+        },
+        {
+          "name": "vclp_fn_pt1_alpha_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_pt1_alpha_f32(float tau,float dt,float *out);"
+        },
+        {
+          "name": "vclp_fn_pt1_alpha_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_pt1_alpha_f64(double tau,double dt,double *out);"
+        },
+        {
+          "name": "vclp_fn_pt2_design_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_pt2_design_f32(float fs,float fn,float damping,vclp_fn_sos_coeff_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_pt2_design_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_pt2_design_f64(double fs,double fn,double damping,vclp_fn_sos_coeff_f64_t *out);"
+        },
+        {
+          "name": "vclp_fn_rate_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_rate_init_f32(vclp_fn_rate_f32_t *s,float up,float down,float dt,float initial);"
+        },
+        {
+          "name": "vclp_fn_rate_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_rate_init_f64(vclp_fn_rate_f64_t *s,double up,double down,double dt,double initial);"
+        },
+        {
+          "name": "vclp_fn_rate_reconfigure_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_rate_reconfigure_f32(vclp_fn_rate_f32_t *s,float up,float down,float dt);"
+        },
+        {
+          "name": "vclp_fn_rate_reconfigure_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_rate_reconfigure_f64(vclp_fn_rate_f64_t *s,double up,double down,double dt);"
+        },
+        {
+          "name": "vclp_fn_rate_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_rate_reset_f32(vclp_fn_rate_f32_t *s,float initial);"
+        },
+        {
+          "name": "vclp_fn_rate_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_rate_reset_f64(vclp_fn_rate_f64_t *s,double initial);"
+        },
+        {
+          "name": "vclp_fn_rate_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_rate_step_f32(vclp_fn_rate_f32_t *s,float x,float *out);"
+        },
+        {
+          "name": "vclp_fn_rate_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_rate_step_f64(vclp_fn_rate_f64_t *s,double x,double *out);"
+        },
+        {
+          "name": "vclp_fn_smooth_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_smooth_init_f32(vclp_fn_smooth_f32_t *s,float alpha,float initial);"
+        },
+        {
+          "name": "vclp_fn_smooth_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_smooth_init_f64(vclp_fn_smooth_f64_t *s,double alpha,double initial);"
+        },
+        {
+          "name": "vclp_fn_smooth_reconfigure_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_smooth_reconfigure_f32(vclp_fn_smooth_f32_t *s,float alpha);"
+        },
+        {
+          "name": "vclp_fn_smooth_reconfigure_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_smooth_reconfigure_f64(vclp_fn_smooth_f64_t *s,double alpha);"
+        },
+        {
+          "name": "vclp_fn_smooth_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_smooth_reset_f32(vclp_fn_smooth_f32_t *s,float initial);"
+        },
+        {
+          "name": "vclp_fn_smooth_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_smooth_reset_f64(vclp_fn_smooth_f64_t *s,double initial);"
+        },
+        {
+          "name": "vclp_fn_smooth_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_smooth_step_f32(vclp_fn_smooth_f32_t *s,float x,float *out);"
+        },
+        {
+          "name": "vclp_fn_smooth_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_smooth_step_f64(vclp_fn_smooth_f64_t *s,double x,double *out);"
+        },
+        {
+          "name": "vclp_fn_sos_design_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_sos_design_f32(uint32_t kind,float fs,float fc,float q,vclp_fn_sos_coeff_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_sos_design_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_sos_design_f64(uint32_t kind,double fs,double fc,double q,vclp_fn_sos_coeff_f64_t *out);"
+        },
+        {
+          "name": "vclp_fn_sos_validate_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_sos_validate_f32(const vclp_fn_sos_coeff_f32_t *c);"
+        },
+        {
+          "name": "vclp_fn_sos_validate_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_sos_validate_f64(const vclp_fn_sos_coeff_f64_t *c);"
+        }
+      ]
+    },
+    {
+      "header": "include/vclp/functions/control.h",
+      "increment": "FL04",
+      "contract": "FL04.md",
+      "example": "tests/test_fl04.c",
+      "functions": [
+        {
+          "name": "vclp_fn_pid_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_pid_init_f32(vclp_fn_pid_f32_t *s,const vclp_fn_pid_prepared_f32_t *c,float r,float y,float integral,float rate);"
+        },
+        {
+          "name": "vclp_fn_pid_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_pid_init_f64(vclp_fn_pid_f64_t *s,const vclp_fn_pid_prepared_f64_t *c,double r,double y,double integral,double rate);"
+        },
+        {
+          "name": "vclp_fn_pid_prepare_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_pid_prepare_f32(const vclp_fn_pid_config_f32_t *c,vclp_fn_pid_prepared_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_pid_prepare_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_pid_prepare_f64(const vclp_fn_pid_config_f64_t *c,vclp_fn_pid_prepared_f64_t *out);"
+        },
+        {
+          "name": "vclp_fn_pid_reconfigure_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_pid_reconfigure_f32(vclp_fn_pid_f32_t *s,const vclp_fn_pid_prepared_f32_t *c,uint32_t policy);"
+        },
+        {
+          "name": "vclp_fn_pid_reconfigure_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_pid_reconfigure_f64(vclp_fn_pid_f64_t *s,const vclp_fn_pid_prepared_f64_t *c,uint32_t policy);"
+        },
+        {
+          "name": "vclp_fn_pid_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_pid_reset_f32(vclp_fn_pid_f32_t *s,float r,float y,float integral,float rate);"
+        },
+        {
+          "name": "vclp_fn_pid_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_pid_reset_f64(vclp_fn_pid_f64_t *s,double r,double y,double integral,double rate);"
+        },
+        {
+          "name": "vclp_fn_pid_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_pid_step_f32(vclp_fn_pid_f32_t *s,const vclp_fn_pid_input_f32_t *in,vclp_fn_pid_output_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_pid_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_pid_step_f64(vclp_fn_pid_f64_t *s,const vclp_fn_pid_input_f64_t *in,vclp_fn_pid_output_f64_t *out);"
+        }
+      ]
+    },
+    {
+      "header": "include/vclp/functions/estimation.h",
+      "increment": "FL05",
+      "contract": "FL05.md",
+      "example": "tests/test_fl05.c",
+      "functions": [
+        {
+          "name": "vclp_fn_ab_correct_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_ab_correct_f32(vclp_fn_ab_f32_t *s,uint64_t epoch,float measurement);"
+        },
+        {
+          "name": "vclp_fn_ab_correct_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_ab_correct_f64(vclp_fn_ab_f64_t *s,uint64_t epoch,double measurement);"
+        },
+        {
+          "name": "vclp_fn_ab_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_ab_init_f32(vclp_fn_ab_f32_t *s,uint64_t epoch,float position,float velocity,float alpha,float beta);"
+        },
+        {
+          "name": "vclp_fn_ab_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_ab_init_f64(vclp_fn_ab_f64_t *s,uint64_t epoch,double position,double velocity,double alpha,double beta);"
+        },
+        {
+          "name": "vclp_fn_ab_predict_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_ab_predict_f32(vclp_fn_ab_f32_t *s,uint64_t epoch,float dt);"
+        },
+        {
+          "name": "vclp_fn_ab_predict_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_ab_predict_f64(vclp_fn_ab_f64_t *s,uint64_t epoch,double dt);"
+        },
+        {
+          "name": "vclp_fn_cholesky_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_cholesky_f32(uint32_t n,const float *a,float *lower);"
+        },
+        {
+          "name": "vclp_fn_cholesky_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_cholesky_f64(uint32_t n,const double *a,double *lower);"
+        },
+        {
+          "name": "vclp_fn_cov_validate_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_cov_validate_f32(uint32_t n,const float *p);"
+        },
+        {
+          "name": "vclp_fn_cov_validate_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_cov_validate_f64(uint32_t n,const double *p);"
+        },
+        {
+          "name": "vclp_fn_cv_model_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_cv_model_f32(float dt,float acceleration_psd,float *f,float *q);"
+        },
+        {
+          "name": "vclp_fn_cv_model_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_cv_model_f64(double dt,double acceleration_psd,double *f,double *q);"
+        },
+        {
+          "name": "vclp_fn_imu_complementary_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_imu_complementary_f32(const float *q,const float *gyro,const float *accel,float dt,float weight,float *out);"
+        },
+        {
+          "name": "vclp_fn_imu_complementary_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_imu_complementary_f64(const double *q,const double *gyro,const double *accel,double dt,double weight,double *out);"
+        },
+        {
+          "name": "vclp_fn_kf_correct_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_kf_correct_f32(vclp_fn_kf_f32_t *s,uint64_t epoch,uint32_t m,const float *h,const float *r,const float *z,const float *model,float gate,vclp_fn_kf_workspace_f32_t *w,vclp_fn_kf_scratch_t *scratch);"
+        },
+        {
+          "name": "vclp_fn_kf_correct_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_kf_correct_f64(vclp_fn_kf_f64_t *s,uint64_t epoch,uint32_t m,const double *h,const double *r,const double *z,const double *model,double gate,vclp_fn_kf_workspace_f64_t *w,vclp_fn_kf_scratch_t *scratch);"
+        },
+        {
+          "name": "vclp_fn_kf_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_kf_init_f32(vclp_fn_kf_f32_t *s,uint32_t n,uint64_t epoch,const float *x,const float *p);"
+        },
+        {
+          "name": "vclp_fn_kf_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_kf_init_f64(vclp_fn_kf_f64_t *s,uint32_t n,uint64_t epoch,const double *x,const double *p);"
+        },
+        {
+          "name": "vclp_fn_kf_predict_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_kf_predict_f32(vclp_fn_kf_f32_t *s,uint64_t epoch,const float *f,const float *q,const float *model,vclp_fn_kf_scratch_t *scratch);"
+        },
+        {
+          "name": "vclp_fn_kf_predict_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_kf_predict_f64(vclp_fn_kf_f64_t *s,uint64_t epoch,const double *f,const double *q,const double *model,vclp_fn_kf_scratch_t *scratch);"
+        },
+        {
+          "name": "vclp_fn_mat_add_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_mat_add_f32(uint32_t r,uint32_t c,const float *a,const float *b,float *out);"
+        },
+        {
+          "name": "vclp_fn_mat_add_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_mat_add_f64(uint32_t r,uint32_t c,const double *a,const double *b,double *out);"
+        },
+        {
+          "name": "vclp_fn_mat_gram_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_mat_gram_f32(uint32_t r,uint32_t c,const float *a,float *out);"
+        },
+        {
+          "name": "vclp_fn_mat_gram_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_mat_gram_f64(uint32_t r,uint32_t c,const double *a,double *out);"
+        },
+        {
+          "name": "vclp_fn_mat_mul_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_mat_mul_f32(uint32_t r,uint32_t k,uint32_t c,const float *a,const float *b,float *out);"
+        },
+        {
+          "name": "vclp_fn_mat_mul_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_mat_mul_f64(uint32_t r,uint32_t k,uint32_t c,const double *a,const double *b,double *out);"
+        },
+        {
+          "name": "vclp_fn_mat_transpose_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_mat_transpose_f32(uint32_t r,uint32_t c,const float *a,float *out);"
+        },
+        {
+          "name": "vclp_fn_mat_transpose_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_mat_transpose_f64(uint32_t r,uint32_t c,const double *a,double *out);"
+        },
+        {
+          "name": "vclp_fn_quat_mul_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_quat_mul_f32(const float *a,const float *b,float *out);"
+        },
+        {
+          "name": "vclp_fn_quat_mul_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_quat_mul_f64(const double *a,const double *b,double *out);"
+        },
+        {
+          "name": "vclp_fn_quat_normalize_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_quat_normalize_f32(const float *q,float *out);"
+        },
+        {
+          "name": "vclp_fn_quat_normalize_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_quat_normalize_f64(const double *q,double *out);"
+        },
+        {
+          "name": "vclp_fn_quat_rotate_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_quat_rotate_f32(const float *q,const float *v,uint32_t inverse,float *out);"
+        },
+        {
+          "name": "vclp_fn_quat_rotate_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_quat_rotate_f64(const double *q,const double *v,uint32_t inverse,double *out);"
+        },
+        {
+          "name": "vclp_fn_tri_solve_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_tri_solve_f32(uint32_t n,uint32_t transpose,const float *lower,const float *b,float *out);"
+        },
+        {
+          "name": "vclp_fn_tri_solve_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_tri_solve_f64(uint32_t n,uint32_t transpose,const double *lower,const double *b,double *out);"
+        },
+        {
+          "name": "vclp_fn_vec_dot_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_vec_dot_f32(uint32_t n,const float *a,const float *b,float *out);"
+        },
+        {
+          "name": "vclp_fn_vec_dot_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_vec_dot_f64(uint32_t n,const double *a,const double *b,double *out);"
+        },
+        {
+          "name": "vclp_fn_vec_norm_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_vec_norm_f32(uint32_t n,const float *a,float *out);"
+        },
+        {
+          "name": "vclp_fn_vec_norm_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_vec_norm_f64(uint32_t n,const double *a,double *out);"
+        }
+      ]
+    },
+    {
+      "header": "include/vclp/functions/engineering.h",
+      "increment": "FL06",
+      "contract": "FL06.md",
+      "example": "tests/test_fl06.c",
+      "functions": [
+        {
+          "name": "vclp_fn_eng_battery_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_battery_init_f32(vclp_fn_eng_battery_t *s,float capacity_c,float soc,float current,float voltage);"
+        },
+        {
+          "name": "vclp_fn_eng_battery_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_battery_init_f64(vclp_fn_eng_battery_t *s,double capacity_c,double soc,double current,double voltage);"
+        },
+        {
+          "name": "vclp_fn_eng_battery_limits_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_battery_limits_f32(float voc,float resistance,float vmin,float vmax,float discharge_current,float charge_current,vclp_fn_eng_battery_limits_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_battery_limits_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_battery_limits_f64(double voc,double resistance,double vmin,double vmax,double discharge_current,double charge_current,vclp_fn_eng_battery_limits_f64_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_battery_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_battery_step_f32(vclp_fn_eng_battery_t *s,float current,float voltage,float dt);"
+        },
+        {
+          "name": "vclp_fn_eng_battery_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_battery_step_f64(vclp_fn_eng_battery_t *s,double current,double voltage,double dt);"
+        },
+        {
+          "name": "vclp_fn_eng_bicycle_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_bicycle_step_f32(float x,float y,float yaw,float speed,float wheelbase,float steer,float dt,vclp_fn_eng_pose_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_bicycle_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_bicycle_step_f64(double x,double y,double yaw,double speed,double wheelbase,double steer,double dt,vclp_fn_eng_pose_f64_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_brake_energy_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_brake_energy_step_f32(vclp_fn_eng_integral_t *s,float torque,float omega,float dt);"
+        },
+        {
+          "name": "vclp_fn_eng_brake_energy_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_brake_energy_step_f64(vclp_fn_eng_integral_t *s,double torque,double omega,double dt);"
+        },
+        {
+          "name": "vclp_fn_eng_brake_force_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_brake_force_f32(float pressure,float effective_clamp_area,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_brake_force_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_brake_force_f64(double pressure,double effective_clamp_area,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_brake_power_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_brake_power_f32(float torque,float omega,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_brake_power_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_brake_power_f64(double torque,double omega,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_brake_torque_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_brake_torque_f32(float normal_force,float friction,float effective_radius,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_brake_torque_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_brake_torque_f64(double normal_force,double friction,double effective_radius,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_convert_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_convert_f32(float value,uint32_t unit,uint32_t direction,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_convert_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_convert_f64(double value,uint32_t unit,uint32_t direction,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_dc_power_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_dc_power_f32(float shaft_power,float eta_motor,float eta_regen,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_dc_power_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_dc_power_f64(double shaft_power,double eta_motor,double eta_regen,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_derating_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_derating_f32(float temperature,float start,float stop,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_derating_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_derating_f64(double temperature,double start,double stop,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_deviation_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_deviation_f32(float a,float b,float max_deviation,vclp_fn_eng_plausibility_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_deviation_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_deviation_f64(double a,double b,double max_deviation,vclp_fn_eng_plausibility_f64_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_efficiency_power_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_efficiency_power_f32(float power,float eta_motor,float eta_regen,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_efficiency_power_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_efficiency_power_f64(double power,double eta_motor,double eta_regen,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_efficiency_ratio_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_efficiency_ratio_f32(float dc_power,float shaft_power,float min_input_power,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_efficiency_ratio_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_efficiency_ratio_f64(double dc_power,double shaft_power,double min_input_power,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_electrical_power_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_electrical_power_f32(float voltage,float current,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_electrical_power_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_electrical_power_f64(double voltage,double current,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_friction_circle_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_friction_circle_f32(float fx,float fy,float normal_load,float mu,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_friction_circle_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_friction_circle_f64(double fx,double fy,double normal_load,double mu,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_friction_ellipse_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_friction_ellipse_f32(float fx,float fy,float fx_limit,float fy_limit,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_friction_ellipse_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_friction_ellipse_f64(double fx,double fy,double fx_limit,double fy_limit,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_gear_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_gear_f32(float omega,float torque,float ratio,float eta_motor,float eta_regen,uint32_t flow,vclp_fn_eng_shaft_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_gear_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_gear_f64(double omega,double torque,double ratio,double eta_motor,double eta_regen,uint32_t flow,vclp_fn_eng_shaft_f64_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_gear_ratio_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_gear_ratio_f32(float input_omega,float output_omega,float min_omega,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_gear_ratio_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_gear_ratio_f64(double input_omega,double output_omega,double min_omega,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_heat_balance_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_heat_balance_f32(float temperature,float ambient,float resistance,float heat_input,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_heat_balance_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_heat_balance_f64(double temperature,double ambient,double resistance,double heat_input,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_heat_capacity_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_heat_capacity_f32(float mass,float specific_heat,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_heat_capacity_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_heat_capacity_f64(double mass,double specific_heat,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_integral_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_integral_init_f32(vclp_fn_eng_integral_t *s,float previous);"
+        },
+        {
+          "name": "vclp_fn_eng_integral_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_integral_init_f64(vclp_fn_eng_integral_t *s,double previous);"
+        },
+        {
+          "name": "vclp_fn_eng_integral_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_integral_step_f32(vclp_fn_eng_integral_t *s,float current,float dt);"
+        },
+        {
+          "name": "vclp_fn_eng_integral_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_integral_step_f64(vclp_fn_eng_integral_t *s,double current,double dt);"
+        },
+        {
+          "name": "vclp_fn_eng_lat_transfer_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_lat_transfer_f32(float effective_mass,float ay,float effective_height,float track,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_lat_transfer_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_lat_transfer_f64(double effective_mass,double ay,double effective_height,double track,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_long_transfer_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_long_transfer_f32(float mass,float ax,float cg_height,float wheelbase,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_long_transfer_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_long_transfer_f64(double mass,double ax,double cg_height,double wheelbase,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_mech_power_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_mech_power_f32(float torque,float omega,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_mech_power_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_mech_power_f64(double torque,double omega,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_omega_from_power_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_omega_from_power_f32(float power,float torque,float min_torque,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_omega_from_power_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_omega_from_power_f64(double power,double torque,double min_torque,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_range_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_range_f32(float value,float lo,float hi,uint32_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_range_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_range_f64(double value,double lo,double hi,uint32_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_rate_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_rate_f32(float value,float previous,float dt,float max_rate,vclp_fn_eng_plausibility_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_rate_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_rate_f64(double value,double previous,double dt,double max_rate,vclp_fn_eng_plausibility_f64_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_resistance_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_resistance_f32(float delta_v,float delta_i,float min_delta_i,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_resistance_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_resistance_f64(double delta_v,double delta_i,double min_delta_i,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_rolling_radius_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_rolling_radius_f32(float speed,float omega,float min_omega,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_rolling_radius_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_rolling_radius_f64(double speed,double omega,double min_omega,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_rotate2_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_rotate2_f32(float x,float y,float yaw,uint32_t inverse,vclp_fn_eng_vec2_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_rotate2_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_rotate2_f64(double x,double y,double yaw,uint32_t inverse,vclp_fn_eng_vec2_f64_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_slip_angle_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_slip_angle_f32(float vx,float vy,float min_speed,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_slip_angle_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_slip_angle_f64(double vx,double vy,double min_speed,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_slip_ratio_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_slip_ratio_f32(float vx,float wheel_v,float min_speed,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_slip_ratio_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_slip_ratio_f64(double vx,double wheel_v,double min_speed,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_thermal_mass_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_thermal_mass_f32(float temperature,float heat_input,float heat_capacity,float dt,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_thermal_mass_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_thermal_mass_f64(double temperature,double heat_input,double heat_capacity,double dt,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_thermal_rc_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_thermal_rc_f32(float temperature,float ambient,float heat_input,float resistance,float heat_capacity,float dt,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_thermal_rc_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_thermal_rc_f64(double temperature,double ambient,double heat_input,double resistance,double heat_capacity,double dt,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_torque_from_power_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_torque_from_power_f32(float power,float omega,float min_omega,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_torque_from_power_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_torque_from_power_f64(double power,double omega,double min_omega,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_torque_limit_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_torque_limit_f32(float omega,float torque_limit,float power_limit,uint32_t flow,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_torque_limit_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_torque_limit_f64(double omega,double torque_limit,double power_limit,uint32_t flow,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_wheel_frame_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_wheel_frame_f32(float vx,float vy,float yaw_rate,float wheel_x,float wheel_y,float steer,vclp_fn_eng_vec2_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_wheel_frame_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_wheel_frame_f64(double vx,double vy,double yaw_rate,double wheel_x,double wheel_y,double steer,vclp_fn_eng_vec2_f64_t *out);"
+        },
+        {
+          "name": "vclp_fn_eng_wheel_omega_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_wheel_omega_f32(float speed,float radius,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_wheel_omega_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_wheel_omega_f64(double speed,double radius,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_wheel_speed_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_wheel_speed_f32(float omega,float radius,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_wheel_speed_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_wheel_speed_f64(double omega,double radius,double *out);"
+        },
+        {
+          "name": "vclp_fn_eng_yaw_rate_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_eng_yaw_rate_f32(float speed,float wheelbase,float steer,float *out);"
+        },
+        {
+          "name": "vclp_fn_eng_yaw_rate_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_eng_yaw_rate_f64(double speed,double wheelbase,double steer,double *out);"
+        }
+      ]
+    },
+    {
+      "header": "include/vclp/functions/conditioning.h",
+      "increment": "FL07",
+      "contract": "FL07.md",
+      "example": "tests/test_fl07.c",
+      "functions": [
+        {
+          "name": "vclp_fn_disagreement_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_disagreement_f32(const vclp_fn_observation_f32_t *a,const vclp_fn_observation_f32_t *b,const vclp_fn_quality_clock_t *clock,uint32_t unit,uint64_t max_age,uint64_t max_skew,uint8_t reject_mask,float tolerance,uint8_t *comparable,uint8_t *disagree);"
+        },
+        {
+          "name": "vclp_fn_disagreement_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_disagreement_f64(const vclp_fn_observation_f64_t *a,const vclp_fn_observation_f64_t *b,const vclp_fn_quality_clock_t *clock,uint32_t unit,uint64_t max_age,uint64_t max_skew,uint8_t reject_mask,double tolerance,uint8_t *comparable,uint8_t *disagree);"
+        },
+        {
+          "name": "vclp_fn_fallback_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_fallback_init_f32(vclp_fn_fallback_f32_t *s,const vclp_fn_fallback_config_f32_t *c);"
+        },
+        {
+          "name": "vclp_fn_fallback_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_fallback_init_f64(vclp_fn_fallback_f64_t *s,const vclp_fn_fallback_config_f64_t *c);"
+        },
+        {
+          "name": "vclp_fn_fallback_reconfigure_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_fallback_reconfigure_f32(vclp_fn_fallback_f32_t *s,const vclp_fn_fallback_config_f32_t *c);"
+        },
+        {
+          "name": "vclp_fn_fallback_reconfigure_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_fallback_reconfigure_f64(vclp_fn_fallback_f64_t *s,const vclp_fn_fallback_config_f64_t *c);"
+        },
+        {
+          "name": "vclp_fn_fallback_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_fallback_reset_f32(vclp_fn_fallback_f32_t *s);"
+        },
+        {
+          "name": "vclp_fn_fallback_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_fallback_reset_f64(vclp_fn_fallback_f64_t *s);"
+        },
+        {
+          "name": "vclp_fn_fallback_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_fallback_step_f32(vclp_fn_fallback_f32_t *s,const vclp_fn_observation_f32_t *primary,const vclp_fn_observation_f32_t *secondary,const vclp_fn_quality_clock_t *clock,uint32_t allow_return,vclp_fn_selection_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_fallback_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_fallback_step_f64(vclp_fn_fallback_f64_t *s,const vclp_fn_observation_f64_t *primary,const vclp_fn_observation_f64_t *secondary,const vclp_fn_quality_clock_t *clock,uint32_t allow_return,vclp_fn_selection_f64_t *out);"
+        },
+        {
+          "name": "vclp_fn_lookup_eval_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_lookup_eval_f32(const vclp_fn_lookup_f32_t *table,float x,float y,float *out);"
+        },
+        {
+          "name": "vclp_fn_lookup_eval_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_lookup_eval_f64(const vclp_fn_lookup_f64_t *table,double x,double y,double *out);"
+        },
+        {
+          "name": "vclp_fn_lookup_validate_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_lookup_validate_f32(const vclp_fn_lookup_f32_t *table);"
+        },
+        {
+          "name": "vclp_fn_lookup_validate_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_lookup_validate_f64(const vclp_fn_lookup_f64_t *table);"
+        },
+        {
+          "name": "vclp_fn_monitor_init_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_monitor_init_f32(vclp_fn_monitor_f32_t *s,const vclp_fn_monitor_config_f32_t *c);"
+        },
+        {
+          "name": "vclp_fn_monitor_init_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_monitor_init_f64(vclp_fn_monitor_f64_t *s,const vclp_fn_monitor_config_f64_t *c);"
+        },
+        {
+          "name": "vclp_fn_monitor_reconfigure_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_monitor_reconfigure_f32(vclp_fn_monitor_f32_t *s,const vclp_fn_monitor_config_f32_t *c);"
+        },
+        {
+          "name": "vclp_fn_monitor_reconfigure_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_monitor_reconfigure_f64(vclp_fn_monitor_f64_t *s,const vclp_fn_monitor_config_f64_t *c);"
+        },
+        {
+          "name": "vclp_fn_monitor_reset_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_monitor_reset_f32(vclp_fn_monitor_f32_t *s);"
+        },
+        {
+          "name": "vclp_fn_monitor_reset_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_monitor_reset_f64(vclp_fn_monitor_f64_t *s);"
+        },
+        {
+          "name": "vclp_fn_monitor_step_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_monitor_step_f32(vclp_fn_monitor_f32_t *s,const vclp_fn_observation_f32_t *sample,const vclp_fn_quality_clock_t *clock,uint32_t allow_revalidate,vclp_fn_monitor_result_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_monitor_step_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_monitor_step_f64(vclp_fn_monitor_f64_t *s,const vclp_fn_observation_f64_t *sample,const vclp_fn_quality_clock_t *clock,uint32_t allow_revalidate,vclp_fn_monitor_result_f64_t *out);"
+        },
+        {
+          "name": "vclp_fn_observation_assess_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_observation_assess_f32(const vclp_fn_observation_f32_t *sample,const vclp_fn_quality_clock_t *clock,uint32_t unit,uint64_t max_age,uint8_t reject_mask,vclp_fn_quality_view_t *out);"
+        },
+        {
+          "name": "vclp_fn_observation_assess_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_observation_assess_f64(const vclp_fn_observation_f64_t *sample,const vclp_fn_quality_clock_t *clock,uint32_t unit,uint64_t max_age,uint8_t reject_mask,vclp_fn_quality_view_t *out);"
+        },
+        {
+          "name": "vclp_fn_quality_assess",
+          "profile": "shared",
+          "signature": "vclp_fn_status_t vclp_fn_quality_assess(const vclp_fn_observation_meta_t *meta, const vclp_fn_quality_clock_t *clock,uint32_t unit,uint64_t max_age,uint8_t reject_mask, vclp_fn_quality_view_t *out);"
+        },
+        {
+          "name": "vclp_fn_vote_f32",
+          "profile": "f32",
+          "signature": "vclp_fn_status_t vclp_fn_vote_f32(const vclp_fn_observation_f32_t *samples,uint32_t count,const vclp_fn_quality_clock_t *clock,uint32_t unit,uint64_t max_age,uint64_t max_skew,uint8_t reject_mask,float tolerance,vclp_fn_vote_f32_t *out);"
+        },
+        {
+          "name": "vclp_fn_vote_f64",
+          "profile": "f64",
+          "signature": "vclp_fn_status_t vclp_fn_vote_f64(const vclp_fn_observation_f64_t *samples,uint32_t count,const vclp_fn_quality_clock_t *clock,uint32_t unit,uint64_t max_age,uint64_t max_skew,uint8_t reject_mask,double tolerance,vclp_fn_vote_f64_t *out);"
+        }
+      ]
+    }
+  ]
+}
