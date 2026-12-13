@@ -35,3 +35,56 @@ real Catalog/wire adapters, scheduler semantics, CAN, Engineering handshake,
 dataset control and full SIL acceptance remain dependent on WP1.07 and other
 runtime integrations. This model does not emulate ARM binaries or claim target
 timing.
+
+## Connected native CAN and stimulation
+
+From `VCLP/`, after the pinned host build and MDF dependency setup in
+[CI instructions](../../ci/README.md):
+
+```sh
+python -m unittest discover -s tests/sil -v
+run=$(mktemp -d)
+python -m simulation.virtual_ecu.connected_sil --build build/host --seed 42 --root "$run" > "$run/trace.json"
+```
+
+The run publishes the JSON trace and a Python-recorder session in `$run/run`.
+The scenario sends Intel/mux and Motorola DBC frames into two logical buses.
+The native executable decodes them into its Signal Store and runs the existing
+C application. A host TX adapter encodes the committed publication as CAN FD
+with BRS. Measurement and telemetry read the same native publication through
+the shared Acquisition Manager. Two Engineering sessions compete for a typed
+input override while the gain changes through a calibration transaction.
+
+Seed 42 yields `[5, 4, 10, 8.5, 4, 13]` and commits 1 through 6. The readback
+checks six unmodified decoded originals, six effective native outputs, twelve
+directed Raw CAN frames, both calibration revisions and the exact bus-off
+and recovery event times. Loopback Engineering stimulation is opt-in through
+`--enable-stimulation`; disconnect and TTL remove session ownership.
+
+### Model boundaries and admission
+
+- The CAN engine admits up to eight logical buses, 256 outstanding frames
+  per bus, 64 cyclic definitions and 64 scheduled controller transitions.
+  The connected native bridge admits four fixture ports. Arbitration occurs
+  at bus idle. The lower 11-bit base ID wins. At an equal base ID, standard
+  format wins over extended. The extension and RTR break later ties, with
+  local priority and insertion order resolving otherwise identical requests.
+- Classical duration uses a fixed frame bit allowance, a worst-case
+  dynamic stuffing allowance in the stuffable region and interframe space.
+  FD uses separate nominal and data-phase allowances with a 17- or 21-bit
+  CRC allowance. BRS enables the configured data bitrate for the latter.
+  This models an upper allowance, not a bit-accurate ISO controller trace.
+  Simulated delay changes ready time. Receiver loss and corruption are
+  outcomes separate from a successful simulated send. Detected corruption
+  drops delivery. The model has no physical retransmission, oscillator
+  drift, error-counter transition or bus-off recovery-time guarantee.
+- The configured virtual network uses seed, direction and send ordinal for
+  deterministic loss and jitter. Each link has a bounded datagram queue.
+  Rejoin retires packets queued in an earlier link incarnation. The existing
+  ICD-04 receiver remains responsible for Catalog, sequence and wire integrity.
+- Stimulation in this fixture is limited to one admitted Float64 input, eight
+  owners, 64 piecewise-constant points per owner and a 60-second maximum
+  TTL. Native task snapshots preserve the decoded original and mark effective
+  quality as substituted. MDF retains selected IDs and original samples for
+  decoded frames. Full owner/command audit history, multi-signal overrides
+  and a deployed native TX API are open.

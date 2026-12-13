@@ -1,5 +1,27 @@
 # Implementation status — Run 001
 
+## Virtual CAN, Signal Stimulation and Connected SIL · 2026-12-13
+
+Verified implementation through `0bb58c1`. All timing here is logical host
+time and all MDF evidence is from the existing Python recorder. R05 remains
+closed. SDK, Application ABI and wire record formats are unchanged.
+
+| Scope | New host evidence | Open acceptance / target dependencies |
+|---|---|---|
+| WP1.11 / ICD-05 (partial) | Shared DBC parser and TX encoder for Intel/Motorola, signed values, declared ranges, standard/extended IDs and single-level multiplexing. Static TX ownership and bounded per-bus queues separate request time, earliest time, readiness, transmit start, transmit completion and receive disposition. Raw, cyclic and event TX, deadline misses, overflow, acyclic rate-limited gateway and a configurable payload counter/CRC-8 check vector passed. Existing generated native RX remains in use. | Physical controller admission and HAL, generated target TX and application SDK dispatch, full multi-writer message state, project-specific CRC recipes, advanced DBC and gateway functions and four-bus physical load. |
+| WP5.04 / WP5.03 (partial) | Deterministic independent CAN buses model arbitration, Classical and FD/BRS timing, delay, loss, corrupt delivery, overflow and bus-off/recovery. The virtual peer layer exercises bounded loss, jitter-driven reordering, partition/rejoin and stale packets. The connected scenario twice reproduced six commits and the same logical trace at seed 42. A host TX adapter consumes actual native commits. Measurement and telemetry observed the same outputs while calibration and MDF recording were active. The independent reader verified six outputs, six original inputs, twelve directed Raw CAN frames, revisions and two CAN state events. | Full ISO timing/retries, integration with the physical HAL, application-native TX invocation, complete combined four-app tests and physical latency qualification. |
+| WP1.08 / AR39 (partial) | Authorized, opt-in Float64 constant/piecewise-constant overrides use session ownership, priority, equal-priority rejection, explicit cancellation, TTL and reset. Native task snapshot selection preserves Store originals and propagates `SUBSTITUTED`. Local and loopback tests cover distinct owners, denied mutation, disconnection, expiry and boot reset. MDF confirms original bits, selected source IDs, actual effective outputs and unchanged raw CAN. | General multi-signal recipes, selectable time domains, persistent owner/control audit and production topology and authorization qualification. |
+| WP1.13 (partial) | Core readback uses the native RX provider, Capture drop/commit counts and, when explicitly attached, authoritative SIL TX/errors/drops/state. Bus-off and recovery are stored in the dedicated two-window critical Core event lane. Virtual transport diagnostics expose occupancy, high water, deadlines and disposition counts. Unavailable physical providers remain invalid. | Complete scheduler/time/physical CAN providers and target verification of the full Core profile. |
+| WP5.06 (partial) | Initial host-only Dynamics, Traction, Thermal and Energy interface artifacts define stable Catalog UUIDs, units, one exclusive core per app, task periods, memory and declared execution budgets, and four logical DBCs. Validation compiles each DBC and each task's owned native bindings. | FMI plant and actual app integration, deployment, measured resource admission and acceptance. No Function Library merge or vehicle model included. |
+
+Plan, policy, structured specification and LP64 ABI checks passed. Regression
+results include Host CTest 20, SIL 9, Virtual ECU 15, MDF/XCP 31, Logging 11,
+Calibration 5, Measurement 3, Catalog/CDF 17, Deployment 7, and Standards 2.
+Engineering discovery passed 31 tests and skipped 2 Qt tests because PySide6
+was absent. Reproduction, frame-duration assumptions and queue limits are in
+[the Virtual ECU guide](../../simulation/virtual_ecu/README.md). Physical
+500-microsecond CAN-to-Store and four-bus host/target load gates remain open.
+
 ## Connected Logging, Trigger Engine and Hybrid Storage · 2026-12-13
 
 Verified implementation through `4cfdaf2`. Host policy enables hybrid eviction
