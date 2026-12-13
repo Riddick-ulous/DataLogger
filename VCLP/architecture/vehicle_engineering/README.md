@@ -8,3 +8,5 @@ Draft documentation sub-tree under existing VCLP architecture; not an approved r
 - [Phase 1 closure assessment](phase1-closure.md) · [Integration dependencies](integration-dependencies.md) · [Open issues](open-issues.md) · [Handover](development-status.md)
 - [Architecture](system-architecture.md) · [Physical contracts](physical-model-contracts.md) · [Solver architecture](solver-architecture.md) · [Data model](data-model.md) · [Experiment schema](experiment-schema.json)
 - [SysInspect integration](sysinspect-integration.md) · [Verification architecture](verification-architecture.md) · [ADRs](architecture-decisions.md) · [Development plan](implementation-plan.md)
+
+- [Publication evidence](publication-evidence.md)
