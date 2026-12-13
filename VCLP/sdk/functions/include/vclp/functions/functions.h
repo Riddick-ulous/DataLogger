@@ -8,4 +8,5 @@
 #include "vclp/functions/filters.h"
 #include "vclp/functions/control.h"
 #include "vclp/functions/estimation.h"
+#include "vclp/functions/engineering.h"
 #endif

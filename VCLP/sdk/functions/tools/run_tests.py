@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone FL01 + FL02 + FL03 + FL04 + FL05 build, regression, benchmark and evidence runner."""
+"""Standalone FL01 + FL02 + FL03 + FL04 + FL05 + FL06 build, regression, benchmark and evidence runner."""
 import argparse
 import hashlib
 import json
@@ -56,22 +56,23 @@ def main():
         ap.error('evidence/build directory must be outside source repository')
     out.mkdir(parents=True,exist_ok=False)
     build=out/'build'
-    report={'schema_version':1,'work_package':'WP1.12','increment':'FL05','library_version':'0.5.0','target':'host',
+    report={'schema_version':1,'work_package':'WP1.12','increment':'FL06','library_version':'0.6.0','target':'host',
             'backend':platform.platform(),'hw_revision':None,'catalog_hash':None,'deployment_hash':None,
-            'seed':42,'load_profile':'standalone FL01 + FL02 + FL03 + FL04 + FL05','git':git,'python':sys.version,'config':args.config,
+            'seed':42,'load_profile':'standalone FL01 + FL02 + FL03 + FL04 + FL05 + FL06','git':git,'python':sys.version,'config':args.config,
             'sanitizers':args.sanitizers,'commands':[],'tests':[], 'artifacts':{},'status':'FAIL',
             'acceptance':{'AC-1.12-01':'PARTIAL_NOT_CLOSED','REG-16':'NOT_RUN','G4_physical':'NOT_RUN'},
             'source_sha256':{}}
     sources=[p for p in sorted(ROOT.rglob('*')) if p.is_file() and not any(x in ('evidence','__pycache__') for x in p.relative_to(ROOT).parts)]
     report['source_sha256']={p.relative_to(ROOT).as_posix():sha(p) for p in sources}
     report['source_git_blob_sha1']={p.relative_to(ROOT).as_posix():blob_sha1(p) for p in sources}
-    resources={'schema_version':1,'work_package':'WP1.12','increment':'FL05','library_version':'0.5.0','target':'host',
+    resources={'schema_version':1,'work_package':'WP1.12','increment':'FL06','library_version':'0.6.0','target':'host',
                'design':json.loads((ROOT/'resources.json').read_text(encoding='utf-8')),
                'fl02_design':json.loads((ROOT/'resources-fl02.json').read_text(encoding='utf-8')),
                'fl03_design':json.loads((ROOT/'resources-fl03.json').read_text(encoding='utf-8')),
                'fl04_design':json.loads((ROOT/'resources-fl04.json').read_text(encoding='utf-8')),
                'fl05_design':json.loads((ROOT/'resources-fl05.json').read_text(encoding='utf-8')),
-               'fl05_host_measurements':None,'fl04_host_measurements':None,'host_measurements':None,'fl02_host_measurements':None,'fl03_host_measurements':None,'host_compiler_stack_usage':[], 'host_library_archive_bytes':None,'host_object_sections':None,
+               'fl06_design':json.loads((ROOT/'resources-fl06.json').read_text(encoding='utf-8')),
+               'fl06_host_measurements':None,'fl05_host_measurements':None,'fl04_host_measurements':None,'host_measurements':None,'fl02_host_measurements':None,'fl03_host_measurements':None,'host_compiler_stack_usage':[], 'host_library_archive_bytes':None,'host_object_sections':None,
                'host_symbol_audit':{'status':'NOT_RUN'},'target_wcet_ns':None,'target_stack_bytes':None,'target_code_bytes':None,
                'physical_wcet_verified':False}
     start=time.monotonic()
@@ -120,14 +121,15 @@ def main():
                 lines=p.read_text(encoding='utf-8',errors='replace').splitlines()
                 undefined=[s.split()[-1] for s in lines if len(s.split())>=2 and s.split()[-2]=='U']
                 mutable=[s for s in lines if len(s.split())>=3 and s.split()[-2] in ('B','b','D','d','C','c','G','g','S','s') and not s.split()[-1].startswith('.')]
-                unexpected=[s for s in undefined if s not in ('fmod','fmodf','fabs','fabsf','sqrt','sqrtf','ilogb','scalbn','memcpy','memset','memmove','exp','expm1','sin','cos','sincos')]
+                defined={s.split()[-1] for s in lines if len(s.split())>=3 and s.split()[-2]=='T'}
+                unexpected=[s for s in undefined if s not in defined and s not in ('fmod','fmodf','fabs','fabsf','sqrt','sqrtf','ilogb','scalbn','memcpy','memset','memmove','exp','expm1','sin','cos','sincos','tan','atan2','hypot')]
                 resources['host_symbol_audit']={'status':'PASS' if not mutable and not unexpected else 'FAIL',
                                                 'undefined_symbols':undefined,'unexpected_imports':unexpected,'mutable_symbols':mutable}
                 if mutable or unexpected:raise RuntimeError('unexpected host library symbols')
             else:resources['host_symbol_audit']={'status':'SKIP','reason':'nm failed'}
         else:resources['host_symbol_audit']={'status':'SKIP','reason':'requires non-sanitized Linux build and nm'}
         rc,_=command('ctest',['ctest','--test-dir',build,'-C',args.config,'--output-on-failure','--output-junit',out/'ctest.xml'],check=False)
-        oracle={}; oracle3={}; oracle4={}; oracle5={}
+        oracle={}; oracle3={}; oracle4={}; oracle5={}; oracle6={}
         if (out/'ctest.xml').is_file():
             for t in ET.parse(out/'ctest.xml').iter('testcase'):
                 status='FAIL' if t.find('failure') is not None or t.find('error') is not None else ('SKIP' if t.find('skipped') is not None else 'PASS')
@@ -148,11 +150,16 @@ def main():
                     profile=t.attrib['name'].rsplit('.',1)[1]
                     result=json.loads(t.findtext('system-out','').strip())
                     if result['profile']==profile: oracle5[profile]=result
+                if t.attrib['name'] in ('FL06.reference.f32','FL06.reference.f64'):
+                    profile=t.attrib['name'].rsplit('.',1)[1]
+                    result=json.loads(t.findtext('system-out','').strip())
+                    if result['profile']==profile: oracle6[profile]=result
         expected={'FL01.unit.'+x for x in ('math','errors','hysteresis','extremes')} | {'FL01.reference.'+x for x in ('f32','f64','reproducibility')} | {'FL01.standalone.cpp'}
         expected |= {'FL02.unit.'+x for x in ('running','windows','events','limits')} | {'FL02.reference.f32','FL02.reference.f64','FL02.standalone.cpp'}
         expected |= {'FL03.unit.'+x for x in ('scalar','iir','fir','long')} | {'FL03.reference.f32','FL03.reference.f64','FL03.standalone.cpp'}
         expected |= {'FL04.unit.'+x for x in ('modes','limits','errors','long')} | {'FL04.reference.f32','FL04.reference.f64','FL04.standalone.cpp'}
         expected |= {'FL05.unit.'+x for x in ('matrix','errors','quat','long')} | {'FL05.reference.f32','FL05.reference.f64','FL05.standalone.cpp'}
+        expected |= {'FL06.unit.'+x for x in ('vehicle','power','thermal','errors','long')} | {'FL06.reference.f32','FL06.reference.f64','FL06.standalone.cpp'}
         if rc!=0 or len(report['tests'])!=len(expected) or {t['id'] for t in report['tests']}!=expected or any(t['status']!='PASS' for t in report['tests']):
             raise RuntimeError('CTest failed or incomplete; see ctest.log')
         report['golden_vectors']={'f32':1280,'f64':1280,'status':'PASS','seed':42}
@@ -164,6 +171,8 @@ def main():
         report['fl04_oracle_rows']={**oracle4,'status':'PASS','seed':42}
         if set(oracle5)!={'f32','f64'} or any((r['rows'],r['scalar_values'],r['predictions'],r['corrections'],r['gated'],r['missing'],r['monte_carlo_trajectories'],r['monte_carlo_corrections'],r['seeds'])!=(28065,401708,16520,8456,80,2592,96,6624,[42,42005]) or not (.8<r['nis_per_dof']<1.2 and .8<r['nees_per_dof']<1.2) for r in oracle5.values()):raise RuntimeError('FL05 reference counts/consistency missing or incomplete')
         report['fl05_oracle_rows']={**oracle5,'status':'PASS'}
+        if set(oracle6)!={'f32','f64'} or any((r['rows'],r['scalar_values'],r['seed'],r['integral_steps'],r['battery_steps'])!=(13826,38920,42,2048,4096) for r in oracle6.values()):raise RuntimeError('FL06 reference counts missing or incomplete')
+        report['fl06_oracle_rows']={**oracle6,'status':'PASS'}
         if args.no_benchmark:
             resources['benchmark_status']='SKIP'
         else:
@@ -183,18 +192,22 @@ def main():
             _,p=command('benchmark_fl05',[paths[15]]); fl05=json.loads(p.read_text(encoding='utf-8'))
             expected5={(op,profile,n,m) for op in ('init','predict','correct') for profile in ('f32','f64') for n,m in ((1,1),(2,1),(2,2),(4,2),(4,4),(8,1),(8,4))}
             if len(fl05['measurements'])!=42 or {(v['operation'],v['profile'],v['n'],v['m']) for v in fl05['measurements']}!=expected5:raise RuntimeError('incomplete FL05 benchmark')
-            resources['fl05_host_measurements']=fl05; resources['benchmark_status']='PASS' 
+            resources['fl05_host_measurements']=fl05
+            _,p=command('benchmark_fl06',[paths[18]]); fl06=json.loads(p.read_text(encoding='utf-8'))
+            expected6={(op,profile) for profile in ('f32','f64') for op in ('slip_ratio','bicycle_step','mech_power','integral_init','integral_step','battery_init','battery_step','thermal_rc','battery_limits')}
+            if len(fl06['measurements'])!=18 or {(v['operation'],v['profile']) for v in fl06['measurements']}!=expected6:raise RuntimeError('incomplete FL06 benchmark')
+            resources['fl06_host_measurements']=fl06; resources['benchmark_status']='PASS'
         report['status']='PASS'
     except Exception as e:
         report['error']=str(e); print(str(e),file=sys.stderr)
     finally:
         report['duration_seconds']=time.monotonic()-start
         report['test_counts']={s:sum(t['status']==s for t in report['tests']) for s in ('PASS','FAIL','SKIP')}
-        report['test_counts_by_increment']={inc:{s:sum(t['status']==s and t['id'].startswith(inc+'.') for t in report['tests']) for s in ('PASS','FAIL','SKIP')} for inc in ('FL01','FL02','FL03','FL04','FL05')}
+        report['test_counts_by_increment']={inc:{s:sum(t['status']==s and t['id'].startswith(inc+'.') for t in report['tests']) for s in ('PASS','FAIL','SKIP')} for inc in ('FL01','FL02','FL03','FL04','FL05','FL06')}
         write(out/'resource-report.json',resources)
         report['evidence_sha256']={p.name:sha(p) for p in out.iterdir() if p.is_file() and p.name!='report.json'}
         write(out/'report.json',report)
-    print(f"FL01 + FL02 + FL03 + FL04 + FL05 {report['status']}: {out/'report.json'}")
+    print(f"FL01 + FL02 + FL03 + FL04 + FL05 + FL06 {report['status']}: {out/'report.json'}")
     return 0 if report['status']=='PASS' else 1
 
 if __name__=='__main__': raise SystemExit(main())

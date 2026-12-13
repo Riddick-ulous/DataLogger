@@ -1,6 +1,6 @@
 # VCLP Function Library — FL01 / 0.1.0 contract
 
-**Current library release: 0.5.0 (FL05).** See [FL02 Statistics and Signal Utilities](FL02.md), [FL03 Filters and Signal Processing](FL03.md), [FL04 Control and Anti-Windup](FL04.md), [FL05 State Estimation and Sensor Fusion](FL05.md), [FL02 resources](resources-fl02.json), [FL03 resources](resources-fl03.json), [FL04 resources](resources-fl04.json) and [FL05 resources](resources-fl05.json). The standalone runner builds and tests all five increments. The following FL01 contract remains in force.
+**Current library release: 0.6.0 (FL06).** See [FL02 Statistics and Signal Utilities](FL02.md), [FL03 Filters and Signal Processing](FL03.md), [FL04 Control and Anti-Windup](FL04.md), [FL05 State Estimation and Sensor Fusion](FL05.md), [FL06 Automotive Engineering Functions](FL06.md), [FL02 resources](resources-fl02.json), [FL03 resources](resources-fl03.json), [FL04 resources](resources-fl04.json), [FL05 resources](resources-fl05.json) and [FL06 resources](resources-fl06.json). The standalone runner builds and tests all six increments. The following FL01 contract remains in force.
 
 Optional C11 numerical primitives for native applications (AR25, AR51, ICD-02).
 Standalone, no VCLP runtime, headers, scheduler, dataset store, GUI, or Application
@@ -14,13 +14,13 @@ This is the first increment of WP1.12, not full WP acceptance.
 From this directory (Windows: Developer PowerShell for the MSVC toolset):
 
 ```sh
-python -B tools/run_tests.py --out /path/outside/repository/fl05-release
+python -B tools/run_tests.py --out /path/outside/repository/fl06-release
 ```
 
-On Windows use `--out C:\temp\fl05-release`. Output directory must not exist.
+On Windows use `--out C:\temp\fl06-release`. Output directory must not exist.
 Requires CMake >= 3.21, C11/C++20 compilers, and Python with the host-only
 reference dependencies (`python -m pip install -r requirements-fl03.txt`).
-FL01, FL02 and FL04 reference tests remain stdlib-only.
+FL01, FL02, FL04 and FL06 reference tests remain stdlib-only.
 CMake uses the environment/default generator unless `--generator` is passed.
 `--sanitizers` enables ASan+UBSan for supported GCC/Clang, `--config Debug`
 changes build type. `--no-benchmark` records a skipped measurement, not a pass.
