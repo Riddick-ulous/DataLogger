@@ -1,15 +1,293 @@
 {
-  "status": "PARTIAL file census; historical static analysis in Rev 0.1; no callback-level coverage claim",
+  "status": "PARTIAL callback census, source extraction checked using ZIP size/CRC; no runtime validation",
   "containers": [
     {
       "path": "Accumulator.mlapp",
       "sha": "12a57d0676619ca7a4dda449650bd52c9393bc99",
-      "size": 31252
+      "size": 31252,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 468,
+        "methods": [
+          {
+            "line": 46,
+            "signature": "function saveData(app)"
+          },
+          {
+            "line": 54,
+            "signature": "function loadData(app)"
+          },
+          {
+            "line": 62,
+            "signature": "function updateCapacity(app)"
+          },
+          {
+            "line": 80,
+            "signature": "function changeColorScheme(app)"
+          },
+          {
+            "line": 174,
+            "signature": "function startupFcn(app, mainapp)"
+          },
+          {
+            "line": 188,
+            "signature": "function AccumulatorSetupUIFigureCloseRequest(app, event)"
+          },
+          {
+            "line": 198,
+            "signature": "function SaveButtonPushed(app, event)"
+          },
+          {
+            "line": 203,
+            "signature": "function ResetButtonPushed(app, event)"
+          },
+          {
+            "line": 209,
+            "signature": "function CellsinseriesEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 214,
+            "signature": "function CapacityCellEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 219,
+            "signature": "function CellsinparallelEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 224,
+            "signature": "function SaveCellButtonPushed(app, event)"
+          },
+          {
+            "line": 233,
+            "signature": "function NominalVoltageVEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 238,
+            "signature": "function CellCapacitymAhEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 243,
+            "signature": "function CellWeightgEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 252,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 445,
+            "signature": "function app = Accumulator(varargin)"
+          },
+          {
+            "line": 462,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [
+          {
+            "line": 260,
+            "binding": "app.AccumulatorSetupUIFigure.CloseRequestFcn = createCallbackFcn(app, @AccumulatorSetupUIFigureCloseRequest, true);"
+          },
+          {
+            "line": 269,
+            "binding": "app.SaveButton.ButtonPushedFcn = createCallbackFcn(app, @SaveButtonPushed, true);"
+          },
+          {
+            "line": 275,
+            "binding": "app.ResetButton.ButtonPushedFcn = createCallbackFcn(app, @ResetButtonPushed, true);"
+          },
+          {
+            "line": 287,
+            "binding": "app.CellsinparallelEditField.ValueChangedFcn = createCallbackFcn(app, @CellsinparallelEditFieldValueChanged, true);"
+          },
+          {
+            "line": 299,
+            "binding": "app.CellsinseriesEditField.ValueChangedFcn = createCallbackFcn(app, @CellsinseriesEditFieldValueChanged, true);"
+          },
+          {
+            "line": 321,
+            "binding": "app.CellCapacitymAhEditField.ValueChangedFcn = createCallbackFcn(app, @CellCapacitymAhEditFieldValueChanged, true);"
+          },
+          {
+            "line": 344,
+            "binding": "app.CellWeightgEditField.ValueChangedFcn = createCallbackFcn(app, @CellWeightgEditFieldValueChanged, true);"
+          },
+          {
+            "line": 356,
+            "binding": "app.NominalVoltageVEditField.ValueChangedFcn = createCallbackFcn(app, @NominalVoltageVEditFieldValueChanged, true);"
+          },
+          {
+            "line": 380,
+            "binding": "app.SaveCellButton.ButtonPushedFcn = createCallbackFcn(app, @SaveCellButtonPushed, true);"
+          }
+        ],
+        "status": "static callback/method census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "Aerodynamik.mlapp",
       "sha": "46bfaf06d83bbf17b21592ad827121ed7cc930ae",
-      "size": 37867
+      "size": 37867,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 587,
+        "methods": [
+          {
+            "line": 45,
+            "signature": "function saveData(app)"
+          },
+          {
+            "line": 63,
+            "signature": "function loadData(app)"
+          },
+          {
+            "line": 82,
+            "signature": "function updateLD(app)"
+          },
+          {
+            "line": 86,
+            "signature": "function DRSUpdateCheckBox(app)"
+          },
+          {
+            "line": 107,
+            "signature": "function updateUITable(app)"
+          },
+          {
+            "line": 129,
+            "signature": "function changeColorScheme(app)"
+          },
+          {
+            "line": 228,
+            "signature": "function startupFcn(app, mainapp)"
+          },
+          {
+            "line": 250,
+            "signature": "function ButtonPushed(app, event)"
+          },
+          {
+            "line": 257,
+            "signature": "function Button_2Pushed(app, event)"
+          },
+          {
+            "line": 265,
+            "signature": "function AerodynamicSetupUIFigureCloseRequest(app, event)"
+          },
+          {
+            "line": 276,
+            "signature": "function SaveButtonPushed(app, event)"
+          },
+          {
+            "line": 281,
+            "signature": "function ResetButtonPushed(app, event)"
+          },
+          {
+            "line": 286,
+            "signature": "function PlotAeroDataButtonPushed(app, event)"
+          },
+          {
+            "line": 298,
+            "signature": "function cdEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 304,
+            "signature": "function clEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 310,
+            "signature": "function DRSSwitchValueChanged(app, event)"
+          },
+          {
+            "line": 322,
+            "signature": "function DRSCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 327,
+            "signature": "function UpdateTableButtonPushed(app, event)"
+          },
+          {
+            "line": 347,
+            "signature": "function UITableCellEdit(app, event)"
+          },
+          {
+            "line": 352,
+            "signature": "function AmEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 357,
+            "signature": "function DownforcemultiplierEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 367,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 564,
+            "signature": "function app = Aerodynamik(varargin)"
+          },
+          {
+            "line": 581,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [
+          {
+            "line": 375,
+            "binding": "app.AerodynamicSetupUIFigure.CloseRequestFcn = createCallbackFcn(app, @AerodynamicSetupUIFigureCloseRequest, true);"
+          },
+          {
+            "line": 390,
+            "binding": "app.cdEditField.ValueChangedFcn = createCallbackFcn(app, @cdEditFieldValueChanged, true);"
+          },
+          {
+            "line": 401,
+            "binding": "app.AmEditField.ValueChangedFcn = createCallbackFcn(app, @AmEditFieldValueChanged, true);"
+          },
+          {
+            "line": 410,
+            "binding": "app.UITable.CellEditCallback = createCallbackFcn(app, @UITableCellEdit, true);"
+          },
+          {
+            "line": 416,
+            "binding": "app.Button.ButtonPushedFcn = createCallbackFcn(app, @ButtonPushed, true);"
+          },
+          {
+            "line": 422,
+            "binding": "app.Button_2.ButtonPushedFcn = createCallbackFcn(app, @Button_2Pushed, true);"
+          },
+          {
+            "line": 435,
+            "binding": "app.DownforcemultiplierEditField.ValueChangedFcn = createCallbackFcn(app, @DownforcemultiplierEditFieldValueChanged, true);"
+          },
+          {
+            "line": 441,
+            "binding": "app.SaveButton.ButtonPushedFcn = createCallbackFcn(app, @SaveButtonPushed, true);"
+          },
+          {
+            "line": 453,
+            "binding": "app.clEditField.ValueChangedFcn = createCallbackFcn(app, @clEditFieldValueChanged, true);"
+          },
+          {
+            "line": 458,
+            "binding": "app.ResetButton.ButtonPushedFcn = createCallbackFcn(app, @ResetButtonPushed, true);"
+          },
+          {
+            "line": 476,
+            "binding": "app.PlotAeroDataButton.ButtonPushedFcn = createCallbackFcn(app, @PlotAeroDataButtonPushed, true);"
+          },
+          {
+            "line": 504,
+            "binding": "app.DRSCheckBox.ValueChangedFcn = createCallbackFcn(app, @DRSCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 512,
+            "binding": "app.DRSSwitch.ValueChangedFcn = createCallbackFcn(app, @DRSSwitchValueChanged, true);"
+          }
+        ],
+        "status": "static callback/method census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "BrakeCalculation.mlx",
@@ -19,27 +297,890 @@
     {
       "path": "Chassis.mlapp",
       "sha": "f8cafd83fa14d7f7edd125f5532669649e0e0265",
-      "size": 70132
+      "size": 70132,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 541,
+        "methods": [
+          {
+            "line": 56,
+            "signature": "function saveData(app)"
+          },
+          {
+            "line": 84,
+            "signature": "function loadData(app)"
+          },
+          {
+            "line": 108,
+            "signature": "function calcFrontload(app)"
+          },
+          {
+            "line": 118,
+            "signature": "function changeColorScheme(app)"
+          },
+          {
+            "line": 238,
+            "signature": "function startupFcn(app, mainapp)"
+          },
+          {
+            "line": 250,
+            "signature": "function m_gesEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 256,
+            "signature": "function ChassisSetupUIFigureCloseRequest(app, event)"
+          },
+          {
+            "line": 264,
+            "signature": "function SwitchValueChanged(app, event)"
+          },
+          {
+            "line": 269,
+            "signature": "function SaveButtonPushed(app, event)"
+          },
+          {
+            "line": 274,
+            "signature": "function ResetButtonPushed(app, event)"
+          },
+          {
+            "line": 279,
+            "signature": "function x_cogEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 284,
+            "signature": "function x_vaEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 293,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 518,
+            "signature": "function app = Chassis(varargin)"
+          },
+          {
+            "line": 535,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [
+          {
+            "line": 301,
+            "binding": "app.ChassisSetupUIFigure.CloseRequestFcn = createCallbackFcn(app, @ChassisSetupUIFigureCloseRequest, true);"
+          },
+          {
+            "line": 321,
+            "binding": "app.m_gesEditField.ValueChangedFcn = createCallbackFcn(app, @m_gesEditFieldValueChanged, true);"
+          },
+          {
+            "line": 466,
+            "binding": "app.x_cogEditField.ValueChangedFcn = createCallbackFcn(app, @x_cogEditFieldValueChanged, true);"
+          },
+          {
+            "line": 478,
+            "binding": "app.x_vaEditField.ValueChangedFcn = createCallbackFcn(app, @x_vaEditFieldValueChanged, true);"
+          },
+          {
+            "line": 489,
+            "binding": "app.SaveButton.ButtonPushedFcn = createCallbackFcn(app, @SaveButtonPushed, true);"
+          },
+          {
+            "line": 495,
+            "binding": "app.ResetButton.ButtonPushedFcn = createCallbackFcn(app, @ResetButtonPushed, true);"
+          }
+        ],
+        "status": "static callback/method census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "Customization.mlapp",
       "sha": "af79a8e3c035dff820cc845c2874cf3e35d5d6fa",
-      "size": 64684
+      "size": 64684,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 998,
+        "methods": [
+          {
+            "line": 93,
+            "signature": "function changeColorScheme(app)"
+          },
+          {
+            "line": 229,
+            "signature": "function saveData(app)"
+          },
+          {
+            "line": 235,
+            "signature": "function updateColorIcons(app)"
+          },
+          {
+            "line": 298,
+            "signature": "function color = colorSelector(~, editField, colorName)"
+          },
+          {
+            "line": 318,
+            "signature": "function startupFcn(app, mainapp)"
+          },
+          {
+            "line": 331,
+            "signature": "function PrimaryColorButtonPushed(app, event)"
+          },
+          {
+            "line": 336,
+            "signature": "function RestoreDefaultColorsButtonPushed(app, event)"
+          },
+          {
+            "line": 343,
+            "signature": "function CustomizationAppUIFigureCloseRequest(app, event)"
+          },
+          {
+            "line": 351,
+            "signature": "function SaveDataButtonPushed(app, event)"
+          },
+          {
+            "line": 360,
+            "signature": "function OnPrimaryColorButtonPushed(app, event)"
+          },
+          {
+            "line": 365,
+            "signature": "function PrimaryVariantColorButtonPushed(app, event)"
+          },
+          {
+            "line": 370,
+            "signature": "function OnPrimaryVariantColorButtonPushed(app, event)"
+          },
+          {
+            "line": 375,
+            "signature": "function SecondaryColorButtonPushed(app, event)"
+          },
+          {
+            "line": 380,
+            "signature": "function OnSecondaryColorButtonPushed(app, event)"
+          },
+          {
+            "line": 385,
+            "signature": "function BackgroundColorButtonPushed(app, event)"
+          },
+          {
+            "line": 390,
+            "signature": "function OnBackgroundColorButtonPushed(app, event)"
+          },
+          {
+            "line": 395,
+            "signature": "function SurfaceColorButtonPushed(app, event)"
+          },
+          {
+            "line": 400,
+            "signature": "function OnSurfaceColorButtonPushed(app, event)"
+          },
+          {
+            "line": 405,
+            "signature": "function ErrorColorButtonPushed(app, event)"
+          },
+          {
+            "line": 410,
+            "signature": "function OnErrorColorButtonPushed(app, event)"
+          },
+          {
+            "line": 415,
+            "signature": "function PrimaryColorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 420,
+            "signature": "function OnPrimaryColorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 425,
+            "signature": "function PrimaryVariantColorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 430,
+            "signature": "function OnPrimaryVariantColorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 435,
+            "signature": "function SecondaryColorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 440,
+            "signature": "function OnSecondaryColorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 445,
+            "signature": "function BackgroundColorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 450,
+            "signature": "function OnBackgroundColorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 455,
+            "signature": "function SurfaceColorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 460,
+            "signature": "function OnSurfaceColorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 465,
+            "signature": "function ErrorColorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 470,
+            "signature": "function OnErrorColorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 475,
+            "signature": "function EnablePanelBordersCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 484,
+            "signature": "function EnablePanelBordersCheckBox_2ValueChanged(app, event)"
+          },
+          {
+            "line": 493,
+            "signature": "function DarkModeLogosCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 502,
+            "signature": "function DarkModeLogosCheckBox_2ValueChanged(app, event)"
+          },
+          {
+            "line": 511,
+            "signature": "function plotcolorButtonPushed(app, event)"
+          },
+          {
+            "line": 516,
+            "signature": "function plotcolorButton_2Pushed(app, event)"
+          },
+          {
+            "line": 521,
+            "signature": "function plotcolorButton_3Pushed(app, event)"
+          },
+          {
+            "line": 526,
+            "signature": "function plotcolorButton_4Pushed(app, event)"
+          },
+          {
+            "line": 531,
+            "signature": "function plotcolorButton_5Pushed(app, event)"
+          },
+          {
+            "line": 536,
+            "signature": "function plotcolorButton_6Pushed(app, event)"
+          },
+          {
+            "line": 545,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 975,
+            "signature": "function app = Customization(varargin)"
+          },
+          {
+            "line": 992,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [
+          {
+            "line": 553,
+            "binding": "app.CustomizationAppUIFigure.CloseRequestFcn = createCallbackFcn(app, @CustomizationAppUIFigureCloseRequest, true);"
+          },
+          {
+            "line": 567,
+            "binding": "app.PrimaryColorButton.ButtonPushedFcn = createCallbackFcn(app, @PrimaryColorButtonPushed, true);"
+          },
+          {
+            "line": 573,
+            "binding": "app.OnPrimaryColorButton.ButtonPushedFcn = createCallbackFcn(app, @OnPrimaryColorButtonPushed, true);"
+          },
+          {
+            "line": 579,
+            "binding": "app.PrimaryVariantColorButton.ButtonPushedFcn = createCallbackFcn(app, @PrimaryVariantColorButtonPushed, true);"
+          },
+          {
+            "line": 585,
+            "binding": "app.OnPrimaryVariantColorButton.ButtonPushedFcn = createCallbackFcn(app, @OnPrimaryVariantColorButtonPushed, true);"
+          },
+          {
+            "line": 591,
+            "binding": "app.SecondaryColorButton.ButtonPushedFcn = createCallbackFcn(app, @SecondaryColorButtonPushed, true);"
+          },
+          {
+            "line": 597,
+            "binding": "app.OnSecondaryColorButton.ButtonPushedFcn = createCallbackFcn(app, @OnSecondaryColorButtonPushed, true);"
+          },
+          {
+            "line": 603,
+            "binding": "app.BackgroundColorButton.ButtonPushedFcn = createCallbackFcn(app, @BackgroundColorButtonPushed, true);"
+          },
+          {
+            "line": 609,
+            "binding": "app.OnBackgroundColorButton.ButtonPushedFcn = createCallbackFcn(app, @OnBackgroundColorButtonPushed, true);"
+          },
+          {
+            "line": 615,
+            "binding": "app.SurfaceColorButton.ButtonPushedFcn = createCallbackFcn(app, @SurfaceColorButtonPushed, true);"
+          },
+          {
+            "line": 621,
+            "binding": "app.OnSurfaceColorButton.ButtonPushedFcn = createCallbackFcn(app, @OnSurfaceColorButtonPushed, true);"
+          },
+          {
+            "line": 627,
+            "binding": "app.ErrorColorButton.ButtonPushedFcn = createCallbackFcn(app, @ErrorColorButtonPushed, true);"
+          },
+          {
+            "line": 633,
+            "binding": "app.OnErrorColorButton.ButtonPushedFcn = createCallbackFcn(app, @OnErrorColorButtonPushed, true);"
+          },
+          {
+            "line": 704,
+            "binding": "app.PrimaryColorButton_2.ButtonPushedFcn = createCallbackFcn(app, @PrimaryColorButton_2Pushed, true);"
+          },
+          {
+            "line": 710,
+            "binding": "app.OnPrimaryColorButton_2.ButtonPushedFcn = createCallbackFcn(app, @OnPrimaryColorButton_2Pushed, true);"
+          },
+          {
+            "line": 716,
+            "binding": "app.PrimaryVariantColorButton_2.ButtonPushedFcn = createCallbackFcn(app, @PrimaryVariantColorButton_2Pushed, true);"
+          },
+          {
+            "line": 722,
+            "binding": "app.OnPrimaryVariantColorButton_2.ButtonPushedFcn = createCallbackFcn(app, @OnPrimaryVariantColorButton_2Pushed, true);"
+          },
+          {
+            "line": 728,
+            "binding": "app.SecondaryColorButton_2.ButtonPushedFcn = createCallbackFcn(app, @SecondaryColorButton_2Pushed, true);"
+          },
+          {
+            "line": 734,
+            "binding": "app.OnSecondaryColorButton_2.ButtonPushedFcn = createCallbackFcn(app, @OnSecondaryColorButton_2Pushed, true);"
+          },
+          {
+            "line": 740,
+            "binding": "app.BackgroundColorButton_2.ButtonPushedFcn = createCallbackFcn(app, @BackgroundColorButton_2Pushed, true);"
+          },
+          {
+            "line": 746,
+            "binding": "app.OnBackgroundColorButton_2.ButtonPushedFcn = createCallbackFcn(app, @OnBackgroundColorButton_2Pushed, true);"
+          },
+          {
+            "line": 752,
+            "binding": "app.SurfaceColorButton_2.ButtonPushedFcn = createCallbackFcn(app, @SurfaceColorButton_2Pushed, true);"
+          },
+          {
+            "line": 758,
+            "binding": "app.OnSurfaceColorButton_2.ButtonPushedFcn = createCallbackFcn(app, @OnSurfaceColorButton_2Pushed, true);"
+          },
+          {
+            "line": 764,
+            "binding": "app.ErrorColorButton_2.ButtonPushedFcn = createCallbackFcn(app, @ErrorColorButton_2Pushed, true);"
+          },
+          {
+            "line": 770,
+            "binding": "app.OnErrorColorButton_2.ButtonPushedFcn = createCallbackFcn(app, @OnErrorColorButton_2Pushed, true);"
+          },
+          {
+            "line": 836,
+            "binding": "app.RestoreDefaultColorsButton.ButtonPushedFcn = createCallbackFcn(app, @RestoreDefaultColorsButtonPushed, true);"
+          },
+          {
+            "line": 842,
+            "binding": "app.SaveDataButton.ButtonPushedFcn = createCallbackFcn(app, @SaveDataButtonPushed, true);"
+          },
+          {
+            "line": 858,
+            "binding": "app.EnablePanelBordersCheckBox.ValueChangedFcn = createCallbackFcn(app, @EnablePanelBordersCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 864,
+            "binding": "app.DarkModeLogosCheckBox.ValueChangedFcn = createCallbackFcn(app, @DarkModeLogosCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 875,
+            "binding": "app.EnablePanelBordersCheckBox_2.ValueChangedFcn = createCallbackFcn(app, @EnablePanelBordersCheckBox_2ValueChanged, true);"
+          },
+          {
+            "line": 881,
+            "binding": "app.DarkModeLogosCheckBox_2.ValueChangedFcn = createCallbackFcn(app, @DarkModeLogosCheckBox_2ValueChanged, true);"
+          },
+          {
+            "line": 902,
+            "binding": "app.plotcolorButton.ButtonPushedFcn = createCallbackFcn(app, @plotcolorButtonPushed, true);"
+          },
+          {
+            "line": 913,
+            "binding": "app.plotcolorButton_2.ButtonPushedFcn = createCallbackFcn(app, @plotcolorButton_2Pushed, true);"
+          },
+          {
+            "line": 924,
+            "binding": "app.plotcolorButton_3.ButtonPushedFcn = createCallbackFcn(app, @plotcolorButton_3Pushed, true);"
+          },
+          {
+            "line": 935,
+            "binding": "app.plotcolorButton_4.ButtonPushedFcn = createCallbackFcn(app, @plotcolorButton_4Pushed, true);"
+          },
+          {
+            "line": 946,
+            "binding": "app.plotcolorButton_5.ButtonPushedFcn = createCallbackFcn(app, @plotcolorButton_5Pushed, true);"
+          },
+          {
+            "line": 957,
+            "binding": "app.plotcolorButton_6.ButtonPushedFcn = createCallbackFcn(app, @plotcolorButton_6Pushed, true);"
+          }
+        ],
+        "status": "static callback/method census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "DataAnalysisGUI.mlapp",
       "sha": "32af20b617150c64dcaf0cc2f89ab242a0d29849",
-      "size": 171898
+      "size": 171898,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 756,
+        "methods": [
+          {
+            "line": 91,
+            "signature": "function changeColorScheme(app)"
+          },
+          {
+            "line": 206,
+            "signature": "function startupFcn(app, mainapp)"
+          },
+          {
+            "line": 214,
+            "signature": "function PushTool3Clicked(app, event)"
+          },
+          {
+            "line": 219,
+            "signature": "function Slider_2ValueChanged(app, event)"
+          },
+          {
+            "line": 224,
+            "signature": "function LoadRunButtonPushed(app, event)"
+          },
+          {
+            "line": 247,
+            "signature": "function UITableDoubleClicked(app, event)"
+          },
+          {
+            "line": 252,
+            "signature": "function UITable_2DoubleClicked(app, event)"
+          },
+          {
+            "line": 272,
+            "signature": "function UITableClicked(app, event)"
+          },
+          {
+            "line": 287,
+            "signature": "function UITable_2Clicked(app, event)"
+          },
+          {
+            "line": 307,
+            "signature": "function PushTool2Clicked(app, event)"
+          },
+          {
+            "line": 313,
+            "signature": "function updateAppLayout(app, event)"
+          },
+          {
+            "line": 335,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 733,
+            "signature": "function app = DataAnalysisGUI(varargin)"
+          },
+          {
+            "line": 750,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [
+          {
+            "line": 342,
+            "binding": "app.UIFigure.SizeChangedFcn = createCallbackFcn(app, @updateAppLayout, true);"
+          },
+          {
+            "line": 350,
+            "binding": "app.PushTool.ClickedCallback = createCallbackFcn(app, @LoadRunButtonPushed, true);"
+          },
+          {
+            "line": 356,
+            "binding": "app.PushTool2.ClickedCallback = createCallbackFcn(app, @PushTool2Clicked, true);"
+          },
+          {
+            "line": 362,
+            "binding": "app.PushTool3.ClickedCallback = createCallbackFcn(app, @PushTool3Clicked, true);"
+          },
+          {
+            "line": 395,
+            "binding": "app.UITable.DoubleClickedFcn = createCallbackFcn(app, @UITableDoubleClicked, true);"
+          },
+          {
+            "line": 396,
+            "binding": "app.UITable.ClickedFcn = createCallbackFcn(app, @UITableClicked, true);"
+          },
+          {
+            "line": 404,
+            "binding": "app.UITable_2.DoubleClickedFcn = createCallbackFcn(app, @UITable_2DoubleClicked, true);"
+          },
+          {
+            "line": 405,
+            "binding": "app.UITable_2.ClickedFcn = createCallbackFcn(app, @UITable_2Clicked, true);"
+          },
+          {
+            "line": 719,
+            "binding": "app.Slider_2.ValueChangedFcn = createCallbackFcn(app, @Slider_2ValueChanged, true);"
+          }
+        ],
+        "status": "static callback/method census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "Drivetrain.mlapp",
       "sha": "59e8d75e129812b8cc857b88afeefc09bdace011",
-      "size": 155037
+      "size": 155037,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 1248,
+        "methods": [
+          {
+            "line": 77,
+            "signature": "function updateMotorGraph(app)"
+          },
+          {
+            "line": 198,
+            "signature": "function i_tot = updateGearRatio(app)"
+          },
+          {
+            "line": 205,
+            "signature": "function changeColorScheme(app)"
+          },
+          {
+            "line": 372,
+            "signature": "function saveData(app)"
+          },
+          {
+            "line": 413,
+            "signature": "function loadData(app)"
+          },
+          {
+            "line": 462,
+            "signature": "function updateGearRatios(app)"
+          },
+          {
+            "line": 473,
+            "signature": "function updateGearbox(app)"
+          },
+          {
+            "line": 507,
+            "signature": "function startupFcn(app, mainapp)"
+          },
+          {
+            "line": 517,
+            "signature": "function UITableCellEdit(app, event)"
+          },
+          {
+            "line": 524,
+            "signature": "function LayoutDropDownValueChanged(app, event)"
+          },
+          {
+            "line": 529,
+            "signature": "function TorquemultiplierEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 534,
+            "signature": "function z_chaindriveEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 539,
+            "signature": "function z_sprocketEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 544,
+            "signature": "function DrivetrainEfficencyEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 549,
+            "signature": "function ButtonPushed(app, event)"
+          },
+          {
+            "line": 556,
+            "signature": "function Button_2Pushed(app, event)"
+          },
+          {
+            "line": 564,
+            "signature": "function DrivetrainSetupUIFigureCloseRequest(app, event)"
+          },
+          {
+            "line": 574,
+            "signature": "function SaveButtonPushed(app, event)"
+          },
+          {
+            "line": 579,
+            "signature": "function ResetButtonPushed(app, event)"
+          },
+          {
+            "line": 584,
+            "signature": "function InverterEfficiencyEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 589,
+            "signature": "function PowertrainSwitchValueChanged(app, event)"
+          },
+          {
+            "line": 609,
+            "signature": "function Button_3Pushed(app, event)"
+          },
+          {
+            "line": 615,
+            "signature": "function Button_4Pushed(app, event)"
+          },
+          {
+            "line": 623,
+            "signature": "function i_PEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 628,
+            "signature": "function PlotGearboxdataButtonPushed(app, event)"
+          },
+          {
+            "line": 633,
+            "signature": "function GearboxTableCellEdit(app, event)"
+          },
+          {
+            "line": 638,
+            "signature": "function EnableGearboxCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 643,
+            "signature": "function TY19BaselineButtonPushed(app, event)"
+          },
+          {
+            "line": 666,
+            "signature": "function ElectricBaselineButtonPushed(app, event)"
+          },
+          {
+            "line": 687,
+            "signature": "function TY20BaselineButtonPushed(app, event)"
+          },
+          {
+            "line": 710,
+            "signature": "function ChaindriveSingleGearsetCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 722,
+            "signature": "function EnginePresetDropDownValueChanged(app, event)"
+          },
+          {
+            "line": 736,
+            "signature": "function SaveEngineButtonPushed(app, event)"
+          },
+          {
+            "line": 760,
+            "signature": "function DeleteEngineButtonPushed(app, event)"
+          },
+          {
+            "line": 795,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 1225,
+            "signature": "function app = Drivetrain(varargin)"
+          },
+          {
+            "line": 1242,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [
+          {
+            "line": 803,
+            "binding": "app.DrivetrainSetupUIFigure.CloseRequestFcn = createCallbackFcn(app, @DrivetrainSetupUIFigureCloseRequest, true);"
+          },
+          {
+            "line": 877,
+            "binding": "app.Button_3.ButtonPushedFcn = createCallbackFcn(app, @Button_3Pushed, true);"
+          },
+          {
+            "line": 883,
+            "binding": "app.Button_4.ButtonPushedFcn = createCallbackFcn(app, @Button_4Pushed, true);"
+          },
+          {
+            "line": 892,
+            "binding": "app.GearboxTable.CellEditCallback = createCallbackFcn(app, @GearboxTableCellEdit, true);"
+          },
+          {
+            "line": 897,
+            "binding": "app.PlotGearboxdataButton.ButtonPushedFcn = createCallbackFcn(app, @PlotGearboxdataButtonPushed, true);"
+          },
+          {
+            "line": 903,
+            "binding": "app.EnableGearboxCheckBox.ValueChangedFcn = createCallbackFcn(app, @EnableGearboxCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 938,
+            "binding": "app.i_PEditField.ValueChangedFcn = createCallbackFcn(app, @i_PEditFieldValueChanged, true);"
+          },
+          {
+            "line": 949,
+            "binding": "app.TY19BaselineButton.ButtonPushedFcn = createCallbackFcn(app, @TY19BaselineButtonPushed, true);"
+          },
+          {
+            "line": 955,
+            "binding": "app.ElectricBaselineButton.ButtonPushedFcn = createCallbackFcn(app, @ElectricBaselineButtonPushed, true);"
+          },
+          {
+            "line": 961,
+            "binding": "app.ResetButton.ButtonPushedFcn = createCallbackFcn(app, @ResetButtonPushed, true);"
+          },
+          {
+            "line": 968,
+            "binding": "app.SaveButton.ButtonPushedFcn = createCallbackFcn(app, @SaveButtonPushed, true);"
+          },
+          {
+            "line": 975,
+            "binding": "app.TY20BaselineButton.ButtonPushedFcn = createCallbackFcn(app, @TY20BaselineButtonPushed, true);"
+          },
+          {
+            "line": 985,
+            "binding": "app.ChaindriveSingleGearsetCheckBox.ValueChangedFcn = createCallbackFcn(app, @ChaindriveSingleGearsetCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 999,
+            "binding": "app.z_sprocketEditField.ValueChangedFcn = createCallbackFcn(app, @z_sprocketEditFieldValueChanged, true);"
+          },
+          {
+            "line": 1013,
+            "binding": "app.z_chaindriveEditField.ValueChangedFcn = createCallbackFcn(app, @z_chaindriveEditFieldValueChanged, true);"
+          },
+          {
+            "line": 1031,
+            "binding": "app.EnginePresetDropDown.ValueChangedFcn = createCallbackFcn(app, @EnginePresetDropDownValueChanged, true);"
+          },
+          {
+            "line": 1037,
+            "binding": "app.DeleteEngineButton.ButtonPushedFcn = createCallbackFcn(app, @DeleteEngineButtonPushed, true);"
+          },
+          {
+            "line": 1044,
+            "binding": "app.SaveEngineButton.ButtonPushedFcn = createCallbackFcn(app, @SaveEngineButtonPushed, true);"
+          },
+          {
+            "line": 1080,
+            "binding": "app.InverterEfficiencyEditField.ValueChangedFcn = createCallbackFcn(app, @InverterEfficiencyEditFieldValueChanged, true);"
+          },
+          {
+            "line": 1092,
+            "binding": "app.PowertrainSwitch.ValueChangedFcn = createCallbackFcn(app, @PowertrainSwitchValueChanged, true);"
+          },
+          {
+            "line": 1105,
+            "binding": "app.LayoutDropDown.ValueChangedFcn = createCallbackFcn(app, @LayoutDropDownValueChanged, true);"
+          },
+          {
+            "line": 1119,
+            "binding": "app.DrivetrainEfficencyEditField.ValueChangedFcn = createCallbackFcn(app, @DrivetrainEfficencyEditFieldValueChanged, true);"
+          },
+          {
+            "line": 1148,
+            "binding": "app.TorquemultiplierEditField.ValueChangedFcn = createCallbackFcn(app, @TorquemultiplierEditFieldValueChanged, true);"
+          },
+          {
+            "line": 1177,
+            "binding": "app.Button.ButtonPushedFcn = createCallbackFcn(app, @ButtonPushed, true);"
+          },
+          {
+            "line": 1183,
+            "binding": "app.Button_2.ButtonPushedFcn = createCallbackFcn(app, @Button_2Pushed, true);"
+          },
+          {
+            "line": 1192,
+            "binding": "app.UITable.CellEditCallback = createCallbackFcn(app, @UITableCellEdit, true);"
+          }
+        ],
+        "status": "static callback/method census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "Environment.mlapp",
       "sha": "89deed1ec27ef4c584a0cf44b191221938933321",
-      "size": 20149
+      "size": 20149,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 235,
+        "methods": [
+          {
+            "line": 27,
+            "signature": "function saveData(app)"
+          },
+          {
+            "line": 34,
+            "signature": "function loadApp(app)"
+          },
+          {
+            "line": 44,
+            "signature": "function changeColorScheme(app)"
+          },
+          {
+            "line": 96,
+            "signature": "function startupFcn(app, mainapp)"
+          },
+          {
+            "line": 106,
+            "signature": "function EnvironmentSetupUIFigureCloseRequest(app, event)"
+          },
+          {
+            "line": 116,
+            "signature": "function SaveButtonPushed(app, event)"
+          },
+          {
+            "line": 121,
+            "signature": "function ResetButtonPushed(app, event)"
+          },
+          {
+            "line": 130,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 212,
+            "signature": "function app = Environment(varargin)"
+          },
+          {
+            "line": 229,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [
+          {
+            "line": 138,
+            "binding": "app.EnvironmentSetupUIFigure.CloseRequestFcn = createCallbackFcn(app, @EnvironmentSetupUIFigureCloseRequest, true);"
+          },
+          {
+            "line": 178,
+            "binding": "app.SaveButton.ButtonPushedFcn = createCallbackFcn(app, @SaveButtonPushed, true);"
+          },
+          {
+            "line": 194,
+            "binding": "app.ResetButton.ButtonPushedFcn = createCallbackFcn(app, @ResetButtonPushed, true);"
+          }
+        ],
+        "status": "static callback/method census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "ExtendTrackData.mlx",
@@ -54,7 +1195,29 @@
     {
       "path": "KinematicPointsGUI.mlapp",
       "sha": "7330068a9ccfbbba558731f8310a220dc595ca67",
-      "size": 6946
+      "size": 6946,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 48,
+        "methods": [
+          {
+            "line": 12,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 28,
+            "signature": "function app = KinematicPointsGUI"
+          },
+          {
+            "line": 42,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [],
+        "status": "static callback/method census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "PedalPlot.mlx",
@@ -79,12 +1242,738 @@
     {
       "path": "Suspension.mlapp",
       "sha": "9bd5f83615888f60754a74d91352a8155e2aae28",
-      "size": 145861
+      "size": 145861,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 2066,
+        "methods": [
+          {
+            "line": 198,
+            "signature": "function saveData(app)"
+          },
+          {
+            "line": 227,
+            "signature": "function loadApp(app)"
+          },
+          {
+            "line": 288,
+            "signature": "function calculateRollCenter(app)"
+          },
+          {
+            "line": 299,
+            "signature": "function loadKinematic(app)"
+          },
+          {
+            "line": 321,
+            "signature": "function updateFrontSuspensionData(app)"
+          },
+          {
+            "line": 346,
+            "signature": "function updateRearSuspensionData(app)"
+          },
+          {
+            "line": 377,
+            "signature": "function changeColorScheme(app)"
+          },
+          {
+            "line": 575,
+            "signature": "function startupFcn(app, mainapp)"
+          },
+          {
+            "line": 598,
+            "signature": "function SuspensionSetupUIFigureCloseRequest(app, event)"
+          },
+          {
+            "line": 608,
+            "signature": "function SaveButtonPushed(app, event)"
+          },
+          {
+            "line": 613,
+            "signature": "function ResetButtonPushed(app, event)"
+          },
+          {
+            "line": 618,
+            "signature": "function ABSSwitchValueChanged(app, event)"
+          },
+          {
+            "line": 630,
+            "signature": "function RollCenterheightfrontmmEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 636,
+            "signature": "function RollCenterheightrearmmEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 642,
+            "signature": "function TrackfrontmmEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 647,
+            "signature": "function TrackrearmmEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 652,
+            "signature": "function WheelbasemmEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 657,
+            "signature": "function DrawFrontRollCenterCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 662,
+            "signature": "function DrawFrontSuspensionCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 667,
+            "signature": "function DrawFrontTiresCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 672,
+            "signature": "function DrawCoGCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 677,
+            "signature": "function DrawRollAxisCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 682,
+            "signature": "function DrawRearSuspensionCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 687,
+            "signature": "function DrawRearTiresCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 692,
+            "signature": "function DrawWheelaxisCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 697,
+            "signature": "function RearButtonPushed(app, event)"
+          },
+          {
+            "line": 702,
+            "signature": "function SideButtonPushed(app, event)"
+          },
+          {
+            "line": 707,
+            "signature": "function TopButtonPushed(app, event)"
+          },
+          {
+            "line": 712,
+            "signature": "function FrontButtonPushed(app, event)"
+          },
+          {
+            "line": 717,
+            "signature": "function IsometricButtonPushed(app, event)"
+          },
+          {
+            "line": 722,
+            "signature": "function DrawFrontUprightCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 727,
+            "signature": "function DrawRearUprightCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 732,
+            "signature": "function DrawInstantCentersFrontCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 737,
+            "signature": "function DrawInstantCentersRearCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 742,
+            "signature": "function DrawRearRollCenterCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 747,
+            "signature": "function TabGroupSelectionChanged(app, event)"
+          },
+          {
+            "line": 755,
+            "signature": "function UITableCellEdit(app, event)"
+          },
+          {
+            "line": 760,
+            "signature": "function UITable_2CellEdit(app, event)"
+          },
+          {
+            "line": 765,
+            "signature": "function TireradiusmmEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 770,
+            "signature": "function TirewidthmmEditFieldValueChanged(app, event)"
+          },
+          {
+            "line": 775,
+            "signature": "function DrawPitchCenterCheckBoxValueChanged(app, event)"
+          },
+          {
+            "line": 780,
+            "signature": "function IsometricMenuSelected(app, event)"
+          },
+          {
+            "line": 785,
+            "signature": "function FrontMenuSelected(app, event)"
+          },
+          {
+            "line": 790,
+            "signature": "function RearMenuSelected(app, event)"
+          },
+          {
+            "line": 795,
+            "signature": "function SideMenuSelected(app, event)"
+          },
+          {
+            "line": 800,
+            "signature": "function TopMenuSelected(app, event)"
+          },
+          {
+            "line": 805,
+            "signature": "function UprightMenuSelected(app, event)"
+          },
+          {
+            "line": 818,
+            "signature": "function CoGMenuSelected(app, event)"
+          },
+          {
+            "line": 831,
+            "signature": "function TiresMenuSelected(app, event)"
+          },
+          {
+            "line": 844,
+            "signature": "function WheelAxisMenuSelected(app, event)"
+          },
+          {
+            "line": 857,
+            "signature": "function RollCenterMenuSelected(app, event)"
+          },
+          {
+            "line": 870,
+            "signature": "function LowerAArmMenuSelected(app, event)"
+          },
+          {
+            "line": 883,
+            "signature": "function UpperAArmMenuSelected(app, event)"
+          },
+          {
+            "line": 896,
+            "signature": "function TieRodMenuSelected(app, event)"
+          },
+          {
+            "line": 909,
+            "signature": "function InstantCentersMenuSelected(app, event)"
+          },
+          {
+            "line": 922,
+            "signature": "function PitchCenterMenuSelected(app, event)"
+          },
+          {
+            "line": 935,
+            "signature": "function LowerAArmMenu_2Selected(app, event)"
+          },
+          {
+            "line": 948,
+            "signature": "function UpperAArmMenu_2Selected(app, event)"
+          },
+          {
+            "line": 961,
+            "signature": "function TieRodMenu_2Selected(app, event)"
+          },
+          {
+            "line": 974,
+            "signature": "function UprightMenu_2Selected(app, event)"
+          },
+          {
+            "line": 987,
+            "signature": "function TiresMenu_2Selected(app, event)"
+          },
+          {
+            "line": 1000,
+            "signature": "function RollCenterMenu_2Selected(app, event)"
+          },
+          {
+            "line": 1013,
+            "signature": "function InstantCentersMenu_2Selected(app, event)"
+          },
+          {
+            "line": 1026,
+            "signature": "function WheelAxisMenu_2Selected(app, event)"
+          },
+          {
+            "line": 1039,
+            "signature": "function RollAxisMenuSelected(app, event)"
+          },
+          {
+            "line": 1052,
+            "signature": "function RockerMenuSelected(app, event)"
+          },
+          {
+            "line": 1065,
+            "signature": "function PushPullRodMenuSelected(app, event)"
+          },
+          {
+            "line": 1078,
+            "signature": "function PushPullRodMenu_2Selected(app, event)"
+          },
+          {
+            "line": 1091,
+            "signature": "function CoiloverMenuSelected(app, event)"
+          },
+          {
+            "line": 1104,
+            "signature": "function RockerMenu_2Selected(app, event)"
+          },
+          {
+            "line": 1117,
+            "signature": "function CoiloverMenu_2Selected(app, event)"
+          },
+          {
+            "line": 1130,
+            "signature": "function ARBMenuSelected(app, event)"
+          },
+          {
+            "line": 1143,
+            "signature": "function ARBMenu_2Selected(app, event)"
+          },
+          {
+            "line": 1160,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 2043,
+            "signature": "function app = Suspension(varargin)"
+          },
+          {
+            "line": 2060,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [
+          {
+            "line": 1168,
+            "binding": "app.SuspensionSetupUIFigure.CloseRequestFcn = createCallbackFcn(app, @SuspensionSetupUIFigureCloseRequest, true);"
+          },
+          {
+            "line": 1172,
+            "binding": "app.TabGroup.SelectionChangedFcn = createCallbackFcn(app, @TabGroupSelectionChanged, true);"
+          },
+          {
+            "line": 1196,
+            "binding": "app.DrawInstantCentersRearCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawInstantCentersRearCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1202,
+            "binding": "app.DrawInstantCentersFrontCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawInstantCentersFrontCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1208,
+            "binding": "app.DrawRearUprightCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawRearUprightCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1215,
+            "binding": "app.DrawFrontUprightCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawFrontUprightCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1222,
+            "binding": "app.IsometricButton.ButtonPushedFcn = createCallbackFcn(app, @IsometricButtonPushed, true);"
+          },
+          {
+            "line": 1228,
+            "binding": "app.FrontButton.ButtonPushedFcn = createCallbackFcn(app, @FrontButtonPushed, true);"
+          },
+          {
+            "line": 1234,
+            "binding": "app.TopButton.ButtonPushedFcn = createCallbackFcn(app, @TopButtonPushed, true);"
+          },
+          {
+            "line": 1240,
+            "binding": "app.SideButton.ButtonPushedFcn = createCallbackFcn(app, @SideButtonPushed, true);"
+          },
+          {
+            "line": 1246,
+            "binding": "app.RearButton.ButtonPushedFcn = createCallbackFcn(app, @RearButtonPushed, true);"
+          },
+          {
+            "line": 1252,
+            "binding": "app.DrawWheelaxisCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawWheelaxisCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1258,
+            "binding": "app.DrawCoGCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawCoGCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1265,
+            "binding": "app.DrawRearTiresCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawRearTiresCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1272,
+            "binding": "app.DrawFrontTiresCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawFrontTiresCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1279,
+            "binding": "app.DrawRearSuspensionCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawRearSuspensionCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1286,
+            "binding": "app.DrawFrontSuspensionCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawFrontSuspensionCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1293,
+            "binding": "app.DrawRollAxisCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawRollAxisCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1299,
+            "binding": "app.DrawFrontRollCenterCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawFrontRollCenterCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1432,
+            "binding": "app.TirewidthmmEditField.ValueChangedFcn = createCallbackFcn(app, @TirewidthmmEditFieldValueChanged, true);"
+          },
+          {
+            "line": 1447,
+            "binding": "app.TireradiusmmEditField.ValueChangedFcn = createCallbackFcn(app, @TireradiusmmEditFieldValueChanged, true);"
+          },
+          {
+            "line": 1481,
+            "binding": "app.WheelbasemmEditField.ValueChangedFcn = createCallbackFcn(app, @WheelbasemmEditFieldValueChanged, true);"
+          },
+          {
+            "line": 1496,
+            "binding": "app.TrackfrontmmEditField.ValueChangedFcn = createCallbackFcn(app, @TrackfrontmmEditFieldValueChanged, true);"
+          },
+          {
+            "line": 1523,
+            "binding": "app.TrackrearmmEditField.ValueChangedFcn = createCallbackFcn(app, @TrackrearmmEditFieldValueChanged, true);"
+          },
+          {
+            "line": 1641,
+            "binding": "app.ABSSwitch.ValueChangedFcn = createCallbackFcn(app, @ABSSwitchValueChanged, true);"
+          },
+          {
+            "line": 1646,
+            "binding": "app.ResetButton.ButtonPushedFcn = createCallbackFcn(app, @ResetButtonPushed, true);"
+          },
+          {
+            "line": 1652,
+            "binding": "app.SaveButton.ButtonPushedFcn = createCallbackFcn(app, @SaveButtonPushed, true);"
+          },
+          {
+            "line": 1721,
+            "binding": "app.DrawRearRollCenterCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawRearRollCenterCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1727,
+            "binding": "app.DrawPitchCenterCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawPitchCenterCheckBoxValueChanged, true);"
+          },
+          {
+            "line": 1750,
+            "binding": "app.UITable.CellEditCallback = createCallbackFcn(app, @UITableCellEdit, true);"
+          },
+          {
+            "line": 1758,
+            "binding": "app.UITable_2.CellEditCallback = createCallbackFcn(app, @UITable_2CellEdit, true);"
+          },
+          {
+            "line": 1837,
+            "binding": "app.IsometricMenu.MenuSelectedFcn = createCallbackFcn(app, @IsometricMenuSelected, true);"
+          },
+          {
+            "line": 1843,
+            "binding": "app.FrontMenu.MenuSelectedFcn = createCallbackFcn(app, @FrontMenuSelected, true);"
+          },
+          {
+            "line": 1849,
+            "binding": "app.RearMenu.MenuSelectedFcn = createCallbackFcn(app, @RearMenuSelected, true);"
+          },
+          {
+            "line": 1855,
+            "binding": "app.SideMenu.MenuSelectedFcn = createCallbackFcn(app, @SideMenuSelected, true);"
+          },
+          {
+            "line": 1861,
+            "binding": "app.TopMenu.MenuSelectedFcn = createCallbackFcn(app, @TopMenuSelected, true);"
+          },
+          {
+            "line": 1875,
+            "binding": "app.LowerAArmMenu.MenuSelectedFcn = createCallbackFcn(app, @LowerAArmMenuSelected, true);"
+          },
+          {
+            "line": 1881,
+            "binding": "app.UpperAArmMenu.MenuSelectedFcn = createCallbackFcn(app, @UpperAArmMenuSelected, true);"
+          },
+          {
+            "line": 1887,
+            "binding": "app.TieRodMenu.MenuSelectedFcn = createCallbackFcn(app, @TieRodMenuSelected, true);"
+          },
+          {
+            "line": 1893,
+            "binding": "app.UprightMenu.MenuSelectedFcn = createCallbackFcn(app, @UprightMenuSelected, true);"
+          },
+          {
+            "line": 1899,
+            "binding": "app.RockerMenu.MenuSelectedFcn = createCallbackFcn(app, @RockerMenuSelected, true);"
+          },
+          {
+            "line": 1905,
+            "binding": "app.CoiloverMenu.MenuSelectedFcn = createCallbackFcn(app, @CoiloverMenuSelected, true);"
+          },
+          {
+            "line": 1911,
+            "binding": "app.PushPullRodMenu.MenuSelectedFcn = createCallbackFcn(app, @PushPullRodMenuSelected, true);"
+          },
+          {
+            "line": 1917,
+            "binding": "app.ARBMenu.MenuSelectedFcn = createCallbackFcn(app, @ARBMenuSelected, true);"
+          },
+          {
+            "line": 1923,
+            "binding": "app.TiresMenu.MenuSelectedFcn = createCallbackFcn(app, @TiresMenuSelected, true);"
+          },
+          {
+            "line": 1929,
+            "binding": "app.RollCenterMenu.MenuSelectedFcn = createCallbackFcn(app, @RollCenterMenuSelected, true);"
+          },
+          {
+            "line": 1934,
+            "binding": "app.InstantCentersMenu.MenuSelectedFcn = createCallbackFcn(app, @InstantCentersMenuSelected, true);"
+          },
+          {
+            "line": 1939,
+            "binding": "app.WheelAxisMenu.MenuSelectedFcn = createCallbackFcn(app, @WheelAxisMenuSelected, true);"
+          },
+          {
+            "line": 1948,
+            "binding": "app.LowerAArmMenu_2.MenuSelectedFcn = createCallbackFcn(app, @LowerAArmMenu_2Selected, true);"
+          },
+          {
+            "line": 1954,
+            "binding": "app.UpperAArmMenu_2.MenuSelectedFcn = createCallbackFcn(app, @UpperAArmMenu_2Selected, true);"
+          },
+          {
+            "line": 1960,
+            "binding": "app.TieRodMenu_2.MenuSelectedFcn = createCallbackFcn(app, @TieRodMenu_2Selected, true);"
+          },
+          {
+            "line": 1966,
+            "binding": "app.UprightMenu_2.MenuSelectedFcn = createCallbackFcn(app, @UprightMenu_2Selected, true);"
+          },
+          {
+            "line": 1972,
+            "binding": "app.RockerMenu_2.MenuSelectedFcn = createCallbackFcn(app, @RockerMenu_2Selected, true);"
+          },
+          {
+            "line": 1978,
+            "binding": "app.CoiloverMenu_2.MenuSelectedFcn = createCallbackFcn(app, @CoiloverMenu_2Selected, true);"
+          },
+          {
+            "line": 1984,
+            "binding": "app.PushPullRodMenu_2.MenuSelectedFcn = createCallbackFcn(app, @PushPullRodMenu_2Selected, true);"
+          },
+          {
+            "line": 1990,
+            "binding": "app.ARBMenu_2.MenuSelectedFcn = createCallbackFcn(app, @ARBMenu_2Selected, true);"
+          },
+          {
+            "line": 1995,
+            "binding": "app.TiresMenu_2.MenuSelectedFcn = createCallbackFcn(app, @TiresMenu_2Selected, true);"
+          },
+          {
+            "line": 2001,
+            "binding": "app.RollCenterMenu_2.MenuSelectedFcn = createCallbackFcn(app, @RollCenterMenu_2Selected, true);"
+          },
+          {
+            "line": 2006,
+            "binding": "app.InstantCentersMenu_2.MenuSelectedFcn = createCallbackFcn(app, @InstantCentersMenu_2Selected, true);"
+          },
+          {
+            "line": 2011,
+            "binding": "app.WheelAxisMenu_2.MenuSelectedFcn = createCallbackFcn(app, @WheelAxisMenu_2Selected, true);"
+          },
+          {
+            "line": 2016,
+            "binding": "app.CoGMenu.MenuSelectedFcn = createCallbackFcn(app, @CoGMenuSelected, true);"
+          },
+          {
+            "line": 2022,
+            "binding": "app.PitchCenterMenu.MenuSelectedFcn = createCallbackFcn(app, @PitchCenterMenuSelected, true);"
+          },
+          {
+            "line": 2027,
+            "binding": "app.RollAxisMenu.MenuSelectedFcn = createCallbackFcn(app, @RollAxisMenuSelected, true);"
+          }
+        ],
+        "status": "static callback/method census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "TelemetryConverter.mlapp",
       "sha": "c79991d13072e8c8ad4994e743b892a1291848bc",
-      "size": 72971
+      "size": 72971,
+      "audit": {
+        "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+        "member": "matlab/document.xml",
+        "crc32": "PASS",
+        "code_lines": 1020,
+        "methods": [
+          {
+            "line": 65,
+            "signature": "function updatePlot(app)"
+          },
+          {
+            "line": 92,
+            "signature": "function writeCSV(app)"
+          },
+          {
+            "line": 112,
+            "signature": "function generateTrack(app)"
+          },
+          {
+            "line": 216,
+            "signature": "function [L,R,k] = curvature(app,X)"
+          },
+          {
+            "line": 250,
+            "signature": "function [R,M,k] = circumcenter(~,A,B,C)"
+          },
+          {
+            "line": 280,
+            "signature": "function [R,L2] = CalculateCornerRadius(app, x_lap,y_lap)"
+          },
+          {
+            "line": 334,
+            "signature": "function saveTrack(app)"
+          },
+          {
+            "line": 354,
+            "signature": "function [x,y,z] = InterpolateTrackData(app,x_Track,y_Track,z_Track,s_Track)"
+          },
+          {
+            "line": 371,
+            "signature": "function changeColorScheme(app)"
+          },
+          {
+            "line": 502,
+            "signature": "function startupFcn(app, mainapp)"
+          },
+          {
+            "line": 510,
+            "signature": "function loadcsvButtonPushed(app, event)"
+          },
+          {
+            "line": 540,
+            "signature": "function UpdatePlotButtonPushed(app, event)"
+          },
+          {
+            "line": 545,
+            "signature": "function ConvertButtonPushed(app, event)"
+          },
+          {
+            "line": 550,
+            "signature": "function GenerateTrackButtonPushed(app, event)"
+          },
+          {
+            "line": 555,
+            "signature": "function SaveTrackButtonPushed(app, event)"
+          },
+          {
+            "line": 560,
+            "signature": "function DrawRadiusPlotButtonPushed(app, event)"
+          },
+          {
+            "line": 574,
+            "signature": "function DrawTrackButtonPushed(app, event)"
+          },
+          {
+            "line": 606,
+            "signature": "function DistanceUnitButtonGroupSelectionChanged(app, event)"
+          },
+          {
+            "line": 618,
+            "signature": "function AddtoSimulationButtonPushed(app, event)"
+          },
+          {
+            "line": 627,
+            "signature": "function TrackAnalyzerButtonPushed(app, event)"
+          },
+          {
+            "line": 632,
+            "signature": "function InterpolateexistingTrackButtonPushed(app, event)"
+          },
+          {
+            "line": 723,
+            "signature": "function InterpolateButtonPushed(app, event)"
+          },
+          {
+            "line": 739,
+            "signature": "function createComponents(app)"
+          },
+          {
+            "line": 997,
+            "signature": "function app = TelemetryConverter(varargin)"
+          },
+          {
+            "line": 1014,
+            "signature": "function delete(app)"
+          }
+        ],
+        "bindings": [
+          {
+            "line": 768,
+            "binding": "app.loadcsvButton.ButtonPushedFcn = createCallbackFcn(app, @loadcsvButtonPushed, true);"
+          },
+          {
+            "line": 807,
+            "binding": "app.ConvertButton.ButtonPushedFcn = createCallbackFcn(app, @ConvertButtonPushed, true);"
+          },
+          {
+            "line": 813,
+            "binding": "app.UpdatePlotButton.ButtonPushedFcn = createCallbackFcn(app, @UpdatePlotButtonPushed, true);"
+          },
+          {
+            "line": 834,
+            "binding": "app.DistanceUnitButtonGroup.SelectionChangedFcn = createCallbackFcn(app, @DistanceUnitButtonGroupSelectionChanged, true);"
+          },
+          {
+            "line": 856,
+            "binding": "app.GenerateTrackButton.ButtonPushedFcn = createCallbackFcn(app, @GenerateTrackButtonPushed, true);"
+          },
+          {
+            "line": 862,
+            "binding": "app.SaveTrackButton.ButtonPushedFcn = createCallbackFcn(app, @SaveTrackButtonPushed, true);"
+          },
+          {
+            "line": 898,
+            "binding": "app.DrawRadiusPlotButton.ButtonPushedFcn = createCallbackFcn(app, @DrawRadiusPlotButtonPushed, true);"
+          },
+          {
+            "line": 904,
+            "binding": "app.DrawTrackButton.ButtonPushedFcn = createCallbackFcn(app, @DrawTrackButtonPushed, true);"
+          },
+          {
+            "line": 910,
+            "binding": "app.TrackAnalyzerButton.ButtonPushedFcn = createCallbackFcn(app, @TrackAnalyzerButtonPushed, true);"
+          },
+          {
+            "line": 956,
+            "binding": "app.AddtoSimulationButton.ButtonPushedFcn = createCallbackFcn(app, @AddtoSimulationButtonPushed, true);"
+          },
+          {
+            "line": 978,
+            "binding": "app.InterpolateexistingTrackButton.ButtonPushedFcn = createCallbackFcn(app, @InterpolateexistingTrackButtonPushed, true);"
+          },
+          {
+            "line": 984,
+            "binding": "app.InterpolateButton.ButtonPushedFcn = createCallbackFcn(app, @InterpolateButtonPushed, true);"
+          }
+        ],
+        "status": "static callback/method census; semantic execution and reachability not established"
+      }
     },
     {
       "path": "Track.mlx",
