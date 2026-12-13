@@ -25,8 +25,8 @@ def commit_segment(root: Path, number: int, write_segment: Callable[[Path], None
                    segment_plan_sha256: str | None = None,
                    update_manifest=None) -> Path:
     """Finalize an MDF file before atomically recording its checksum."""
-    if type(number) is not int or number < 0:
-        raise ValueError("nonnegative segment number required")
+    if type(number) is not int or not 0 <= number <= 999_999:
+        raise ValueError("segment number must fit the six-digit manifest identifier")
     root.mkdir(parents=True, exist_ok=True)
     name = f"segment_{number:06d}.mf4"
     final = root / name

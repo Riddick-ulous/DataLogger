@@ -168,6 +168,8 @@ class HostClient:
         active = self.service.active
         backend = "native" if group else args.get("backend", "python")
         if backend == "native":
+            if args.keys() & {"logging_table", "retention", "trigger_rules"}:
+                raise ValueError("This host Logging Table requires the Python backend")
             if self.native_writer is None:
                 raise ValueError("native backend was not configured by the host")
             selection = args["objects"]

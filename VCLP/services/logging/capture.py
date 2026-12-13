@@ -78,7 +78,7 @@ class LoggingCapture:
                 self.conditions[row.slot] = row
         for row in rows:
             source = self.sources.get(row.slot)
-            if source is None:
+            if source is None or source.current == row:
                 continue
             if row.dropped_before and (source.current is None or row.commit != source.current.commit):
                 source.unavailable += row.dropped_before

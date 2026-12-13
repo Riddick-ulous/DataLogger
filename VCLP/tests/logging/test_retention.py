@@ -143,6 +143,33 @@ class HybridRetention(unittest.TestCase):
             self.assertEqual((event['start_ns'], event['available_from_ns'], event['end_ns']),
                              (-60*SEC, 0, 60*SEC))
 
+    def test_calibration_artifact_reservation_releases_after_cancellation(self):
+        import json
+        from core.datasets.revision import Dataset
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            with open_host(BUILD, root / 'journal', uuid4().hex, 'operator', editable=True) as host:
+                start(host, root)
+                host.writer.queue.join()
+                prior = host.writer.artifact_bytes
+                active = json.loads(host.service.active.serialized)['parameters']
+                active['00000000-0000-0000-0000-000000000003'] = 3.0
+                candidate = Dataset.create(host.bank.catalog, active)
+                host.writer.reserve_calibration(candidate)
+                self.assertEqual(host.writer.artifact_bytes, prior + len(candidate.serialized))
+                host.writer.finish_calibration()
+                self.assertEqual(host.writer.artifact_bytes, prior)
+                original_limit = host.writer.artifact_budget
+                host.writer.artifact_budget = prior
+                with self.assertRaisesRegex(ValueError, 'artifact retention reservation exhausted'):
+                    host.writer.reserve_calibration(candidate)
+                self.assertEqual(host.writer.artifact_bytes, prior)
+                host.writer.artifact_budget = original_limit
+                host.writer.reserve_calibration(candidate)
+                host.writer.finish_calibration()
+                self.assertEqual(host.writer.artifact_bytes, prior)
+
     def test_exhaustion_and_interrupted_finalization_keep_manifest_evidence(self):
         for interrupt in (False, True):
             with self.subTest(interrupt=interrupt), TemporaryDirectory() as directory:

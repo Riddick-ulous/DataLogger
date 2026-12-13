@@ -49,6 +49,12 @@ class SegmentWriter:
         self.anchor_groups = anchor_groups
         self.group_anchors = {}
         self.last_boundary_ns = 0
+        self.artifact_budget = retention_profile.artifact_bytes if retention_profile else None
+        self.artifact_bytes = (len(catalog.export()) if catalog is not None else 0) + sum(
+            len(item.serialized) for item in self.datasets.values())
+        if self.artifact_budget is not None and self.artifact_bytes > self.artifact_budget:
+            raise ValueError("Initial immutable artifacts exceed retention admission")
+        self.reserved_dataset = None
         root.mkdir(parents=True, exist_ok=False)
         self.root = root
         self.retention = Retention(retention_profile, session_context['started_ns']) if retention_profile else None
@@ -92,9 +98,14 @@ class SegmentWriter:
         if self.closed or not self.activation_events or self.catalog is None:
             raise RuntimeError("dynamic dataset admission unavailable")
         verified = Dataset.load(self.catalog, dataset.serialized, dataset.identity)
-        if verified.identity not in self.datasets and len(self.datasets) >= self.dataset_limit:
-            raise ValueError("dataset registry exceeds admission")
-        self.datasets[verified.identity] = verified
+        if verified.identity not in self.datasets:
+            if len(self.datasets) >= self.dataset_limit:
+                raise ValueError("dataset registry exceeds admission")
+            size = len(verified.serialized)
+            if self.artifact_budget is not None and self.artifact_bytes + size > self.artifact_budget:
+                raise ValueError("calibration artifact retention reservation exhausted")
+            self.datasets[verified.identity] = verified
+            self.artifact_bytes += size
 
     def reserve_calibration(self, dataset):
         """Reserve one window for the complete activation audit before arming."""
@@ -103,18 +114,23 @@ class SegmentWriter:
             raise ValueError('Recording calibration reservation exhausted')
         if self.calibration_slots and not self.calibration_slots.acquire(blocking=False):
             raise ValueError('Recording calibration reservation exhausted')
+        known = dataset.identity in self.datasets
         try:
             self.register_dataset(dataset)
         except Exception:
             if self.calibration_slots:
                 self.calibration_slots.release()
             raise
+        self.reserved_dataset = None if known else dataset.identity
         self.calibration_reserved = True
 
     def finish_calibration(self, window=None):
         if not self.calibration_reserved:
             raise RuntimeError('No calibration window reserved')
         self.calibration_reserved = False
+        digest, self.reserved_dataset = self.reserved_dataset, None
+        if window is None and digest is not None:
+            self.artifact_bytes -= len(self.datasets.pop(digest).serialized)
         if window is None and self.calibration_slots:
             self.calibration_slots.release()
         if window is not None and not self._submit(window, reserved=bool(self.calibration_slots)):
@@ -356,7 +372,8 @@ class SegmentWriter:
             ):
                 report["status"] = "INCOMPLETE"
         if self.retention:
-            report["retention"] = self.retention.status.copy()
+            report["retention"] = {**self.retention.status, "artifact_bytes": self.artifact_bytes,
+                                   "artifact_budget_bytes": self.artifact_budget}
             report["segments"] = report["retention"]["retained_segments"]
             report["last_retention_operation"] = self.retention.last_operation
             if (self.failure or report["status"] == "INCOMPLETE"

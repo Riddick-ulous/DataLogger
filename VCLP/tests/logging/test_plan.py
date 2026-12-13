@@ -53,3 +53,22 @@ class LoggingTest(unittest.TestCase):
         self.assertIsNone(rule.observe(high, 549))
         second = rule.observe(high, 550)
         self.assertEqual(second.event, first.event)
+
+    def test_typed_delta_and_quality_at_full_uint64_precision(self):
+        from types import SimpleNamespace
+        from services.logging.capture import Source
+        from services.logging.plan import Sampling
+
+        def row(value, quality=1):
+            return SimpleNamespace(bits=value, quality=quality, type=7)
+
+        base = 2**64 - 17
+        source = Source(Sampling('signal', 'delta', 10, 4, 2), 0, emitted=row(base))
+        self.assertFalse(source.wants_event(row(base + 3)))
+        self.assertTrue(source.wants_event(row(base + 4)))
+        self.assertTrue(source.wants_event(row(base + 3)))
+        self.assertFalse(source.wants_event(row(base + 2)))
+        self.assertTrue(source.wants_event(row(base + 2, quality=0)))
+        source.emitted = row(base + 2, quality=0)
+        self.assertFalse(source.wants_event(row(base + 6, quality=0)))
+        self.assertTrue(source.wants_event(row(base + 2)))

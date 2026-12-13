@@ -1,5 +1,6 @@
 """One writer-owned retention policy over the authoritative session manifest."""
 from dataclasses import dataclass
+from typing import ClassVar
 from shutil import disk_usage
 
 from services.logging.plan import SECOND_NS
@@ -12,6 +13,11 @@ class RetentionProfile:
     bytes_per_second: int
     event_slots: int
 
+    # Catalog and immutable datasets are pinned for the whole host session.
+    artifact_bytes: ClassVar[int] = 2 * 1024 * 1024
+    # Space for manifest replacement plus the next pending segment.
+    manifest_bytes: ClassVar[int] = 18 * 1024 * 1024
+
     @classmethod
     def admit(cls, definition, parent):
         keys = {'bytes', 'bytes_per_second', 'event_slots'}
@@ -20,7 +26,9 @@ class RetentionProfile:
         if any(type(n) is not int or n <= 0 for n in definition.values()):
             raise ValueError('Invalid host retention capacity')
         profile = cls(**definition)
-        if (profile.bytes > disk_usage(parent).free or profile.bytes > 2**40
+        if (profile.bytes > 2**40
+                or (profile.bytes + profile.bytes_per_second + profile.artifact_bytes + profile.manifest_bytes
+                    > disk_usage(parent).free)
                 or profile.bytes < 62 * profile.bytes_per_second or profile.event_slots > 16):
             raise ValueError('Insufficient rolling retention reservation')
         return profile
@@ -58,8 +66,11 @@ class Retention:
             return
         if timestamp < self.started_ns:
             raise ValueError('Trigger predates recording session')
-        if event is not None and (event['released'] or timestamp > event['end_ns']):
+        if event is not None and (event['released'] or timestamp > event['end_ns']
+                                  or timestamp < event['triggers_ns'][-1]):
             raise ValueError('Use a new event identity for a disjoint trigger')
+        if event is not None and timestamp == event['triggers_ns'][-1]:
+            return
         if event is None and len(events) >= self.profile.event_slots:
             raise ValueError('Trigger event reservation exhausted')
         if event is not None and len(event['triggers_ns']) >= 32:
@@ -101,7 +112,6 @@ class Retention:
     def commit(self, manifest, entry, start_ns, end_ns, size):
         if not self.started_ns <= start_ns <= end_ns or end_ns < self.latest_ns:
             raise ValueError('Nonmonotonic retention segment time')
-        retention = manifest['retention']
         entries = manifest['segments']
         bucket = end_ns // SECOND_NS
         same_bucket = [item for item in entries if item['end_ns'] // SECOND_NS == bucket]
@@ -123,7 +133,7 @@ class Retention:
                          for event in events.values())
             (keep if pinned or item['end_ns'] >= cutoff else removed).append(item)
         size = sum(item['size'] for item in keep)
-        if size > self.profile.bytes or len(keep) > 16_384:
+        if size > self.profile.bytes or len(keep) > 4_096:
             raise ValueError('Retained segment storage exhausted')
         manifest['segments'] = keep
         retention['evicted_segments'] += len(removed)
