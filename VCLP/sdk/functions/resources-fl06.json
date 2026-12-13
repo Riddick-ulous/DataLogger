@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "work_package": "WP1.12",
+  "increment": "FL06",
+  "library_version": "0.6.0",
+  "profiles": ["binary32", "binary64"],
+  "internal_arithmetic": "binary64 for both profiles; floating outputs narrowed after finite/range checks",
+  "workspace_bytes": 0,
+  "heap_allocation_calls": 0,
+  "library_lock_calls": 0,
+  "mutable_library_globals": 0,
+  "os_api_calls_in_library_source": 0,
+  "application_abi_changes": false,
+  "target_wcet_ns": null,
+  "target_stack_bytes": null,
+  "target_code_bytes": null,
+  "physical_wcet_verified": false,
+  "families": {
+    "vehicle_dynamics": {"state_bytes":0,"complexity":"O(1)","math_calls":["atan2","sin","cos","tan"]},
+    "powertrain": {"state_bytes":0,"complexity":"O(1)"},
+    "signed_integral": {"state":"sizeof(vclp_fn_eng_integral_t); 5 binary64 values and uint32 marker","init_step":"O(1)","staging":"one state; at most two signed segment areas"},
+    "battery": {"state":"sizeof(vclp_fn_eng_battery_t); two integral states, 5 binary64 values and uint32 marker","init_step":"O(1)","staging":"one battery state; at most two integral updates; check interior SOC extremum"},
+    "thermal": {"state_bytes":0,"complexity":"O(1)","math_calls":["expm1"],"reuse":"vclp_fn_lerp_f64"},
+    "brakes": {"state_bytes":0,"complexity":"O(1)","energy_state":"same signed integral state"},
+    "measurement": {"state_bytes":0,"complexity":"O(1)"},
+    "force_and_limit_helpers": {"state_bytes":0,"complexity":"O(1)","math_calls":["hypot"]}
+  },
+  "notes": ["No dynamic iteration; finite argument validation has at most seven floating values per public call.","All state is caller-owned; actual sizeof, object code, imports, stack frames and block timings are measured on host by run_tests.py.","No target timing guarantee; transcendental implementations and stack call chains must be qualified on each target.","Native source reuses FL01 safe division and interpolation; no external native algorithm library."]
+}

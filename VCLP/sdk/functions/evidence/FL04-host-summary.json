@@ -1,0 +1,1288 @@
+{
+  "acceptance": {
+    "AC-1.12-01": "PARTIAL_NOT_CLOSED",
+    "G4_physical": "NOT_RUN",
+    "REG-16": "NOT_RUN",
+    "arm": "NOT_RUN",
+    "full_repository_regression": "NOT_RUN",
+    "validate_plan.py": "NOT_RUN",
+    "windows": "NOT_RUN"
+  },
+  "baseline_commit": "138e63e7e9666ca5fe4ac3faaf331c5d69e05919",
+  "c_only": {
+    "archive_sha256": "29c8f8b8b274c68f77fb5078add5c0b7a8a2d9a8fb7aa426d46cae7e3cb4f8c0",
+    "log_sha256": "29395d1cf9e7ca8d49a55f866277c5f5fcb014e1c44a9a73396ef0512e284c7f",
+    "status": "PASS"
+  },
+  "direct_control_imports": {
+    "clang-release": [
+      "expm1",
+      "memcpy",
+      "memmove"
+    ],
+    "gcc-release": [
+      "expm1"
+    ]
+  },
+  "direct_evidence_sha256": "160bbba37013324da5f79bbda460b894ebb5fdb07fdd529155bc8eee2229c0f4",
+  "documentation_only_remote_hashes": {
+    "FL02.md": "9368bb8b744b03f845a48782e34bbe2c6933c1e6",
+    "FL03.md": "59ed7f05d576b084ff8ba7b88133ca820e9b4163",
+    "README.md": "8f66cd5a7c720c01cf960b920a2cecc255041856"
+  },
+  "executed_case_totals": {
+    "additional_direct_compiler": {
+      "FAIL": 0,
+      "NOT_RUN": 0,
+      "PASS": 116
+    },
+    "cmake": {
+      "FAIL": 0,
+      "PASS": 116,
+      "SKIP": 0
+    }
+  },
+  "full_evidence_sha256": "4f053c9266c50f8c8d9a09610a8ac906664616d5f310a3109044d68b6d3c58af",
+  "host_materialized_source_count": 48,
+  "increment": "FL04",
+  "library_version": "0.4.0",
+  "physical_wcet_verified": false,
+  "provenance": "Isolated Linux copy of all compiled sources and build/test inputs. Three documentation-only files retained/updated on GitHub and not materialized locally. No full repository checkout. Direct builds and separate CMake builds both executed.",
+  "resource_notes": [
+    "Release measurements are batch-mean host time statistics, not WCET.",
+    "Sanitized builds intentionally use non-PIE executables to avoid environment-dependent ASan address-space startup conflicts.",
+    "Stack frames do not include complete call chains.",
+    "Binary32 cyclic arithmetic uses native float, coefficient exponential uses double."
+  ],
+  "runs": [
+    {
+      "config": "Release",
+      "configuration": "gcc-release",
+      "duration_seconds": 31.164782013999684,
+      "environment": {
+        "CC": "gcc",
+        "CXX": "g++"
+      },
+      "fl04_oracle_rows": {
+        "f32": {
+          "cases": 120,
+          "closed_loop_rows": 12000,
+          "controller_rows": 37920,
+          "max_abs_error": 4.74139009e-06
+        },
+        "f64": {
+          "cases": 120,
+          "closed_loop_rows": 12000,
+          "controller_rows": 37920,
+          "max_abs_error": 1.42108547e-14
+        },
+        "seed": 42,
+        "status": "PASS"
+      },
+      "report_sha256": "2027684efd3453fda2a33b469d2129be79c883520675563bccb3c695e34e6218",
+      "resource_report_sha256": "02bef342365a6ee8794f51aeb70e93b831c092969242c31dc33a9b53b546211d",
+      "resources": {
+        "archive_bytes": 116270,
+        "benchmark_status": "PASS",
+        "control_object_sections": [
+          {
+            "bytes": 15567,
+            "object": "control.c.o",
+            "section": ".text"
+          },
+          {
+            "bytes": 0,
+            "object": "control.c.o",
+            "section": ".data"
+          },
+          {
+            "bytes": 0,
+            "object": "control.c.o",
+            "section": ".bss"
+          },
+          {
+            "bytes": 64,
+            "object": "control.c.o",
+            "section": ".rodata.cst16"
+          },
+          {
+            "bytes": 12,
+            "object": "control.c.o",
+            "section": ".rodata.cst4"
+          },
+          {
+            "bytes": 24,
+            "object": "control.c.o",
+            "section": ".rodata.cst8"
+          },
+          {
+            "bytes": 32,
+            "object": "control.c.o",
+            "section": ".comment"
+          },
+          {
+            "bytes": 0,
+            "object": "control.c.o",
+            "section": ".note.GNU-stack"
+          },
+          {
+            "bytes": 552,
+            "object": "control.c.o",
+            "section": ".eh_frame"
+          }
+        ],
+        "control_stack_frames": [
+          {
+            "content": "/mnt/data/fl04work/src/control_impl.inc:26:25:config_valid_f32\t8\tstatic\n/mnt/data/fl04work/src/control_impl.inc:26:25:config_valid_f64\t8\tstatic\n/mnt/data/fl04work/src/control_impl.inc:36:25:prepared_valid_f32.part.0\t8\tstatic\n/mnt/data/fl04work/src/control_impl.inc:36:25:prepared_valid_f64.part.0\t8\tstatic\n/mnt/data/fl04work/src/control_impl.inc:47:18:vclp_fn_pid_prepare_f32\t208\tstatic\n/mnt/data/fl04work/src/control_impl.inc:70:18:vclp_fn_pid_init_f32\t32\tstatic\n/mnt/data/fl04work/src/control_impl.inc:79:18:vclp_fn_pid_reset_f32\t160\tstatic\n/mnt/data/fl04work/src/control_impl.inc:85:18:vclp_fn_pid_reconfigure_f32\t16\tstatic\n/mnt/data/fl04work/src/control_impl.inc:120:18:vclp_fn_pid_step_f32\t24\tstatic\n/mnt/data/fl04work/src/control_impl.inc:47:18:vclp_fn_pid_prepare_f64\t352\tstatic\n/mnt/data/fl04work/src/control_impl.inc:70:18:vclp_fn_pid_init_f64\t256\tstatic\n/mnt/data/fl04work/src/control_impl.inc:79:18:vclp_fn_pid_reset_f64\t416\tstatic\n/mnt/data/fl04work/src/control_impl.inc:85:18:vclp_fn_pid_reconfigure_f64\t240\tstatic\n/mnt/data/fl04work/src/control_impl.inc:120:18:vclp_fn_pid_step_f64\t24\tstatic\n",
+            "path": "CMakeFiles/vclp_functions.dir/src/control.c.su"
+          }
+        ],
+        "fl04_benchmark": {
+          "batches": 21,
+          "calls_per_batch": 20000,
+          "input_bytes": {
+            "f32": 40,
+            "f64": 56
+          },
+          "measurements": [
+            {
+              "max_batch_mean_ns": 45.52745,
+              "median_ns": 32.70555,
+              "operation": "prepare_f32",
+              "p95_ns": 41.15845
+            },
+            {
+              "max_batch_mean_ns": 26.1759,
+              "median_ns": 19.43385,
+              "operation": "init_f32",
+              "p95_ns": 25.56735
+            },
+            {
+              "max_batch_mean_ns": 50.22635,
+              "median_ns": 20.26895,
+              "operation": "reconfigure_f32",
+              "p95_ns": 27.8208
+            },
+            {
+              "max_batch_mean_ns": 26.69205,
+              "median_ns": 21.39865,
+              "operation": "step_pid_f32",
+              "p95_ns": 25.12285
+            },
+            {
+              "max_batch_mean_ns": 138.3763,
+              "median_ns": 116.20145,
+              "operation": "step_manual_f32",
+              "p95_ns": 130.20285
+            },
+            {
+              "max_batch_mean_ns": 12.83475,
+              "median_ns": 11.40045,
+              "operation": "step_p_f32",
+              "p95_ns": 12.28755
+            },
+            {
+              "max_batch_mean_ns": 42.11595,
+              "median_ns": 31.86515,
+              "operation": "prepare_f64",
+              "p95_ns": 41.7991
+            },
+            {
+              "max_batch_mean_ns": 29.8184,
+              "median_ns": 23.79485,
+              "operation": "init_f64",
+              "p95_ns": 27.8198
+            },
+            {
+              "max_batch_mean_ns": 31.1766,
+              "median_ns": 26.68425,
+              "operation": "reconfigure_f64",
+              "p95_ns": 30.71125
+            },
+            {
+              "max_batch_mean_ns": 30.8259,
+              "median_ns": 21.8101,
+              "operation": "step_pid_f64",
+              "p95_ns": 24.6048
+            },
+            {
+              "max_batch_mean_ns": 172.35,
+              "median_ns": 109.94435,
+              "operation": "step_manual_f64",
+              "p95_ns": 138.23955
+            },
+            {
+              "max_batch_mean_ns": 21.5698,
+              "median_ns": 11.41685,
+              "operation": "step_p_f64",
+              "p95_ns": 18.7067
+            }
+          ],
+          "output_bytes": {
+            "f32": 48,
+            "f64": 80
+          },
+          "prepared_bytes": {
+            "f32": 76,
+            "f64": 144
+          },
+          "state_bytes": {
+            "f32": 128,
+            "f64": 224
+          },
+          "workspace_bytes": 0
+        },
+        "object_section_totals": {
+          ".bss": 0,
+          ".comment": 160,
+          ".data": 0,
+          ".eh_frame": 4816,
+          ".note.GNU-stack": 0,
+          ".rodata.cst16": 304,
+          ".rodata.cst4": 76,
+          ".rodata.cst8": 256,
+          ".text": 70193
+        },
+        "symbol_audit": {
+          "mutable_symbols": [],
+          "status": "PASS",
+          "undefined_symbols": [
+            "fmod",
+            "fmodf",
+            "ilogb",
+            "scalbn",
+            "sqrt",
+            "exp",
+            "expm1",
+            "memcpy",
+            "sin",
+            "sincos",
+            "expm1"
+          ],
+          "unexpected_imports": []
+        }
+      },
+      "sanitizers": false,
+      "status": "PASS",
+      "test_counts": {
+        "FAIL": 0,
+        "PASS": 29,
+        "SKIP": 0
+      },
+      "test_counts_by_increment": {
+        "FL01": {
+          "FAIL": 0,
+          "PASS": 8,
+          "SKIP": 0
+        },
+        "FL02": {
+          "FAIL": 0,
+          "PASS": 7,
+          "SKIP": 0
+        },
+        "FL03": {
+          "FAIL": 0,
+          "PASS": 7,
+          "SKIP": 0
+        },
+        "FL04": {
+          "FAIL": 0,
+          "PASS": 7,
+          "SKIP": 0
+        }
+      },
+      "tests": [
+        {
+          "id": "FL01.unit.math",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.errors",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.hysteresis",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.extremes",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.reproducibility",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.standalone.cpp",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.running",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.windows",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.events",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.limits",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.standalone.cpp",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.scalar",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.iir",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.fir",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.long",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.standalone.cpp",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.modes",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.limits",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.errors",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.long",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.standalone.cpp",
+          "status": "PASS"
+        }
+      ],
+      "toolchain": {
+        "c_compiler_id": "GNU",
+        "c_compiler_version": "14.2.0",
+        "cmake": "3.31.6",
+        "cxx_compiler_id": "GNU",
+        "cxx_compiler_version": "14.2.0",
+        "generator": "Ninja",
+        "processor": "x86_64",
+        "system": "Linux"
+      }
+    },
+    {
+      "config": "Release",
+      "configuration": "clang-release",
+      "duration_seconds": 31.850576877000094,
+      "environment": {
+        "CC": "clang",
+        "CXX": "clang++"
+      },
+      "fl04_oracle_rows": {
+        "f32": {
+          "cases": 120,
+          "closed_loop_rows": 12000,
+          "controller_rows": 37920,
+          "max_abs_error": 4.74139009e-06
+        },
+        "f64": {
+          "cases": 120,
+          "closed_loop_rows": 12000,
+          "controller_rows": 37920,
+          "max_abs_error": 1.42108547e-14
+        },
+        "seed": 42,
+        "status": "PASS"
+      },
+      "report_sha256": "1ba02d929428d48c7980bf63ed599d1c5bc83be8b09054ddd16291bf4479cdc5",
+      "resource_report_sha256": "5b9824e5df3585b52cb6c2422371bd81921f311f6e7abdd41bc7211f8b126638",
+      "resources": {
+        "archive_bytes": 105142,
+        "benchmark_status": "PASS",
+        "control_object_sections": [
+          {
+            "bytes": 11104,
+            "object": "control.c.o",
+            "section": ".text"
+          },
+          {
+            "bytes": 24,
+            "object": "control.c.o",
+            "section": ".rodata.cst4"
+          },
+          {
+            "bytes": 112,
+            "object": "control.c.o",
+            "section": ".rodata.cst16"
+          },
+          {
+            "bytes": 48,
+            "object": "control.c.o",
+            "section": ".rodata.cst8"
+          },
+          {
+            "bytes": 111,
+            "object": "control.c.o",
+            "section": ".comment"
+          },
+          {
+            "bytes": 0,
+            "object": "control.c.o",
+            "section": ".note.GNU-stack"
+          },
+          {
+            "bytes": 872,
+            "object": "control.c.o",
+            "section": ".eh_frame"
+          },
+          {
+            "bytes": 0,
+            "object": "control.c.o",
+            "section": ".llvm_addrsig"
+          }
+        ],
+        "control_stack_frames": [
+          {
+            "content": "/mnt/data/fl04work/src/control_impl.inc:47:vclp_fn_pid_prepare_f32\t104\tstatic\n/mnt/data/fl04work/src/control_impl.inc:26:config_valid_f32\t0\tstatic\n/mnt/data/fl04work/src/control_impl.inc:36:prepared_valid_f32\t8\tstatic\n/mnt/data/fl04work/src/control_impl.inc:70:vclp_fn_pid_init_f32\t88\tstatic\n/mnt/data/fl04work/src/control_impl.inc:79:vclp_fn_pid_reset_f32\t152\tstatic\n/mnt/data/fl04work/src/control_impl.inc:85:vclp_fn_pid_reconfigure_f32\t24\tstatic\n/mnt/data/fl04work/src/control_impl.inc:120:vclp_fn_pid_step_f32\t184\tstatic\n/mnt/data/fl04work/src/control_impl.inc:106:track_f32\t0\tstatic\n/mnt/data/fl04work/src/control_impl.inc:111:accumulate_f32\t0\tstatic\n/mnt/data/fl04work/src/control_impl.inc:47:vclp_fn_pid_prepare_f64\t184\tstatic\n/mnt/data/fl04work/src/control_impl.inc:26:config_valid_f64\t0\tstatic\n/mnt/data/fl04work/src/control_impl.inc:36:prepared_valid_f64\t8\tstatic\n/mnt/data/fl04work/src/control_impl.inc:70:vclp_fn_pid_init_f64\t56\tstatic\n/mnt/data/fl04work/src/control_impl.inc:79:vclp_fn_pid_reset_f64\t200\tstatic\n/mnt/data/fl04work/src/control_impl.inc:85:vclp_fn_pid_reconfigure_f64\t56\tstatic\n/mnt/data/fl04work/src/control_impl.inc:120:vclp_fn_pid_step_f64\t248\tstatic\n/mnt/data/fl04work/src/control_impl.inc:106:track_f64\t0\tstatic\n/mnt/data/fl04work/src/control_impl.inc:111:accumulate_f64\t0\tstatic\n",
+            "path": "CMakeFiles/vclp_functions.dir/src/control.c.su"
+          }
+        ],
+        "fl04_benchmark": {
+          "batches": 21,
+          "calls_per_batch": 20000,
+          "input_bytes": {
+            "f32": 40,
+            "f64": 56
+          },
+          "measurements": [
+            {
+              "max_batch_mean_ns": 103.15505,
+              "median_ns": 33.0545,
+              "operation": "prepare_f32",
+              "p95_ns": 42.40045
+            },
+            {
+              "max_batch_mean_ns": 23.5896,
+              "median_ns": 20.15105,
+              "operation": "init_f32",
+              "p95_ns": 22.3808
+            },
+            {
+              "max_batch_mean_ns": 40.25395,
+              "median_ns": 21.77605,
+              "operation": "reconfigure_f32",
+              "p95_ns": 23.9773
+            },
+            {
+              "max_batch_mean_ns": 49.86165,
+              "median_ns": 29.08945,
+              "operation": "step_pid_f32",
+              "p95_ns": 34.9939
+            },
+            {
+              "max_batch_mean_ns": 140.54435,
+              "median_ns": 118.65275,
+              "operation": "step_manual_f32",
+              "p95_ns": 137.68755
+            },
+            {
+              "max_batch_mean_ns": 24.13045,
+              "median_ns": 14.9204,
+              "operation": "step_p_f32",
+              "p95_ns": 21.9059
+            },
+            {
+              "max_batch_mean_ns": 46.8961,
+              "median_ns": 37.9345,
+              "operation": "prepare_f64",
+              "p95_ns": 45.99835
+            },
+            {
+              "max_batch_mean_ns": 28.2433,
+              "median_ns": 22.85265,
+              "operation": "init_f64",
+              "p95_ns": 27.77925
+            },
+            {
+              "max_batch_mean_ns": 31.20995,
+              "median_ns": 23.42325,
+              "operation": "reconfigure_f64",
+              "p95_ns": 26.113
+            },
+            {
+              "max_batch_mean_ns": 39.7695,
+              "median_ns": 28.5829,
+              "operation": "step_pid_f64",
+              "p95_ns": 36.5256
+            },
+            {
+              "max_batch_mean_ns": 147.6736,
+              "median_ns": 116.4271,
+              "operation": "step_manual_f64",
+              "p95_ns": 136.73935
+            },
+            {
+              "max_batch_mean_ns": 24.59275,
+              "median_ns": 15.2356,
+              "operation": "step_p_f64",
+              "p95_ns": 23.6759
+            }
+          ],
+          "output_bytes": {
+            "f32": 48,
+            "f64": 80
+          },
+          "prepared_bytes": {
+            "f32": 76,
+            "f64": 144
+          },
+          "state_bytes": {
+            "f32": 128,
+            "f64": 224
+          },
+          "workspace_bytes": 0
+        },
+        "object_section_totals": {
+          ".comment": 555,
+          ".eh_frame": 5448,
+          ".llvm_addrsig": 0,
+          ".note.GNU-stack": 0,
+          ".rodata.cst16": 992,
+          ".rodata.cst4": 196,
+          ".rodata.cst8": 816,
+          ".text": 58169
+        },
+        "symbol_audit": {
+          "mutable_symbols": [],
+          "status": "PASS",
+          "undefined_symbols": [
+            "fmod",
+            "fmodf",
+            "ilogb",
+            "memset",
+            "scalbn",
+            "sqrt",
+            "cos",
+            "exp",
+            "expm1",
+            "memcpy",
+            "sin",
+            "expm1",
+            "memcpy",
+            "memmove"
+          ],
+          "unexpected_imports": []
+        }
+      },
+      "sanitizers": false,
+      "status": "PASS",
+      "test_counts": {
+        "FAIL": 0,
+        "PASS": 29,
+        "SKIP": 0
+      },
+      "test_counts_by_increment": {
+        "FL01": {
+          "FAIL": 0,
+          "PASS": 8,
+          "SKIP": 0
+        },
+        "FL02": {
+          "FAIL": 0,
+          "PASS": 7,
+          "SKIP": 0
+        },
+        "FL03": {
+          "FAIL": 0,
+          "PASS": 7,
+          "SKIP": 0
+        },
+        "FL04": {
+          "FAIL": 0,
+          "PASS": 7,
+          "SKIP": 0
+        }
+      },
+      "tests": [
+        {
+          "id": "FL01.unit.math",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.errors",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.hysteresis",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.extremes",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.reproducibility",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.standalone.cpp",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.running",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.windows",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.events",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.limits",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.standalone.cpp",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.scalar",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.iir",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.fir",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.long",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.standalone.cpp",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.modes",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.limits",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.errors",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.long",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.standalone.cpp",
+          "status": "PASS"
+        }
+      ],
+      "toolchain": {
+        "c_compiler_id": "Clang",
+        "c_compiler_version": "17.0.0",
+        "cmake": "3.31.6",
+        "cxx_compiler_id": "Clang",
+        "cxx_compiler_version": "17.0.0",
+        "generator": "Ninja",
+        "processor": "x86_64",
+        "system": "Linux"
+      }
+    },
+    {
+      "config": "Debug",
+      "configuration": "gcc-sanitized",
+      "duration_seconds": 38.745879497000715,
+      "environment": {
+        "CC": "gcc",
+        "CFLAGS": "-O1 -fno-pie",
+        "CXX": "g++",
+        "CXXFLAGS": "-O1 -fno-pie",
+        "LDFLAGS": "-no-pie"
+      },
+      "fl04_oracle_rows": {
+        "f32": {
+          "cases": 120,
+          "closed_loop_rows": 12000,
+          "controller_rows": 37920,
+          "max_abs_error": 4.74139009e-06
+        },
+        "f64": {
+          "cases": 120,
+          "closed_loop_rows": 12000,
+          "controller_rows": 37920,
+          "max_abs_error": 1.42108547e-14
+        },
+        "seed": 42,
+        "status": "PASS"
+      },
+      "report_sha256": "28e43e0e45430d69cbd5b174f2989d37f8c455d1dba8383a77d8ab1b6323abe4",
+      "resource_report_sha256": "e3e8aa766a1ba6917bcd0239cde942cd0b95a096bb3f5c3e3459c77b4452ea03",
+      "resources": {
+        "archive_bytes": 1027390,
+        "benchmark_status": "SKIP",
+        "fl04_benchmark": null,
+        "object_section_totals": {
+          ".bss": 0,
+          ".comment": 160,
+          ".data": 112832,
+          ".debug_abbrev": 3352,
+          ".debug_aranges": 240,
+          ".debug_info": 106826,
+          ".debug_line": 65646,
+          ".debug_line_str": 2054,
+          ".debug_loclists": 129261,
+          ".debug_rnglists": 4809,
+          ".debug_str": 13396,
+          ".eh_frame": 9728,
+          ".fini_array.00099": 40,
+          ".init_array.00099": 40,
+          ".note.GNU-stack": 0,
+          ".rodata": 544,
+          ".rodata.cst16": 304,
+          ".rodata.cst4": 68,
+          ".rodata.cst8": 224,
+          ".rodata.str1.1": 14710,
+          ".rodata.str1.8": 770,
+          ".text": 139290
+        },
+        "symbol_audit": {
+          "reason": "requires non-sanitized Linux build and nm",
+          "status": "SKIP"
+        }
+      },
+      "sanitizers": true,
+      "status": "PASS",
+      "test_counts": {
+        "FAIL": 0,
+        "PASS": 29,
+        "SKIP": 0
+      },
+      "test_counts_by_increment": {
+        "FL01": {
+          "FAIL": 0,
+          "PASS": 8,
+          "SKIP": 0
+        },
+        "FL02": {
+          "FAIL": 0,
+          "PASS": 7,
+          "SKIP": 0
+        },
+        "FL03": {
+          "FAIL": 0,
+          "PASS": 7,
+          "SKIP": 0
+        },
+        "FL04": {
+          "FAIL": 0,
+          "PASS": 7,
+          "SKIP": 0
+        }
+      },
+      "tests": [
+        {
+          "id": "FL01.unit.math",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.errors",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.hysteresis",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.extremes",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.reproducibility",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.standalone.cpp",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.running",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.windows",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.events",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.limits",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.standalone.cpp",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.scalar",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.iir",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.fir",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.long",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.standalone.cpp",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.modes",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.limits",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.errors",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.long",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.standalone.cpp",
+          "status": "PASS"
+        }
+      ],
+      "toolchain": {
+        "c_compiler_id": "GNU",
+        "c_compiler_version": "14.2.0",
+        "cmake": "3.31.6",
+        "cxx_compiler_id": "GNU",
+        "cxx_compiler_version": "14.2.0",
+        "generator": "Ninja",
+        "processor": "x86_64",
+        "system": "Linux"
+      }
+    },
+    {
+      "config": "Debug",
+      "configuration": "clang-sanitized",
+      "duration_seconds": 36.94273064000026,
+      "environment": {
+        "CC": "clang",
+        "CFLAGS": "-O1 -fno-pie",
+        "CXX": "clang++",
+        "CXXFLAGS": "-O1 -fno-pie",
+        "LDFLAGS": "-no-pie"
+      },
+      "fl04_oracle_rows": {
+        "f32": {
+          "cases": 120,
+          "closed_loop_rows": 12000,
+          "controller_rows": 37920,
+          "max_abs_error": 4.74139009e-06
+        },
+        "f64": {
+          "cases": 120,
+          "closed_loop_rows": 12000,
+          "controller_rows": 37920,
+          "max_abs_error": 1.42108547e-14
+        },
+        "seed": 42,
+        "status": "PASS"
+      },
+      "report_sha256": "9220b94593df80d9093950a5a9991255922921296dfb1869ad9063d45007d293",
+      "resource_report_sha256": "eadd05e3b7ed90b07bc06a138d509058967c19e39cde6599f45e84738c36f190",
+      "resources": {
+        "archive_bytes": 460584,
+        "benchmark_status": "SKIP",
+        "fl04_benchmark": null,
+        "object_section_totals": {
+          ".comment": 555,
+          ".data": 10176,
+          ".debug_abbrev": 2367,
+          ".debug_addr": 4544,
+          ".debug_info": 33676,
+          ".debug_line": 41700,
+          ".debug_line_str": 1677,
+          ".debug_loclists": 60816,
+          ".debug_rnglists": 5591,
+          ".debug_str": 10409,
+          ".debug_str_offsets": 2952,
+          ".eh_frame": 8408,
+          ".group": 100,
+          ".init_array.1": 40,
+          ".llvm_addrsig": 95,
+          ".note.GNU-stack": 0,
+          ".rodata": 2516,
+          ".rodata.cst16": 672,
+          ".rodata.cst32": 384,
+          ".rodata.cst4": 180,
+          ".rodata.cst8": 792,
+          ".rodata.str1.1": 1040,
+          ".text": 120250,
+          ".text.asan.module_ctor": 200
+        },
+        "symbol_audit": {
+          "reason": "requires non-sanitized Linux build and nm",
+          "status": "SKIP"
+        }
+      },
+      "sanitizers": true,
+      "status": "PASS",
+      "test_counts": {
+        "FAIL": 0,
+        "PASS": 29,
+        "SKIP": 0
+      },
+      "test_counts_by_increment": {
+        "FL01": {
+          "FAIL": 0,
+          "PASS": 8,
+          "SKIP": 0
+        },
+        "FL02": {
+          "FAIL": 0,
+          "PASS": 7,
+          "SKIP": 0
+        },
+        "FL03": {
+          "FAIL": 0,
+          "PASS": 7,
+          "SKIP": 0
+        },
+        "FL04": {
+          "FAIL": 0,
+          "PASS": 7,
+          "SKIP": 0
+        }
+      },
+      "tests": [
+        {
+          "id": "FL01.unit.math",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.errors",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.hysteresis",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.extremes",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.reproducibility",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.standalone.cpp",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.running",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.windows",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.events",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.unit.limits",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL02.standalone.cpp",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.scalar",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.iir",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.fir",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.unit.long",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL03.standalone.cpp",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.modes",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.limits",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.errors",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.unit.long",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL04.standalone.cpp",
+          "status": "PASS"
+        }
+      ],
+      "toolchain": {
+        "c_compiler_id": "Clang",
+        "c_compiler_version": "17.0.0",
+        "cmake": "3.31.6",
+        "cxx_compiler_id": "Clang",
+        "cxx_compiler_version": "17.0.0",
+        "generator": "Ninja",
+        "processor": "x86_64",
+        "system": "Linux"
+      }
+    }
+  ],
+  "schema_version": 1,
+  "source_git_blob_sha1": {
+    "CMakeLists.txt": "174683c29e1c9df6217627942938b53293747848",
+    "FL02.md": "9368bb8b744b03f845a48782e34bbe2c6933c1e6",
+    "FL03.md": "59ed7f05d576b084ff8ba7b88133ca820e9b4163",
+    "FL04.md": "1a17f7ab0305253479d72428c9079d4ab6801322",
+    "README.md": "8f66cd5a7c720c01cf960b920a2cecc255041856",
+    "include/vclp/functions/control.h": "5eb50459638ad522f54f04b8c73913fdcf06a275",
+    "include/vclp/functions/events.h": "ac9fbf57ca2661407849c97a5c5f74db7a401705",
+    "include/vclp/functions/filters.h": "5ce1e28e44f3ec6674121e10c34095019dad0b4a",
+    "include/vclp/functions/functions.h": "d1ddcca3542b40fcbb9b21c651a642767f6221a0",
+    "include/vclp/functions/math.h": "36989f3de4faae6a3b228bd3ba332c7fa75ea11b",
+    "include/vclp/functions/signal.h": "8e095dd3c0bd63c646fbe704c8b04a22a0f8d6e6",
+    "include/vclp/functions/statistics.h": "33b18f2487ed7146fe18333bdeb1b0a905246d1d",
+    "include/vclp/functions/types.h": "844668a05b1dd7ec0fd89462d26790f36f6b7f73",
+    "requirements-fl03.txt": "e6a755b95bec4a441a1be445a60edccb0ab0f6e7",
+    "resources-fl02.json": "28f33dd29ce4f5ab57260a7efc4ed0c69f54e5f6",
+    "resources-fl03.json": "d73c7922c24d6be95ea96e450df11f62a3f46473",
+    "resources-fl04.json": "50dd1c3ba8926a74f551d1543af90999a6d32866",
+    "resources.json": "6549f8508fc43c82ac4dc575b8d4ef49f4561345",
+    "src/control.c": "f49c89898eed6af82a28c09e94b33da1422ed370",
+    "src/control_impl.inc": "90e292c6154d681f54e3bd1a9518373a9fec3f49",
+    "src/events.c": "d00cb7032d68b2b4a1a182f87f216dcc5496229d",
+    "src/filters.c": "0d13a8dd2ddf9a5af11bc9faee02bd0e48076599",
+    "src/filters_impl.inc": "ace4d9a2d6b452ddba8f3e474bf0f24a0f534a7a",
+    "src/fl02_internal.h": "f9311d0a52441afe6e50f00bf7408eee00d36316",
+    "src/functions.c": "b0b2b94bc4296b0455eb10dec0f6aa84dcbb2c66",
+    "src/functions_impl.inc": "077cf08000cb33a703ff7e7212505d21ffc4362f",
+    "src/statistics.c": "ac507e6912592976989fe32e3a2a6716ef318eff",
+    "src/window_impl.inc": "9186ae30e9f71c3bf428f84d300887775e9112ad",
+    "tests/benchmark.cpp": "436a1f498176ad6870954f123d3ceaedb0ee3e2a",
+    "tests/benchmark_fl02.cpp": "c03cf0b7cf721e10ae14c722ed66b7cb2803a289",
+    "tests/benchmark_fl03.cpp": "1c8541d2ef7e64b6f9550e3a0ac8164d0f812814",
+    "tests/benchmark_fl04.cpp": "0e4099b9583cf96f40f1c1a4017bc1ec58eb4ca7",
+    "tests/fl02_probe.c": "13e93c6d008aba2e26c0cb3b5153b4152c8a196a",
+    "tests/fl03_test_impl.inc": "8e7d6cec6be205b8f1494d8cf7f5e58ed8ae7e2d",
+    "tests/fl04_test_impl.inc": "9beb1e9bbf79301cb7fa53f3560a50579a6bb4cb",
+    "tests/golden_vectors.h": "f87f186eee85ec323f7915520ba747d0ea9f27bd",
+    "tests/reference_fl02.py": "c98c70f3860cc589d7df1218044275f42743a522",
+    "tests/reference_fl03.py": "247f60c63e24a8b75f65fc5a218c994e9f3fd57f",
+    "tests/reference_fl04.py": "7d38032ba73993443bab3d768671046ca51bd361",
+    "tests/test_cpp.cpp": "be9a91407fc48ef1eb60b18c1e965c9ab522eb53",
+    "tests/test_fl02.c": "c9f3e2a32efda215c31cd582a42e3c517e37fe81",
+    "tests/test_fl02_cpp.cpp": "a45c7d718a09d15d371394b15b0f893ce2b4013a",
+    "tests/test_fl03.c": "cb817e46b506afae13b19f19fa60c46f0d95cdf7",
+    "tests/test_fl03_cpp.cpp": "634cac96e01100a3418d9aa7087922db1a46719f",
+    "tests/test_fl04.c": "e830d33314645ec3de4e2d28d072f460c57ca0f1",
+    "tests/test_fl04_cpp.cpp": "3d5447f6c9c9995fe597e66be8337f95d4819688",
+    "tests/test_unit.c": "03451b3297258dc2c3ea63e44f8efac39b0f7d23",
+    "tests/test_vectors.c": "4da323c2697bf9c78ef83f64639e5e2535d713b6",
+    "tests/unit_impl.inc": "672ec204ef6e88947000ec9f7889d76f48efbd4b",
+    "tools/generate_vectors.py": "4b6efe34c254a789d218616e56b8f5438b162d26",
+    "tools/run_tests.py": "bad2befe33ba790638f69a589052020159fa71f3"
+  },
+  "status": "PASS",
+  "target": "host",
+  "target_code_bytes": null,
+  "target_stack_bytes": null,
+  "target_wcet_ns": null,
+  "work_package": "WP1.12"
+}

@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "work_package": "WP1.12",
+  "increment": "FL04",
+  "library_version": "0.4.0",
+  "profiles": ["binary32", "binary64"],
+  "cyclic_precision": {"f32": "binary32", "f64": "binary64"},
+  "coefficient_transcendental_precision": "binary64",
+  "heap_allocation_calls": 0,
+  "mutable_library_globals": 0,
+  "library_lock_calls": 0,
+  "os_api_calls": 0,
+  "caller_workspace_bytes": 0,
+  "sample_counter_max_successful_updates_per_epoch": 18446744073709551615,
+  "functions": [
+    {"name": "pid_prepare", "complexity": "O(1)", "transcendental_calls_max": 1, "imports_allowed": ["expm1"]},
+    {"name": "pid_init", "complexity": "O(1)", "transcendental_calls_max": 0},
+    {"name": "pid_reset", "complexity": "O(1)", "transcendental_calls_max": 0},
+    {"name": "pid_reconfigure", "complexity": "O(1)", "transcendental_calls_max": 0},
+    {"name": "pid_step", "complexity": "O(1)", "transcendental_calls_max": 0, "dynamic_loops": 0, "maximum_external_feedback_delay_samples": 1}
+  ],
+  "target_wcet_ns": null,
+  "target_stack_bytes": null,
+  "target_code_bytes": null,
+  "physical_wcet_verified": false,
+  "notes": ["Compiler-generated memcpy/memset or FP helpers may vary by target", "State layout is a native source contract, not serialized ABI", "Host measurements recorded separately; stack frames exclude external libm call chains"]
+}
