@@ -122,6 +122,43 @@ class FourAppReference(unittest.TestCase):
                 self.assertIsNone(reloaded.session.deployment()['active'])
                 restarted.stdin.close()
 
+    def test_selective_owner_loss_cannot_reconcile_on_reused_boot_labels(self):
+        design = json.loads((BUILD / 'reference.profile.json').read_text())
+        package = ReferencePackage(BUILD, design)
+        boots = ['1'*32, '2'*32]
+        with TemporaryDirectory() as parent, open_native(BUILD) as process:
+            root = Path(parent)
+            native = NativeVehicle(process, boots, design['apps'])
+            service = package.service(root, native, 'operator', authorized)
+            package.stage(service)
+            package.stage(service, 1)
+            service.session.activate_deployment(package.raw)
+            native.step(0, 0)
+            target = package.bundles[1]
+
+            def interrupted(_):
+                self.assertEqual(native.dynamics_state()[:2], (2, 1))
+                process.kill()
+                process.wait(timeout=5)
+                raise ConnectionError('Native owner lost before verification')
+
+            with patch.object(service.runtime, 'verify', side_effect=interrupted):
+                with self.assertRaises(ConnectionError):
+                    service.session.activate_deployment(target)
+            with open_native(BUILD) as restarted:
+                # The scenario boot labels are deterministic. The owner nonce
+                # still changes and prevents reconciliation from a replacement process.
+                new_owner = NativeVehicle(restarted, boots, design['apps'])
+                reloaded = package.service(root, new_owner, 'operator', authorized)
+                status = reloaded.session.deployment()
+                self.assertEqual((status['state'], status['active_generation'], status['active']),
+                                 ('IN_DOUBT', 1, package.manifest.identity))
+                with self.assertRaisesRegex(RuntimeError, 'incarnation changed'):
+                    reloaded.session.reconcile_deployment(target)
+                with self.assertRaisesRegex(RuntimeError, 'incarnation changed'):
+                    reloaded.session.recover_deployment(package.raw)
+                restarted.stdin.close()
+
     def test_60_second_trigger_windows_and_active_download_verify_all_native_rows(self):
         from mdfreader import Mdf
 

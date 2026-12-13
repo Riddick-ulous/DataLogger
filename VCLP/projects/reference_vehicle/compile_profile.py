@@ -85,6 +85,17 @@ def resource_contract(design):
                   recording_bytes_per_second=1_000_000, recording_queue_bytes=131072,
                   calibration_bank_bytes=1024, calibration_scratch_bytes=1024, journal_bytes=4096,
                   measurement_slots=8, telemetry_slots=4)
+    # One quiescent Dynamics replacement can be prepared beside the running
+    # context. It shares the existing Store slots and SPSC publication ring.
+    # Charge its declared memory, an extra four-entry TX port and local state
+    # and calibration staging. It cannot consume a second cyclic CPU budget.
+    dynamics = apps[0]
+    for name in ('state_bytes', 'stack_bytes', 'workspace_bytes'):
+        demand[name] += dynamics[name]
+    demand['ipc_bytes'] += 512
+    demand['calibration_bank_bytes'] += 256
+    demand['calibration_scratch_bytes'] += 256
+    demand['journal_bytes'] += 4096
     mandatory.update(recording_bytes_per_second=500_000, recording_queue_bytes=32768, journal_bytes=32768)
     tasks = [dict(id=app['owner'], core=str(app['user_core']), period_ns=app['period_ns'],
                   execution_budget_ns=app['declared_execution_budget_ns']) for app in apps]

@@ -107,3 +107,33 @@ initial fault scenario and the first 10 ms of each subsequent logical second.
 All four apps continue executing their own periods. The test driver waits for
 the storage boundary before advancing logical time. Host measurements from
 this profile do not qualify sustained real-time I/O or physical CAN timing.
+
+## Selective deployment and recovery
+
+Add `--selective` to the connected full-window command. The SIL owner admits
+two functional prelinked Dynamics variants, a deliberate native start-fault
+variant and a rejected incompatible state descriptor. Only the Dynamics slot
+changes generation. Its compiled handles and TX port rotate with that slot.
+The host profile admits eight generation slots and one prepared context at a
+time. It reserves no second cyclic CPU allocation.
+
+The 120-second sequence replaces Dynamics, rolls it back, recovers previous
+good after a native start fault, reconciles an interrupted post-activation
+verification, and rolls back again. The controller archives a bounded
+Dynamics checkpoint before each replacement. The existing checkpoint store
+binds it to the source artifact and owner incarnation. The cyclic hook only
+changes native RAM. A new owner cannot attest to the interrupted old owner's
+outcome even when SIL repeats its synthetic boot labels.
+
+Session deployment events use the existing Core V1 Deployment envelope. For
+this host profile the phase argument is 1 for Activate, 2 for Verify, 3 for
+Rollback and 4 for Recovery. The outcome argument is 0 for verified, 1 for
+rejected and 2 for uncertain. The artifact digest identifies a checked
+`deployment-<sha256>.json` in the same download. A failed Dynamics release
+has no fabricated observation. Downstream Energy publishes its native
+invalid value until the peer publication returns.
+
+The connected active reader disconnects after two verified segments and
+reuses them when it obtains the same snapshot. A newer snapshot needs a
+separate destination. Host replay keeps the different Dynamics generations
+separate. Dynamic ELF, physical CAN and power-loss qualification are open.

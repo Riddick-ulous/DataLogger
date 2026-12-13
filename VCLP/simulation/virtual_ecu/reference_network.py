@@ -17,6 +17,7 @@ class ReferenceControls:
         self.capture = None
         self.tick = 0
         self.providers = {}
+        self.deployment_status = None
 
     @property
     def writer(self):
@@ -30,6 +31,8 @@ class ReferenceControls:
         return core_samples(self.providers, self.tick)
 
     def call(self, cmd, request, *, now=None, engineering):
+        if cmd in {'scalar', 'prepare', 'activate'} and self.deployment_status()['state'] != 'COMMITTED':
+            raise RuntimeError('Calibration requires a verified Reference deployment')
         if cmd == 'catalog':
             return engineering.catalog_search(request.get('filter', ''),
                                               parameters_only=request.get('parameters_only', False))
@@ -65,6 +68,7 @@ class ReferenceControls:
 def remote_engineering(controls, root, model, deployment, catalog, generation):
     credentials = {role: token_urlsafe(24) for role in ('operator', 'reader')}
     service = HostService(controls, root, credentials, deployment, command_clock=lambda: controls.tick, catalog=catalog)
+    controls.deployment_status = deployment.session.deployment
     loop = asyncio.new_event_loop()
     listener = listen_loopback(service, model, firmware='VCLP-SIL/1', generation=generation,
                                catalog_hash=catalog.sha256,
