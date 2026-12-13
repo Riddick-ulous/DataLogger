@@ -2008,14 +2008,31 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §§4–6; target SI, x forward/y left/z up, positive normal magnitude, legacy adapters not approved",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "speed-squared law; DRS boolean and constant term; verify coefficient convention",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Aero and resistance",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function Faero = calculateAeroforce(downforce_multiplier, c_l, A_S, rho_L, vV, ConstantDownforce, c_l_DRS, DRS_status)",
+      "equation_statements": [
+        {
+          "line": 10,
+          "source": "Faero = downforce_multiplier * ((c_l_DRS * A_S * rho_L * (vV)^2 / 2) + ConstantDownforce);"
+        },
+        {
+          "line": 12,
+          "source": "Faero = downforce_multiplier * ((c_l * A_S * rho_L * (vV)^2 / 2) + ConstantDownforce);"
+        }
+      ],
+      "source_lines": 14,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-010"
+      ]
     },
     {
       "id": "VE-M019",
@@ -2035,14 +2052,39 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §§4–6; target SI, x forward/y left/z up, positive normal magnitude, legacy adapters not approved",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "balance split fractions; verify normalization and nonnegative wheel loads",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Aero and resistance",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [dFWZrl_aero, dFWZrr_aero, dFWZfl_aero, dFWZfr_aero] = calculateAeroforceOnWheels(Faero, aero_ph, aero_pv)",
+      "equation_statements": [
+        {
+          "line": 12,
+          "source": "dFWZrl_aero = Faero/2*aero_ph;   % [N] Aerodynamic force on rear left wheel (Aerokraft auf linkes Hinterrad)"
+        },
+        {
+          "line": 13,
+          "source": "dFWZrr_aero = Faero/2*aero_ph;   % [N] Aerodynamic force on rear right wheel (Aerokraft auf rechtes Hinterrad)"
+        },
+        {
+          "line": 14,
+          "source": "dFWZfl_aero = Faero/2*aero_pv;   % [N] Aerodynamic force on front left wheel (Aerokraft auf linkes Vorderrad)"
+        },
+        {
+          "line": 15,
+          "source": "dFWZfr_aero = Faero/2*aero_pv;   % [N] Aerodynamic force on front right wheel (Aerokraft auf rechtes Vorderrad)"
+        }
+      ],
+      "source_lines": 17,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-010"
+      ]
     },
     {
       "id": "VE-M020",
@@ -2061,14 +2103,35 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §§4–6; target SI, x forward/y left/z up, positive normal magnitude, legacy adapters not approved",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "state and input bounds not yet qualified",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Vehicle dynamics",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [FWZr, FWZf, FWZges] = calculateAxleloads(FWZ_rl, FWZ_rr, FWZ_fl, FWZ_fr)",
+      "equation_statements": [
+        {
+          "line": 9,
+          "source": "FWZr = FWZ_rl + FWZ_rr;  % [N] Rear axle load (Achslast hinten)"
+        },
+        {
+          "line": 10,
+          "source": "FWZf = FWZ_fl + FWZ_fr;  % [N] Front axle load (Achslast vorne)"
+        },
+        {
+          "line": 11,
+          "source": "FWZges = FWZr + FWZf;    % [N] Total axle and wheel load (Gesamtachs- und Radlast)"
+        }
+      ],
+      "source_lines": 12,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-010"
+      ]
     },
     {
       "id": "VE-M021",
@@ -2084,14 +2147,54 @@
       "main_solver_call_sites": [],
       "classification": "not established or helper; inspect historical review",
       "finding": "R_o,R_i,i not in explicit signature; incomplete branch outputs; not directly called in inspected main solver",
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §§4–6; target SI, x forward/y left/z up, positive normal magnitude, legacy adapters not approved",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "unbound radius/index variables and incomplete outputs; do not treat as executable model",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Powertrain and brakes",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [BT_fl, BT_fr, BT_rl, BT_rr] = calculateBrakeTorque(vV, n_wheel, BrakePressure, boreFront, boreRear)",
+      "equation_statements": [
+        {
+          "line": 9,
+          "source": "R_m = (R_o + R_i) / 2;"
+        },
+        {
+          "line": 11,
+          "source": "friction_s = 0.35;"
+        },
+        {
+          "line": 12,
+          "source": "friciton_k = 0.35;"
+        },
+        {
+          "line": 15,
+          "source": "BT_fl = (friciton_k * BrakePressure * pi * boreFront^2 * R_m * 2) / 4;"
+        },
+        {
+          "line": 16,
+          "source": "BT_fr = (friciton_k * BrakePressure * pi * boreFront^2 * R_m * 2) / 4;"
+        },
+        {
+          "line": 17,
+          "source": "BT_rl = (friciton_k * BrakePressure * pi * boreRear^2 * R_m * 2) / 4;"
+        },
+        {
+          "line": 18,
+          "source": "BT_rr = (friciton_k * BrakePressure * pi * boreRear^2 * R_m * 2) / 4;"
+        },
+        {
+          "line": 20,
+          "source": "BT_fl = (friciton_s)/4"
+        }
+      ],
+      "source_lines": 22,
+      "known_findings": [
+        "VE-F024",
+        "F-012"
+      ]
     },
     {
       "id": "VE-M022",
@@ -2458,14 +2561,67 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §§4–6; target SI, x forward/y left/z up, positive normal magnitude, legacy adapters not approved",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "fixed front/rear stiffness; check a_y times g and degree vs rad",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Vehicle dynamics",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [rollMoment_f, rollMoment_r, rollAngleChassis] = calculateRollMoment(aVY, m_tot, h_cog, m_pr, h_rc_f, h_rc_r, g, x_va, x_cog, wheelbase)",
+      "equation_statements": [
+        {
+          "line": 16,
+          "source": "roll_stiffness_f = 871; % Roll stifness front axle [Nm/deg]"
+        },
+        {
+          "line": 17,
+          "source": "roll_stiffness_r = 864; % Roll stifness rear axle [Nm/deg]"
+        },
+        {
+          "line": 18,
+          "source": "roll_stiffness = roll_stiffness_f + roll_stiffness_r; % overall Roll stifness [Nm/deg]"
+        },
+        {
+          "line": 21,
+          "source": "alpha = tan(abs(h_rc_f-h_rc_r)/wheelbase);"
+        },
+        {
+          "line": 22,
+          "source": "h_rc_cog = alpha*(x_cog - x_va) + min(h_rc_f, h_rc_r);"
+        },
+        {
+          "line": 23,
+          "source": "h_rc = h_cog-h_rc_cog;"
+        },
+        {
+          "line": 26,
+          "source": "m_r = m_tot * m_pr/100;                                 % Mass on rear axle [kg]"
+        },
+        {
+          "line": 27,
+          "source": "m_f = m_tot - m_r;                                      % Mass on front axle [kg]"
+        },
+        {
+          "line": 29,
+          "source": "rollMoment_f = m_f*aVY*g*(h_cog-h_rc_f)/1000;             % Rollmoment on front axle [Nm]"
+        },
+        {
+          "line": 30,
+          "source": "rollMoment_r = m_r*aVY*g*(h_cog-h_rc_r)/1000;             % Rollmoment on rear axle [Nm]"
+        },
+        {
+          "line": 34,
+          "source": "rollAngleChassis = (rollMoment_f + rollMoment_r) / roll_stiffness; % 2000 Platzhalter!"
+        }
+      ],
+      "source_lines": 35,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-011"
+      ]
     },
     {
       "id": "VE-M029",
@@ -2510,14 +2666,103 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §§4–6; target SI, x forward/y left/z up, positive normal magnitude, legacy adapters not approved",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "geometric approximations, hard-coded ratio; low speed, R=0/infinity and reverse domain need qualification",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Vehicle dynamics",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [delta, beta, psi1, alpha_f, alpha_r, alpha_fr, alpha_fl, alpha_rr, alpha_rl, delta_fl, delta_fr, delta_sw, ackermann, ackermannPercent] = calculateSteeringData(wheelbase, R, lr, lf, vV, FWZ_fl, FWZ_rl, FWZ_fr, FWZ_rr, track_f, cZ_fl, cZ_fr, cZ_rl, cZ_rr, alpha_f, alpha_r)",
+      "equation_statements": [
+        {
+          "line": 9,
+          "source": "alpha_f = alpha_f;"
+        },
+        {
+          "line": 10,
+          "source": "alpha_r = alpha_r;"
+        },
+        {
+          "line": 12,
+          "source": "alpha_fl = alpha_f;"
+        },
+        {
+          "line": 13,
+          "source": "alpha_fr = alpha_f;"
+        },
+        {
+          "line": 14,
+          "source": "alpha_rl = alpha_r;"
+        },
+        {
+          "line": 15,
+          "source": "alpha_rr = alpha_r;"
+        },
+        {
+          "line": 20,
+          "source": "f = -1;"
+        },
+        {
+          "line": 22,
+          "source": "f = 1;"
+        },
+        {
+          "line": 31,
+          "source": "delta = wheelbase/1000/R; %+(alpha_f-alpha_r);              % [rad] steering angle (Formula 5.5.2 p. 110 / Performance Vehicle Dynamics, James Balkwill)"
+        },
+        {
+          "line": 32,
+          "source": "beta = f*atan((lr/1000)/sqrt(R^2-(lr/1000)^2));             % [rad] Schwimmwinkel"
+        },
+        {
+          "line": 33,
+          "source": "psi1 = vV/R;                                                % [rad/s] Gierrate"
+        },
+        {
+          "line": 36,
+          "source": "delta_sw = delta * 180/pi * 5.093;                          % [degree] steering angle at the steering wheel"
+        },
+        {
+          "line": 44,
+          "source": "delta_fl = atan((wheelbase/1000)/(R+(track_f/1000/2)));            % [rad] steering front left wheel (outer wheel)"
+        },
+        {
+          "line": 45,
+          "source": "delta_fr = atan((wheelbase/1000)/(R-(track_f/1000/2)));            % [rad] steering front left wheel (inner wheel)"
+        },
+        {
+          "line": 47,
+          "source": "ackermann = atan(wheelbase/((wheelbase/tan(delta_fl))-track_f));   %"
+        },
+        {
+          "line": 48,
+          "source": "ackermannPercent = delta_fr/ackermann*100;                         % [%] calculated ackermmann in percent (for ideal steering always 100 (checked))"
+        },
+        {
+          "line": 50,
+          "source": "delta_fl = atan((wheelbase/1000)/(R-(track_f/1000/2)));            % [rad] steering front left wheel (inner wheel)"
+        },
+        {
+          "line": 51,
+          "source": "delta_fr = atan((wheelbase/1000)/(R+(track_f/1000/2)));            % [rad] steering front left wheel (outer wheel)"
+        },
+        {
+          "line": 53,
+          "source": "ackermann = atan(wheelbase/((wheelbase/tan(delta_fr))-track_f));"
+        },
+        {
+          "line": 54,
+          "source": "ackermannPercent = delta_fl/ackermann*100;                         % [%] calculated ackermmann in percent (for ideal steering always 100 (checked))"
+        }
+      ],
+      "source_lines": 102,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-010"
+      ]
     },
     {
       "id": "VE-M031",
@@ -2562,14 +2807,59 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §§4–6; target SI, x forward/y left/z up, positive normal magnitude, legacy adapters not approved",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "radius and mass denominators, RPM-limit behavior, sign of axle forces",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Aero and resistance",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [FR, FL, Fdr, FVY, aVX, aVY] = calculateVehicleResistancesForces(k_R, FWZges, rho_L, vV, c_d, A_S, m_tot, R, FVX, FVX_f, c_d_DRS, DRS_status, rpm, n_Mmax, FB_fl, FB_fr, FB_rl, FB_rr)",
+      "equation_statements": [
+        {
+          "line": 10,
+          "source": "FB = FB_fl + FB_fr + FB_rl + FB_rr;"
+        },
+        {
+          "line": 11,
+          "source": "FR = k_R*FWZges;                            % [N] Rolling resistance (Rollwiderstand)"
+        },
+        {
+          "line": 14,
+          "source": "FL = rho_L*(vV^2/2)*c_d_DRS*A_S;"
+        },
+        {
+          "line": 16,
+          "source": "FL = rho_L*(vV^2/2)*c_d*A_S;            % [N] Air Resistance/Drag (Luftwiderstand)"
+        },
+        {
+          "line": 19,
+          "source": "Fdr = FR + FL;                              % [N] Total resistance (Gesamtwiderstand)"
+        },
+        {
+          "line": 20,
+          "source": "FVY = m_tot*vV^2/R;                         % [N] Centrifugal force (Zentrifugalkraft)"
+        },
+        {
+          "line": 24,
+          "source": "aVX = 0;"
+        },
+        {
+          "line": 26,
+          "source": "aVX = ((FVX+FVX_f)-Fdr-FB)/m_tot;       % [m/s²] Longitudinal acceleration (Längsbeschleunigung)"
+        },
+        {
+          "line": 29,
+          "source": "aVY = vV^2/R;                               % [m/s²] Lateral acceleration (Querbeschleunigung)"
+        }
+      ],
+      "source_lines": 30,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-010"
+      ]
     },
     {
       "id": "VE-M033",
@@ -2650,14 +2940,75 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §§4–6; target SI, x forward/y left/z up, positive normal magnitude, legacy adapters not approved",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "geometric and elastic load terms may cancel roll-center dependence; check sum and axle transfer",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Vehicle dynamics",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [dFWZfl_y, dFWZfr_y, dFWZrl_y, dFWZrr_y, dFWZfl_geometric, dFWZfr_geometric, dFWZrl_geometric, dFWZrr_geometric, dFWZfl_elastic, dFWZfr_elastic, dFWZrl_elastic, dFWZrr_elastic] = calculateWheelloadLatDisp(h_COG, track_f, track_r, lr, lf, wheelbase, FVY, h_rc_f, h_rc_r)",
+      "equation_statements": [
+        {
+          "line": 13,
+          "source": "deltaW_total = (m * ay * h_com) / t"
+        },
+        {
+          "line": 17,
+          "source": "dFWZfl_geometric = -lr/wheelbase*FVY*h_rc_f/track_f;        % [N] Geometric wheel load transfer to front left wheel"
+        },
+        {
+          "line": 18,
+          "source": "dFWZfr_geometric = lr/wheelbase*FVY*h_rc_f/track_f;         % [N] Geometric wheel load transfer to front right wheel"
+        },
+        {
+          "line": 19,
+          "source": "dFWZrl_geometric = -lf/wheelbase*FVY*h_rc_r/track_r;        % [N] Geometric wheel load transfer to rear left wheel"
+        },
+        {
+          "line": 20,
+          "source": "dFWZrr_geometric = lf/wheelbase*FVY*h_rc_r/track_r;         % [N] Geometric wheel load transfer to rear right wheel"
+        },
+        {
+          "line": 23,
+          "source": "dFWZfl_elastic = -lr/wheelbase*FVY*(h_COG-h_rc_f)/track_f;  % [N] Elastic wheel load transfer to front left wheel"
+        },
+        {
+          "line": 24,
+          "source": "dFWZfr_elastic = lr/wheelbase*FVY*(h_COG-h_rc_f)/track_f;   % [N] Elastic wheel load transfer to front right wheel"
+        },
+        {
+          "line": 25,
+          "source": "dFWZrl_elastic = -lf/wheelbase*FVY*(h_COG-h_rc_r)/track_r;  % [N] Elastic wheel load transfer to rear left wheel"
+        },
+        {
+          "line": 26,
+          "source": "dFWZrr_elastic = lf/wheelbase*FVY*(h_COG-h_rc_r)/track_r;   % [N] Elastic wheel load transfer to rear right wheel"
+        },
+        {
+          "line": 29,
+          "source": "dFWZfl_y = dFWZfl_geometric + dFWZfl_elastic;               % [N] Dynamic wheel load transfer to front left wheel (Dynamische Radlastverlagerung linkes Vorderrad)"
+        },
+        {
+          "line": 30,
+          "source": "dFWZfr_y = dFWZfr_geometric + dFWZfr_elastic;               % [N] Dynamic wheel load transfer to front right wheel (Dynamische Radlastverlagerung rechtes Vorderrad)"
+        },
+        {
+          "line": 31,
+          "source": "dFWZrl_y = dFWZrl_geometric + dFWZrl_elastic;               % [N] Dynamic wheel load transfer to rear left wheel (Dynamische Radlastverlagerung linkes Hinterrad)"
+        },
+        {
+          "line": 32,
+          "source": "dFWZrr_y = dFWZrr_geometric + dFWZrr_elastic;               % [N] Dynamic wheel load transfer to rear right wheel (Dynamische Radlastverlagerung rechtes Hinterrad)"
+        }
+      ],
+      "source_lines": 33,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-011"
+      ]
     },
     {
       "id": "VE-M035",
@@ -2677,14 +3028,39 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §§4–6; target SI, x forward/y left/z up, positive normal magnitude, legacy adapters not approved",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "static/quasistatic; verify wheelbase >0 and no negative contact load",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Vehicle dynamics",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [dFWZfl_x, dFWZfr_x, dFWZrl_x, dFWZrr_x] = calculateWheelloadLongDisp(h_COG, m_ges, aVX, wheelbase)",
+      "equation_statements": [
+        {
+          "line": 11,
+          "source": "dFWZfl_x = -m_ges*aVX*h_COG/wheelbase/2;  % [N] Dynamic wheel load transfer to front left wheel (Dynamische Radlastverlagerung linkes Vorderrad)"
+        },
+        {
+          "line": 12,
+          "source": "dFWZfr_x = -m_ges*aVX*h_COG/wheelbase/2;  % [N] Dynamic wheel load transfer to front right wheel (Dynamische Radlastverlagerung rechtes Vorderrad)"
+        },
+        {
+          "line": 13,
+          "source": "dFWZrl_x = m_ges*aVX*h_COG/wheelbase/2;   % [N] Dynamic wheel load transfer to rear left wheel (Dynamische Radlastverlagerung linkes Hinterrad)"
+        },
+        {
+          "line": 14,
+          "source": "dFWZrr_x = m_ges*aVX*h_COG/wheelbase/2;   % [N] Dynamic wheel load transfer to rear right wheel (Dynamische Radlastverlagerung rechtes Hinterrad)"
+        }
+      ],
+      "source_lines": 16,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-010"
+      ]
     },
     {
       "id": "VE-M036",
@@ -2771,14 +3147,467 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §§4–6; target SI, x forward/y left/z up, positive normal magnitude, legacy adapters not approved",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "initial state for spatial solver; explicit start speed and lap closure semantics pending",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Solver or helper",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function sim = initializeStartValues(sim, FB, Track, ApexIndexes)",
+      "equation_statements": [
+        {
+          "line": 7,
+          "source": "trackLength = length(Track);"
+        },
+        {
+          "line": 9,
+          "source": "sim.aRev = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 10,
+          "source": "sim.aVX = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 11,
+          "source": "sim.aVY = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 12,
+          "source": "sim.BPPsignal = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 13,
+          "source": "sim.cZ_fl = zeros(1,trackLength);"
+        },
+        {
+          "line": 14,
+          "source": "sim.cZ_fr = zeros(1,trackLength);"
+        },
+        {
+          "line": 15,
+          "source": "sim.cZ_rl = zeros(1,trackLength);"
+        },
+        {
+          "line": 16,
+          "source": "sim.cZ_rr = zeros(1,trackLength);"
+        },
+        {
+          "line": 17,
+          "source": "sim.dFWZrl_aero = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 18,
+          "source": "sim.dFWZrr_aero = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 19,
+          "source": "sim.dFWZfl_aero = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 20,
+          "source": "sim.dFWZfr_aero = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 21,
+          "source": "sim.dFWZrl_x = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 22,
+          "source": "sim.dFWZrr_x = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 23,
+          "source": "sim.dFWZfl_x = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 24,
+          "source": "sim.dFWZfr_x = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 25,
+          "source": "sim.dFWZrl_y = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 26,
+          "source": "sim.dFWZrr_y = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 27,
+          "source": "sim.dFWZfl_y = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 28,
+          "source": "sim.dFWZfr_y = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 30,
+          "source": "sim.E_Accu = zeros(1,trackLength);"
+        },
+        {
+          "line": 31,
+          "source": "sim.E_Accu_Recu = zeros(1,trackLength);"
+        },
+        {
+          "line": 32,
+          "source": "sim.E_heat = zeros(1,trackLength);"
+        },
+        {
+          "line": 34,
+          "source": "sim.Faero = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 35,
+          "source": "sim.FB = FB.*ones(1,trackLength);"
+        },
+        {
+          "line": 36,
+          "source": "sim.FVX = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 37,
+          "source": "sim.FVX_f = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 38,
+          "source": "sim.FVX_fr = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 39,
+          "source": "sim.FVX_fl = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 40,
+          "source": "sim.FVX_rl = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 41,
+          "source": "sim.FVX_rr = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 42,
+          "source": "sim.FVXre = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 43,
+          "source": "sim.FVXid = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 44,
+          "source": "sim.FR = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 45,
+          "source": "sim.FL = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 46,
+          "source": "sim.Fdr = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 47,
+          "source": "sim.FVY = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 48,
+          "source": "sim.FWXmax_f = zeros(1,trackLength);"
+        },
+        {
+          "line": 49,
+          "source": "sim.FWXmax_r = zeros(1,trackLength);"
+        },
+        {
+          "line": 50,
+          "source": "sim.FWXmax_fl = zeros(1,trackLength);"
+        },
+        {
+          "line": 51,
+          "source": "sim.FWXmax_fr = zeros(1,trackLength);"
+        },
+        {
+          "line": 52,
+          "source": "sim.FWXmax_rl = zeros(1,trackLength);"
+        },
+        {
+          "line": 53,
+          "source": "sim.FWXmax_rr = zeros(1,trackLength);"
+        },
+        {
+          "line": 54,
+          "source": "sim.FWYf = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 55,
+          "source": "sim.FWYr = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 56,
+          "source": "sim.FWYmax_f = zeros(1,trackLength);"
+        },
+        {
+          "line": 57,
+          "source": "sim.FWYmax_r = zeros(1,trackLength);"
+        },
+        {
+          "line": 58,
+          "source": "sim.FWYmax_fl = zeros(1,trackLength);"
+        },
+        {
+          "line": 59,
+          "source": "sim.FWYmax_fr = zeros(1,trackLength);"
+        },
+        {
+          "line": 60,
+          "source": "sim.FWYmax_rl = zeros(1,trackLength);"
+        },
+        {
+          "line": 61,
+          "source": "sim.FWYmax_rr = zeros(1,trackLength);"
+        },
+        {
+          "line": 62,
+          "source": "sim.FWZtot = zeros(1,trackLength);"
+        },
+        {
+          "line": 63,
+          "source": "sim.FWZ_rl = zeros(1,trackLength);"
+        },
+        {
+          "line": 64,
+          "source": "sim.FWZ_rr = zeros(1,trackLength);"
+        },
+        {
+          "line": 65,
+          "source": "sim.FWZ_fl = zeros(1,trackLength);"
+        },
+        {
+          "line": 66,
+          "source": "sim.FWZ_fr = zeros(1,trackLength);"
+        },
+        {
+          "line": 67,
+          "source": "sim.FWZr = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 68,
+          "source": "sim.FWZf = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 69,
+          "source": "sim.Mi = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 70,
+          "source": "sim.M_tractive = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 71,
+          "source": "sim.ni = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 72,
+          "source": "sim.P_M = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 73,
+          "source": "sim.P_el = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 74,
+          "source": "sim.P_tractive = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 75,
+          "source": "sim.Rdyn_fl = zeros(1,trackLength);"
+        },
+        {
+          "line": 76,
+          "source": "sim.Rdyn_fr = zeros(1,trackLength);"
+        },
+        {
+          "line": 77,
+          "source": "sim.Rdyn_rl = zeros(1,trackLength);"
+        },
+        {
+          "line": 78,
+          "source": "sim.Rdyn_rr = zeros(1,trackLength);"
+        },
+        {
+          "line": 79,
+          "source": "sim.slipY_f = zeros(1,trackLength);"
+        },
+        {
+          "line": 80,
+          "source": "sim.slipY_r = zeros(1,trackLength);"
+        },
+        {
+          "line": 81,
+          "source": "sim.t = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 83,
+          "source": "sim.alpha_fr = zeros(1,length(Track)-1);"
+        },
+        {
+          "line": 84,
+          "source": "sim.alpha_rl = zeros(1,length(Track)-1);"
+        },
+        {
+          "line": 85,
+          "source": "sim.alpha_rr = zeros(1,length(Track)-1);"
+        },
+        {
+          "line": 86,
+          "source": "sim.alpha_rl = zeros(1,length(Track)-1);"
+        },
+        {
+          "line": 88,
+          "source": "sim.l_contact_patch_fl = zeros(1,trackLength);"
+        },
+        {
+          "line": 89,
+          "source": "sim.l_contact_patch_fr = zeros(1,trackLength);"
+        },
+        {
+          "line": 90,
+          "source": "sim.l_contact_patch_rl = zeros(1,trackLength);"
+        },
+        {
+          "line": 91,
+          "source": "sim.l_contact_patch_rr = zeros(1,trackLength);"
+        },
+        {
+          "line": 93,
+          "source": "sim.kappa_rl = zeros(1,trackLength);"
+        },
+        {
+          "line": 94,
+          "source": "sim.kappa_rr = zeros(1,trackLength);"
+        },
+        {
+          "line": 95,
+          "source": "sim.kappa_fl = zeros(1,trackLength);"
+        },
+        {
+          "line": 96,
+          "source": "sim.kappa_fr = zeros(1,trackLength);"
+        },
+        {
+          "line": 98,
+          "source": "sim.delta = zeros(1,trackLength);"
+        },
+        {
+          "line": 99,
+          "source": "sim.beta = zeros(1,trackLength);"
+        },
+        {
+          "line": 100,
+          "source": "sim.psi1 = zeros(1,trackLength);"
+        },
+        {
+          "line": 101,
+          "source": "sim.alpha_f = zeros(1,trackLength);"
+        },
+        {
+          "line": 102,
+          "source": "sim.alpha_r = zeros(1,trackLength);"
+        },
+        {
+          "line": 104,
+          "source": "sim.TC = zeros(1,trackLength);"
+        },
+        {
+          "line": 105,
+          "source": "sim.TC_front = zeros(1,trackLength);"
+        },
+        {
+          "line": 106,
+          "source": "sim.ABS = zeros(1,trackLength);"
+        },
+        {
+          "line": 108,
+          "source": "sim.gearSelection = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 110,
+          "source": "sim.Tirelimit = zeros(1,trackLength);"
+        },
+        {
+          "line": 111,
+          "source": "sim.vAPEXmax = zeros(1,length(ApexIndexes));"
+        },
+        {
+          "line": 112,
+          "source": "sim.vV = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 113,
+          "source": "sim.vVYmax = zeros(1,trackLength-1);"
+        },
+        {
+          "line": 114,
+          "source": "sim.A_accu_cell = zeros(1,trackLength);"
+        },
+        {
+          "line": 115,
+          "source": "sim.P_Mloss = zeros(1, trackLength);"
+        },
+        {
+          "line": 116,
+          "source": "sim.P_Bh = zeros(1, trackLength);"
+        },
+        {
+          "line": 118,
+          "source": "sim.motor_eff = zeros(1, trackLength);"
+        },
+        {
+          "line": 119,
+          "source": "sim.Capacity_Cellpack = Parrallelcellgroups(1:131,1);"
+        },
+        {
+          "line": 120,
+          "source": "sim.SOC_Cellpack(1:131,1) = 1;"
+        },
+        {
+          "line": 121,
+          "source": "sim.Voltage_Cellpack(1:131,1) = 4.2;"
+        },
+        {
+          "line": 122,
+          "source": "sim.V_i = zeros(1,trackLength);"
+        },
+        {
+          "line": 123,
+          "source": "sim.VirtualCurrent_Cellpack = zeros(1,trackLength);"
+        },
+        {
+          "line": 124,
+          "source": "sim.Current_Cellpack_Pointer = zeros(1,trackLength);"
+        },
+        {
+          "line": 125,
+          "source": "sim.Energy_Cellpack = zeros(1,trackLength);"
+        },
+        {
+          "line": 126,
+          "source": "sim.Energy_Cellpack_Total = zeros(1,trackLength);"
+        },
+        {
+          "line": 127,
+          "source": "sim.SOC_Pointer = zeros(131,trackLength);"
+        },
+        {
+          "line": 128,
+          "source": "sim.Current_Cellpack_Pointer_Voltage = zeros(1,trackLength);"
+        }
+      ],
+      "source_lines": 131,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-010"
+      ]
     },
     {
       "id": "VE-M040",
@@ -3062,6 +3891,73 @@
           "name": "loadTIR",
           "statements": 21,
           "signature": "function originalTyre = loadTIR(FileNameLocation)"
+        }
+      ]
+    },
+    {
+      "scope": "Vehicle dynamics, aero, initialization",
+      "status": "static",
+      "source_commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+      "records": [
+        {
+          "id": "VE-M018",
+          "name": "calculateAeroforce",
+          "statements": 2,
+          "signature": "function Faero = calculateAeroforce(downforce_multiplier, c_l, A_S, rho_L, vV, ConstantDownforce, c_l_DRS, DRS_status)"
+        },
+        {
+          "id": "VE-M019",
+          "name": "calculateAeroforceOnWheels",
+          "statements": 4,
+          "signature": "function [dFWZrl_aero, dFWZrr_aero, dFWZfl_aero, dFWZfr_aero] = calculateAeroforceOnWheels(Faero, aero_ph, aero_pv)"
+        },
+        {
+          "id": "VE-M020",
+          "name": "calculateAxleloads",
+          "statements": 3,
+          "signature": "function [FWZr, FWZf, FWZges] = calculateAxleloads(FWZ_rl, FWZ_rr, FWZ_fl, FWZ_fr)"
+        },
+        {
+          "id": "VE-M021",
+          "name": "calculateBrakeTorque",
+          "statements": 8,
+          "signature": "function [BT_fl, BT_fr, BT_rl, BT_rr] = calculateBrakeTorque(vV, n_wheel, BrakePressure, boreFront, boreRear)"
+        },
+        {
+          "id": "VE-M028",
+          "name": "calculateRollMoment",
+          "statements": 11,
+          "signature": "function [rollMoment_f, rollMoment_r, rollAngleChassis] = calculateRollMoment(aVY, m_tot, h_cog, m_pr, h_rc_f, h_rc_r, g, x_va, x_cog, wheelbase)"
+        },
+        {
+          "id": "VE-M030",
+          "name": "calculateSteeringData",
+          "statements": 20,
+          "signature": "function [delta, beta, psi1, alpha_f, alpha_r, alpha_fr, alpha_fl, alpha_rr, alpha_rl, delta_fl, delta_fr, delta_sw, ackermann, ackermannPercent] = calculateSteeringData(wheelbase, R, lr, lf, vV, FWZ_fl, FWZ_rl, FWZ_fr, FWZ_rr, track_f, cZ_fl, cZ_fr, cZ_rl, cZ_rr, alpha_f, alpha_r)"
+        },
+        {
+          "id": "VE-M032",
+          "name": "calculateVehicleResistancesForces",
+          "statements": 9,
+          "signature": "function [FR, FL, Fdr, FVY, aVX, aVY] = calculateVehicleResistancesForces(k_R, FWZges, rho_L, vV, c_d, A_S, m_tot, R, FVX, FVX_f, c_d_DRS, DRS_status, rpm, n_Mmax, FB_fl, FB_fr, FB_rl, FB_rr)"
+        },
+        {
+          "id": "VE-M034",
+          "name": "calculateWheelloadLatDisp",
+          "statements": 13,
+          "signature": "function [dFWZfl_y, dFWZfr_y, dFWZrl_y, dFWZrr_y, dFWZfl_geometric, dFWZfr_geometric, dFWZrl_geometric, dFWZrr_geometric, dFWZfl_elastic, dFWZfr_elastic, dFWZrl_elastic, dFWZrr_elastic] = calculateWheelloadLatDisp(h_COG, track_f, track_r, lr, lf, wheelbase, FVY, h_rc_f, h_rc_r)"
+        },
+        {
+          "id": "VE-M035",
+          "name": "calculateWheelloadLongDisp",
+          "statements": 4,
+          "signature": "function [dFWZfl_x, dFWZfr_x, dFWZrl_x, dFWZrr_x] = calculateWheelloadLongDisp(h_COG, m_ges, aVX, wheelbase)"
+        },
+        {
+          "id": "VE-M039",
+          "name": "initializeStartValues",
+          "statements": 111,
+          "signature": "function sim = initializeStartValues(sim, FB, Track, ApexIndexes)"
         }
       ]
     }
