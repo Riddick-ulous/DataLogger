@@ -51,7 +51,14 @@ class FourAppReference(unittest.TestCase):
 
         with TemporaryDirectory() as parent:
             root = Path(parent)
-            result = run(BUILD, root, 42, full_window=True)
+            result = run(BUILD, root, 42, full_window=True, network=True)
+            remote = result['remote']
+            self.assertEqual((remote['sessions'], remote['reader_write'], remote['activation'], remote['stop']),
+                             (2, 'ACCESS_DENIED', 'APPLIED', 'COMPLETE'))
+            self.assertEqual(remote['catalog'], result['catalog'])
+            self.assertEqual(remote['deployment'], result['deployment'])
+            self.assertEqual(remote['measurements']['0'], {'samples': 4, 'dropped': 0})
+            self.assertGreater(remote['measurements'][str(59*SECOND)]['dropped'], 0)
             live = open_session(root / 'active-download')
             closed = open_session(root / 'download')
             self.assertEqual((live.identity, live.status), (closed.identity, 'INCOMPLETE'))

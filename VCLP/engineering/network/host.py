@@ -2,7 +2,7 @@
 
 import argparse
 import asyncio
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, asynccontextmanager, contextmanager
 from dataclasses import asdict, is_dataclass
 from hmac import compare_digest
 import json
@@ -51,7 +51,7 @@ def identify(device):
 
 
 class HostService:
-    def __init__(self, host, root, credentials, deployment=None, peer=None):
+    def __init__(self, host, root, credentials, deployment=None, peer=None, *, command_clock=None):
         self.host, self.root, self.credentials = host, root, credentials
         self.deployment = deployment
         self.peer = peer
@@ -60,6 +60,7 @@ class HostService:
         self.frames = 0
         self.fault = None
         self.origin = monotonic_ns()
+        self.command_clock = command_clock or (lambda: monotonic_ns() - self.origin)
         self.telemetry = Profiles(host.acquisition, host.measurement_ids)
         self.datasets = NamedDatasets(root / "datasets", host.service.catalog)
 
@@ -321,10 +322,25 @@ class HostService:
         if command in {'calibration-patch', 'cell', 'scalar', 'calibration-rollback'}:
             context = self.calibration_context()
             identity = str(UUID(transaction))
-            result = host.call(command, request, now=monotonic_ns() - self.origin, engineering=session)
+            result = host.call(command, request, now=self.command_clock(), engineering=session)
             fences.setdefault(identity, context)
             return result
-        return host.call(command, request, now=monotonic_ns() - self.origin, engineering=session)
+        return host.call(command, request, now=self.command_clock(), engineering=session)
+
+
+@asynccontextmanager
+async def listen_loopback(service, model, *, firmware, generation, catalog_hash, capabilities, port=0):
+    server = await asyncio.start_server(service.client, "127.0.0.1", port, limit=LIMIT)
+    endpoint = server.sockets[0].getsockname()
+    async with server:
+        service.device = virtual_device(model, 1, firmware=firmware, generation=generation,
+                                        catalog_hash=catalog_hash, capabilities=capabilities, endpoint=endpoint)
+        discovery, _ = await asyncio.get_running_loop().create_datagram_endpoint(
+            lambda: DiscoveryEndpoint(lambda: identify(service.device)), local_addr=endpoint)
+        try:
+            yield endpoint
+        finally:
+            discovery.close()
 
 
 @contextmanager
@@ -373,21 +389,13 @@ async def run(args, credentials):
             capabilities.add("sil-peer-group")
         if deployment is not None:
             capabilities.add("prelinked-deployment")
-        server = await asyncio.start_server(service.client, "127.0.0.1", args.port, limit=LIMIT)
-        endpoint = server.sockets[0].getsockname()
-        service.device = virtual_device(model, 1, firmware="VCLP-SIL/1", generation=3,
-                                        catalog_hash=host.bank.catalog.sha256,
-                                        capabilities=capabilities,
-                                        endpoint=endpoint)
-        discovery, _ = await asyncio.get_running_loop().create_datagram_endpoint(
-            lambda: DiscoveryEndpoint(lambda: identify(service.device)), local_addr=endpoint)
-        print(json.dumps(identify(service.device)), flush=True)
-        ticker = asyncio.create_task(service.tick())
-        async with server:
+        async with listen_loopback(service, model, firmware="VCLP-SIL/1", generation=3,
+                                   catalog_hash=host.bank.catalog.sha256, capabilities=capabilities, port=args.port):
+            print(json.dumps(identify(service.device)), flush=True)
+            ticker = asyncio.create_task(service.tick())
             try:
                 await stop.wait()
             finally:
-                discovery.close()
                 ticker.cancel()
                 await asyncio.gather(ticker, return_exceptions=True)
 

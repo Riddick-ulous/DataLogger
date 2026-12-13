@@ -1,5 +1,6 @@
 """Deterministic four-application host loop over native commits and wire frames."""
 import argparse
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import asdict, replace
@@ -20,6 +21,7 @@ from core.diagnostics.profiles import logging_plan
 from core.stimulation.selection import Selection
 from core.wire.codec import Receiver, Session, encode
 from engineering.common.session import EngineeringSession
+from engineering.network.client import RemoteError
 from engineering.sysinspect.download import download
 from engineering.ui.chart_analysis import range_statistics
 from engineering.sysinspect.session_recording import SessionRecording
@@ -38,6 +40,7 @@ from simulation.transports.virtual_can import BusProfile, VirtualCan
 from simulation.virtual_ecu.model import VirtualECU
 from simulation.virtual_ecu.reference_deployment import ReferencePackage
 from simulation.virtual_ecu.reference_native import NativeVehicle, open_native
+from simulation.virtual_ecu.reference_network import ReferenceControls, connect, remote_engineering
 from simulation.virtual_ecu.reference_telemetry import observation_json, pump_relays, start_relays
 
 
@@ -102,8 +105,8 @@ class Peer:
 
 class Capture:
     """Reuse the default bounded Python writer with a declared trigger profile."""
-    def __init__(self, root, catalog, plans, dataset, boot, seed, deployment, *, full_window):
-        self.writer = SegmentWriter(root / 'run', {app['output_slot']:
+    def __init__(self, path, catalog, plans, dataset, boot, seed, deployment, journal, *, full_window):
+        self.writer = SegmentWriter(path, {app['output_slot']:
             catalog.resolve(catalog.handle(app['outputs'][0]))['name'] for app in plans}, catalog=catalog,
             datasets=(dataset,), activation_events=True, core_depth=2,
             session_context={'boot': boot, 'started_ns': 0, 'catalog_generation': GENERATION,
@@ -112,8 +115,8 @@ class Capture:
                              'raw_scope': 'initial-fault-window-and-first-10-ms-per-second'
                              if full_window else 'all-admitted-frames'},
             retention_profile=RetentionProfile.admit(
-                dict(PROFILE, bytes=128*1024*1024) if full_window else PROFILE, root))
-        self.journal = FileJournal(root / 'calibration.jsonl')
+                dict(PROFILE, bytes=128*1024*1024) if full_window else PROFILE, path.parent))
+        self.journal = journal
         self.encoder = CalibrationEvents(UUID(hex=boot), UUID(int=801), UUID(int=802),
                                          generation=1, domain=10, node=1, core=0)
         self.rows, self.raw, self.audit = [], [], []
@@ -128,9 +131,15 @@ class Capture:
         return self
 
     def __exit__(self, error_type, error, _):
+        if self.writer.closed:
+            return
         if error is not None:
             self.writer.fail_input(error)
+        self.close()
+
+    def close(self):
         self.report = self.writer.close()
+        return self.report
 
     def __call__(self, transition):
         self.journal(transition)
@@ -150,6 +159,9 @@ class Capture:
         identity = UUID(int=300)
         session.stage_scalar(identity, active.identity, plan['gain'], 1.5, now)
         session.prepare(identity, now)
+        self.activate(session, identity, native, now)
+
+    def activate(self, session, identity, native, now):
         candidate = session._own(identity, 'activate').target
         self.journal.admit_activation()
         self.writer.reserve_calibration(candidate)
@@ -186,7 +198,7 @@ class DownloadClient:
         return result
 
 
-def simulate(build, root, seed, *, multicast=False, full_window=False):
+def simulate(build, root, seed, *, multicast=False, full_window=False, network=False):
     design = json.loads((build / 'reference.profile.json').read_text())
     plans = design['apps']
     if not design['admission']['admitted']:
@@ -214,6 +226,7 @@ def simulate(build, root, seed, *, multicast=False, full_window=False):
     trace, commits = [], []
     commit_counts, tx_counts = [0]*4, [0]*4
     active_download = {}
+    remote_evidence = {}
     stop = 2*TRIGGER_NS if full_window else STOP
     raw_seq = [0] * 4
     core_ids = {row['name']: UUID(row['uuid']) for row in logging_plan([])['system_core']['periodic']}
@@ -225,9 +238,49 @@ def simulate(build, root, seed, *, multicast=False, full_window=False):
         deployment.session.validate_deployment(package.raw)
         deployment.session.activate_deployment(package.raw)
         deployment_status = deployment.session.deployment()
-        capture = owners.enter_context(Capture(root, catalog, plans, dataset, boots[0], seed,
-                                               deployment_status['active'],
-                                               full_window=full_window))
+        recordings = root / 'recordings' if network else root
+        recordings.mkdir(exist_ok=True)
+        journal = FileJournal(root / 'calibration.jsonl')
+        capture = None
+
+        def start_recording(path):
+            nonlocal capture
+            capture = owners.enter_context(Capture(Path(path), catalog, plans, dataset, boots[0], seed,
+                                                   deployment_status['active'], journal, full_window=full_window))
+            return capture
+
+        def journal_transition(transition):
+            (capture if capture is not None else journal)(transition)
+
+        journal_transition.recovered_requests = journal.recovered_requests
+        calibration = LocalCalibration(catalog, dataset, native, authorize=authorized, journal=journal_transition)
+        engineers = [EngineeringSession(role, calibration=calibration, authorize=authorized)
+                     for role in ('operator', 'reader')]
+        sources = {app['outputs'][0]: app['output_slot'] for app in plans}
+        acquisition = AcquisitionManager((boots[0], GENERATION), sources.values(), authorized)
+        selections = [Selection() for _ in plans]
+        if network:
+            controls = ReferenceControls(calibration, acquisition, sources, start_recording, selections)
+            loop, endpoint, credentials, network_service = owners.enter_context(
+                remote_engineering(controls, root, model, deployment, GENERATION))
+
+            def remotely(function, *args, **kwargs):
+                return loop.run_until_complete(asyncio.to_thread(function, *args, **kwargs))
+
+            operator, found = remotely(connect, endpoint, credentials, 'operator')
+            owners.enter_context(operator)
+            reader, _ = remotely(connect, endpoint, credentials, 'reader')
+            owners.enter_context(reader)
+            remote_evidence.update(sessions=network_service.clients, catalog=found['catalog_hash'],
+                                   boot=found['boot'], deployment=remotely(operator.call, 'deploy-status'))
+            if remotely(operator.call, 'catalog') != json.loads(catalog.export()):
+                raise RuntimeError('Discovery and Engineering Catalog disagree')
+            for client in (operator, reader):
+                for object_id in sources:
+                    remotely(client.call, 'subscribe', object_id=object_id, depth=2)
+            remotely(operator.call, 'record-start', name='run')
+        else:
+            start_recording(recordings / 'run')
         if full_window:
             executor = owners.enter_context(ThreadPoolExecutor(max_workers=1))
             first_read, resume = Event(), Event()
@@ -239,17 +292,21 @@ def simulate(build, root, seed, *, multicast=False, full_window=False):
                     raise TimeoutError('Reference transfer did not see subsequent recording')
 
             def download_active():
-                client = DownloadClient(root, capture.writer, wait_during_transfer)
-                session, = client.call('session-list')
-                download(client, session, root / 'active-download')
-
-        if native.revision() != dataset.identity:
-            raise RuntimeError('Generated package and loaded calibration disagree')
-        calibration = LocalCalibration(catalog, dataset, native, authorize=authorized, journal=capture)
-        engineers = [EngineeringSession(role, calibration=calibration, authorize=authorized)
-                     for role in ('operator', 'reader')]
-        sources = {app['outputs'][0]: app['output_slot'] for app in plans}
-        acquisition = AcquisitionManager((boots[0], GENERATION), sources.values(), authorized)
+                if network:
+                    client, _ = connect(endpoint, credentials, 'reader')
+                    with client:
+                        class GatedTransfer:
+                            def call(self, command, **fields):
+                                reply = client.call(command, **fields)
+                                if command == 'session-read' and not first_read.is_set():
+                                    wait_during_transfer()
+                                return reply
+                        session, = client.call('session-list')
+                        download(GatedTransfer(), session, root / 'active-download')
+                else:
+                    client = DownloadClient(recordings, capture.writer, wait_during_transfer)
+                    session, = client.call('session-list')
+                    download(client, session, root / 'active-download')
         measurement = [acquisition.open(eng.principal, expires_ns=stop + SECOND, now_ns=0) for eng in engineers]
         for token in measurement:
             acquisition.subscribe_many(token, ((slot, 0, 4) for slot in sources.values()))
@@ -262,7 +319,6 @@ def simulate(build, root, seed, *, multicast=False, full_window=False):
             relay.attach(telemetry, list(sources), 0)
         peers = [Peer(plans[app['peer_core']], app, model, native) for app in plans if app['peer']]
         cursor = len(model.trace)
-        selections = [Selection() for _ in plans]
         installed = [None] * 4
         core_seq = 0
 
@@ -311,6 +367,8 @@ def simulate(build, root, seed, *, multicast=False, full_window=False):
                                         frame.extended, tx, req.application_request_id or 0))
 
         for now in range(0, stop + 1, 5*MS):
+            if network:
+                controls.tick = now
             for event in can.advance(now):
                 bus_event(event)
             model.run_until(now)
@@ -327,7 +385,22 @@ def simulate(build, root, seed, *, multicast=False, full_window=False):
                 del model.trace[cursor:]
             cursor = len(model.trace)
             if now == 200*MS:
-                capture.calibration(engineers[0], plans[0], calibration.active, native, now)
+                if network:
+                    tx = str(UUID(int=300))
+                    fields = {'tx': tx, 'base': calibration.active.identity, 'object': plans[0]['gain'], 'value': 1.5}
+                    try:
+                        remotely(reader.call, 'scalar', **fields)
+                    except RemoteError as error:
+                        if error.code != 'ACCESS_DENIED':
+                            raise
+                        remote_evidence['reader_write'] = error.code
+                    else:
+                        raise RuntimeError('Read-only client staged an edit')
+                    remotely(operator.call, 'scalar', **fields)
+                    remotely(operator.call, 'prepare', tx=tx)
+                    remote_evidence['activation'] = remotely(operator.call, 'activate', tx=tx)
+                else:
+                    capture.calibration(engineers[0], plans[0], calibration.active, native, now)
             if now == 220*MS:
                 engineers[0]._check('stimulate', plans[0]['inputs'][0])
                 for lane, value in ((0, 10.0), (3, 360.0)):
@@ -389,6 +462,15 @@ def simulate(build, root, seed, *, multicast=False, full_window=False):
                         raise RuntimeError('Reference Engineering clients disagree on committed data')
             if full_window and 0 < now <= STOP and now % (80*MS) == 0:
                 capture.flush(now)
+            if network and now in (0, 59*SECOND, 62*SECOND):
+                measured = [{key: remotely(client.call, 'measure', object_id=key) for key in sources}
+                            for client in (operator, reader)]
+                if measured[0] != measured[1]:
+                    raise RuntimeError('Independent remote measurement results disagree')
+                remote_evidence.setdefault('measurements', {})[str(now)] = {
+                    'samples': sum(len(row['samples']) for row in measured[0].values()),
+                    'dropped': sum(row['dropped'] for row in measured[0].values()),
+                }
             if now % (SECOND if full_window else 80*MS) == 0:
                 capture.flush(now)
                 if full_window:
@@ -400,7 +482,8 @@ def simulate(build, root, seed, *, multicast=False, full_window=False):
                         capture.trigger(now)
                     if now == TRIGGER_NS + SECOND:
                         pending = executor.submit(download_active)
-                        if not first_read.wait(30):
+                        ready = remotely(first_read.wait, 30) if network else first_read.wait(30)
+                        if not ready:
                             if pending.done():
                                 pending.result()
                             raise TimeoutError('Reference active download did not start')
@@ -410,7 +493,10 @@ def simulate(build, root, seed, *, multicast=False, full_window=False):
                         active_download['recorded_through_before_release'] = capture.writer.retention.status[
                             'confirmed_through_ns']
                         resume.set()
-                        pending.result(timeout=30)
+                        if network:
+                            remotely(pending.result, 30)
+                        else:
+                            pending.result(timeout=30)
 
         for event in can.advance(stop + MS):
             bus_event(event)
@@ -420,6 +506,9 @@ def simulate(build, root, seed, *, multicast=False, full_window=False):
                     for i in range(4)]
         capture.flush(stop + MS)
         core_window(stop + MS)
+        if network:
+            controls.tick = stop + MS
+            remote_evidence['stop'] = remotely(operator.call, 'record-stop')['status']
         final_revision = native.revision()
         process.stdin.write('quit\n')
         process.stdin.flush()
@@ -430,17 +519,18 @@ def simulate(build, root, seed, *, multicast=False, full_window=False):
             'deployment': deployment_status,
             'native_tx_diagnostics': counters,
             'virtual_can': can.diagnostics(), 'wire': model.trace, 'can': trace,
+            **({'remote': remote_evidence} if network else {}),
             **({'commit_counts': commit_counts, 'active_download': active_download} if full_window else {}),
             'capture': {key: capture.report[key] for key in ('status', 'segments', 'bytes_committed', 'dropped_windows',
                                                              'dropped_raw', 'dropped_core', 'dropped_observations')}}
 
 
-def run(build, root, seed, *, multicast=False, full_window=False):
+def run(build, root, seed, *, multicast=False, full_window=False, network=False):
     root.mkdir(exist_ok=True, parents=True)
-    result = simulate(build, root, seed, multicast=multicast, full_window=full_window)
+    result = simulate(build, root, seed, multicast=multicast, full_window=full_window, network=network)
     if any(value for key, value in result['capture'].items() if key.startswith('dropped_')):
         raise RuntimeError(f"Unadmitted loss in the reference recorder: {result['capture']}")
-    client = DownloadClient(root)
+    client = DownloadClient(root / 'recordings' if network else root)
     session, = (item for item in client.call('session-list') if item['name'] == 'run')
     download(client, session, root / 'download')
     record = SessionRecording(root / 'download')
@@ -464,8 +554,10 @@ def main():
     parser.add_argument('--seed', type=int, default=42)
     parser.add_argument('--multicast', action='store_true')
     parser.add_argument('--full-window', action='store_true')
+    parser.add_argument('--network', action='store_true')
     args = parser.parse_args()
-    print(json.dumps(run(args.build, args.root, args.seed, multicast=args.multicast, full_window=args.full_window),
+    print(json.dumps(run(args.build, args.root, args.seed, multicast=args.multicast, full_window=args.full_window,
+                         network=args.network),
                      indent=2, default=lambda raw: raw.hex()))
 
 
