@@ -21,7 +21,7 @@ KEYS = {"operator": "operator-test-key-00000000", "reader": "readonly-test-key-0
 
 @unittest.skipUnless((BUILD / "vclp_virtual_runtime").is_file(), "native Virtual ECU build required")
 class NetworkEngineering(unittest.TestCase):
-    def start(self, root, *, seed=42, profile=None, peer=False):
+    def start(self, root, *, seed=42, profile=None, peer=False, stimulation=False):
         credentials = root / "keys.json"
         root.mkdir(exist_ok=True)
         credentials.write_text(json.dumps(KEYS))
@@ -29,6 +29,8 @@ class NetworkEngineering(unittest.TestCase):
                    "--credentials", str(credentials), "--seed", str(seed)]
         if peer:
             command.append("--peer-demo")
+        if stimulation:
+            command.append("--enable-stimulation")
         if profile:
             command += ["--deployment-profile", str(profile)]
         process = subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
@@ -46,6 +48,39 @@ class NetworkEngineering(unittest.TestCase):
                 process.kill()
                 process.wait()
         process.stdout.close()
+
+    def test_operator_stimulation_is_owned_by_the_connection(self):
+        from struct import unpack
+
+        with TemporaryDirectory() as folder:
+            _, device = self.start(Path(folder), stimulation=True)
+            with Client(device["endpoint"]) as reader, Client(device["endpoint"]) as other:
+                reader.hello(device, KEYS['reader'])
+                other.hello(device, KEYS['operator'])
+                identity = reader.call('catalog', filter='Signal.Value0')[0]['object_id']
+                args = dict(object=identity, priority=10, ttl_ns=5_000_000_000, points=[[0, 3.0]])
+                with self.assertRaises(RemoteError) as denied:
+                    reader.call('stim-start', **args)
+                self.assertEqual(denied.exception.code, 'ACCESS_DENIED')
+                reader.call('subscribe')
+                with Client(device["endpoint"]) as owner:
+                    owner.hello(device, KEYS['operator'])
+                    source = owner.call('stim-start', **args)['source_id']
+                    with self.assertRaisesRegex(RemoteError, 'Equal-priority'):
+                        other.call('stim-start', **args)
+                    deadline = monotonic() + 2
+                    while monotonic() < deadline:
+                        rows = reader.call('measure')['samples']
+                        if affected := [row for row in rows if row['input_origin']['override_id'] == source]:
+                            break
+                        sleep(.025)
+                    else:
+                        self.fail('No stimulated native commit')
+                    self.assertEqual(unpack('<d', affected[-1]['bits'].to_bytes(8, 'little')), (7.0,))
+                deadline = monotonic() + 2
+                while monotonic() < deadline and other.call('stim-status', object=identity)['source_id'] is not None:
+                    sleep(.025)
+                self.assertIsNone(other.call('stim-status', object=identity)['source_id'])
 
     def samples(self, client):
         expires = monotonic() + 3
