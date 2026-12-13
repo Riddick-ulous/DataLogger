@@ -1,0 +1,132 @@
+"""Hybrid retention over verified MDF files from the native host."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event
+import unittest
+from uuid import uuid4
+
+from engineering.cli.__main__ import open_host
+from services.mdf.segment_writer import Window, recover_capture
+from services.session.library import open_session
+from test_connected import BUILD, table
+
+
+SEC = 10**9
+QUOTA = {'bytes': 192 * 256 * 1024, 'bytes_per_second': 256 * 1024, 'event_slots': 2}
+
+
+def start(host, root, profile=QUOTA):
+    value = '00000000-0000-0000-0000-000000000002'
+    options = table(dict(object_id=value, mode='periodic', interval_ns=SEC))
+    host.call('record-start', {'path': str(root / 'run'), 'logging_table': options, 'retention': profile}, now=0)
+
+
+@unittest.skipUnless((BUILD / 'vclp_virtual_runtime').is_file(), 'native host required')
+class HybridRetention(unittest.TestCase):
+    def test_two_events_retrigger_release_and_exact_60_second_windows(self):
+        from mdfreader import Mdf
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            with open_host(BUILD, root / 'journal', uuid4().hex, 'operator', editable=True) as host:
+                start(host, root)
+                for seconds in range(146):
+                    now = seconds * SEC
+                    host.call('frame', {}, now=now)
+                    if seconds in (60, 65, 82):
+                        event = 'launch' if seconds < 82 else 'lap'
+                        self.assertEqual(host.call('record-trigger', {'event': event}, now=now)['status'], 'QUEUED')
+                    host.writer.queue.join()
+                snapshot = open_session(root / 'run')
+                retention = snapshot.metadata['retention']
+                launch, lap = (retention['events'][name] for name in ('launch', 'lap'))
+                self.assertEqual((launch['start_ns'], launch['end_ns']), (0, 125*SEC))
+                self.assertEqual(launch['triggers_ns'], [60*SEC, 65*SEC])
+                self.assertEqual((lap['start_ns'], lap['end_ns']), (22*SEC, 142*SEC))
+                self.assertEqual((lap['available_from_ns'], lap['available_through_ns']), (22*SEC, 142*SEC))
+                self.assertEqual(lap['status'], 'AVAILABLE')
+                # Independently read every user capture in the retained lap.
+                by_name = {entry['name']: entry for entry in snapshot.manifest['segments']}
+                observed = []
+                for name in lap['segments']:
+                    recording = Mdf(str(snapshot.segment(by_name[name])), convert_after_read=False)
+                    if 'Signal.Value1.CaptureNs' in recording:
+                        observed.extend(map(int, recording.get_channel_data('Signal.Value1.CaptureNs')))
+                self.assertEqual(observed, [i*SEC for i in range(22, 143)])
+                host.call('record-trigger', {'event': 'overbooked'}, now=145*SEC)
+                host.writer.queue.join()
+                self.assertEqual(host.call('record-status', {}, now=145*SEC)['last_retention_operation']['status'],
+                                 'REJECTED')
+                host.call('record-release', {'event': 'launch'}, now=145*SEC)
+                host.writer.queue.join()
+                result = host.call('record-stop', {}, now=145*SEC)
+            self.assertEqual(result['status'], 'COMPLETE')
+            self.assertGreater(result['retention']['evicted_segments'], 0)
+            after = open_session(root / 'run')
+            self.assertEqual(after.status, 'COMPLETE')
+            self.assertEqual(after.metadata['retention']['events']['lap']['segments'], lap['segments'])
+            self.assertEqual(after.metadata['retention']['events']['launch']['status'], 'RELEASED')
+            self.assertEqual(len(recover_capture(root / 'run')['segments']), result['segments'])
+
+    def test_stalled_writer_preserves_core_and_calibration_lanes(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            enter, resume = Event(), Event()
+            with open_host(BUILD, root / 'journal', uuid4().hex, 'operator', editable=True) as host:
+                start(host, root)
+                host.writer.queue.join()
+
+                def stall(phase):
+                    if phase == 'after_open_sync':
+                        enter.set()
+                        if not resume.wait(5):
+                            raise RuntimeError('Test did not release stalled writer')
+
+                host.writer.stage_hook = stall
+                try:
+                    host.call('frame', {}, now=0)
+                    self.assertTrue(enter.wait(5))
+                    host.call('record-trigger', {'event': 'early'}, now=0)
+                    for _ in range(9):
+                        host.writer.submit(Window(terminal_loss=1, end_ns=0))
+                    self.assertEqual(host.writer.dropped, 1)
+                    host.acquire(SEC)
+                    self.assertEqual(host.writer.dropped_core, 0)
+                    tx = str(uuid4())
+                    active = host.call('status', {}, now=SEC)['active_revision']
+                    gain = '00000000-0000-0000-0000-000000000003'
+                    host.call('scalar', {'tx': tx, 'base': active, 'object': gain, 'value': 3.0}, now=SEC)
+                    host.call('prepare', {'tx': tx}, now=SEC)
+                    self.assertEqual(host.call('activate', {'tx': tx}, now=SEC), 'APPLIED')
+                finally:
+                    resume.set()
+                host.writer.queue.join()
+                result = host.call('record-stop', {}, now=SEC)
+            self.assertEqual(result['status'], 'INCOMPLETE')
+            event = result['retention']['events']['early']
+            self.assertEqual((event['start_ns'], event['available_from_ns'], event['end_ns']),
+                             (-60*SEC, 0, 60*SEC))
+
+    def test_exhaustion_and_interrupted_finalization_keep_manifest_evidence(self):
+        for interrupt in (False, True):
+            with self.subTest(interrupt=interrupt), TemporaryDirectory() as directory:
+                root = Path(directory)
+                with open_host(BUILD, root / 'journal', uuid4().hex, 'operator', editable=True) as host:
+                    profile = QUOTA if interrupt else dict(QUOTA, bytes_per_second=4096, bytes=4096*192)
+                    start(host, root, profile)
+                    host.writer.queue.join()
+                    before = recover_capture(root / 'run')['segments']
+
+                    def fail(phase):
+                        if phase == 'after_segment_rename':
+                            raise OSError('Interrupted after segment rename')
+
+                    if interrupt:
+                        host.writer.stage_hook = fail
+                    host.call('frame', {}, now=0)
+                    result = host.call('record-stop', {}, now=0)
+                recovered = recover_capture(root / 'run')
+                self.assertEqual(result['status'], 'INCOMPLETE')
+                self.assertEqual(recovered['status'], 'INCOMPLETE')
+                self.assertEqual(recovered['segments'], before)
+                self.assertTrue(recovered['scan']['orphan' if interrupt else 'open'])

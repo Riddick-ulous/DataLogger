@@ -28,7 +28,8 @@ def _index(file, segment):
                 continue
             context = (segment, group, index)
             base = field.name
-            names = [f'{base}.{suffix}' for suffix in (*_CONTEXT, 'DispatchNs')]
+            clock = 'CaptureNs' if f'{base}.CaptureNs' in fields else 'DispatchNs'
+            names = [f'{base}.{suffix}' for suffix in (*_CONTEXT, clock)]
             if len(fields[base]) == 1 and all(len(fields.get(name, ())) == 1 for name in names):
                 signature = None
                 first = last = None

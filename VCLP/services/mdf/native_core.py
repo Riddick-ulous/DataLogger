@@ -9,6 +9,16 @@ from core.diagnostics.core_samples import core_samples
 from services.mdf.native_segments import persist
 
 
+def sample_runtime_core(now, bank, recorder_stats):
+    bank.send("20")
+    tag, *rx = bank.reply().split()
+    if tag != "core" or len(rx) != 4:
+        raise RuntimeError("native CAN counter provider unavailable")
+    providers = {f"System.Can.{bus}.Rx": (int(count), now) for bus, count in enumerate(rx)}
+    providers["System.Logging.Dropped"] = (recorder_stats["lost"], now)
+    providers["System.Logging.Committed"] = (recorder_stats["committed_bytes"], now)
+    return core_samples(providers, now)
+
 class NativeCore:
     def __init__(self, root, binary):
         self.root, self.binary = root, binary
@@ -28,14 +38,7 @@ class NativeCore:
         if self.next_ns:
             self.missed_intervals += (now - self.next_ns) // 1_000_000_000
         self.next_ns = (now // 1_000_000_000 + 1) * 1_000_000_000
-        bank.send("20")
-        tag, *rx = bank.reply().split()
-        if tag != "core" or len(rx) != 4:
-            raise RuntimeError("native CAN counter provider unavailable")
-        providers = {f"System.Can.{bus}.Rx": (int(count), now) for bus, count in enumerate(rx)}
-        providers["System.Logging.Dropped"] = (recorder_stats["lost"], now)
-        providers["System.Logging.Committed"] = (recorder_stats["committed_bytes"], now)
-        samples = core_samples(providers, now)
+        samples = sample_runtime_core(now, bank, recorder_stats)
         fields = ["f\t8\ttime", "u\t8\tCaptureNs"]
         payload = bytearray(pack("<dQ", now / 1e9, now))
         for sample in samples:

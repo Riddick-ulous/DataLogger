@@ -55,7 +55,8 @@ class Session:
 
     @property
     def metadata(self):
-        names = ('title', 'track', 'driver', 'lap', 'context', 'catalog_sha256', 'deployment_generation', 'run_counter')
+        names = ('title', 'track', 'driver', 'lap', 'context', 'catalog_sha256',
+                 'deployment_generation', 'run_counter', 'retention')
         return {name: self.manifest[name] for name in names if name in self.manifest}
 
     def segment(self, entry):
@@ -77,7 +78,16 @@ def open_session(root):
     scan = scan_probe_session(root, manifest=manifest)
     entries = manifest['segments']
     ordinals = sorted(int(entry['name'][8:14]) for entry in entries)
-    scan['sequence_gaps'] = [(left, right) for left, right in zip(ordinals, ordinals[1:]) if right != left + 1]
+    gaps = [(left, right) for left, right in zip(ordinals, ordinals[1:]) if right != left + 1]
+    if 'retention' in manifest and ordinals:
+        # Count prefix and interior holes. Verified retained files and the
+        # eviction count are published together by the sole writer.
+        missing = ordinals[-1] + 1 - len(ordinals)
+        expected = manifest['retention'].get('evicted_segments', 0)
+        if expected != missing:
+            scan['retention_sequence'] = [f'{missing} holes, {expected} evictions']
+        gaps = []
+    scan['sequence_gaps'] = gaps
     if 'session_id' in manifest:
         identity = UUID(manifest['session_id'])
     elif entries:

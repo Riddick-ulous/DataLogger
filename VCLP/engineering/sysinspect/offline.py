@@ -56,7 +56,8 @@ def _timing(file, channel):
     while prefix:
         dispatch = names.get(f'{prefix}.DispatchNs')
         if dispatch is not None and prefix in names and all(f'{prefix}.{suffix}' in names for suffix in suffixes):
-            # The committed VCLP writer records exact dispatch time and validity
+            dispatch = names.get(f'{prefix}.CaptureNs', dispatch)
+            # The committed VCLP writer records exact capture time and validity
             # in companion channels. Other fields in that group share its time
             # master, but validity only applies to the matching physical signal.
             if channel.name == prefix:

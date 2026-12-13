@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from hashlib import sha256
 import json
 import os
+import re
 from select import select
 from time import monotonic_ns
 from struct import unpack
@@ -16,11 +17,15 @@ from core.datasets.revision import Dataset
 from engineering.common.session import EngineeringSession
 from services.calibration.journal import CalibrationEvents, FileJournal
 from services.calibration.local import LocalCalibration
+from services.logging.capture import LoggingCapture
+from services.logging.plan import LoggingTable, SECOND_NS
 from services.mdf.committed import Observation
+from services.mdf.native_core import sample_runtime_core
 from services.mdf.native_session import NativeSession
 from services.mdf.native_segments import persist
 from services.mdf.segment_writer import SegmentWriter, Window
 from services.measurement.acquisition import AcquisitionManager
+from services.storage.retention import RetentionProfile, RetentionRequest
 from simulation.virtual_ecu.model import VirtualECU
 from simulation.virtual_ecu.native_bank import NativeBank
 
@@ -39,6 +44,8 @@ class HostClient:
         self.native_writer = native_writer
         self.native_can_writer = native_can_writer
         self.record_rows = []
+        self.logging_capture = None
+        self.next_core_ns = self.missed_core = 0
         self.calibration_window = None
         self.authorize = authorize or (lambda actor, action, _: actor == principal and (
             editable or action.lower() in {"read", "open", "subscribe", "status"}))
@@ -81,8 +88,10 @@ class HostClient:
         return self.journal.recovered_requests()
 
     def select_measurement_exports(self):
-        selection = tuple(sorted(slot for slot, route in self.measurement_routes.items()
-                                 if self.acquisition.routes.get(route)))
+        selection = {slot for slot, route in self.measurement_routes.items() if self.acquisition.routes.get(route)}
+        if self.logging_capture:
+            selection.update(self.logging_capture.output_slots - {1})
+        selection = tuple(sorted(selection))
         if selection != self.measurement_selection:
             self.bank.send(' '.join(map(str, (32, len(selection), *selection))))
             if self.bank.reply() != 'measurement selected':
@@ -101,9 +110,11 @@ class HostClient:
                 raise RuntimeError('Native measurement export unavailable')
             row = Observation.from_native_line(line[5:])
             route = self.measurement_routes.get(row.slot)
-            if route is None or row.slot not in self.measurement_selection:
+            if row.slot not in self.measurement_selection:
                 raise RuntimeError('Unexpected native measurement slot')
-            self.acquisition.publish((row.boot.hex(), row.generation), route, row.source_ns, row, now_ns=self.tick)
+            if route:
+                self.acquisition.publish((row.boot.hex(), row.generation), route, row.source_ns, row, now_ns=self.tick)
+            yield row
         raise RuntimeError('Native measurement transfer exceeds its admitted selection')
 
     def __call__(self, entry):
@@ -227,13 +238,46 @@ class HostClient:
             return {"status": "OPEN", "backend": "native"}
         if backend != "python":
             raise ValueError("unknown recording backend")
-        self.writer = SegmentWriter(path, {1: "Derived"}, catalog=self.bank.catalog,
-                                    datasets=(active,), activation_events=True,
-                                    session_context={'boot': self.boot, 'catalog_generation': self.acquisition.incarnation[1],
-                                                     'started_ns': self.tick})
-        self.recorder = self.acquisition.open(eng.principal, expires_ns=(1 << 64) - 1,
-                                             now_ns=self.tick)
-        self.acquisition.subscribe(self.recorder, self.record_source, interval_ns=0, depth=2)
+        retention = None
+        if 'retention' in args:
+            if 'logging_table' not in args:
+                raise ValueError('Hybrid retention requires an admitted Logging Table')
+            parent = next((candidate for candidate in path.parents if candidate.is_dir()), Path('.'))
+            retention = RetentionProfile.admit(args['retention'], parent)
+        names, logging = {1: "Derived"}, None
+        context = {'boot': self.boot, 'catalog_generation': self.acquisition.incarnation[1], 'started_ns': self.tick}
+        if 'logging_table' in args:
+            table = LoggingTable.compile(args['logging_table'], self.bank.catalog, channel_limit=16, rate_limit=256)
+            try:
+                logging = LoggingCapture(table, self.bank.record_outputs, self.tick)
+            except KeyError as error:
+                raise ValueError('Logging Table source is not exported by the native runtime') from error
+            names = {self.bank.record_outputs[item.object_id]:
+                     self.bank.catalog.resolve(self.bank.catalog.handle(item.object_id))['name']
+                     for item in table.selections}
+            context['logging_table'] = args['logging_table']
+            context['mandatory_core'] = table.mandatory_ids
+            if retention:
+                context['retention_profile'] = args['retention']
+        else:
+            self.recorder = self.acquisition.open(eng.principal, expires_ns=(1 << 64) - 1, now_ns=self.tick)
+            try:
+                self.acquisition.subscribe(self.recorder, self.record_source, interval_ns=0, depth=2)
+            except Exception:
+                self.acquisition.close(self.recorder)
+                self.recorder = None
+                raise
+        try:
+            self.writer = SegmentWriter(path, names, catalog=self.bank.catalog,
+                                        datasets=(active,), activation_events=True, session_context=context,
+                                        core_depth=2 if logging else 0, retention_profile=retention)
+        except Exception:
+            if self.recorder is not None:
+                self.acquisition.close(self.recorder)
+                self.recorder = None
+            raise
+        self.logging_capture = logging
+        self.next_core_ns, self.missed_core = self.tick, 0
         self.encoder = CalibrationEvents(UUID(hex=self.boot), UUID(int=4), UUID(int=5),
                                          generation=3, domain=10, node=1, core=0)
         if not self.writer.submit(Window(events=(self.encoder.checkpoint(self.tick, active.identity),),
@@ -245,7 +289,8 @@ class HostClient:
         if self.record_rows:
             rows = tuple(self.record_rows)
             self.record_rows.clear()
-            self.writer.submit(Window(rows, end_ns=rows[-1].dispatch_ns))
+            self.writer.submit(Window(rows, end_ns=max(row.capture_ns if row.capture_ns is not None
+                                                       else row.dispatch_ns for row in rows)))
 
     def _stop_group(self, group, *, invalidated=False):
         session, token, _ = self.record_groups.pop(group)
@@ -284,11 +329,13 @@ class HostClient:
             return self.closed_recording
         if self.writer is None:
             return self.closed_recording or {"status": "IDLE"}
+        self._advance_logging()
         self.flush_recording()
-        status = self.writer.close()
-        self.writer = None
-        self.acquisition.close(self.recorder)
-        self.recorder = None
+        status = self.writer.close(logging_report=self.logging_report())
+        self.writer = self.logging_capture = None
+        if self.recorder is not None:
+            self.acquisition.close(self.recorder)
+            self.recorder = None
         self.closed_recording = status
         return status
 
@@ -303,9 +350,33 @@ class HostClient:
                        for route in routes):
                 self._stop_group(group, invalidated=True)
 
+    def _record_samples(self, rows):
+        for row in rows:
+            self.record_rows.append(row)
+            if len(self.record_rows) >= 128:
+                self.flush_recording()
+
+    def logging_report(self):
+        if self.logging_capture is not None:
+            return {'sources': self.logging_capture.stats(), 'missed_core': self.missed_core}
+        return None
+
+    def _advance_logging(self):
+        if self.logging_capture is None:
+            return
+        self._record_samples(self.logging_capture.advance(self.tick))
+        if self.tick >= self.next_core_ns:
+            self.missed_core += (self.tick - self.next_core_ns) // SECOND_NS
+            self.next_core_ns += ((self.tick - self.next_core_ns) // SECOND_NS + 1) * SECOND_NS
+            self.flush_recording()
+            providers = {'lost': self.writer.dropped_observations, 'committed_bytes': self.writer.bytes_committed}
+            core = sample_runtime_core(self.tick, self.bank, providers)
+            self.writer.submit(Window(core=tuple(core), end_ns=self.tick))
+
     def acquire(self, now):
         self.tick = max(now, self.tick)
         self._expire_native_recording()
+        self._advance_logging()
         for session in self._active_recordings():
             session.sample_periodic(self.tick)
             session.sample_core(self.tick)
@@ -345,6 +416,17 @@ class HostClient:
             deadline = self._recording_deadline(args["lease_ns"])
             self.acquisition.renew(self.recorder, expires_ns=deadline, now_ns=self.tick)
             return {"expires_ns": deadline}
+        if cmd in {"record-trigger", "record-release"}:
+            eng._check("record", "capture")
+            if not self.writer or not self.writer.retention:
+                raise ValueError('No admitted hybrid recording session')
+            event = args['event']
+            if not isinstance(event, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,48}', event):
+                raise ValueError('Invalid retention event identity')
+            self.flush_recording()
+            operation = 'trigger' if cmd == 'record-trigger' else 'release'
+            self.writer.request_retention(RetentionRequest(operation, event, self.tick))
+            return {'status': 'QUEUED', 'event': event}
         if cmd == "record-status":
             eng._check("read", "recording")
             if self.native_recording:
@@ -357,8 +439,14 @@ class HostClient:
                         "groups": {group: session.stats() for group, (session, _, _) in self.record_groups.items()},
                         "committed_segments": len(self.native_recording.segments.committed),
                         **self.native_recording.stats()}
-            return ({"status": "OPEN", "committed_segments": self.writer.segments} if self.writer
-                    else self.closed_recording or {"status": "IDLE"})
+            if self.writer:
+                report = {"status": "INCOMPLETE" if self.writer.failure else "OPEN",
+                          "committed_segments": self.writer.segments, "logging": self.logging_report()}
+                if self.writer.retention:
+                    report["retention"] = self.writer.retention.status.copy()
+                    report["last_retention_operation"] = self.writer.retention.last_operation
+                return report
+            return self.closed_recording or {"status": "IDLE"}
         if cmd == "status":
             return eng.status()
         if cmd == "catalog":
@@ -403,8 +491,11 @@ class HostClient:
                                      row.bits, now_ns=self.tick)
             self.acquisition.publish((row.boot.hex(), row.generation), self.observation, row.source_ns,
                                      row, now_ns=self.tick)
-            self.publish_measurement_exports()
-            if self.writer is not None:
+            extra = tuple(self.publish_measurement_exports())
+            if self.logging_capture is not None:
+                self._record_samples(self.logging_capture.observe((row, *extra), self.tick))
+                self._advance_logging()
+            elif self.writer is not None:
                 self.acquisition.publish((row.boot.hex(), row.generation), self.record_source,
                                          row.source_ns, row, now_ns=self.tick)
                 pending, lost = self.acquisition.drain(self.recorder, self.record_source, now_ns=self.tick)
@@ -507,6 +598,9 @@ def realtime_requests(host):
             for group in host._active_recordings():
                 if group.period_ns:
                     deadline = min(deadline, group.next_sample_ns)
+        if host.logging_capture is not None:
+            candidates = (deadline, host.next_core_ns, host.logging_capture.deadline)
+            deadline = min(value for value in candidates if value is not None)
         timeout = None if deadline is None else max(0, deadline - (monotonic_ns() - origin)) / 1e9
         ready, _, _ = select([fd], [], [], timeout)
         if ready:

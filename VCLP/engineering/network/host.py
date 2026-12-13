@@ -30,7 +30,7 @@ from services.session.transfer import transfer
 
 READS = frozenset({"catalog", "status", "history", "parameter", "record-status"})
 WRITES = frozenset({"calibration-reconcile", "calibration-patch", "cell", "scalar", "calibration-rollback", "validate", "prepare", "activate", "abort", "outcome",
-                    "record-start", "record-stop"})
+                    "record-start", "record-stop", "record-trigger", "record-release"})
 LIMIT = 64 * 1024
 LEASE_NS = 60_000_000_000
 
@@ -321,7 +321,7 @@ class HostService:
             path = self.root / "recordings" / name
             if path.exists() or path.is_symlink():
                 raise ValueError("recording name already exists")
-            request = {"path": str(path)}
+            request = {"path": str(path), **{key: request[key] for key in ("logging_table", "retention") if key in request}}
         if command in {'calibration-patch', 'cell', 'scalar', 'calibration-rollback'}:
             context = self.calibration_context()
             identity = str(UUID(transaction))

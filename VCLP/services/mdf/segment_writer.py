@@ -4,7 +4,7 @@ import json
 import os
 from time import perf_counter
 from queue import Full, Queue
-from threading import Thread
+from threading import BoundedSemaphore, Thread
 from uuid import UUID, uuid4
 
 from core.datasets.revision import Dataset
@@ -13,6 +13,7 @@ from core.diagnostics.events import CoreEvent
 from services.mdf.committed import write_committed
 from services.mdf.native_segments import persist
 from services.mdf.session_probe import _sync_directory, commit_segment, publish_manifest, scan_probe_session
+from services.storage.retention import Retention, RetentionRequest
 
 
 @dataclass(frozen=True)
@@ -28,7 +29,7 @@ class Window:
 
 class SegmentWriter:
     """Single submitter and one writer worker. Only finalization can wait."""
-    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None, activation_events=False, anchor_groups=8, group_channels=1, profile=False, dataset_limit=256, session_context=None):
+    def __init__(self, root, names, *, depth=8, window_limit=256, stage_hook=None, catalog=None, datasets=(), dataset_group=None, activation_events=False, anchor_groups=8, group_channels=1, profile=False, dataset_limit=256, session_context=None, core_depth=0, retention_profile=None):
         if depth < 1 or window_limit < 1 or anchor_groups < 1 or dataset_limit < 1:
             raise ValueError("invalid Capture bounds")
         self.catalog, self.dataset_limit = catalog, dataset_limit
@@ -50,16 +51,27 @@ class SegmentWriter:
         self.last_boundary_ns = 0
         root.mkdir(parents=True, exist_ok=False)
         self.root = root
+        self.retention = Retention(retention_profile, session_context['started_ns']) if retention_profile else None
         if session_context is not None:
             manifest = {'schema_version': 1, 'session_id': str(uuid4()), 'segments': [], 'context': session_context}
             if catalog is not None:
                 persist(root / f'catalog-{catalog.sha256}.json', catalog.export())
                 manifest['catalog_sha256'] = catalog.sha256
+            if self.retention:
+                manifest['retention'] = {'events': {}, 'evicted_segments': 0, 'retained_bytes': 0,
+                                         'confirmed_through_ns': self.retention.latest_ns}
             publish_manifest(root, manifest)
         self.names = dict(names)
         self.limit = window_limit
         self.stage_hook = stage_hook
-        self.queue = Queue(depth)
+        calibration_depth = 2 if core_depth else 0
+        control_depth = 2 if self.retention else 0
+        self.queue = Queue(depth + core_depth + calibration_depth + control_depth)
+        self.control_slots = BoundedSemaphore(control_depth) if control_depth else None
+        self.calibration_slots = BoundedSemaphore(calibration_depth) if calibration_depth else None
+        self.user_slots = BoundedSemaphore(depth) if core_depth else None
+        self.core_slots = BoundedSemaphore(core_depth) if core_depth else None
+        self.dropped_core = 0
         self.calibration_reserved = False
         self.dropped = self.dropped_observations = self.dropped_raw = 0
         self.terminal_loss = 0
@@ -88,37 +100,115 @@ class SegmentWriter:
         if (self.calibration_reserved or self.queue.full() or self.failure is not None
                 or self.input_error is not None or self.limit < 4):
             raise ValueError('Recording calibration reservation exhausted')
-        self.register_dataset(dataset)
+        if self.calibration_slots and not self.calibration_slots.acquire(blocking=False):
+            raise ValueError('Recording calibration reservation exhausted')
+        try:
+            self.register_dataset(dataset)
+        except Exception:
+            if self.calibration_slots:
+                self.calibration_slots.release()
+            raise
         self.calibration_reserved = True
 
     def finish_calibration(self, window=None):
         if not self.calibration_reserved:
             raise RuntimeError('No calibration window reserved')
         self.calibration_reserved = False
-        if window is not None and not self.submit(window):
+        if window is None and self.calibration_slots:
+            self.calibration_slots.release()
+        if window is not None and not self._submit(window, reserved=bool(self.calibration_slots)):
             raise RuntimeError('Reserved calibration window was unavailable')
 
     def submit(self, window):
+        return self._submit(window)
+
+    def _submit(self, window, *, reserved=False):
         if self.closed:
             raise RuntimeError("recording is closed")
         if (len(window.observations) > self.limit or len(window.raw) > self.limit
                 or len(window.core) > 76 or len(window.events) > self.limit or len(window.lookups) > self.limit):
             raise ValueError("Capture window exceeds admission")
         self.terminal_loss += window.terminal_loss
+        slots = self._slots(window)
+        admitted = reserved
         try:
-            if self.calibration_reserved and self.queue.qsize() >= self.queue.maxsize - 1:
+            if slots and not admitted:
+                admitted = slots.acquire(blocking=False)
+                if not admitted:
+                    raise Full
+            if not slots and self.calibration_reserved and self.queue.qsize() >= self.queue.maxsize - 1:
                 raise Full
             self.queue.put_nowait(window)
             self.peak_depth = max(self.peak_depth, self.queue.qsize())
             return True
         except Full:
+            if slots and admitted:
+                slots.release()
+            self.dropped_core += bool(window.core)
             self.dropped += 1
             self.dropped_observations += len(window.observations)
             self.dropped_raw += len(window.raw)
             return False
 
+    def _slots(self, item):
+        if isinstance(item, RetentionRequest):
+            return self.control_slots
+        if item.events and self.calibration_slots:
+            return self.calibration_slots
+        if item.core and self.core_slots:
+            return self.core_slots
+        return self.user_slots
+
+    def request_retention(self, request):
+        if self.closed or self.failure or not self.control_slots:
+            raise ValueError('Retention service unavailable')
+        if not self.control_slots.acquire(blocking=False):
+            raise ValueError('Retention request queue is full')
+        self.queue.put_nowait(request)
+
+    def _items(self):
+        while True:
+            item = self.queue.get()
+            try:
+                if item is None:
+                    return
+                slots = self._slots(item)
+                if slots:
+                    slots.release()
+                yield item
+            finally:
+                self.queue.task_done()
+
+    def _retain(self, request):
+        operation = {'operation': request.operation, 'event': request.event, 'timestamp_ns': request.timestamp_ns}
+        try:
+            if self.failure:
+                raise ValueError('Writer unavailable')
+            manifest = json.loads((self.root / 'manifest.json').read_bytes())
+            self.retention.request(manifest, request)
+            removed = self.retention.trim(manifest, manifest['segments'], self.retention.latest_ns)
+            publish_manifest(self.root, manifest)
+            self._retained(manifest, removed)
+            operation['status'] = 'COMMITTED'
+        except ValueError as error:
+            operation.update(status='REJECTED', reason=str(error))
+        except OSError as error:
+            self.failure = error
+            operation.update(status='FAILED', reason=str(error))
+        self.retention.last_operation = operation
+
+    def _retained(self, manifest, removed):
+        self.retention.update_status(manifest)
+        for item in removed:
+            (self.root / item['name']).unlink()
+        if removed:
+            _sync_directory(self.root)
+
     def _write(self):
-        while (window := self.queue.get()) is not None:
+        for window in self._items():
+            if isinstance(window, RetentionRequest):
+                self._retain(window)
+                continue
             if self.failure:
                 self._count_failed(window)
                 continue
@@ -143,6 +233,15 @@ class SegmentWriter:
                     events = self._checkpoints(window)
                 timings = {} if self.profile else None
                 prepared = perf_counter()
+                retained = None
+
+                def update(manifest, entry, size):
+                    nonlocal retained
+                    start_ns = min((row.capture_ns if row.capture_ns is not None else row.dispatch_ns
+                                    for row in window.observations), default=window.end_ns)
+                    removed = self.retention.commit(manifest, entry, start_ns, window.end_ns, size)
+                    retained = manifest, removed
+
                 path = commit_segment(
                     self.root, self.segments,
                     lambda path: write_committed(
@@ -150,7 +249,7 @@ class SegmentWriter:
                         core=window.core, terminal_loss=window.terminal_loss,
                         session_end_ns=window.end_ns, core_events=events, lookups=window.lookups, anchors=anchors,
                         group_channels=self.group_channels, timings=timings),
-                    stage_hook=self.stage_hook)
+                    stage_hook=self.stage_hook, update_manifest=update if self.retention else None)
                 if timings is not None:
                     timings["artifact_prepare_s"] = prepared - work_start
                     timings["manifest_and_sync_s"] = max(0., perf_counter() - prepared - sum(
@@ -158,6 +257,8 @@ class SegmentWriter:
                     self.timings.append(timings)
                 self.bytes_committed += path.stat().st_size
                 self.segments += 1
+                if retained:
+                    self._retained(*retained)
                 if self.activation_events:
                     self.group_anchors.update(checkpoints)
                     self.last_boundary_ns = window.end_ns
@@ -215,7 +316,7 @@ class SegmentWriter:
             raise RuntimeError("recording is closed")
         self.input_error = str(error) or type(error).__name__
 
-    def close(self):
+    def close(self, *, logging_report=None):
         if self.closed:
             raise RuntimeError("recording is closed")
         self.closed = True
@@ -224,7 +325,7 @@ class SegmentWriter:
         incomplete = self.failure or self.input_error or self.dropped or self.terminal_loss
         report = {"segments": self.segments, "bytes_committed": self.bytes_committed,
                   "dropped_windows": self.dropped, "dropped_observations": self.dropped_observations,
-                  "dropped_raw": self.dropped_raw, "failed_windows": self.failed_windows,
+                  "dropped_raw": self.dropped_raw, "dropped_core": self.dropped_core, "failed_windows": self.failed_windows,
                   "failed_observations": self.failed_observations, "failed_raw": self.failed_raw,
                   "observed_queue_peak": self.peak_depth,
                   "terminal_capture_loss": self.terminal_loss,
@@ -233,6 +334,20 @@ class SegmentWriter:
             report["error"] = str(self.failure)
         if self.input_error:
             report["input_error"] = self.input_error
+        if logging_report is not None:
+            report["logging"] = logging_report
+            if logging_report["missed_core"] or any(
+                data["missed"] or data["unavailable"] for data in logging_report["sources"].values()
+            ):
+                report["status"] = "INCOMPLETE"
+        if self.retention:
+            report["retention"] = self.retention.status.copy()
+            report["segments"] = report["retention"]["retained_segments"]
+            report["last_retention_operation"] = self.retention.last_operation
+            if (self.failure or report["status"] == "INCOMPLETE"
+                    or any(event["status"] in ("COLLECTING", "MISSING_PREHISTORY")
+                           for event in report["retention"]["events"].values())):
+                report["status"] = "INCOMPLETE"
         self._write_status(report)
         return report
 

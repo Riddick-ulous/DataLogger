@@ -29,6 +29,9 @@ class Observation:
     quality: int
     type: int
     parameter_revision: bytes = b""
+    capture_ns: int | None = None
+    scheduled_ns: int | None = None
+    held: bool = False
 
     @classmethod
     def from_native_line(cls, line):
@@ -77,14 +80,21 @@ def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0
                                row.generation, row.type)
             if any(key(row) != key(first) for row in rows):
                 raise ValueError("commit source or type changed within recording group")
-            if any(current.dispatch_ns < previous.dispatch_ns or current.commit <= previous.commit
+            sampled = first.capture_ns is not None
+            if any((row.capture_ns is not None) != sampled for row in rows):
+                raise ValueError("mixed observation timebases in recording group")
+            if any(current.dispatch_ns < previous.dispatch_ns or current.commit < previous.commit
+                   or (current.commit == previous.commit and not (sampled and current.held))
                    for previous, current in zip(rows, rows[1:])):
+                raise ValueError("nonmonotonic committed group")
+            timebase = tuple(row.capture_ns if sampled else row.dispatch_ns for row in rows)
+            if any(previous > current for previous, current in zip(timebase, timebase[1:])):
                 raise ValueError("nonmonotonic committed group")
             name = names[slot]
             dtype = np.dtype(TYPES[first.type])
             samples = np.asarray([row.bits for row in rows],
                                  dtype=np.dtype(f"<u{dtype.itemsize}")).view(dtype)
-            stamps = np.asarray([row.dispatch_ns for row in rows], dtype=np.float64) / 1e9
+            stamps = np.asarray(timebase, dtype=np.float64) / 1e9
             signals = [asammdf.Signal(samples, stamps, name=name)]
             fields = {
                 "Quality": ("u1", "quality"), "Type": ("u1", "type"),
@@ -96,6 +106,9 @@ def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0
                 "DispatchNs": ("<u8", "dispatch_ns"),
                 "CaptureDroppedBefore": ("<u4", "dropped_before"),
             }
+            if sampled:
+                fields.update(CaptureNs=("<u8", "capture_ns"), ScheduledNs=("<u8", "scheduled_ns"),
+                              Held=("u1", "held"))
             for field, (component_type, attr) in fields.items():
                 values = np.asarray([getattr(row, attr) for row in rows], dtype=component_type)
                 signals.append(asammdf.Signal(values, stamps, name=f"{name}.{field}"))
@@ -113,7 +126,7 @@ def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0
                     ], dtype="<u8")
                     signals.append(asammdf.Signal(words, stamps,
                                                   name=f"{name}.ParameterRevision{offset}"))
-            timebase = tuple(row.dispatch_ns for row in rows) if group_channels > 1 else None
+            timebase = timebase if group_channels > 1 else None
             if pending_count == group_channels or (pending and timebase != last_timebase):
                 append_pending()
                 pending_count = 0

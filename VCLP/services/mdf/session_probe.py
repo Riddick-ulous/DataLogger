@@ -22,7 +22,8 @@ def commit_segment(root: Path, number: int, write_segment: Callable[[Path], None
                    interrupt_after_segment: bool = False,
                    stage_hook: Callable[[str], None] | None = None,
                    plan_sha256: str | None = None,
-                   segment_plan_sha256: str | None = None) -> Path:
+                   segment_plan_sha256: str | None = None,
+                   update_manifest=None) -> Path:
     """Finalize an MDF file before atomically recording its checksum."""
     if type(number) is not int or number < 0:
         raise ValueError("nonnegative segment number required")
@@ -38,12 +39,6 @@ def commit_segment(root: Path, number: int, write_segment: Callable[[Path], None
         os.fsync(stream.fileno())
     if stage_hook:
         stage_hook("after_open_sync")
-    pending.rename(final)
-    _sync_directory(root)
-    if stage_hook:
-        stage_hook("after_segment_rename")
-    if interrupt_after_segment:
-        return final  # test-only crash injection before manifest commit
     manifest_path = root / "manifest.json"
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -56,7 +51,16 @@ def commit_segment(root: Path, number: int, write_segment: Callable[[Path], None
     entry = {"name": name, "sha256": digest, "status": "COMPLETE"}
     if segment_plan_sha256 is not None:
         entry["plan_sha256"] = segment_plan_sha256
-    manifest["segments"].append(entry)
+    if update_manifest is None:
+        manifest["segments"].append(entry)
+    else:
+        update_manifest(manifest, entry, pending.stat().st_size)
+    pending.rename(final)
+    _sync_directory(root)
+    if stage_hook:
+        stage_hook("after_segment_rename")
+    if interrupt_after_segment:
+        return final  # test-only crash injection before manifest commit
     publish_manifest(root, manifest, stage_hook=stage_hook)
     return final
 
