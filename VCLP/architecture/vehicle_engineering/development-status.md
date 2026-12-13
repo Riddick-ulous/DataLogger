@@ -5,3 +5,7 @@ Phase 1 OPEN, VE-WP00 IN_PROGRESS. Phase 2 architecture draft published; VE-WP01
 New evidence: [semantic review](semantic/semantic-review.md), [MAT audit](semantic/mat-schema-audit.json), [GUI producer traces](semantic/gui-parameter-evidence.json), [model contract matrix](semantic/model-contract-matrix.json), [analytic checks](semantic/analytical-checks.json). Review [VE-WP01 ADR pre-read](architecture-review-rev0.2.md) and [closure](phase1-closure.md). Next: explicit disposition of remaining architecture uncertainties and joint ADR review, then separate approved Rev 1.0. No merge or implementation authorized by this report.
 
 MAT coverage expanded to all 12 presets (three metadata schema groups), DEFAULT and six additional files: 19 total, two partial opaque payloads. See [closure dispositions](semantic/closure-dispositions.json) and [semantic evidence](semantic/verification-evidence.md).
+
+## AR01 owner review
+
+[D01–D06 accepted, D07 requirement confirmed and detailed proposal pending, D08 pending confirmation](reviews/VE-AR01.md). This records design-level owner decisions without closing VE-WP00 or formally releasing the parent ADR set. No product implementation.

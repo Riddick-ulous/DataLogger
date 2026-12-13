@@ -1,0 +1,107 @@
+{
+  "review": "VE-AR01",
+  "status": "PARTIAL_OWNER_ACCEPTANCE",
+  "review_base": "1b433855511dcd7d6ed46b24dd8c366af4ce279d",
+  "decisions": [
+    {
+      "id": "AR01-D01",
+      "decision": "C++20 native model core; retain C11 Function Library and Python engineering orchestration",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-002",
+      "qualification": "Target/toolchain qualification pending."
+    },
+    {
+      "id": "AR01-D02",
+      "decision": "Modular Library Architecture with optional distributed experiment execution",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-001/002/010/012",
+      "qualification": "No network or process hop inside coupled model evaluation."
+    },
+    {
+      "id": "AR01-D03",
+      "decision": "Strict separation of Domain Contracts, Physics, Vehicle Assembly, Numerics, Solver and Engineering Applications",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-001/007/013",
+      "qualification": "Detailed component/physical contracts in AR02/03."
+    },
+    {
+      "id": "AR01-D04",
+      "decision": "Independently versioned C facade for external integration; coarse-grained and batch-capable calls",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-002",
+      "qualification": "Not an extension to existing ECU ABI; Python binding technology and precise ABI pending."
+    },
+    {
+      "id": "AR01-D05",
+      "decision": "Hybrid composition with immutable resolved model topology during execution",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-001/013",
+      "qualification": "Initialization binds variants; changing topology requires a new configuration/run."
+    },
+    {
+      "id": "AR01-D06",
+      "decision": "Independent simulation instances, local workers as primary parallelism and optional later acceleration",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-012",
+      "qualification": "No target resource or scheduler change; worker implementation pending."
+    },
+    {
+      "id": "AR01-D07",
+      "decision": "Separate efficient real-time functions/models/calculations for operational control and torque path from higher-fidelity pre-/post-event engineering; execution role is distinct from fidelity",
+      "status": "OWNER_REQUIREMENT_CONFIRMED_DETAIL_PROPOSED",
+      "adr_trace": "VE-ADR-012/013/016",
+      "qualification": "Owner explicitly requests functional split. Detailed classes and admission policy below are proposed, not accepted."
+    },
+    {
+      "id": "AR01-D08",
+      "decision": "Selective reuse of qualified numerical libraries behind backend boundaries",
+      "status": "PENDING_CONFIRMATION",
+      "adr_trace": "VE-ADR-014",
+      "qualification": "Owner repeated the proposal without an explicit acceptance or rejection."
+    }
+  ],
+  "proposed_execution_roles": [
+    {
+      "id": "RT_CONTROL",
+      "purpose": "On-vehicle time-critical operational calculation, estimators and limits in existing native application paths",
+      "constraints": "Causal, task deadline, bounded execution/memory, no runtime allocation/blocking I/O in critical path; input quality, failure behavior and explicit admission under existing runtime. Model result is not itself actuator authority."
+    },
+    {
+      "id": "RT_PLANT",
+      "purpose": "Deterministic SIL/HIL plant and virtual sensors",
+      "constraints": "Separate from actual controller; causal fixed/multi-rate simulation, explicit sample/hold, qualified step budget and target, no implicit live-vehicle deployment."
+    },
+    {
+      "id": "LIVE_ANALYSIS",
+      "purpose": "Non-critical online monitoring and engineering diagnostics",
+      "constraints": "Latency target and explicit quality/freshness; isolate from hard real-time resources, no implicit control dependency; asynchronous or decimated processing permitted."
+    },
+    {
+      "id": "OFFLINE_ENGINEERING",
+      "purpose": "Pre-event setup simulation, post-event reconstruction, fitting, parameter studies and optimization",
+      "constraints": "No hard-real-time deadline, optional adaptive/noncausal analysis explicitly labeled; still bounded failure handling and reproducible configuration. No direct operational control authority."
+    }
+  ],
+  "qualification_policy": {
+    "status": "PROPOSED",
+    "principle": "Execution role, physical fidelity and numerical precision are independent axes. Shared physics where the same equations apply; separately identified reduced-order and high-fidelity models permitted. Model and application must be separately admitted to a target, task and resource budget.",
+    "role_boundary": "A model may support multiple roles only with evidence for each. No automatic offline-to-control promotion; explicit adapter and qualification. Do not copy domain physics into frozen FL; preserve existing Catalog, Calibration, runtime and ECU ABI authority.",
+    "proposed_manifest_fields": [
+      "model_id",
+      "model_revision",
+      "fidelity",
+      "supported_roles",
+      "required_inputs",
+      "validity_envelope",
+      "numeric_profile",
+      "state_bytes",
+      "workspace_bytes",
+      "target_build_id",
+      "max_iterations",
+      "timing_evidence",
+      "qualification_status"
+    ],
+    "validation": "Compare reduced model against rights-cleared reference and measurements in control-relevant regions; define error, latency, domain and failure criteria per application. Target measurement is not by itself a proven WCET bound. All actual budgets and thresholds pending."
+  },
+  "formal_gate": "VE-WP00 remains open; 16 parent ADRs remain PROPOSED until full joint architecture acceptance. D01-D06 owner decisions recorded, not product approval."
+}

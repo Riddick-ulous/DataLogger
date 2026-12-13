@@ -112,3 +112,7 @@ Resolve or explicitly disposition all architecture-affecting open issues (see [s
 ## VE-WP00 boundary disposition
 
 See [seven proposed closure dispositions](semantic/closure-dispositions.json). The owner can approve safe deferral of implementation/qualification evidence without approving the unresolved legacy adapter, coefficient rights, native integration or physical model. Until that disposition and the ADR review are explicitly accepted, VE-G1 remains open and Rev 1.0 is not released.
+
+## Subsequent owner review
+
+See [VE-AR01](reviews/VE-AR01.md) for owner-accepted subdecisions D01–D06, D07 functional split requirement and proposed role classification, and D08 pending confirmation. This pre-read is retained as historical proposal; the later owner review supersedes its language-selection recommendation, but does not release the parent ADR set.

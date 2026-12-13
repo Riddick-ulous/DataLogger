@@ -19,3 +19,5 @@ Draft documentation sub-tree under existing VCLP architecture; not an approved r
 VE-WP00 remains open; VE-WP01 review preparation only. No final architecture approval.
 
 - [Closure dispositions](semantic/closure-dispositions.json) · [Semantic review evidence report](semantic/verification-evidence.md)
+
+- [VE-AR01 owner decisions and D07 refinement](reviews/VE-AR01.md)

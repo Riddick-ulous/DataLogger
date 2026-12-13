@@ -44,14 +44,15 @@
         "MATLAB runtime"
       ],
       "tradeoffs": "FFI and build complexity; no application ABI changes",
-      "proposed_decision": "Python orchestration plus portable native C-compatible host interface; evaluate C11 vs C++20 before selection",
+      "proposed_decision": "Owner-selected C++20 native model core, existing C11 FL, Python engineering orchestration and independent versioned C-compatible facade; precise binding and target qualification pending.",
       "consequences": "FFI and build complexity; no application ABI changes",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
         "Existing work package owner review where affected"
       ],
       "verification": "Toolchain prototype, resource and numerical tests",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR01-D01 and D04 accepted as design principles; formal ADR acceptance pending full architecture gate."
     },
     {
       "id": "VE-ADR-003",
@@ -311,7 +312,8 @@
         "Existing work package owner review where affected"
       ],
       "verification": "Convergence, optimization replay and measured target WCET",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR01-D06 accepted; D07 owner requires separate operational real-time versus pre/post-event engineering functionality. Proposed execution-role classification in reviews/VE-AR01.md; formal ADR acceptance pending."
     },
     {
       "id": "VE-ADR-013",
