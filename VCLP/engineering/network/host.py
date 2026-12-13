@@ -11,7 +11,7 @@ import re
 import signal
 import subprocess
 from time import monotonic_ns
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from core.diagnostics.core_samples import core_samples
 from engineering.cli.__main__ import open_host
@@ -24,10 +24,11 @@ from engineering.network.discovery import DiscoveryEndpoint
 from engineering.network.peer_domain import PEER_SOURCE, PeerDomain
 from simulation.virtual_ecu.model import VirtualECU
 from services.telemetry.profiles import Profiles
+from services.calibration.named import NamedDatasets
 from services.session.transfer import transfer
 
 READS = frozenset({"catalog", "status", "history", "parameter", "record-status"})
-WRITES = frozenset({"cell", "scalar", "calibration-rollback", "validate", "prepare", "activate", "abort", "outcome",
+WRITES = frozenset({"calibration-patch", "cell", "scalar", "calibration-rollback", "validate", "prepare", "activate", "abort", "outcome",
                     "record-start", "record-stop"})
 LIMIT = 64 * 1024
 LEASE_NS = 60_000_000_000
@@ -59,6 +60,7 @@ class HostService:
         self.fault = None
         self.origin = monotonic_ns()
         self.telemetry = Profiles(host.acquisition, host.measurement_ids)
+        self.datasets = NamedDatasets(root / "datasets", host.service.catalog)
 
     def authorize(self, role, action, resource):
         if role not in self.credentials:
@@ -173,6 +175,12 @@ class HostService:
             if token in host.acquisition.sessions:
                 host.acquisition.close(token)
             if session:
+                pending = host.service.pending
+                if pending and not host.service.fault and pending.identity in session._transactions:
+                    try:
+                        session.abort(pending.identity, host.tick)
+                    except (ValueError, RuntimeError, OSError):
+                        host.service.fault = True
                 session.close()
             self.clients -= 1
             writer.close()
@@ -183,6 +191,45 @@ class HostService:
 
     def dispatch(self, session, token, command, request):
         host = self.host
+        if command == 'calibration-view':
+            session._check('read', 'calibration')
+            active = host.service.active
+            key = request['object']
+            descriptor = host.service.catalog.resolve(host.service.catalog.handle(key))
+            binding = next((entry['token'] for entry in host.bank.bindings if entry['object_id'] == key), None)
+            lookups = [trace for trace in host.latest_lookups.values() if trace['binding'] == binding]
+            return {'descriptor': descriptor, 'revision': active.identity, 'value': active.read(key),
+                    'fault': host.service.fault, 'lookups': lookups, 'trace_drops': host.trace_losses}
+        if command == 'dataset-list':
+            session._check('read', 'dataset')
+            return {'working': host.service.active.identity, 'named': self.datasets.names(),
+                    'history': tuple(host.service.history)}
+        if command == 'dataset-freeze':
+            session._check('stage', 'dataset')
+            active = host.service.active
+            if request['base'] != active.identity or host.service.fault:
+                raise ValueError('Working calibration changed or requires reconciliation')
+            self.datasets.freeze(request['name'], active)
+            return active.identity
+        if command in ('dataset-compare', 'dataset-restore', 'dataset-merge'):
+            session._check('read', 'dataset')
+            active = host.service.active
+            if request['base'] != active.identity or host.service.fault:
+                raise ValueError('Working calibration changed or requires reconciliation')
+            def resolve(name):
+                return self.datasets.load(request[name], host.service.history)
+            if command == 'dataset-compare':
+                target = resolve('target')
+                return {'working': active.identity, 'target': target.identity, 'changes': session.compare(target)}
+            if command == 'dataset-merge':
+                target, conflicts = session.merge_datasets(resolve('ancestor'), active, resolve('target'))
+                if conflicts or 'tx' not in request:
+                    return {'conflicts': conflicts, 'target': target.identity if target else None,
+                            'changes': session.compare(target) if target else {}}
+            else:
+                target = resolve('target')
+            session.stage(UUID(request['tx']), active.identity, target, host.tick)
+            return {'target': target.identity, 'conflicts': []}
         if command == "system-status":
             return self.status(session)
         if command.startswith("deploy-"):

@@ -1,7 +1,8 @@
 """In-process engineering client over admitted host services (ICD-12)."""
 import json
 
-from core.datasets.revision import Dataset
+from core.datasets.revision import Dataset, merge
+from services.calibration.patch import materialize
 
 
 class EngineeringSession:
@@ -74,6 +75,20 @@ class EngineeringSession:
         tx = self.calibration.stage_rollback(identity, self.principal, previous, time_ns)
         self._transactions[identity] = tx
         return identity
+
+    def stage_patch(self, identity, base, edits, now):
+        self._check_new_transaction(identity)
+        current = self.calibration.active
+        if current.identity != base:
+            raise ValueError('stale calibration base')
+        target = materialize(self.calibration.catalog, current, edits,
+                             lambda obj: self.authorize(self.principal, 'CELL', obj))
+        self.stage(identity, base, target, now)
+        return target.identity
+
+    def merge_datasets(self, base, left, right):
+        self._check('read', 'dataset')
+        return merge(self.calibration.catalog, base, left, right)
 
     def _check_new_transaction(self, identity):
         self._check("stage", "calibration")

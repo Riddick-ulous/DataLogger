@@ -67,6 +67,7 @@ class HostClient:
         self.diagnostic = ("D4", 1)
         self.operating_point = ("D3", 1)
         self.trace_losses = 0
+        self.latest_lookups = {}
         self.acquisition = AcquisitionManager((boot, 3), [self.source, self.observation, self.record_source, self.diagnostic,
                                                           self.operating_point, *self.native_sources.values(),
                                                           *self.measurement_routes.values(), *extra_sources], self.authorize, max_slots=4099)
@@ -404,6 +405,12 @@ class HostClient:
                          "result": result, "cells": [xlo, xhi, ylo, yhi], "flags": flags,
                          "instance": instance, "binding": int(binding), "ordinal": int(ordinal),
                          "release": row.release, "status": int(status)}
+                trace.update(boot=row.boot.hex(), generation=row.generation, epoch=row.epoch,
+                             domain=row.domain, node=row.node, core=row.core, task=row.task,
+                             source_ns=row.dispatch_ns)
+                key = (trace['binding'], trace['instance'])
+                if key in self.latest_lookups or len(self.latest_lookups) < 64:
+                    self.latest_lookups[key] = trace
                 self.acquisition.publish((row.boot.hex(), row.generation), self.diagnostic,
                                          row.dispatch_ns, trace, now_ns=self.tick)
                 point = {key: trace[key] for key in ("revision", "x", "y", "result", "instance",
@@ -429,6 +436,8 @@ class HostClient:
             return self.service.active.read(args["object"])
         tx = UUID(args["tx"])
         now = args.get("time_ns", self.tick)
+        if cmd == 'calibration-patch':
+            return eng.stage_patch(tx, args['base'], args['edits'], now)
         if cmd == "cell":
             return str(eng.stage_cell(tx, args["base"], args["object"], args["coordinates"],
                                       args["value"], now, operation=args.get("operation", "set")))
