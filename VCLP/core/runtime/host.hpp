@@ -128,9 +128,12 @@ public:
         return snapshot_.select(slot, replacement);
     }
     bool attach_can(can::TxPort& port) noexcept {
-        if (tx_ || !limits_.can_requests || releases_ || current_) return false;
+        if (tx_ || !limits_.can_requests || releases_ || current_ || !port.claim(generation_)) return false;
         tx_ = &port;
         return true;
+    }
+    void retire_can() noexcept {
+        if (tx_) tx_->retire();
     }
     static HostContext* active(vclp_ctx_t* ctx) noexcept;
     // Control operations belong to the owning host dispatch strand. A verified

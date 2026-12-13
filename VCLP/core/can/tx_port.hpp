@@ -58,6 +58,13 @@ public:
         }
     }
 
+    // Bind once at admission so two producer contexts cannot share an SPSC port.
+    bool claim(std::uint32_t generation) noexcept {
+        if (claimed_ || retired_ || generation != generation_) return false;
+        claimed_ = true;
+        return true;
+    }
+
     void controller(unsigned bus, bool off) noexcept {
         if (bus < off_.size()) off_[bus] = off;
     }
@@ -135,7 +142,7 @@ private:
     std::vector<TxRequest> ring_;
     const unsigned mask_;
     std::array<bool, 8> off_{};
-    bool retired_ = false;
+    bool claimed_ = false, retired_ = false;
     alignas(64) std::atomic<std::uint32_t> head_{};
     alignas(64) std::atomic<std::uint32_t> tail_{};
 };

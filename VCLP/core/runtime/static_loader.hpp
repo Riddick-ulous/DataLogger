@@ -143,6 +143,7 @@ public:
         if (!app_) return VCLP_NOT_FOUND;
         const auto status = app_->unload();
         if (status == VCLP_OK) {
+            context_->retire_can();
             app_.reset();
             context_.reset();
         }
