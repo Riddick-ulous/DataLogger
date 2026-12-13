@@ -278,7 +278,7 @@
         "staged V1–V4"
       ],
       "tradeoffs": "Rights-cleared fixtures and independent holdout required",
-      "proposed_decision": "Independent analytical, numerical, measured and system evidence with approved thresholds",
+      "proposed_decision": "V1 analytical verification, V2 numerical regression, V3 historical validation, V4 new physical validation; integrated system and RT checks are separate system qualification evidence",
       "consequences": "Rights-cleared fixtures and independent holdout required",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
@@ -311,6 +311,106 @@
         "Existing work package owner review where affected"
       ],
       "verification": "Convergence, optimization replay and measured target WCET",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-013",
+      "title": "Model interface and capability negotiation",
+      "status": "PROPOSED",
+      "context": "Explicit algebraic evaluation, derivatives/residuals, events, status and versioned capability constraints",
+      "problem": "Explicit algebraic evaluation, derivatives/residuals, events, status and versioned capability constraints",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "Independent qualification before approval"
+      ],
+      "alternatives": [
+        "Universal opaque callback",
+        "solver-specific interfaces",
+        "typed capability contracts"
+      ],
+      "tradeoffs": "Contract complexity and explicit adapter versioning",
+      "proposed_decision": "Typed model capability contracts with pure evaluation and separately accepted state transition",
+      "consequences": "Contract complexity and explicit adapter versioning",
+      "dependencies": [
+        "Phase 1 contract closure",
+        "Applicable existing WP owner review"
+      ],
+      "verification": "Model descriptor review, compatibility and invalid-capability tests",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-014",
+      "title": "Function Library integration",
+      "status": "PROPOSED",
+      "context": "FL01–07 frozen; FL08 admission and positive connected MDF remain open",
+      "problem": "FL01–07 frozen; FL08 admission and positive connected MDF remain open",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "Independent qualification before approval"
+      ],
+      "alternatives": [
+        "Duplicate primitives",
+        "edit FL",
+        "qualify and reuse existing FL only"
+      ],
+      "tradeoffs": "May defer dependent features; larger maps handled by domain contract",
+      "proposed_decision": "Reuse qualified primitives via WP1.12; domain physics lives outside FL; no FL08 merge here",
+      "consequences": "May defer dependent features; larger maps handled by domain contract",
+      "dependencies": [
+        "Phase 1 contract closure",
+        "Applicable existing WP owner review"
+      ],
+      "verification": "Pinned FL evidence, owner acceptance and native regression where applicable",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-015",
+      "title": "Model migration and qualification",
+      "status": "PROPOSED",
+      "context": "Legacy behavioral parity and physical correctness are independent",
+      "problem": "Legacy behavioral parity and physical correctness are independent",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "Independent qualification before approval"
+      ],
+      "alternatives": [
+        "Correct during port",
+        "freeze all defects",
+        "two-stage migration"
+      ],
+      "tradeoffs": "Maintaining variants and golden references until migration complete",
+      "proposed_decision": "First reproduce named historical behavior and document defects; then introduce separately qualified corrected variant",
+      "consequences": "Maintaining variants and golden references until migration complete",
+      "dependencies": [
+        "Phase 1 contract closure",
+        "Applicable existing WP owner review"
+      ],
+      "verification": "Pinned MATLAB reference, independent analytic/numerical/physical comparison",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-016",
+      "title": "Deterministic execution",
+      "status": "PROPOSED",
+      "context": "RT and SIL must have explicit causal order and measured admission",
+      "problem": "RT and SIL must have explicit causal order and measured admission",
+      "requirements": [
+        "Preserve existing VCLP authority and interfaces",
+        "Independent qualification before approval"
+      ],
+      "alternatives": [
+        "Wall clock driven",
+        "new scheduler",
+        "existing virtual time and fixed step"
+      ],
+      "tradeoffs": "RT fidelity restrictions; owner review and scheduling cost",
+      "proposed_decision": "Reuse existing runtime scheduling; integer time, explicit sample/hold, bounded plant and measured target admission",
+      "consequences": "RT fidelity restrictions; owner review and scheduling cost",
+      "dependencies": [
+        "Phase 1 contract closure",
+        "Applicable existing WP owner review"
+      ],
+      "verification": "Repeated native replay, event order, target WCET and memory",
       "approval": "PENDING"
     }
   ]

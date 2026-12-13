@@ -44,8 +44,24 @@ All decisions are provisional. No accepted ADR or interface change is implied. F
 
 ## VE-ADR-011 — Verification and validation
 
-**PROPOSED.** Legacy presence is not independent proof. Alternatives: port equality only; single lap metric; staged V1–V4. Proposed: Independent analytical, numerical, measured and system evidence with approved thresholds. Trade-offs: Rights-cleared fixtures and independent holdout required. Verification: Evidence schema and repeatability review.
+**PROPOSED.** Legacy presence is not independent proof. Alternatives: port equality only; single lap metric; staged V1–V4. Proposed: V1 analytical verification, V2 numerical regression, V3 historical validation, V4 new physical validation; integrated system and RT checks are separate system qualification evidence. Trade-offs: Rights-cleared fixtures and independent holdout required. Verification: Evidence schema and repeatability review.
 
 ## VE-ADR-012 — Execution fidelity and optimization
 
 **PROPOSED.** Offline speed and RT predictability differ. Alternatives: max fidelity everywhere; solver-specific duplication; capability-based fidelity. Proposed: Composable fidelity variants and immutable study runs; no RT claim without measured target budgets. Trade-offs: Variant qualification and scheduling cost. Verification: Convergence, optimization replay and measured target WCET.
+
+## VE-ADR-013 — Model interface and capability negotiation
+
+**PROPOSED.** Explicit algebraic evaluation, derivatives/residuals, events, status and versioned capability constraints. Alternatives: Universal opaque callback; solver-specific interfaces; typed capability contracts. Proposed: Typed model capability contracts with pure evaluation and separately accepted state transition. Trade-offs: Contract complexity and explicit adapter versioning. Verification: Model descriptor review, compatibility and invalid-capability tests.
+
+## VE-ADR-014 — Function Library integration
+
+**PROPOSED.** FL01–07 frozen; FL08 admission and positive connected MDF remain open. Alternatives: Duplicate primitives; edit FL; qualify and reuse existing FL only. Proposed: Reuse qualified primitives via WP1.12; domain physics lives outside FL; no FL08 merge here. Trade-offs: May defer dependent features; larger maps handled by domain contract. Verification: Pinned FL evidence, owner acceptance and native regression where applicable.
+
+## VE-ADR-015 — Model migration and qualification
+
+**PROPOSED.** Legacy behavioral parity and physical correctness are independent. Alternatives: Correct during port; freeze all defects; two-stage migration. Proposed: First reproduce named historical behavior and document defects; then introduce separately qualified corrected variant. Trade-offs: Maintaining variants and golden references until migration complete. Verification: Pinned MATLAB reference, independent analytic/numerical/physical comparison.
+
+## VE-ADR-016 — Deterministic execution
+
+**PROPOSED.** RT and SIL must have explicit causal order and measured admission. Alternatives: Wall clock driven; new scheduler; existing virtual time and fixed step. Proposed: Reuse existing runtime scheduling; integer time, explicit sample/hold, bounded plant and measured target admission. Trade-offs: RT fidelity restrictions; owner review and scheduling cost. Verification: Repeated native replay, event order, target WCET and memory.
