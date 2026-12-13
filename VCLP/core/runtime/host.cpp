@@ -91,7 +91,7 @@ vclp_status_t HostContext::invoke(vclp_hook_t hook, Phase phase, std::uint64_t t
     staging_status_ = VCLP_OK;
     if (phase == Phase::step) {
         ++releases_;
-        snapshot_.begin();
+        snapshot_.begin(time_ns);
     }
     current_ = this;
     vclp_status_t status = VCLP_FAULT;

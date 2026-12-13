@@ -2,21 +2,8 @@
 from dataclasses import dataclass
 import subprocess
 
+from services.capture.raw import RawFrame
 from simulation.virtual_ecu.model import VirtualECU
-
-
-@dataclass(frozen=True)
-class RawFrame:
-    boot: str
-    bus: int
-    sequence: int
-    epoch: int
-    source_ns: int
-    rx_ns: int
-    quality: int
-    payload: bytes
-    fd: bool = True
-    brs: bool = True
 
 
 @dataclass(frozen=True)

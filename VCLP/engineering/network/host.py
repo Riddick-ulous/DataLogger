@@ -28,9 +28,9 @@ from services.calibration.named import NamedDatasets
 from services.calibration.patch import revision_sets
 from services.session.transfer import transfer
 
-READS = frozenset({"catalog", "status", "history", "parameter", "record-status"})
+READS = frozenset({"catalog", "status", "history", "parameter", "record-status", "stim-status"})
 WRITES = frozenset({"calibration-reconcile", "calibration-patch", "cell", "scalar", "calibration-rollback", "validate", "prepare", "activate", "abort", "outcome",
-                    "record-start", "record-stop", "record-trigger", "record-release"})
+                    "record-start", "record-stop", "record-trigger", "record-release", "stim-start", "stim-stop"})
 LIMIT = 64 * 1024
 LEASE_NS = 60_000_000_000
 
@@ -176,6 +176,7 @@ class HostService:
             if token in host.acquisition.sessions:
                 host.acquisition.close(token)
             if session:
+                host.cancel_stimulation(session)
                 pending = host.service.pending
                 if pending and not host.service.fault and pending.identity in session._transactions:
                     try:
@@ -362,7 +363,7 @@ async def run(args, credentials):
         host = owners.enter_context(open_host(args.build, args.root / "calibration.journal", model.nodes[1].boot_id,
                    "operator", authorize=lambda role, action, _: role == "operator" or
                    (role == "reader" and action in {"read", "open", "subscribe", "status"}),
-                   extra_sources=(PEER_SOURCE,) if args.peer_demo else ()))
+                   extra_sources=(PEER_SOURCE,) if args.peer_demo else (), stimulation=args.enable_stimulation))
         deployment = owners.enter_context(open_deployment(args)) if args.deployment_profile else None
         peer = None
         if args.peer_demo:
@@ -403,6 +404,7 @@ def main():
     parser.add_argument("--build", type=Path, default=Path("build/host"))
     parser.add_argument("--deployment-profile", type=Path)
     parser.add_argument("--port", type=int, default=0)
+    parser.add_argument("--enable-stimulation", action="store_true")
     parser.add_argument("--peer-demo", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()

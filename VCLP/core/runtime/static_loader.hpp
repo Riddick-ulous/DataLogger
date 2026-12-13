@@ -77,6 +77,10 @@ public:
                                       std::span<const ParameterValue> values) noexcept {
         return context_ ? context_->prepare_parameters(expected, revision, values) : VCLP_NOT_FOUND;
     }
+    bool select_input(std::uint16_t slot, const std::optional<signal_store::Replacement>& replacement) noexcept {
+        return context_ && context_->select_input(slot, replacement);
+    }
+
     vclp_status_t activate_parameters() noexcept {
         return context_ ? context_->activate_parameters() : VCLP_NOT_FOUND;
     }

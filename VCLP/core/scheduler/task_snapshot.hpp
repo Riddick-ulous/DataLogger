@@ -24,11 +24,27 @@ public:
             throw std::invalid_argument("invalid snapshot subscription");
     }
 
-    void begin() noexcept {
+    bool select(std::uint16_t slot, const std::optional<signal_store::Replacement>& replacement) noexcept {
+        if (active_ || !std::binary_search(slots_.begin(), slots_.end(), slot)) return false;
+        selected_slot_ = slot;
+        replacement_ = replacement;
+        return true;
+    }
+
+    void begin(std::uint64_t now_ns = 0) noexcept {
         for (std::size_t i = 0; i < slots_.size(); ++i) {
             signal_store::Value value;
-            if (store_.read(slots_[i], value) && value.generation == generation_)
-                values_[i] = value;
+            if (store_.read(slots_[i], value) && value.generation == generation_) {
+                if (replacement_ && slots_[i] == selected_slot_) {
+                    auto candidate = *replacement_;
+                    candidate.value.generation = value.generation;
+                    candidate.value.epoch = value.epoch;
+                    candidate.value.source_seq = value.source_seq;
+                    values_[i] = signal_store::evaluate_replacement(value, candidate, now_ns).effective;
+                } else {
+                    values_[i] = value;
+                }
+            }
             else
                 values_[i].reset();
         }
@@ -49,6 +65,8 @@ private:
     std::uint32_t generation_;
     std::vector<std::uint16_t> slots_;
     std::vector<std::optional<signal_store::Value>> values_;
+    std::optional<signal_store::Replacement> replacement_;
+    std::uint16_t selected_slot_ = 0;
     bool active_ = false;
 };
 

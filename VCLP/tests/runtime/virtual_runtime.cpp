@@ -168,6 +168,7 @@ static void run_boot(std::string_view boot_hex, bool trace, bool group_mode, boo
         }
         return status;
     };
+    std::uint64_t stimulation_id = 0;
     unsigned action;
     while (std::cin >> action) {
         if (action == 3) break;
@@ -184,6 +185,19 @@ static void run_boot(std::string_view boot_hex, bool trace, bool group_mode, boo
             virtual_state_restore(value);
             check(app.start() == VCLP_OK);
             std::cout << "state restored\n" << std::flush;
+            continue;
+        }
+        if (action == 34) {
+            vclp::signal_store::Replacement replacement{};
+            check(bool(std::cin >> replacement.source_id >> replacement.value.source_ns
+                                >> replacement.valid_until_ns >> replacement.value.bits));
+            replacement.value.type = 10;
+            replacement.value.quality = vclp::signal_store::kQualityValid;
+            check(!replacement.source_id || (replacement.value.source_ns <= replacement.valid_until_ns &&
+                  std::isfinite(std::bit_cast<double>(replacement.value.bits))));
+            stimulation_id = replacement.source_id;
+            check(loader.select_input(0, stimulation_id ? std::optional{replacement} : std::nullopt));
+            std::cout << "stimulation selected\n" << std::flush;
             continue;
         }
         if (action == 2) {
@@ -407,14 +421,14 @@ static void run_boot(std::string_view boot_hex, bool trace, bool group_mode, boo
         }
         check(!use_peer);
         use_can = true;
-        check(action == 1 || action == 0 || action == 16);
+        check(action == 1 || action == 0 || action == 16 || action == 36 || action == 37);
         Frame frame{.id = 0x321, .length = 8, .extended = false};
         unsigned bus, quality;
         std::string payload, frame_boot;
         check(bool(std::cin >> bus >> frame.sequence >> frame.epoch >> frame.source_ns
                             >> frame.rx_ns >> quality >> frame_boot >> payload));
         unsigned dlc = 8, length = 8, flags = 0;
-        if (action == 16) check(bool(std::cin >> frame.id >> dlc >> length >> flags));
+        if (action == 16 || action == 36 || action == 37) check(bool(std::cin >> frame.id >> dlc >> length >> flags));
         constexpr std::array<unsigned, 16> lengths{0,1,2,3,4,5,6,7,8,12,16,20,24,32,48,64};
         check(bus < routes.size() && quality <= 127 && flags < 32 && dlc < lengths.size() &&
               length == lengths[dlc] && (length <= 8 || (flags & 4)) &&
@@ -435,10 +449,16 @@ static void run_boot(std::string_view boot_hex, bool trace, bool group_mode, boo
 #if defined(__linux__)
         raw_recording.publish(frame, decoded_boot, dlc, flags);
 #endif
-        const auto outcome = routes[bus].decode(frame);
+        const auto outcome = action == 37 ? Result::unmatched : routes[bus].decode(frame);
         std::cout << "rx " << static_cast<unsigned>(outcome) << '\n' << std::flush;
         if (outcome != Result::decoded || action == 16) continue;
-        check(release(frame.rx_ns, action == 1) == (action == 1 ? VCLP_OK : VCLP_TIMEOUT));
+        check(release(frame.rx_ns, action != 0) == (action == 0 ? VCLP_TIMEOUT : VCLP_OK));
+        if (action == 36) {
+            vclp::signal_store::Value original;
+            check(store.read(0, original));
+            std::cout << "original " << original.bits << ' ' << original.source_ns << ' '
+                      << unsigned(original.quality) << ' ' << stimulation_id << '\n' << std::flush;
+        }
     }
     while (capture.receive(export_batch)) {}
     std::cout << "terminal " << capture.terminal_loss_after_drain() << '\n' << std::flush;

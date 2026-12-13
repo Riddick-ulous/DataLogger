@@ -122,6 +122,9 @@ public:
     // commit_allowed is the scheduler's deadline decision in the host model.
     vclp_status_t invoke(vclp_hook_t hook, Phase phase, std::uint64_t time_ns,
                          bool commit_allowed = true) noexcept;
+    bool select_input(std::uint16_t slot, const std::optional<signal_store::Replacement>& replacement) noexcept {
+        return snapshot_.select(slot, replacement);
+    }
     static HostContext* active(vclp_ctx_t* ctx) noexcept;
     // Control operations belong to the owning host dispatch strand. A verified
     // immutable dataset supplies the revision and complete bound values.

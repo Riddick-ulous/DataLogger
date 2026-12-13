@@ -1,6 +1,7 @@
 """Local JSON-lines engineering CLI for the admitted Virtual ECU host runtime."""
 import argparse
 from contextlib import contextmanager
+from dataclasses import replace
 from hashlib import sha256
 import json
 import os
@@ -13,14 +14,17 @@ import subprocess
 import sys
 from uuid import UUID
 
+from core.can.frame import CanFrame
 from core.datasets.revision import Dataset
+from core.stimulation.selection import Selection
 from engineering.common.session import EngineeringSession
 from services.calibration.journal import CalibrationEvents, FileJournal
 from services.calibration.local import LocalCalibration
 from services.logging.capture import LoggingCapture
 from services.logging.plan import LoggingTable, SECOND_NS
 from services.logging.rules import compile_rules
-from services.mdf.committed import Observation
+from services.capture.raw import RawFrame
+from services.mdf.committed import InputOrigin, Observation
 from services.mdf.native_core import sample_runtime_core
 from services.mdf.native_session import NativeSession
 from services.mdf.native_segments import persist
@@ -32,9 +36,12 @@ from simulation.virtual_ecu.native_bank import NativeBank
 
 
 class HostClient:
-    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None, native_can_writer=None, tick_step_ns=1, authorize=None, extra_sources=()):
+    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None, native_can_writer=None, tick_step_ns=1, authorize=None, extra_sources=(), stimulation=False):
         self.bank, self.boot = bank, boot
         self.seq = 0
+        self.stimulation = Selection() if stimulation else None
+        self.stimulated_input = str(UUID(int=1))
+        self.selected_stimulation = None
         self.tick = 0
         self.tick_step_ns = tick_step_ns
         self.journal = journal
@@ -45,6 +52,7 @@ class HostClient:
         self.native_writer = native_writer
         self.native_can_writer = native_can_writer
         self.record_rows = []
+        self.record_raw = []
         self.logging_capture = None
         self.next_core_ns = self.missed_core = 0
         self.trigger_rules = ()
@@ -150,10 +158,12 @@ class HostClient:
         finally:
             if writer is not None:
                 events, self.calibration_window = self.calibration_window, None
-                rows = tuple(self.record_rows) if events else ()
+                window = None
                 if events:
+                    window = Window(tuple(self.record_rows), tuple(self.record_raw), events=tuple(events), end_ns=now)
                     self.record_rows.clear()
-                writer.finish_calibration(Window(rows, events=tuple(events), end_ns=now) if events else None)
+                    self.record_raw.clear()
+                writer.finish_calibration(window)
 
     def _recording_deadline(self, lease):
         if type(lease) is not int or not 1 <= lease <= (1 << 64) - 1 - self.tick:
@@ -306,11 +316,13 @@ class HostClient:
         return {"status": "OPEN"}
 
     def flush_recording(self):
-        if self.record_rows:
-            rows = tuple(self.record_rows)
+        if self.record_rows or self.record_raw:
+            rows, raw = tuple(self.record_rows), tuple(self.record_raw)
             self.record_rows.clear()
-            self.writer.submit(Window(rows, end_ns=max(row.capture_ns if row.capture_ns is not None
-                                                       else row.dispatch_ns for row in rows)))
+            self.record_raw.clear()
+            last = max((row.capture_ns if row.capture_ns is not None else row.dispatch_ns for row in rows), default=0)
+            end = max(last, raw[-1].rx_ns if raw else 0)
+            self.writer.submit(Window(rows, raw, end_ns=end))
 
     def _stop_group(self, group, *, invalidated=False):
         session, token, _ = self.record_groups.pop(group)
@@ -409,6 +421,115 @@ class HostClient:
             session.sample_core(self.tick)
             session.publish_ready()
 
+    def cancel_stimulation(self, engineering):
+        if self.stimulation:
+            self.stimulation.disable(engineering)
+
+    def _select_stimulation(self):
+        selected = self.stimulation.select(self.tick) if self.stimulation else None
+        if selected != self.selected_stimulation:
+            self.bank.send('34 ' + ' '.join(map(str, selected or (0, 0, 0, 0))))
+            if self.bank.reply() != 'stimulation selected':
+                raise RuntimeError('Native input selection failed')
+            self.selected_stimulation = selected
+
+    def receive_can(self, bus, frame, source_ns, time_ns, *, tx=False):
+        """Pass a completed SIL transfer through the fixture's existing DBC route."""
+        if (not isinstance(frame, CanFrame) or type(bus) is not int or not 0 <= bus < 4 or frame.remote
+                or not 0 <= source_ns <= time_ns < 2**64 or time_ns < self.tick):
+            raise ValueError('CAN transfer outside the admitted native SIL profile')
+        self.tick = time_ns
+        if not tx:
+            self._select_stimulation()
+            self.select_measurement_exports()
+        self.seq += 1
+        flags = int(frame.extended) | (2 if tx else 0) | (4 if frame.fd else 0) | (8 if frame.brs else 0)
+        self.bank.send(f"{37 if tx else 36} {bus} {self.seq} 0 {source_ns} {time_ns} 1 {self.boot} "
+                       f"{frame.payload.hex() or '-'} {frame.identifier} {frame.dlc} {len(frame.payload)} {flags}")
+        answer = self.bank.reply().split()
+        if len(answer) != 2 or answer[0] != 'rx':
+            raise RuntimeError('Native SIL CAN result unavailable')
+        if self.writer:
+            self.record_raw.append(RawFrame(
+                self.boot, bus, self.seq, 0, source_ns, time_ns, 1, frame.payload, frame.fd, frame.brs,
+                frame.identifier, frame.dlc, frame.extended, tx))
+            if len(self.record_raw) >= 128:
+                self.flush_recording()
+        if tx or answer[1] != '0':
+            return int(answer[1]), None
+        evidence = self.bank.reply().split()
+        if len(evidence) != 5 or evidence[0] != 'original':
+            raise RuntimeError('Native original-input evidence unavailable')
+        return 0, self._drain_committed(InputOrigin(*map(int, evidence[1:])))
+
+    def _drain_committed(self, origin=None):
+        self.bank.send("2")
+        tag, _, raw = self.bank.reply().partition(" ")
+        if tag != "data":
+            raise RuntimeError("expected native observation")
+        row = Observation.from_native_line(raw)
+        if origin is not None:
+            row = replace(row, input_origin=origin)
+        if self.bank.reply() != "drained":
+            raise RuntimeError("native drain failed")
+        self.acquisition.publish((row.boot.hex(), row.generation), self.source, row.source_ns,
+                                 row.bits, now_ns=self.tick)
+        self.acquisition.publish((row.boot.hex(), row.generation), self.observation, row.source_ns,
+                                 row, now_ns=self.tick)
+        extra = tuple(self.publish_measurement_exports())
+        if self.logging_capture is not None:
+            observed = (row, *extra)
+            self._record_samples(self.logging_capture.observe(observed, self.tick))
+            self._advance_logging()
+            for sample in observed:
+                for rule in self.trigger_rules:
+                    if sample.slot == rule.slot and (request := rule.observe(sample, self.tick)):
+                        self.flush_recording()
+                        try:
+                            self.writer.request_retention(request)
+                        except ValueError:
+                            self.trigger_rejections += 1
+        elif self.writer is not None:
+            self.acquisition.publish((row.boot.hex(), row.generation), self.record_source,
+                                     row.source_ns, row, now_ns=self.tick)
+            pending, lost = self.acquisition.drain(self.recorder, self.record_source, now_ns=self.tick)
+            if lost:
+                self.writer.fail_input(RuntimeError("recording subscription overflow"))
+            self.record_rows.extend(sample for _, sample in pending)
+            if len(self.record_rows) >= 8:
+                self.flush_recording()
+        self.bank.send("11")
+        while True:
+            fields = self.bank.reply().split()
+            if len(fields) == 2 and fields[0] == "traces":
+                self.trace_losses += int(fields[1])
+                break
+            if len(fields) != 5 or fields[0] != "trace":
+                raise RuntimeError("native trace drain failed")
+            _, binding, ordinal, status, raw = fields
+            revision, x, y, tx, ty, result, xlo, xhi, ylo, yhi, flags, instance = unpack(
+                "<32s5d6I", bytes.fromhex(raw))
+            trace = {"revision": revision.hex(), "x": x, "y": y, "weights": [tx, ty],
+                     "result": result, "cells": [xlo, xhi, ylo, yhi], "flags": flags,
+                     "instance": instance, "binding": int(binding), "ordinal": int(ordinal),
+                     "release": row.release, "status": int(status)}
+            trace.update(boot=row.boot.hex(), generation=row.generation, epoch=row.epoch,
+                         domain=row.domain, node=row.node, core=row.core, task=row.task,
+                         source_ns=row.dispatch_ns)
+            key = (trace['binding'], trace['instance'])
+            if key in self.latest_lookups or len(self.latest_lookups) < 64:
+                self.latest_lookups[key] = trace
+            self.acquisition.publish((row.boot.hex(), row.generation), self.diagnostic,
+                                     row.dispatch_ns, trace, now_ns=self.tick)
+            point = {key: trace[key] for key in ("revision", "x", "y", "result", "instance",
+                                                 "binding", "ordinal", "release", "status")}
+            self.acquisition.publish((row.boot.hex(), row.generation), self.operating_point,
+                                     row.dispatch_ns, point, now_ns=self.tick)
+        if self.native_recording:
+            self.native_recording.sample_core(self.tick)
+            self.native_recording.publish_ready()
+        return row
+
     def call(self, cmd, args, *, now=None, engineering=None):
         if cmd == "advance-clock":
             if now is not None:
@@ -421,6 +542,18 @@ class HostClient:
         self.tick = self.tick + self.tick_step_ns if now is None else max(self.tick, now)
         eng = engineering or self.engineering
         self._expire_native_recording()
+        if cmd in {"stim-start", "stim-stop", "stim-status"}:
+            identity = args["object"]
+            if self.stimulation is None or identity != self.stimulated_input:
+                raise ValueError("Stimulation input is not admitted for this host")
+            eng._check("read" if cmd == "stim-status" else "stimulate", identity)
+            if cmd == "stim-stop":
+                return {"cancelled": self.stimulation.disable(eng)}
+            if cmd == "stim-start":
+                token = self.stimulation.enable(eng, self.tick, args["priority"], args["ttl_ns"], args["points"])
+                return {"source_id": token}
+            selected = self.stimulation.select(self.tick)
+            return {"source_id": selected[0] if selected else None}
         if cmd == "record-start":
             return self.start_recording(Path(args["path"]), args, engineering=eng)
         if cmd == "record-add-group":
@@ -502,74 +635,19 @@ class HostClient:
                 self.native_recording.sample_core(self.tick)
             return int(answer[1])
         if cmd == "frame":
+            if self.stimulation is not None:
+                frame = CanFrame(0x321, bytes.fromhex("0204000000000000"), 8)
+                outcome, _ = self.receive_can(0, frame, self.tick, self.tick)
+                if outcome != 0:
+                    raise RuntimeError("native frame rejected")
+                return self.seq
+            self._select_stimulation()
             self.select_measurement_exports()
             self.seq += 1
             self.bank.send(f"1 0 {self.seq} 0 {self.tick} {self.tick} 1 {self.boot} 0204000000000000")
             if self.bank.reply() != "rx 0":
                 raise RuntimeError("native frame rejected")
-            self.bank.send("2")
-            tag, _, raw = self.bank.reply().partition(" ")
-            if tag != "data":
-                raise RuntimeError("expected native observation")
-            row = Observation.from_native_line(raw)
-            if self.bank.reply() != "drained":
-                raise RuntimeError("native drain failed")
-            self.acquisition.publish((row.boot.hex(), row.generation), self.source, row.source_ns,
-                                     row.bits, now_ns=self.tick)
-            self.acquisition.publish((row.boot.hex(), row.generation), self.observation, row.source_ns,
-                                     row, now_ns=self.tick)
-            extra = tuple(self.publish_measurement_exports())
-            if self.logging_capture is not None:
-                observed = (row, *extra)
-                self._record_samples(self.logging_capture.observe(observed, self.tick))
-                self._advance_logging()
-                for sample in observed:
-                    for rule in self.trigger_rules:
-                        if sample.slot == rule.slot and (request := rule.observe(sample, self.tick)):
-                            self.flush_recording()
-                            try:
-                                self.writer.request_retention(request)
-                            except ValueError:
-                                self.trigger_rejections += 1
-            elif self.writer is not None:
-                self.acquisition.publish((row.boot.hex(), row.generation), self.record_source,
-                                         row.source_ns, row, now_ns=self.tick)
-                pending, lost = self.acquisition.drain(self.recorder, self.record_source, now_ns=self.tick)
-                if lost:
-                    self.writer.fail_input(RuntimeError("recording subscription overflow"))
-                self.record_rows.extend(sample for _, sample in pending)
-                if len(self.record_rows) >= 8:
-                    self.flush_recording()
-            self.bank.send("11")
-            while True:
-                fields = self.bank.reply().split()
-                if len(fields) == 2 and fields[0] == "traces":
-                    self.trace_losses += int(fields[1])
-                    break
-                if len(fields) != 5 or fields[0] != "trace":
-                    raise RuntimeError("native trace drain failed")
-                _, binding, ordinal, status, raw = fields
-                revision, x, y, tx, ty, result, xlo, xhi, ylo, yhi, flags, instance = unpack(
-                    "<32s5d6I", bytes.fromhex(raw))
-                trace = {"revision": revision.hex(), "x": x, "y": y, "weights": [tx, ty],
-                         "result": result, "cells": [xlo, xhi, ylo, yhi], "flags": flags,
-                         "instance": instance, "binding": int(binding), "ordinal": int(ordinal),
-                         "release": row.release, "status": int(status)}
-                trace.update(boot=row.boot.hex(), generation=row.generation, epoch=row.epoch,
-                             domain=row.domain, node=row.node, core=row.core, task=row.task,
-                             source_ns=row.dispatch_ns)
-                key = (trace['binding'], trace['instance'])
-                if key in self.latest_lookups or len(self.latest_lookups) < 64:
-                    self.latest_lookups[key] = trace
-                self.acquisition.publish((row.boot.hex(), row.generation), self.diagnostic,
-                                         row.dispatch_ns, trace, now_ns=self.tick)
-                point = {key: trace[key] for key in ("revision", "x", "y", "result", "instance",
-                                                     "binding", "ordinal", "release", "status")}
-                self.acquisition.publish((row.boot.hex(), row.generation), self.operating_point,
-                                         row.dispatch_ns, point, now_ns=self.tick)
-            if self.native_recording:
-                self.native_recording.sample_core(self.tick)
-                self.native_recording.publish_ready()
+            self._drain_committed()
             return self.seq
         if cmd == "measure":
             values, drops = self.acquisition.drain(self.subscription, self.source, now_ns=self.tick)
@@ -659,7 +737,7 @@ def realtime_requests(host):
 
 @contextmanager
 def open_host(build, journal, boot, principal, *, editable=False, authorize=None,
-              native_writer=None, native_can_writer=None, tick_step_ns=1, extra_sources=()):
+              native_writer=None, native_can_writer=None, tick_step_ns=1, extra_sources=(), stimulation=False):
     """Own the native process independently of request and session sources."""
     with subprocess.Popen([build / "vclp_virtual_runtime", "--calibration-trace"], stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, text=True, bufsize=1) as process:
@@ -671,7 +749,7 @@ def open_host(build, journal, boot, principal, *, editable=False, authorize=None
                           principal, editable=editable, authorize=authorize,
                           native_writer=native_writer.resolve(strict=True) if native_writer else None,
                           native_can_writer=native_can_writer.resolve(strict=True) if native_can_writer else None,
-                          tick_step_ns=tick_step_ns, extra_sources=extra_sources)
+                          tick_step_ns=tick_step_ns, extra_sources=extra_sources, stimulation=stimulation)
         try:
             yield host
         finally:
@@ -697,6 +775,7 @@ def main():
     parser.add_argument("--native-can-writer", type=Path)
     parser.add_argument("--tick-step-ns", type=int, default=1,
                         help="Virtual ECU logical time advanced by each CLI command")
+    parser.add_argument("--enable-stimulation", action="store_true")
     parser.add_argument("--realtime", action="store_true", help="use the host monotonic clock")
     args = parser.parse_args()
     if not 1 <= args.tick_step_ns <= 1_000_000_000:
@@ -706,7 +785,7 @@ def main():
     boot = model.nodes[1].boot_id
     with open_host(args.build, args.journal, boot, str(os.getuid()), editable=args.editable,
                    native_writer=args.native_writer, native_can_writer=args.native_can_writer,
-                   tick_step_ns=args.tick_step_ns) as host:
+                   tick_step_ns=args.tick_step_ns, stimulation=args.enable_stimulation) as host:
         requests = realtime_requests(host) if args.realtime else ((line, None) for line in sys.stdin)
         for line, now in requests:
             try:
