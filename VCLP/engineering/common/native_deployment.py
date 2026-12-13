@@ -88,15 +88,16 @@ def resource_report(profile, path):
 class EngineeringDeployment:
     """Host composition of the existing staging, admission and deployment owners."""
 
-    def __init__(self, root, profile, owner, principal, authorize):
+    def __init__(self, root, profile, owner, principal, authorize, *, runtime=None, extra_references=()):
         self.principal, self.authorize = principal, authorize
         self.manifests = frozenset(profile["manifest_digests"])
         self.staging = ComponentStaging(root / "stage", profile["components"])
         self.owner = owner
+        self.extra_references = tuple(extra_references)
         self.resource_profile = profile.get("resource_profile")
-        self.runtime = PrelinkedDeployment(owner, target=profile["target"],
-                                           fixed_components=tuple(profile["fixed_components"]),
-                                           candidates=profile["candidates"])
+        self.runtime = runtime if runtime is not None else PrelinkedDeployment(
+            owner, target=profile["target"], fixed_components=tuple(profile["fixed_components"]),
+            candidates=profile["candidates"])
 
         def resources(manifest, components):
             self.runtime.check_candidate(manifest)
@@ -108,7 +109,7 @@ class EngineeringDeployment:
                 raw, actor=actor, authorize=authorize, hardware=profile["hardware"],
                 catalog=profile["catalog"], abi=tuple(profile["abi"]), staging=self.staging,
                 verify_bundle=lambda data, _: sha256(data).hexdigest() in self.manifests,
-                admit_resources=resources)
+                admit_resources=resources, extra_references=self.extra_references)
 
         self.deployment = LocalDeployment(root / "state.json", authorize=authorize, admit=admit,
                                           runtime=self.runtime, read_generation=lambda: self.runtime.verified_generation)
@@ -125,14 +126,17 @@ class EngineeringDeployment:
     def transfer_status(self, raw):
         manifest = DeploymentManifest.parse(raw)
         self._check_manifest(manifest, raw, "stage")
-        return {key: self.staging.status(key) for key in dict.fromkeys(manifest.references())}
+        return {key: self.staging.status(key) for key in self._references(manifest)}
 
     def upload(self, raw, digest, offset, data):
         manifest = DeploymentManifest.parse(raw)
         self._check_manifest(manifest, raw, "stage")
-        if digest not in manifest.references():
+        if digest not in self._references(manifest):
             raise ValueError("component is outside manifest")
         return self.staging.upload_chunk(digest, offset, data)
+
+    def _references(self, manifest):
+        return dict.fromkeys((*manifest.references(), *self.extra_references))
 
     def _check_manifest(self, manifest, raw, action):
         if (not self.authorize(self.principal, action, manifest.identity)

@@ -1,11 +1,13 @@
 """Deterministic four-application host loop over native commits and wire frames."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import asdict, replace
 from hashlib import sha256
 import json
 from pathlib import Path
 from struct import unpack
+from threading import Event
 from uuid import UUID
 
 from contracts.wire.format import Header, PacketType
@@ -34,12 +36,15 @@ from services.telemetry.profiles import Profiles
 from simulation.transports.network import NetworkProfile
 from simulation.transports.virtual_can import BusProfile, VirtualCan
 from simulation.virtual_ecu.model import VirtualECU
+from simulation.virtual_ecu.reference_deployment import ReferencePackage
 from simulation.virtual_ecu.reference_native import NativeVehicle, open_native
 from simulation.virtual_ecu.reference_telemetry import observation_json, pump_relays, start_relays
 
 
 MS = 1_000_000
 STOP = 450 * MS
+SECOND = 1000 * MS
+TRIGGER_NS = 60 * SECOND
 GENERATION = 1
 PROFILE = {'bytes': 64*1024*1024, 'bytes_per_second': 512*1024, 'event_slots': 2}
 
@@ -97,19 +102,27 @@ class Peer:
 
 class Capture:
     """Reuse the default bounded Python writer with a declared trigger profile."""
-    def __init__(self, root, catalog, plans, dataset, boot, seed):
+    def __init__(self, root, catalog, plans, dataset, boot, seed, deployment, *, full_window):
         self.writer = SegmentWriter(root / 'run', {app['output_slot']:
             catalog.resolve(catalog.handle(app['outputs'][0]))['name'] for app in plans}, catalog=catalog,
             datasets=(dataset,), activation_events=True, core_depth=2,
             session_context={'boot': boot, 'started_ns': 0, 'catalog_generation': GENERATION,
-                             'reference_seed': seed},
-            retention_profile=RetentionProfile.admit(PROFILE, root))
+                             'reference_seed': seed, 'deployment': deployment,
+                             'user_period_ns': SECOND if full_window else None,
+                             'raw_scope': 'initial-fault-window-and-first-10-ms-per-second'
+                             if full_window else 'all-admitted-frames'},
+            retention_profile=RetentionProfile.admit(
+                dict(PROFILE, bytes=128*1024*1024) if full_window else PROFILE, root))
         self.journal = FileJournal(root / 'calibration.jsonl')
         self.encoder = CalibrationEvents(UUID(hex=boot), UUID(int=801), UUID(int=802),
                                          generation=1, domain=10, node=1, core=0)
         self.rows, self.raw, self.audit = [], [], []
         self.writer.submit(Window(events=(self.encoder.checkpoint(0, dataset.identity),), end_ns=0))
-        self.writer.request_retention(RetentionRequest('trigger', 'reference-drive', 0))
+        if not full_window:
+            self.trigger(0)
+
+    def trigger(self, now):
+        self.writer.request_retention(RetentionRequest('trigger', 'reference-drive', now))
 
     def __enter__(self):
         return self
@@ -157,12 +170,29 @@ def sensor_values(now, seed):
     return (5 + seed % 3 + tick // 100, wheel, 304 + tick // 10, 400 - tick // 25)
 
 
-def simulate(build, root, seed, *, multicast=False):
+class DownloadClient:
+    def __init__(self, root, writer=None, after_first_read=None):
+        self.root, self.writer = root, writer
+        self.snapshot = {}
+        self.after_first_read = after_first_read
+
+    def call(self, cmd, **fields):
+        if not authorized('reader', 'read', 'recording'):
+            raise PermissionError('Reference recording read denied')
+        result = transfer(self.root, cmd, fields, self.snapshot, active_writer=self.writer)
+        if cmd == 'session-read' and self.after_first_read:
+            callback, self.after_first_read = self.after_first_read, None
+            callback()
+        return result
+
+
+def simulate(build, root, seed, *, multicast=False, full_window=False):
     design = json.loads((build / 'reference.profile.json').read_text())
     plans = design['apps']
     if not design['admission']['admitted']:
         raise ValueError('Reference resource budget rejected')
     catalog = Catalog.load((build / 'reference.catalog.json').read_bytes(), GENERATION)
+    package = ReferencePackage(build, design, record_period_ns=SECOND if full_window else None)
     raw = (build / 'reference.dataset.json').read_bytes()
     dataset = Dataset.load(catalog, raw, sha256(raw).hexdigest())
     model = VirtualECU(seed)
@@ -182,12 +212,37 @@ def simulate(build, root, seed, *, multicast=False):
     model.schedule_fault(210*MS, 1, 'link_down', peer=0)
     model.schedule_fault(280*MS, 1, 'link_up', peer=0)
     trace, commits = [], []
+    commit_counts, tx_counts = [0]*4, [0]*4
+    active_download = {}
+    stop = 2*TRIGGER_NS if full_window else STOP
     raw_seq = [0] * 4
     core_ids = {row['name']: UUID(row['uuid']) for row in logging_plan([])['system_core']['periodic']}
     with ExitStack() as owners:
-        capture = owners.enter_context(Capture(root, catalog, plans, dataset, boots[0], seed))
         process = owners.enter_context(open_native(build))
         native = NativeVehicle(process, boots, plans)
+        deployment = package.service(root / 'deployment', native, 'operator', authorized)
+        package.stage(deployment)
+        deployment.session.validate_deployment(package.raw)
+        deployment.session.activate_deployment(package.raw)
+        deployment_status = deployment.session.deployment()
+        capture = owners.enter_context(Capture(root, catalog, plans, dataset, boots[0], seed,
+                                               deployment_status['active'],
+                                               full_window=full_window))
+        if full_window:
+            executor = owners.enter_context(ThreadPoolExecutor(max_workers=1))
+            first_read, resume = Event(), Event()
+            owners.callback(resume.set)
+
+            def wait_during_transfer():
+                first_read.set()
+                if not resume.wait(30):
+                    raise TimeoutError('Reference transfer did not see subsequent recording')
+
+            def download_active():
+                client = DownloadClient(root, capture.writer, wait_during_transfer)
+                session, = client.call('session-list')
+                download(client, session, root / 'active-download')
+
         if native.revision() != dataset.identity:
             raise RuntimeError('Generated package and loaded calibration disagree')
         calibration = LocalCalibration(catalog, dataset, native, authorize=authorized, journal=capture)
@@ -195,7 +250,7 @@ def simulate(build, root, seed, *, multicast=False):
                      for role in ('operator', 'reader')]
         sources = {app['outputs'][0]: app['output_slot'] for app in plans}
         acquisition = AcquisitionManager((boots[0], GENERATION), sources.values(), authorized)
-        measurement = [acquisition.open(eng.principal, expires_ns=10**9, now_ns=0) for eng in engineers]
+        measurement = [acquisition.open(eng.principal, expires_ns=stop + SECOND, now_ns=0) for eng in engineers]
         for token in measurement:
             acquisition.subscribe_many(token, ((slot, 0, 4) for slot in sources.values()))
         now = 0
@@ -203,7 +258,7 @@ def simulate(build, root, seed, *, multicast=False):
             streams = start_relays(owners, acquisition, sources, plans, boots, catalog.sha256, lambda: now)
         else:
             relay = Profiles(acquisition, sources)
-            telemetry = acquisition.open('reader', expires_ns=10**9, now_ns=0)
+            telemetry = acquisition.open('reader', expires_ns=stop + SECOND, now_ns=0)
             relay.attach(telemetry, list(sources), 0)
         peers = [Peer(plans[app['peer_core']], app, model, native) for app in plans if app['peer']]
         cursor = len(model.trace)
@@ -211,9 +266,20 @@ def simulate(build, root, seed, *, multicast=False):
         installed = [None] * 4
         core_seq = 0
 
+        def core_window(now):
+            providers = {}
+            for lane, diag in enumerate(can.diagnostics()):
+                providers[f'System.Can.{lane}.Tx'] = (tx_counts[lane], now)
+                misses = native.request(f'diagnostics {lane}').split()[-1]
+                providers[f'System.Core.{lane}.DeadlineMiss'] = (int(misses), now)
+                providers[f'System.Can.{lane}.Drops'] = (diag['outcomes'].get('DROPPED', 0), now)
+                providers[f'System.Can.{lane}.State'] = (3 if diag['off'] else 1, now)
+            capture.writer.submit(Window(core=tuple(core_samples(providers, now)), end_ns=now))
+
         def bus_event(event):
             nonlocal core_seq
-            trace.append(asdict(event))
+            if not full_window or event.time_ns <= STOP:
+                trace.append(asdict(event))
             req, bus = event.request, event.bus
             if event.state in {'BUS_OFF_ENTER', 'RECOVERED'}:
                 off = event.state == 'BUS_OFF_ENTER'
@@ -228,6 +294,7 @@ def simulate(build, root, seed, *, multicast=False):
             if event.state != 'SENT':
                 return
             tx = req.application_request_id is not None
+            tx_counts[bus] += tx
             if not tx and event.rx != 'RX_DELIVERED':
                 return
             frame = req.frame
@@ -237,11 +304,13 @@ def simulate(build, root, seed, *, multicast=False):
             if not tx:
                 native.expect(f'rx {bus} {raw_seq[bus]} {event.started_ns} {event.time_ns} {quality} '
                               f'{frame.payload.hex()}', 'rx 0')
+            if full_window and event.time_ns > STOP and event.time_ns % SECOND >= 10*MS:
+                return
             capture.raw.append(RawFrame(boots[bus//2], bus, raw_seq[bus], 0, event.started_ns, event.time_ns,
                                         quality, frame.payload, frame.fd, frame.brs, frame.identifier, frame.dlc,
                                         frame.extended, tx, req.application_request_id or 0))
 
-        for now in range(0, STOP + 1, 5*MS):
+        for now in range(0, stop + 1, 5*MS):
             for event in can.advance(now):
                 bus_event(event)
             model.run_until(now)
@@ -254,6 +323,8 @@ def simulate(build, root, seed, *, multicast=False):
                     for peer in peers:
                         if (peer.src, peer.dst) == (entry['source'], entry['destination']):
                             peer.deliver(entry)
+            if full_window and now > STOP:
+                del model.trace[cursor:]
             cursor = len(model.trace)
             if now == 200*MS:
                 capture.calibration(engineers[0], plans[0], calibration.active, native, now)
@@ -262,10 +333,12 @@ def simulate(build, root, seed, *, multicast=False):
                 for lane, value in ((0, 10.0), (3, 360.0)):
                     selections[lane].enable(engineers[0], now, 10, 60*MS, [[0, value]])
             if now % (10*MS) == 0:
-                for i, value in enumerate(sensor_values(now, seed)):
+                stimulus_time = now if now <= STOP else now % (400*MS)
+                for i, value in enumerate(sensor_values(stimulus_time, seed)):
                     field = plant_tx[i].fields[0].name
-                    trace.append(asdict(can.submit(i, f'plant-{i}', plant_tx[i].encode({field: value}),
-                                                    now, now + 5*MS)))
+                    result = can.submit(i, f'plant-{i}', plant_tx[i].encode({field: value}), now, now + 5*MS)
+                    if not full_window or now <= STOP:
+                        trace.append(asdict(result))
             for i, plan in enumerate(plans):
                 if now % plan['period_ns']:
                     continue
@@ -277,10 +350,19 @@ def simulate(build, root, seed, *, multicast=False):
                 if tx:
                     if tx.bus != i or tx.accepted_ns != now or tx.generation != GENERATION:
                         raise RuntimeError('Native CAN request outside its deployment and release')
-                    trace.append(asdict(can.submit(tx.bus, plan['owner'], tx.frame, tx.earliest_ns, tx.deadline_ns,
-                                                    priority=tx.priority, application_request_id=tx.request_id,
-                                                    generation=tx.generation)))
+                    result = can.submit(tx.bus, plan['owner'], tx.frame, tx.earliest_ns, tx.deadline_ns,
+                                        priority=tx.priority, application_request_id=tx.request_id,
+                                        generation=tx.generation)
+                    if not full_window or now <= STOP:
+                        trace.append(asdict(result))
                 if row is None:
+                    continue
+                commit_counts[i] += 1
+                for peer in peers:
+                    if peer.source is plan:
+                        peer.send(row)
+                # The admitted endurance profile records four actual publications at 1 Hz.
+                if full_window and now % SECOND:
                     continue
                 source = native.request(f'input {i}').split()
                 if len(source) != 7 or source[0] != 'input':
@@ -289,13 +371,14 @@ def simulate(build, root, seed, *, multicast=False):
                                                            *map(int, source[4:])))
                 capture.rows.append(row)
                 acquisition.publish((boots[0], GENERATION), row.slot, row.source_ns, row, now_ns=now)
-                for peer in peers:
-                    if peer.source is plan:
-                        peer.send(row)
                 commits.append({'core': i, 'release': row.release, 'commit': row.commit, 'time_ns': now,
                                 'value': unpack('<d', row.bits.to_bytes(8, 'little'))[0],
                                 'quality': row.quality, 'revision': row.parameter_revision.hex(),
                                 'original': asdict(row.input_origin), 'requested_id': tx.request_id if tx else None})
+                if full_window:
+                    commits[-1].update(source_ns=row.source_ns, seq=row.source_seq, boot=row.boot.hex(),
+                                       node=row.node, task=row.task, epoch=row.epoch,
+                                       generation=row.generation, domain=row.domain)
             relayed = pump_relays(streams) if multicast else relay.poll(telemetry, now)['observations']
             for slot_id, slot in sources.items():
                 samples = relayed[slot_id]['samples']
@@ -304,25 +387,39 @@ def simulate(build, root, seed, *, multicast=False):
                     measured = [observation_json(row) if multicast else row for _, row in local]
                     if lost or relayed[slot_id]['dropped'] or measured != samples:
                         raise RuntimeError('Reference Engineering clients disagree on committed data')
-            if now % (80*MS) == 0:
+            if full_window and 0 < now <= STOP and now % (80*MS) == 0:
                 capture.flush(now)
+            if now % (SECOND if full_window else 80*MS) == 0:
+                capture.flush(now)
+                if full_window:
+                    core_window(now)
+                    # SIL advances its driver clock after the storage boundary. This wait
+                    # belongs to the test driver and is outside native task execution.
+                    capture.writer.queue.join()
+                    if now == TRIGGER_NS:
+                        capture.trigger(now)
+                    if now == TRIGGER_NS + SECOND:
+                        pending = executor.submit(download_active)
+                        if not first_read.wait(30):
+                            if pending.done():
+                                pending.result()
+                            raise TimeoutError('Reference active download did not start')
+                        active_download['commits_at_first_read'] = commit_counts.copy()
+                    if now == TRIGGER_NS + 2*SECOND:
+                        active_download['commits_before_release'] = commit_counts.copy()
+                        active_download['recorded_through_before_release'] = capture.writer.retention.status[
+                            'confirmed_through_ns']
+                        resume.set()
+                        pending.result(timeout=30)
 
-        for event in can.advance(STOP + MS):
+        for event in can.advance(stop + MS):
             bus_event(event)
         names = ('accepted', 'bus_off', 'expired', 'queue_full', 'invalid', 'denied', 'stale',
                  'peak', 'deadline_misses')
         counters = [dict(zip(names, map(int, native.request(f'diagnostics {i}').split()[1:]), strict=True))
                     for i in range(4)]
-        providers = {}
-        for lane, diag in enumerate(can.diagnostics()):
-            providers[f'System.Can.{lane}.Tx'] = (sum(
-                event['state'] == 'SENT' and event['bus'] == lane and
-                event['request']['application_request_id'] is not None for event in trace), STOP + MS)
-            providers[f'System.Core.{lane}.DeadlineMiss'] = (counters[lane]['deadline_misses'], STOP + MS)
-            providers[f'System.Can.{lane}.Drops'] = (diag['outcomes'].get('DROPPED', 0), STOP + MS)
-            providers[f'System.Can.{lane}.State'] = (3 if diag['off'] else 1, STOP + MS)
-        capture.flush(STOP + MS)
-        capture.writer.submit(Window(core=tuple(core_samples(providers, STOP + MS)), end_ns=STOP + MS))
+        capture.flush(stop + MS)
+        core_window(stop + MS)
         final_revision = native.revision()
         process.stdin.write('quit\n')
         process.stdin.flush()
@@ -330,33 +427,27 @@ def simulate(build, root, seed, *, multicast=False):
             raise RuntimeError('Reference applications did not shut down cleanly')
     return {'seed': seed, 'catalog': catalog.sha256, 'initial_revision': dataset.identity,
             'final_revision': final_revision, 'admission': design['admission'], 'commits': commits,
+            'deployment': deployment_status,
             'native_tx_diagnostics': counters,
             'virtual_can': can.diagnostics(), 'wire': model.trace, 'can': trace,
+            **({'commit_counts': commit_counts, 'active_download': active_download} if full_window else {}),
             'capture': {key: capture.report[key] for key in ('status', 'segments', 'bytes_committed', 'dropped_windows',
                                                              'dropped_raw', 'dropped_core', 'dropped_observations')}}
 
 
-def run(build, root, seed, *, multicast=False):
+def run(build, root, seed, *, multicast=False, full_window=False):
     root.mkdir(exist_ok=True, parents=True)
-    result = simulate(build, root, seed, multicast=multicast)
+    result = simulate(build, root, seed, multicast=multicast, full_window=full_window)
     if any(value for key, value in result['capture'].items() if key.startswith('dropped_')):
         raise RuntimeError(f"Unadmitted loss in the reference recorder: {result['capture']}")
-    snapshot = {}
-
-    class DownloadClient:
-        def call(self, cmd, **fields):
-            if not authorized('reader', 'read', 'recording'):
-                raise PermissionError('Reference recording read denied')
-            return transfer(root, cmd, fields, snapshot)
-
-    client = DownloadClient()
-    session, = client.call('session-list')
+    client = DownloadClient(root)
+    session, = (item for item in client.call('session-list') if item['name'] == 'run')
     download(client, session, root / 'download')
     record = SessionRecording(root / 'download')
     result['historical_revisions'] = sorted({item[-2] for item in record.dataset_revisions()})
     selected = {channel.name: channel for channel in record.parts
                 if channel.name.rsplit('.', 1)[-1] in {'Sideslip', 'TorqueLimit', 'CoolingRequest', 'PowerLimit'}}
-    window = TimeWindow(0, 1)
+    window = TimeWindow(0, 2*TRIGGER_NS + 1 if full_window else 1)
     series = {name: (sample for sample, _ in record.observations(channel, window))
               for name, channel in selected.items()}
     stats = range_statistics(series, window.lower, window.upper)
@@ -372,8 +463,10 @@ def main():
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--seed', type=int, default=42)
     parser.add_argument('--multicast', action='store_true')
+    parser.add_argument('--full-window', action='store_true')
     args = parser.parse_args()
-    print(json.dumps(run(args.build, args.root, args.seed, multicast=args.multicast), indent=2, default=lambda raw: raw.hex()))
+    print(json.dumps(run(args.build, args.root, args.seed, multicast=args.multicast, full_window=args.full_window),
+                     indent=2, default=lambda raw: raw.hex()))
 
 
 if __name__ == '__main__':

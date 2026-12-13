@@ -108,13 +108,38 @@ int main() {
                                      vclp::signal_store::Store(reference_slots)};
     const std::array factories{reference_dynamics, reference_traction, reference_thermal, reference_energy};
     std::array<std::unique_ptr<App>, 4> apps;
-    for (unsigned i = 0; i < apps.size(); ++i)
-        apps[i] = std::make_unique<App>(i, stores[i / 2], boots[i / 2], factories[i]());
+    bool prepared = false;
+    unsigned generation = 0;
     std::cout << "ready\n" << std::flush;
     std::string command;
     std::uint64_t last_step = 0;
     while (std::cin >> command) {
         if (command == "quit") break;
+        if (command == "deploy-prepare") {
+            unsigned expected;
+            if (!(std::cin >> expected)) return 1;
+            prepared = generation == 0 && expected == generation;
+            std::cout << (prepared ? "prepared\n" : "rejected\n") << std::flush;
+            continue;
+        }
+        if (command == "deploy-activate") {
+            if (!prepared) return 1;
+            prepared = false;
+            for (unsigned i = 0; i < apps.size(); ++i)
+                apps[i] = std::make_unique<App>(i, stores[i / 2], boots[i / 2], factories[i]());
+            generation = 1;
+            std::cout << "activated\n" << std::flush;
+            continue;
+        }
+        if (command == "deploy-status") {
+            std::cout << "deployment " << generation;
+            for (const auto& app : apps)
+                if (app && app->loader.app().state() == vclp::lifecycle::State::running)
+                    std::cout << ' ' << app->plan.task;
+            std::cout << '\n' << std::flush;
+            continue;
+        }
+        if (!generation) return 1;
         if (command == "revision") {
             const auto revision = apps[0]->loader.parameter_revision();
             for (const auto& app : apps)
@@ -210,7 +235,7 @@ int main() {
         std::cout << std::flush;
     }
     for (const auto& app : apps)
-        if (app->loader.app().stop() != VCLP_OK || app->loader.app().shutdown() != VCLP_OK ||
-            app->loader.unload() != VCLP_OK) return 1;
+        if (app && (app->loader.app().stop() != VCLP_OK || app->loader.app().shutdown() != VCLP_OK ||
+                    app->loader.unload() != VCLP_OK)) return 1;
     return 0;
 }

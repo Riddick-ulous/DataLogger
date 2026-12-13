@@ -65,7 +65,7 @@ def compile_profile():
     return design, catalog, dataset
 
 
-def admission(design):
+def resource_contract(design):
     apps = design['apps']
     demand = dict.fromkeys(RESOURCES, 0)
     capacity = dict.fromkeys(RESOURCES, 0)
@@ -88,9 +88,14 @@ def admission(design):
     mandatory.update(recording_bytes_per_second=500_000, recording_queue_bytes=32768, journal_bytes=32768)
     tasks = [dict(id=app['owner'], core=str(app['user_core']), period_ns=app['period_ns'],
                   execution_budget_ns=app['declared_execution_budget_ns']) for app in apps]
-    result = evaluate(dict(capacity=capacity, mandatory_system=mandatory,
-                           core_budget_ppm={str(i): 500_000 for i in range(4)}),
-                      dict(resources=demand, tasks=tasks))
+    return (dict(capacity=capacity, mandatory_system=mandatory,
+                 core_budget_ppm={str(i): 500_000 for i in range(4)}),
+            dict(resources=demand, tasks=tasks))
+
+
+def admission(design):
+    apps = design['apps']
+    result = evaluate(*resource_contract(design))
     if (len(apps) != 4 or [app['user_core'] for app in apps] != list(range(4)) or
             not result['admitted'] or any(app['can_requests_per_release'] != 1
                                            or app['max_output_values_per_release'] != 1 for app in apps)):

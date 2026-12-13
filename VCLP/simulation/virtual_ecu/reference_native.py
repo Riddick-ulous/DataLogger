@@ -4,6 +4,7 @@ from struct import Struct, pack
 import subprocess
 
 from core.can.frame import CanFrame
+from services.deployment.native import NativePublication
 from services.mdf.committed import Observation
 
 
@@ -59,6 +60,21 @@ class NativeVehicle:
         if prefix != 'revision':
             raise RuntimeError('No verified native calibration revision')
         return digest
+
+    def deployment_status(self):
+        prefix, generation, *tasks = self.request('deploy-status').split()
+        if prefix != 'deployment':
+            raise RuntimeError('No verified native lifecycle state')
+        return int(generation), tuple(map(int, tasks))
+
+    def operating_state(self):
+        generation, tasks = self.deployment_status()
+        state = 'RUNNING' if generation and len(tasks) == len(self.plans) else 'READY'
+        return {'local': state, 'aggregate': state}
+
+    def readback(self):
+        generation, tasks = self.deployment_status()
+        return 'reference-four-app', NativePublication(generation, tasks)
 
     def prepare(self, base, candidate):
         values = (int.from_bytes(pack('<d', candidate.read(plan['gain'])), 'little') for plan in self.plans)

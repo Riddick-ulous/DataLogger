@@ -1,11 +1,14 @@
 """End-to-end four native applications, CAN acceptance, faults and MDF."""
+import json
 from os import environ
 from pathlib import Path
 from struct import pack
 from tempfile import TemporaryDirectory
 import unittest
 
-from simulation.virtual_ecu.reference_sil import MS, run
+from simulation.virtual_ecu.reference_deployment import ReferencePackage
+from simulation.virtual_ecu.reference_native import NativeVehicle, open_native
+from simulation.virtual_ecu.reference_sil import MS, SECOND, TRIGGER_NS, authorized, run
 from simulation.transports.virtual_can import BusProfile, VirtualCan
 from core.can.frame import CanFrame
 from services.session.library import open_session
@@ -15,6 +18,80 @@ BUILD = Path(environ.get('VCLP_REFERENCE_BUILD', 'build/host'))
 
 @unittest.skipUnless((BUILD / 'vclp_reference_vehicle').is_file(), 'four-app host build required')
 class FourAppReference(unittest.TestCase):
+    def test_reference_deployment_resumes_staging_and_admits_native_readback(self):
+        design = json.loads((BUILD / 'reference.profile.json').read_text())
+        package = ReferencePackage(BUILD, design)
+        with TemporaryDirectory() as parent, open_native(BUILD) as process:
+            root = Path(parent)
+            native = NativeVehicle(process, ['1'*32, '2'*32], design['apps'])
+            service = package.service(root, native, 'operator', authorized)
+            digest = package.manifest.catalog
+            service.upload(package.raw, digest, 0, package.blobs[digest][:16])
+            with self.assertRaises((FileNotFoundError, ValueError)):
+                service.session.validate_deployment(package.raw)
+            self.assertEqual(native.deployment_status(), (0, ()))
+            service = package.service(root, native, 'operator', authorized)
+            self.assertEqual(service.transfer_status(package.raw)[digest]['received'], 16)
+            package.stage(service)
+            reader = package.service(root, native, 'reader', authorized)
+            with self.assertRaises(PermissionError):
+                reader.session.activate_deployment(package.raw)
+            report = service.describe_resources(package.raw)
+            self.assertTrue(report['admitted'])
+            service.session.activate_deployment(package.raw)
+            self.assertEqual(native.deployment_status(), (1, (100, 101, 102, 103)))
+            with self.assertRaisesRegex(ValueError, 'generation is already running'):
+                service.session.activate_deployment(package.raw)
+            self.assertEqual(reader.session.deployment()['state'], 'COMMITTED')
+            self.assertEqual(native.revision(), package.dataset)
+            native.process.stdin.close()
+
+    def test_60_second_trigger_windows_and_active_download_verify_all_native_rows(self):
+        from mdfreader import Mdf
+
+        with TemporaryDirectory() as parent:
+            root = Path(parent)
+            result = run(BUILD, root, 42, full_window=True)
+            live = open_session(root / 'active-download')
+            closed = open_session(root / 'download')
+            self.assertEqual((live.identity, live.status), (closed.identity, 'INCOMPLETE'))
+            self.assertEqual(closed.status, 'COMPLETE')
+            self.assertEqual(closed.manifest['context']['deployment'], result['deployment']['active'])
+            self.assertEqual(closed.manifest['catalog_sha256'], result['catalog'])
+            event = closed.metadata['retention']['events']['reference-drive']
+            self.assertEqual((event['start_ns'], event['available_from_ns'], event['available_through_ns'],
+                              event['end_ns'], event['status']), (0, 0, 2*TRIGGER_NS, 2*TRIGGER_NS, 'AVAILABLE'))
+            self.assertEqual(len(result['commits']), 4 * 121)
+            active = result['active_download']
+            self.assertEqual(active['recorded_through_before_release'], TRIGGER_NS + 2*SECOND)
+            self.assertTrue(all(b > a for a, b in zip(active['commits_at_first_read'],
+                                                        active['commits_before_release'])))
+            self.assertEqual(live.metadata['retention']['confirmed_through_ns'], TRIGGER_NS + SECOND)
+
+            names = ('Reference.Dynamics.Sideslip', 'Reference.Traction.TorqueLimit',
+                     'Reference.Thermal.CoolingRequest', 'Reference.Energy.PowerLimit')
+            fields = ('Commit', 'Release', 'DispatchNs', 'Quality', 'SourceNs', 'SourceSeq', 'Generation',
+                      'Domain', 'Node', 'Core', 'Task', 'Epoch')
+            keys = ('commit', 'release', 'time_ns', 'quality', 'source_ns', 'seq', 'generation',
+                    'domain', 'node', 'core', 'task', 'epoch')
+            expected = {(row['core'], row['time_ns']): row for row in result['commits']}
+            for entry in closed.manifest['segments']:
+                recording = Mdf(str(closed.segment(entry)), convert_after_read=False)
+                for core, name in enumerate(names):
+                    if name not in recording:
+                        continue
+                    channels = (name, *(f'{name}.{field}' for field in fields),
+                                *(f'{name}.Boot{i}' for i in (0, 8)),
+                                *(f'{name}.ParameterRevision{i}' for i in range(0, 32, 8)))
+                    for value, *encoded in zip(*(recording.get_channel_data(field) for field in channels)):
+                        row = expected.pop((core, int(encoded[2])))
+                        self.assertEqual(float(value).hex(), row['value'].hex())
+                        self.assertEqual(tuple(map(int, encoded[:len(fields)])), tuple(row[key] for key in keys))
+                        context = [int(bits).to_bytes(8, 'big') for bits in encoded[len(fields):]]
+                        self.assertEqual(b''.join(context[:2]).hex(), row['boot'])
+                        self.assertEqual(b''.join(context[2:]).hex(), row['revision'])
+            self.assertFalse(expected)
+
     def test_equal_seed_and_independent_native_timing_fault_and_mdf_evidence(self):
         from mdfreader import Mdf
 
