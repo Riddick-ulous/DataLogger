@@ -1,6 +1,6 @@
 # VE-AR04 — Vehicle definition, parameter and setup management
 
-Status: PARTIAL_OWNER_ACCEPTANCE. D01–D10 and D12 accepted. D11 not explicitly addressed, remains pending. Review base 3401c8ef380292ec20d7305d53f3b871733d7fe0.
+Status: PARTIAL_OWNER_ACCEPTANCE. D01–D10 and D12 accepted. D11 multi-dataset and sparse-import requirement confirmed; detailed group/activation proposal pending. Review base 3401c8ef380292ec20d7305d53f3b871733d7fe0.
 
 | Decision | Status | Principle |
 |---|---|---|
@@ -14,7 +14,7 @@ Status: PARTIAL_OWNER_ACCEPTANCE. D01–D10 and D12 accepted. D11 not explicitly
 | AR04-D08 | OWNER_ACCEPTED | Primary/derived parameter distinction, dependency tracking, invalidation and recomputation before release. |
 | AR04-D09 | OWNER_ACCEPTED | Immutable parameter/setup revisions with compare/history/provenance; identification creates new revisions. Extend provenance and uncertainty to measured and derived data, including out-of-box alternative physical estimation and comparison workflows with automatic error propagation. |
 | AR04-D10 | OWNER_ACCEPTED | Optional versioned uncertainty, tolerances, distributions and correlations; sensitivity analysis and inverse measurement/parameter precision requirements for performance-model fitness. |
-| AR04-D11 | PENDING_CONFIRMATION | Separate engineering parameter management from existing VCLP Calibration authority; qualified versioned bidirectional adapters. |
+| AR04-D11 | OWNER_REQUIREMENT_CONFIRMED_DETAIL_PROPOSED | Existing Calibration authority retained; owner requests multiple independently maintainable datasets per ECU project (OEM/system, customer setup, CAN/analog processing) and sparse subset import updating only explicitly included parameter objects. Refined group/package/activation contract proposed for review. |
 | AR04-D12 | OWNER_ACCEPTED | Hybrid repository of readable versioned metadata and referenced numerical artifacts; established formats, representative tests before physical format selection. |
 
 ## D09–D10 — Measurement quality, uncertainty and sensitivity
@@ -23,4 +23,29 @@ Owner explicitly requires measurement-quality and provenance-aware comparison of
 
 ## Boundaries
 
-The existing VCLP Calibration authority remains unchanged. D11 adapter proposal awaits explicit owner acceptance. No physical format, dependency, calibration metadata schema, uncertainty algorithm or acceptance threshold released. No product implementation. AR05 can be reviewed provisionally while D11 is pending; final Rev 1.0 gate remains open.
+The existing VCLP Calibration authority remains unchanged. D11 refined adapter/group/package proposal awaits explicit owner acceptance. No physical format, dependency, calibration metadata schema, uncertainty algorithm or acceptance threshold released. No product implementation. AR05 can be reviewed provisionally while D11 is pending; final Rev 1.0 gate remains open.
+
+## D11 — Multiple calibration datasets and scoped import (owner requirement, detail proposed)
+
+One ECU project supports several calibration datasets; e.g. VCLP OEM/system parameters including IP settings, customer setup, CAN and analog signal processing. Import a CAN01-only parameter file into its matching dataset, replacing only included parameters.
+
+Read-only integration evidence at 7f12a6c66129ffc5573432984d518fdc7fce7364:
+
+- [VCLP/architecture/text/VCLP_ICD_Rev0.5.md](https://github.com/Riddick-ulous/DataLogger/blob/7f12a6c66129ffc5573432984d518fdc7fce7364/VCLP/architecture/text/VCLP_ICD_Rev0.5.md): ICD-07 immutable Catalog-bound datasets, compare/merge, group mapping, prepare/activate/rollback and dependency-revision patches; provisioning and routing separate contracts.
+- [VCLP/architecture/verification/DR-native-structured-calibration.md](https://github.com/Riddick-ulous/DataLogger/blob/7f12a6c66129ffc5573432984d518fdc7fce7364/VCLP/architecture/verification/DR-native-structured-calibration.md): CAL-B complete dataset transfer; CAL-C bounded normalized patch with deployment/catalog/group/base identities, one admitted consistency group per transaction, group-specific checkpoint history.
+- [VCLP/core/datasets/revision.py](https://github.com/Riddick-ulous/DataLogger/blob/7f12a6c66129ffc5573432984d518fdc7fce7364/VCLP/core/datasets/revision.py): Dataset.create accepts supplied parameter subset and canonicalizes IDs/types; group identity is not part of this Dataset schema; compare and three-way merge exist. Sparse file is not automatically a safe merge or complete active group.
+- [VCLP/services/calibration/patch.py](https://github.com/Riddick-ulous/DataLogger/blob/7f12a6c66129ffc5573432984d518fdc7fce7364/VCLP/services/calibration/patch.py): Materialize preserves unedited parameters and validates authorized existing objects, scalar/cell/axis edits, and dependency revision closure in local group.
+- [VCLP/core/datasets/cdf.py](https://github.com/Riddick-ulous/DataLogger/blob/7f12a6c66129ffc5573432984d518fdc7fce7364/VCLP/core/datasets/cdf.py): CDF numeric subset import/export over explicit objects; import creates Dataset of supplied entries, not overlay into selected working dataset. Existing CDF support does not prove complete scoped import workflow.
+- [VCLP/services/calibration/named.py](https://github.com/Riddick-ulous/DataLogger/blob/7f12a6c66129ffc5573432984d518fdc7fce7364/VCLP/services/calibration/named.py): Immutable named revision references; names are not independently active group identities.
+- [VCLP/services/calibration/local.py](https://github.com/Riddick-ulous/DataLogger/blob/7f12a6c66129ffc5573432984d518fdc7fce7364/VCLP/services/calibration/local.py): LocalCalibration service holds active revision and transaction lifecycle; inspection alone does not demonstrate full multi-group ECU project orchestration.
+
+Proposed contract:
+
+- Project manifest references exact active revision per stable DatasetGroup ID; organizational hierarchy/labels and roles separate from atomic consistency groups and target placements. Every parameter has one authoritative group in a deployment; no implicit overrides between groups.
+- Scoped import/export package carries catalog/deployment compatibility, target group, selected stable object IDs and values, optional source/base revision and expected write/dependency revisions. Missing objects mean unchanged; deletion is not inferred. Unknown or unauthorized objects reject or require explicit migration. Full replacement is distinct.
+- Import preview materializes a new complete working revision from current compatible target group, validates entire result and dependencies, displays diff, handles conflicts explicitly, does not alter active ECU by import alone. Use existing CAL-B/C for qualified activation, freeze and rollback. Large package limits and cell/axis/whole-object semantics remain explicit.
+- Logical OEM, customer setup, CAN01/CAN02 and analog partitions may be further grouped by independent consistency boundaries. If parameters must change together across proposed boundaries, place them in same consistency group or design separately approved coordinated transaction; do not assume cross-group atomicity. Project active revision vector and history preserve actual activation per group.
+- Network/IP, DBC, bus timing, routing, signal topology and resource-affecting parameters may be project configuration rather than live-calibratable values. Same UI/package workflow may cover them, but use existing validated provisioning/routing/deployment paths and explicit reconfiguration/restart/recovery as needed. No new calibration authority or live resource bypass.
+- Vehicle Engineering produces candidate scoped packages through explicit mappings; import actual active group revisions as immutable experiment input; no automatic activation or whole-group replacement from sparse data.
+
+Read-only inspection at pinned integration revision. Full multi-group project UI, scoped file import and target activation/recovery not demonstrated or tested here. Proposed contracts only; no code or existing core changes.

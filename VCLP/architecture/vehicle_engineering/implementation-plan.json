@@ -72,7 +72,7 @@
       "implementation_requirements": "Documentation/qualification only; no product code",
       "integration_requirements": "ARCH/ICD/MIP, WP4.09/10, WP5.03, WP1.12; existing owner review and regression as applicable",
       "estimated_complexity": "medium (qualitative provisional estimate; no duration commitment)",
-      "progress": "AR01 (8), AR02 (9), AR03 (12), AR04 (11 of 12) owner-accepted subdecisions. Measurement uncertainty/provenance, automatic propagation, alternative estimators and inverse precision budgets required. AR04-D11 pending; AR05 provisional review next; parent ADRs and VE-WP00 remain open."
+      "progress": "AR01 (8), AR02 (9), AR03 (12), AR04 (11 of 12) owner-accepted subdecisions. D11 multi-dataset and sparse-import owner requirement confirmed, refined contract pending; measurement uncertainty and precision budgets required. AR05 review open; parent ADRs and VE-WP00 remain open."
     },
     {
       "id": "VE-WP02",

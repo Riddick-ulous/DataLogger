@@ -122,3 +122,5 @@ See [seven proposed closure dispositions](semantic/closure-dispositions.json). T
 [VE-AR03](reviews/VE-AR03.md) records twelve owner-accepted design subdecisions, including build-time RT timing/placement analysis and semantic compact data types. Parent ADRs remain proposed.
 
 [VE-AR04](reviews/VE-AR04.md) records 11 owner-accepted subdecisions and D11 pending, including measurement quality, alternative estimates, error propagation and sensitivity-derived precision requirements. Parent ADRs remain proposed.
+
+AR04-D11 owner requires multiple calibration datasets per ECU project and sparse subset import. See [refinement](reviews/VE-AR04.md); contract remains proposed, no new authority or implementation.
