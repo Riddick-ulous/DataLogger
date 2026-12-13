@@ -17,3 +17,7 @@ MAT coverage expanded to all 12 presets (three metadata schema groups), DEFAULT 
 ## AR03 owner review
 
 [All D01–D12 accepted](reviews/VE-AR03.md). Build-time RT analysis, min/max timing and resource-planner placement constraints, semantic compact types. Existing integration head inspected read-only; no merge, product code or target qualification. AR04 next.
+
+## AR04 owner review
+
+[11 of 12 accepted](reviews/VE-AR04.md); D11 not addressed, pending. D09/D10 extend to measurement-chain quality, derived estimates, correlated uncertainty propagation and sensitivity-driven precision requirements. AR05 provisional review next; no schema or product release.

@@ -1,0 +1,84 @@
+{
+  "review": "VE-AR04",
+  "status": "PARTIAL_OWNER_ACCEPTANCE",
+  "review_base": "3401c8ef380292ec20d7305d53f3b871733d7fe0",
+  "decisions": [
+    {
+      "id": "AR04-D01",
+      "decision": "Central hierarchical vehicle definition with versioned component references.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006"
+    },
+    {
+      "id": "AR04-D02",
+      "decision": "Reusable component library with versioned definitions, optional physical assets and assembly instances.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006"
+    },
+    {
+      "id": "AR04-D03",
+      "decision": "Separate vehicle definition, assembly configuration and setup; versioned typed setup overrides.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006"
+    },
+    {
+      "id": "AR04-D04",
+      "decision": "Explicit parameter resolution layers, override precedence and allowable changes; immutable resolved snapshot.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006"
+    },
+    {
+      "id": "AR04-D05",
+      "decision": "Typed parameters with physical meaning, canonical/display units, ranges and model compatibility.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-003/006"
+    },
+    {
+      "id": "AR04-D06",
+      "decision": "Hierarchical reference frames with transformations, units, signs and reference points; reuse FL06 convention.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-003"
+    },
+    {
+      "id": "AR04-D07",
+      "decision": "Typed N-dimensional map descriptor, backend variants and qualified RT map reduction; reuse FL07 where compatible.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006/014"
+    },
+    {
+      "id": "AR04-D08",
+      "decision": "Primary/derived parameter distinction, dependency tracking, invalidation and recomputation before release.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006"
+    },
+    {
+      "id": "AR04-D09",
+      "decision": "Immutable parameter/setup revisions with compare/history/provenance; identification creates new revisions. Extend provenance and uncertainty to measured and derived data, including out-of-box alternative physical estimation and comparison workflows with automatic error propagation.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006/009/010/011"
+    },
+    {
+      "id": "AR04-D10",
+      "decision": "Optional versioned uncertainty, tolerances, distributions and correlations; sensitivity analysis and inverse measurement/parameter precision requirements for performance-model fitness.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006/011/012"
+    },
+    {
+      "id": "AR04-D11",
+      "decision": "Separate engineering parameter management from existing VCLP Calibration authority; qualified versioned bidirectional adapters.",
+      "status": "PENDING_CONFIRMATION",
+      "adr_trace": "VE-ADR-006"
+    },
+    {
+      "id": "AR04-D12",
+      "decision": "Hybrid repository of readable versioned metadata and referenced numerical artifacts; established formats, representative tests before physical format selection.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006/009"
+    }
+  ],
+  "owner_requirements": {
+    "measurement_uncertainty_and_sensitivity": "Owner explicitly requires measurement-quality and provenance-aware comparison of alternative determinations of the same physical quantity, automatic error propagation, and sensitivity-driven parameter identification/measurement precision requirements. Example: longitudinal acceleration via IMU, force balance using measured drivetrain and brake torque, or differentiated XYZ trajectory; these are distinct estimates of the same quantity only after matching reference point, frame, gravity/specific-force conventions, filtering/bandwidth, clocks and validity. Do not equate wheel torque divided by radius with net vehicle force without declaring inertia, losses, aerodynamic drag, grade and contact assumptions. XYZ differentiation can amplify noise and introduces time correlation; IMU includes bias, mounting, gravity and rotation corrections. Preserve raw series; each derived series records source IDs/revisions, measurement chain/calibration, algorithm/build, transforms, parameters, uncertainty model, sample quality, validity and effective time/bandwidth. Unknown uncertainty is UNKNOWN, not zero. Distinguish tolerance/specification limits, standard uncertainty, confidence/coverage intervals, stochastic noise, systematic bias, model discrepancy and timing uncertainty. Shared sensors/parameters produce covariance; do not assume independence or count same data twice. Proposed implementation detail: analytical/automatic/finite-difference Jacobians and covariance propagation for locally linear cases; sampling/Monte Carlo for nonlinear or discontinuous cases, using reusable libraries and explicit assumptions. Compare residuals with joint covariance (including cross-covariance), bias, coverage, alignment and uncertainty; no automatic claim of independent validation. Sensitivity studies quantify influence on engineering objectives and solve inverse uncertainty-budget allocation (what parameter/sensor uncertainty is tolerable for a specified lap-time, energy or force-estimation uncertainty), accounting for identifiability and correlations. Exact methods, schemas, thresholds, UI and work-package integration to be reviewed in AR05/07."
+  },
+  "pending": "AR04-D11 was omitted by owner; do not infer acceptance. Existing calibration authority remains mandatory independently of this subdecision.",
+  "formal_gate": "11 of 12 design subdecisions accepted; parent ADRs and Phase 1 gate remain open; no implementation or schema release."
+}

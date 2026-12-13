@@ -25,3 +25,5 @@ VE-WP00 remains open; VE-WP01 review preparation only. No final architecture app
 - [VE-AR02 owner decisions: physical core and assembly](reviews/VE-AR02.md)
 
 - [VE-AR03 owner decisions: interfaces, state, solver and RT planning](reviews/VE-AR03.md)
+
+- [VE-AR04 owner decisions and measurement uncertainty requirements](reviews/VE-AR04.md)

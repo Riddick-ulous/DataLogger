@@ -120,3 +120,5 @@ See [seven proposed closure dispositions](semantic/closure-dispositions.json). T
 [VE-AR02](reviews/VE-AR02.md) records nine owner-accepted design subdecisions including no purchased software, mandatory external license review and practically excluding cyclic RT solving/iteration. Parent ADRs remain proposed.
 
 [VE-AR03](reviews/VE-AR03.md) records twelve owner-accepted design subdecisions, including build-time RT timing/placement analysis and semantic compact data types. Parent ADRs remain proposed.
+
+[VE-AR04](reviews/VE-AR04.md) records 11 owner-accepted subdecisions and D11 pending, including measurement quality, alternative estimates, error propagation and sensitivity-derived precision requirements. Parent ADRs remain proposed.

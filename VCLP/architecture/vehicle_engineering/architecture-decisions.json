@@ -72,14 +72,15 @@
         "implicit conversion"
       ],
       "tradeoffs": "Contract work and historical equivalence",
-      "proposed_decision": "SI and explicit right-handed frames with source adapter",
+      "proposed_decision": "Typed physical quantities with canonical and display units, explicit hierarchical frames, signs and reference points using FL06; strict source adapters.",
       "consequences": "Contract work and historical equivalence",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
         "Existing work package owner review where affected"
       ],
       "verification": "Per-model sign cases and unit round trips",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR04-D05/D06 accepted; legacy sign/unit evidence still required."
     },
     {
       "id": "VE-ADR-004",
@@ -151,14 +152,15 @@
         "typed domain maps"
       ],
       "tradeoffs": "Separate model data from Calibration authority; adapter effort",
-      "proposed_decision": "Versioned typed parameter/map contract; do not modify FL; rights and capacity gates",
+      "proposed_decision": "Versioned hierarchical vehicle/component/setup definitions; typed override layers and immutable resolved snapshots; derived parameter dependencies; N-dimensional map descriptor, qualified reduction and reusable storage; immutable provenance, optional uncertainty and sensitivity. Existing Calibration authority preserved.",
       "consequences": "Separate model data from Calibration authority; adapter effort",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
         "Existing work package owner review where affected"
       ],
       "verification": "Schema, shape, axes, limits and memory tests",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR04-D01–D10/D12 accepted; D11 bidirectional adapter proposal pending."
     },
     {
       "id": "VE-ADR-007",
@@ -230,14 +232,15 @@
         "existing reader adapter plus manifest"
       ],
       "tradeoffs": "Owner coordination and explicit quality/provenance",
-      "proposed_decision": "Typed run manifest with WP4.09 adapter; evaluate MDF/array storage options; Python recorder unchanged",
+      "proposed_decision": "Typed run manifest with WP4.09 adapter; preserve measured/derived/simulated source identity, provenance and uncertainty; evaluate existing MDF/array storage options; recorder unchanged.",
       "consequences": "Owner coordination and explicit quality/provenance",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
         "Existing work package owner review where affected"
       ],
       "verification": "Round trip, large-file, quality and existing reader tests",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR04-D09/D10/D12 owner requirement accepted; AR05 result contracts pending."
     },
     {
       "id": "VE-ADR-010",
@@ -282,14 +285,15 @@
         "staged V1–V4"
       ],
       "tradeoffs": "Rights-cleared fixtures and independent holdout required",
-      "proposed_decision": "V1 analytical verification, V2 numerical regression, V3 historical validation, V4 new physical validation; integrated system and RT checks are separate system qualification evidence",
+      "proposed_decision": "V1 analytical verification, V2 numerical regression, V3 historical validation, V4 new physical validation; traceable measurement uncertainty, correlated error propagation and sensitivity-informed precision requirements; integration/RT separate.",
       "consequences": "Rights-cleared fixtures and independent holdout required",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
         "Existing work package owner review where affected"
       ],
       "verification": "Evidence schema and repeatability review",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR04-D09/D10 owner requirement accepted; validation thresholds and AR07 pending."
     },
     {
       "id": "VE-ADR-012",
@@ -308,7 +312,7 @@
         "capability-based fidelity"
       ],
       "tradeoffs": "Variant qualification and scheduling cost",
-      "proposed_decision": "Four functional execution domains with independent fidelity, precision and domain qualification; versioned model substitution between comparable experiments; real-time cyclic solving/iteration practically excluded; immutable study runs.",
+      "proposed_decision": "Four functional domains, independent fidelity/precision/qualification, versioned model substitution, no cyclic RT convergence solves by default, immutable studies and sensitivity/uncertainty analysis for parameter precision requirements.",
       "consequences": "Variant qualification and scheduling cost",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
@@ -316,7 +320,7 @@
       ],
       "verification": "Convergence, optimization replay and measured target WCET",
       "approval": "PENDING",
-      "owner_review": "AR01-D06/D07 and AR02-D05/D09 accepted; detailed admission contracts pending."
+      "owner_review": "AR01/02 principles and AR04-D10 accepted; quantitative methods pending."
     },
     {
       "id": "VE-ADR-013",
