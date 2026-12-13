@@ -125,6 +125,7 @@ class ReferenceDeployment:
         if generation >= 8 or self.calibration_busy():
             raise ValueError('Reference prelink slots exhausted or calibration is prepared')
         state = 0
+        revision = self.native.revision() if generation else self.package.dataset
         self.last_state = None
         if generation:
             current, active_variant, running = apps[0]
@@ -149,13 +150,15 @@ class ReferenceDeployment:
                 self.last_state = {'source_generation': current, 'value': state, 'digest': digest, 'restored': False}
         if self.native.request(f'deploy-prepare {generation} {variant} {int(recovery)} {state}') != 'prepared':
             raise ValueError('Reference candidate is not admitted for this generation or lifecycle')
-        return generation + 1, state
+        return generation + 1, state, revision
 
     def activate_at_boundary(self, candidate):
-        generation, expected_state = candidate
+        generation, expected_state, expected_revision = candidate
         self.native.expect('deploy-activate', 'activated')
         if self.native.dynamics_state()[:2] != (generation, expected_state):
             raise RuntimeError('Dynamics state restore verification failed')
+        if self.native.revision() != expected_revision:
+            raise RuntimeError('Calibration changed across application activation')
         if self.last_state is not None:
             self.last_state.update(restored=True, target_generation=generation)
 
