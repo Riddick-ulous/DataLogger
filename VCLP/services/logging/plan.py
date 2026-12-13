@@ -20,20 +20,24 @@ class Sampling:
     delta: int | float = 0
     hysteresis: int | float = 0
     condition: str | None = None
+    burst_interval_ns: int | None = None
+    burst_duration_ns: int = 0
 
     @property
     def reserved_rate(self):
-        return (SECOND_NS + self.interval_ns - 1) // self.interval_ns
+        interval = self.burst_interval_ns or self.interval_ns
+        return (SECOND_NS + interval - 1) // interval
 
-    def due(self, next_ns, now_ns):
+    def due(self, next_ns, now_ns, *, burst=False):
         """Return the most recent periodic slot, missed slots and the next deadline."""
         if self.mode != 'periodic':
             raise ValueError('Only periodic selections have scheduled slots')
         if now_ns < next_ns:
             return None, 0, next_ns
-        skipped = (now_ns - next_ns) // self.interval_ns
-        scheduled = next_ns + skipped * self.interval_ns
-        return scheduled, skipped, scheduled + self.interval_ns
+        interval = self.burst_interval_ns if burst else self.interval_ns
+        skipped = (now_ns - next_ns) // interval
+        scheduled = next_ns + skipped * interval
+        return scheduled, skipped, scheduled + interval
 
 
 @dataclass(frozen=True)
@@ -57,7 +61,8 @@ class LoggingTable:
         seen, selections = set(), []
         for row in rows:
             if (not isinstance(row, dict) or not {'object_id', 'mode', 'interval_ns'} <= row.keys()
-                    or row.keys() - {'object_id', 'mode', 'interval_ns', 'delta', 'hysteresis', 'condition'}):
+                    or row.keys() - {'object_id', 'mode', 'interval_ns', 'delta', 'hysteresis', 'condition',
+                                     'burst_interval_ns', 'burst_duration_ns'}):
                 raise ValueError('Invalid Logging Table selection')
             identity, mode, interval = row['object_id'], row['mode'], row['interval_ns']
             if (not isinstance(identity, str) or identity in seen or identity in mandatory
@@ -95,8 +100,13 @@ class LoggingTable:
                     raise ValueError('Unknown logging condition') from error
                 if gate['object_id'] != condition or gate['kind'] != 'signal' or gate['type']['kind'] != 'bool':
                     raise ValueError('Recording condition must name a Boolean Catalog signal')
+            burst, duration = row.get('burst_interval_ns'), row.get('burst_duration_ns', 0)
+            if 'burst_interval_ns' in row or 'burst_duration_ns' in row:
+                if (mode != 'periodic' or type(burst) is not int or type(duration) is not int
+                        or not 1 <= burst < interval or not burst <= duration <= 60 * SECOND_NS):
+                    raise ValueError('Invalid periodic burst profile')
             seen.add(identity)
-            selections.append(Sampling(identity, mode, interval, delta, hysteresis, condition))
+            selections.append(Sampling(identity, mode, interval, delta, hysteresis, condition, burst, duration))
         reserved = sum(item.reserved_rate for item in selections)
         if reserved > rate_limit:
             raise ValueError('Logging Table exceeds storage rate admission')

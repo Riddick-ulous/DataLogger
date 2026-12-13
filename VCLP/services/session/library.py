@@ -56,8 +56,11 @@ class Session:
     @property
     def metadata(self):
         names = ('title', 'track', 'driver', 'lap', 'context', 'catalog_sha256',
-                 'deployment_generation', 'run_counter', 'retention')
-        return {name: self.manifest[name] for name in names if name in self.manifest}
+                 'deployment_generation', 'run_counter', 'retention', 'recording_outcome')
+        result = {name: self.manifest[name] for name in names if name in self.manifest}
+        if 'logging' in self.report:
+            result['logging'] = self.report['logging']
+        return result
 
     def segment(self, entry):
         if entry['name'] not in self.scan['complete']:
@@ -84,8 +87,12 @@ def open_session(root):
         # eviction count are published together by the sole writer.
         missing = ordinals[-1] + 1 - len(ordinals)
         expected = manifest['retention'].get('evicted_segments', 0)
-        if expected != missing:
+        if type(expected) is not int or expected != missing:
             scan['retention_sequence'] = [f'{missing} holes, {expected} evictions']
+        by_name = {item['name'] for item in entries}
+        for event_id, event in manifest['retention']['events'].items():
+            if any(name not in by_name for name in event['segments']):
+                scan.setdefault('retention_references', []).append(event_id)
         gaps = []
     scan['sequence_gaps'] = gaps
     if 'session_id' in manifest:

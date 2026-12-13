@@ -19,6 +19,7 @@ from services.calibration.journal import CalibrationEvents, FileJournal
 from services.calibration.local import LocalCalibration
 from services.logging.capture import LoggingCapture
 from services.logging.plan import LoggingTable, SECOND_NS
+from services.logging.rules import compile_rules
 from services.mdf.committed import Observation
 from services.mdf.native_core import sample_runtime_core
 from services.mdf.native_session import NativeSession
@@ -46,6 +47,9 @@ class HostClient:
         self.record_rows = []
         self.logging_capture = None
         self.next_core_ns = self.missed_core = 0
+        self.trigger_rules = ()
+        self.trigger_rejections = 0
+        self.last_burst_trigger = -1
         self.calibration_window = None
         self.authorize = authorize or (lambda actor, action, _: actor == principal and (
             editable or action.lower() in {"read", "open", "subscribe", "status"}))
@@ -91,6 +95,7 @@ class HostClient:
         selection = {slot for slot, route in self.measurement_routes.items() if self.acquisition.routes.get(route)}
         if self.logging_capture:
             selection.update(self.logging_capture.output_slots - {1})
+            selection.update(rule.slot for rule in self.trigger_rules if rule.slot != 1)
         selection = tuple(sorted(selection))
         if selection != self.measurement_selection:
             self.bank.send(' '.join(map(str, (32, len(selection), *selection))))
@@ -244,14 +249,23 @@ class HostClient:
                 raise ValueError('Hybrid retention requires an admitted Logging Table')
             parent = next((candidate for candidate in path.parents if candidate.is_dir()), Path('.'))
             retention = RetentionProfile.admit(args['retention'], parent)
+        if 'trigger_rules' in args and retention is None:
+            raise ValueError('Automatic triggers require hybrid retention')
+        rules = compile_rules(args.get('trigger_rules', []), self.bank.catalog, self.bank.record_outputs)
         names, logging = {1: "Derived"}, None
         context = {'boot': self.boot, 'catalog_generation': self.acquisition.incarnation[1], 'started_ns': self.tick}
         if 'logging_table' in args:
             table = LoggingTable.compile(args['logging_table'], self.bank.catalog, channel_limit=16, rate_limit=256)
+            if retention is None and any(item.burst_interval_ns for item in table.selections):
+                raise ValueError('Burst capture requires hybrid retention')
             try:
                 logging = LoggingCapture(table, self.bank.record_outputs, self.tick)
             except KeyError as error:
                 raise ValueError('Logging Table source is not exported by the native runtime') from error
+            export_slots = (self.measurement_routes.keys() | logging.output_slots |
+                            {rule.slot for rule in rules}) - {1}
+            if len(export_slots) > 128:
+                raise ValueError('Combined native export selectors exceed admission')
             names = {self.bank.record_outputs[item.object_id]:
                      self.bank.catalog.resolve(self.bank.catalog.handle(item.object_id))['name']
                      for item in table.selections}
@@ -259,6 +273,7 @@ class HostClient:
             context['mandatory_core'] = table.mandatory_ids
             if retention:
                 context['retention_profile'] = args['retention']
+                context['trigger_rules'] = args.get('trigger_rules', [])
         else:
             self.recorder = self.acquisition.open(eng.principal, expires_ns=(1 << 64) - 1, now_ns=self.tick)
             try:
@@ -277,6 +292,9 @@ class HostClient:
                 self.recorder = None
             raise
         self.logging_capture = logging
+        self.trigger_rules = rules
+        self.trigger_rejections = 0
+        self.last_burst_trigger = -1
         self.next_core_ns, self.missed_core = self.tick, 0
         self.encoder = CalibrationEvents(UUID(hex=self.boot), UUID(int=4), UUID(int=5),
                                          generation=3, domain=10, node=1, core=0)
@@ -358,12 +376,19 @@ class HostClient:
 
     def logging_report(self):
         if self.logging_capture is not None:
-            return {'sources': self.logging_capture.stats(), 'missed_core': self.missed_core}
+            return {'sources': self.logging_capture.stats(), 'missed_core': self.missed_core,
+                    'trigger_queue_rejections': self.trigger_rejections}
         return None
 
     def _advance_logging(self):
         if self.logging_capture is None:
             return
+        if self.writer.retention:
+            last = max((event['triggers_ns'][-1] for event in self.writer.retention.status['events'].values()
+                        if not event['released']), default=-1)
+            if last > self.last_burst_trigger:
+                self.logging_capture.start_burst(last, self.tick)
+                self.last_burst_trigger = last
         self._record_samples(self.logging_capture.advance(self.tick))
         if self.tick >= self.next_core_ns:
             self.missed_core += (self.tick - self.next_core_ns) // SECOND_NS
@@ -493,8 +518,17 @@ class HostClient:
                                      row, now_ns=self.tick)
             extra = tuple(self.publish_measurement_exports())
             if self.logging_capture is not None:
-                self._record_samples(self.logging_capture.observe((row, *extra), self.tick))
+                observed = {sample.slot: sample for sample in (row, *extra)}
+                self._record_samples(self.logging_capture.observe(observed.values(), self.tick))
                 self._advance_logging()
+                for rule in self.trigger_rules:
+                    sample = observed.get(rule.slot)
+                    if sample is not None and (request := rule.observe(sample, self.tick)):
+                        self.flush_recording()
+                        try:
+                            self.writer.request_retention(request)
+                        except ValueError:
+                            self.trigger_rejections += 1
             elif self.writer is not None:
                 self.acquisition.publish((row.boot.hex(), row.generation), self.record_source,
                                          row.source_ns, row, now_ns=self.tick)

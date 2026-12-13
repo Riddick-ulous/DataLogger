@@ -25,6 +25,8 @@ class Source:
     missed: int = 0
     unavailable: int = 0
     limited: int = 0
+    burst_end_ns: int = 0
+    missed_span: tuple | None = None
 
     def wants_event(self, row):
         previous = self.emitted
@@ -60,7 +62,7 @@ class LoggingCapture:
         if condition is None:
             return True
         sample = self.conditions[self.catalog_slots[condition]]
-        return sample is not None and sample.quality & 1 and sample.bits == 1
+        return sample is not None and sample.quality & 3 == 1 and sample.bits == 1
 
     def _accept(self, source, row, scheduled_ns, now_ns):
         captured = replace(row, capture_ns=now_ns, scheduled_ns=scheduled_ns,
@@ -93,12 +95,31 @@ class LoggingCapture:
         return min((source.deadline for source in self.sources.values()
                     if source.selection.mode == 'periodic'), default=None)
 
+    def start_burst(self, confirmed_timestamp_ns, now_ns):
+        for source in self.sources.values():
+            if source.selection.burst_interval_ns is not None:
+                end_ns = confirmed_timestamp_ns + source.selection.burst_duration_ns
+                if end_ns > now_ns and end_ns > source.burst_end_ns:
+                    if source.burst_end_ns <= now_ns:
+                        source.deadline = min(source.deadline, now_ns)
+                    source.burst_end_ns = end_ns
+
     def advance(self, now_ns):
         for source in self.sources.values():
             if source.selection.mode != 'periodic':
                 continue
-            scheduled, missed, source.deadline = source.selection.due(source.deadline, now_ns)
-            source.missed += missed
+            burst = now_ns < source.burst_end_ns
+            if (source.selection.burst_interval_ns is not None and not burst
+                    and source.deadline < source.burst_end_ns <= now_ns):
+                first = source.deadline
+                scheduled, missed, _ = source.selection.due(first, source.burst_end_ns - 1, burst=True)
+                self._miss(source, first, scheduled, missed + 1)
+                source.deadline = source.burst_end_ns
+            first = source.deadline
+            scheduled, missed, source.deadline = source.selection.due(first, now_ns, burst=burst)
+            if missed:
+                interval = source.selection.burst_interval_ns if burst else source.selection.interval_ns
+                self._miss(source, first, scheduled - interval, missed)
             if scheduled is None or not self._enabled(source):
                 continue
             if source.current is None:
@@ -106,7 +127,12 @@ class LoggingCapture:
             else:
                 yield self._accept(source, source.current, scheduled, now_ns)
 
+    @staticmethod
+    def _miss(source, first, last, count):
+        source.missed += count
+        source.missed_span = (source.missed_span[0] if source.missed_span else first, last)
+
     def stats(self):
         return {source.selection.object_id: {'missed': source.missed, 'unavailable': source.unavailable,
-                                             'rate_limited': source.limited}
+                                             'rate_limited': source.limited, 'missed_span_ns': source.missed_span}
                 for source in self.sources.values()}

@@ -37,3 +37,19 @@ class LoggingTest(unittest.TestCase):
             self.assertEqual(policy.windows, prior)
         policy.expire(210*second)
         self.assertEqual(policy.windows, ())
+
+    def test_level_debounce_holdoff_and_invalid_reset(self):
+        from types import SimpleNamespace
+        from services.logging.rules import Rule
+
+        high = SimpleNamespace(quality=1, bits=1)
+        invalid = SimpleNamespace(quality=0, bits=1)
+        rule = Rule('level', 1, 'level', 100, 300)
+        self.assertIsNone(rule.observe(high, 0))
+        self.assertIsNone(rule.observe(invalid, 100))
+        self.assertIsNone(rule.observe(high, 150))
+        first = rule.observe(high, 250)
+        self.assertEqual(first.event, 'level-1')
+        self.assertIsNone(rule.observe(high, 549))
+        second = rule.observe(high, 550)
+        self.assertEqual(second.event, first.event)

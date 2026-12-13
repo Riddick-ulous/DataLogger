@@ -72,6 +72,7 @@ class SegmentWriter:
         self.user_slots = BoundedSemaphore(depth) if core_depth else None
         self.core_slots = BoundedSemaphore(core_depth) if core_depth else None
         self.dropped_core = 0
+        self.losses = {}
         self.calibration_reserved = False
         self.dropped = self.dropped_observations = self.dropped_raw = 0
         self.terminal_loss = 0
@@ -144,6 +145,7 @@ class SegmentWriter:
         except Full:
             if slots and admitted:
                 slots.release()
+            self._loss("queue", window)
             self.dropped_core += bool(window.core)
             self.dropped += 1
             self.dropped_observations += len(window.observations)
@@ -237,9 +239,7 @@ class SegmentWriter:
 
                 def update(manifest, entry, size):
                     nonlocal retained
-                    start_ns = min((row.capture_ns if row.capture_ns is not None else row.dispatch_ns
-                                    for row in window.observations), default=window.end_ns)
-                    removed = self.retention.commit(manifest, entry, start_ns, window.end_ns, size)
+                    removed = self.retention.commit(manifest, entry, self._start_ns(window), window.end_ns, size)
                     retained = manifest, removed
 
                 path = commit_segment(
@@ -305,7 +305,22 @@ class SegmentWriter:
             pending.replace(path)
             _sync_directory(self.root)
 
+    @staticmethod
+    def _start_ns(window):
+        return min((row.capture_ns if row.capture_ns is not None else row.dispatch_ns
+                    for row in window.observations), default=window.end_ns)
+
+    def _loss(self, kind, window):
+        # Each kind is updated by exactly one owner. Keep the aggregate span
+        # and count rather than expanding records during a prolonged stall.
+        previous = self.losses.get(kind)
+        start = self._start_ns(window)
+        self.losses[kind] = {"first_ns": min(previous["first_ns"], start) if previous else start,
+                             "last_ns": max(previous["last_ns"], window.end_ns) if previous else window.end_ns,
+                             "windows": previous["windows"] + 1 if previous else 1}
+
     def _count_failed(self, window):
+        self._loss("writer", window)
         self.failed_windows += 1
         self.failed_observations += len(window.observations)
         self.failed_raw += len(window.raw)
@@ -328,7 +343,7 @@ class SegmentWriter:
                   "dropped_raw": self.dropped_raw, "dropped_core": self.dropped_core, "failed_windows": self.failed_windows,
                   "failed_observations": self.failed_observations, "failed_raw": self.failed_raw,
                   "observed_queue_peak": self.peak_depth,
-                  "terminal_capture_loss": self.terminal_loss,
+                  "terminal_capture_loss": self.terminal_loss, "loss_spans": self.losses,
                   "status": "INCOMPLETE" if incomplete else "COMPLETE"}
         if self.failure:
             report["error"] = str(self.failure)
@@ -348,6 +363,14 @@ class SegmentWriter:
                     or any(event["status"] in ("COLLECTING", "MISSING_PREHISTORY")
                            for event in report["retention"]["events"].values())):
                 report["status"] = "INCOMPLETE"
+            manifest_path = self.root / "manifest.json"
+            try:
+                manifest = json.loads(manifest_path.read_bytes())
+                manifest["recording_outcome"] = {"status": report["status"], "loss_spans": self.losses,
+                                                 "logging": logging_report}
+                publish_manifest(self.root, manifest)
+            except OSError as error:
+                report.update(status="INCOMPLETE", manifest_error=str(error))
         self._write_status(report)
         return report
 

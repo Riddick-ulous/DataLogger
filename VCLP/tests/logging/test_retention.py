@@ -62,11 +62,46 @@ class HybridRetention(unittest.TestCase):
                 result = host.call('record-stop', {}, now=145*SEC)
             self.assertEqual(result['status'], 'COMPLETE')
             self.assertGreater(result['retention']['evicted_segments'], 0)
+            print('Hybrid logical profile:', {key: result['retention'][key] for key in
+                                              ('retained_segments', 'retained_bytes', 'evicted_segments')},
+                  'writer queue peak:', result['observed_queue_peak'])
             after = open_session(root / 'run')
             self.assertEqual(after.status, 'COMPLETE')
             self.assertEqual(after.metadata['retention']['events']['lap']['segments'], lap['segments'])
             self.assertEqual(after.metadata['retention']['events']['launch']['status'], 'RELEASED')
             self.assertEqual(len(recover_capture(root / 'run')['segments']), result['segments'])
+
+    def test_native_rising_edge_enables_admitted_burst_and_conditional_delta(self):
+        from mdfreader import Mdf
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            with open_host(BUILD, root / 'journal', uuid4().hex, 'operator', editable=True) as host:
+                ids = {row['name']: row['object_id'] for row in host.call('catalog', {}, now=0)}
+                gate = ids['Signal.Sequence.bool']
+                period = dict(object_id=ids['Signal.Value1'], mode='periodic', interval_ns=100_000_000,
+                              burst_interval_ns=10_000_000, burst_duration_ns=40_000_000)
+                condition = dict(object_id=ids['Signal.Sequence.u64'], mode='delta', interval_ns=10_000_000,
+                                 delta=2, hysteresis=1, condition=gate)
+                rule = dict(id='armed', condition=gate, mode='rising', debounce_ns=0, holdoff_ns=SEC)
+                host.call('record-start', {'path': str(root / 'run'), 'logging_table': table(period, condition),
+                                           'retention': QUOTA, 'trigger_rules': [rule]}, now=0)
+                for tick in range(7):
+                    host.call('frame', {}, now=tick*10_000_000)
+                    host.writer.queue.join()
+                report = host.call('record-stop', {}, now=60_000_000)
+            self.assertEqual(report['retention']['events']['armed-1']['triggers_ns'], [20_000_000])
+            self.assertEqual(report['status'], 'INCOMPLETE')  # Operator stopped inside the post window.
+            sampled, changed = [], []
+            session = open_session(root / 'run')
+            for entry in session.manifest['segments']:
+                recording = Mdf(str(session.segment(entry)), convert_after_read=False)
+                if 'Signal.Value1.CaptureNs' in recording:
+                    sampled.extend(map(int, recording.get_channel_data('Signal.Value1.CaptureNs')))
+                if 'Signal.Sequence.u64' in recording:
+                    changed.extend(map(int, recording.get_channel_data('Signal.Sequence.u64')))
+            self.assertEqual(sampled, [0, 30_000_000, 40_000_000, 50_000_000, 60_000_000])
+            self.assertEqual(changed, [1, 3, 5, 7])
 
     def test_stalled_writer_preserves_core_and_calibration_lanes(self):
         with TemporaryDirectory() as directory:
@@ -103,6 +138,7 @@ class HybridRetention(unittest.TestCase):
                 host.writer.queue.join()
                 result = host.call('record-stop', {}, now=SEC)
             self.assertEqual(result['status'], 'INCOMPLETE')
+            self.assertGreaterEqual(result['loss_spans']['queue']['windows'], 1)
             event = result['retention']['events']['early']
             self.assertEqual((event['start_ns'], event['available_from_ns'], event['end_ns']),
                              (-60*SEC, 0, 60*SEC))
