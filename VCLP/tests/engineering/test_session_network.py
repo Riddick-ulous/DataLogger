@@ -114,3 +114,31 @@ class SessionNetworkTest(unittest.TestCase):
                 with self.assertRaises(RemoteError) as error:
                     client.hello(device | {'generation': device['generation'] - 1}, KEYS['reader'])
                 self.assertEqual(error.exception.code, 'STALE_SESSION')
+
+    def test_operator_retention_and_incomplete_download(self):
+        with TemporaryDirectory() as folder, ExitStack() as stack:
+            root = Path(folder)
+            host = test_network.NetworkEngineering()
+            stack.callback(host.doCleanups)
+            _, device = host.start(root)
+            control, reader = (stack.enter_context(Client(device['endpoint'])) for _ in range(2))
+            control.hello(device, KEYS['operator'])
+            reader.hello(device, KEYS['reader'])
+            control.call('record-start', name='hybrid', logging_table=dict(schema=1, generation=1, selections=[]),
+                         retention=dict(bytes=32*1024*1024, bytes_per_second=128*1024, event_slots=2))
+            with self.assertRaises(RemoteError) as error:
+                reader.call('record-trigger', event='denied')
+            self.assertEqual(error.exception.code, 'ACCESS_DENIED')
+            self.assertEqual(control.call('record-trigger', event='manual')['status'], 'QUEUED')
+            report = control.call('record-stop')
+            self.assertEqual(report['status'], 'INCOMPLETE')
+            self.assertEqual(report['last_retention_operation']['status'], 'COMMITTED')
+            session, = reader.call('session-list')
+            self.assertEqual(session['status'], 'INCOMPLETE')
+            target = root / 'download'
+            download(reader, session, target)
+            recording = SessionRecording(target)
+            event = recording.session.metadata['retention']['events']['manual']
+            self.assertEqual(event['end_ns'] - event['start_ns'], 120 * 10**9)
+            self.assertGreater(event['available_from_ns'], event['start_ns'])
+            self.assertTrue(list(recording.dataset_revisions()))

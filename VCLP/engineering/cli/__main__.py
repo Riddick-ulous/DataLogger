@@ -520,17 +520,17 @@ class HostClient:
                                      row, now_ns=self.tick)
             extra = tuple(self.publish_measurement_exports())
             if self.logging_capture is not None:
-                observed = {sample.slot: sample for sample in (row, *extra)}
-                self._record_samples(self.logging_capture.observe(observed.values(), self.tick))
+                observed = (row, *extra)
+                self._record_samples(self.logging_capture.observe(observed, self.tick))
                 self._advance_logging()
-                for rule in self.trigger_rules:
-                    sample = observed.get(rule.slot)
-                    if sample is not None and (request := rule.observe(sample, self.tick)):
-                        self.flush_recording()
-                        try:
-                            self.writer.request_retention(request)
-                        except ValueError:
-                            self.trigger_rejections += 1
+                for sample in observed:
+                    for rule in self.trigger_rules:
+                        if sample.slot == rule.slot and (request := rule.observe(sample, self.tick)):
+                            self.flush_recording()
+                            try:
+                                self.writer.request_retention(request)
+                            except ValueError:
+                                self.trigger_rejections += 1
             elif self.writer is not None:
                 self.acquisition.publish((row.boot.hex(), row.generation), self.record_source,
                                          row.source_ns, row, now_ns=self.tick)
