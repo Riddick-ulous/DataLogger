@@ -222,14 +222,303 @@
       "main_solver_call_sites": null,
       "classification": "not established or helper; inspect historical review",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments and historical review §3: Fz N, alpha/gamma degrees at MF52 boundary, kappa dimensionless, force N; reconcile adapter conventions per function",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "iterative inverse; bound iterations, branch ambiguity, near-zero normal load and convergence unresolved",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
-      "target": "Tire",
+      "target": "Tire component; shared pure/combined-slip physics, separate solver inversion",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "file identity and historical review only"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function ALPHA = MF52_ALPHA_cs(FY,Fz_r,GAMMA,TIRparam)",
+      "equation_statements": [
+        {
+          "line": 5,
+          "source": "FZ0   = TIRparam.FNOMIN;            % [N] Nominal wheel load"
+        },
+        {
+          "line": 6,
+          "source": "R0    = TIRparam.UNLOADED_RADIUS;   % [m] Unloaded tire radius"
+        },
+        {
+          "line": 9,
+          "source": "FZMIN = TIRparam.FZMIN;             % [N] Minimum wheel load"
+        },
+        {
+          "line": 10,
+          "source": "FZMAX = TIRparam.FZMAX;             % [N] Maximum wheel load"
+        },
+        {
+          "line": 13,
+          "source": "LFZO  = TIRparam.LFZO;          % Scale factor of nominal (rated) load"
+        },
+        {
+          "line": 14,
+          "source": "LCX   = TIRparam.LCX;           % Scale factor of Fx shape factor"
+        },
+        {
+          "line": 15,
+          "source": "LMUX  = TIRparam.LMUX;          % Scale factor of Fx peak friction coefficient"
+        },
+        {
+          "line": 16,
+          "source": "LEX   = TIRparam.LEX;           % Scale factor of Fx curvature factor"
+        },
+        {
+          "line": 17,
+          "source": "LKX   = TIRparam.LKX;           % Scale factor of Fx slip stiffness"
+        },
+        {
+          "line": 18,
+          "source": "LHX   = TIRparam.LHX;           % Scale factor of Fx horizontal shift"
+        },
+        {
+          "line": 19,
+          "source": "LVX   = TIRparam.LVX;           % Scale factor of Fx vertical shift"
+        },
+        {
+          "line": 20,
+          "source": "LGAX  = TIRparam.LGAX;          % Scale factor of camber for Fx"
+        },
+        {
+          "line": 21,
+          "source": "LCY   = TIRparam.LCY;\t\t\t% Scale factor of Fy shape factor"
+        },
+        {
+          "line": 22,
+          "source": "LMUY  = TIRparam.LMUY;          % Scale factor of Fy peak friction coefficient"
+        },
+        {
+          "line": 23,
+          "source": "LEY   = TIRparam.LEY;           % Scale factor of Fy curvature factor"
+        },
+        {
+          "line": 24,
+          "source": "LKY   = TIRparam.LKY;           % Scale factor of Fy cornering stiffness"
+        },
+        {
+          "line": 25,
+          "source": "LHY   = TIRparam.LHY;           % Scale factor of Fy horizontal shift"
+        },
+        {
+          "line": 26,
+          "source": "LVY   = TIRparam.LVY;           % Scale factor of Fy vertical shift"
+        },
+        {
+          "line": 27,
+          "source": "LGAY  = TIRparam.LGAY;          % Scale factor of camber for Fy"
+        },
+        {
+          "line": 28,
+          "source": "LTR   = TIRparam.LTR;           % Scale factor of Peak of pneumatic trail"
+        },
+        {
+          "line": 29,
+          "source": "LRES  = TIRparam.LRES;          % Scale factor for offset of residual torque"
+        },
+        {
+          "line": 30,
+          "source": "LGAZ  = TIRparam.LGAZ;          % Scale factor of camber for Mz"
+        },
+        {
+          "line": 31,
+          "source": "LXAL  = TIRparam.LXAL;          % Scale factor of alpha influence on Fx"
+        },
+        {
+          "line": 32,
+          "source": "LYKA  = TIRparam.LYKA;\t\t\t% Scale factor of alpha influence on Fy"
+        },
+        {
+          "line": 33,
+          "source": "LVYKA = TIRparam.LYKA;\t\t\t% Scale factor of kappa induced Fy"
+        },
+        {
+          "line": 34,
+          "source": "LS    = TIRparam.LS;\t\t\t% Scale factor of Moment arm of Fx"
+        },
+        {
+          "line": 35,
+          "source": "LSGKP = TIRparam.LSGKP;"
+        },
+        {
+          "line": 36,
+          "source": "LSGAL = TIRparam.LSGAL;"
+        },
+        {
+          "line": 37,
+          "source": "LGYR  = TIRparam.LGYR;"
+        },
+        {
+          "line": 38,
+          "source": "LMX   = TIRparam.LMX;\t\t\t% Scale factor of overturning couple"
+        },
+        {
+          "line": 39,
+          "source": "LVMX  = TIRparam.LVMX;          % Scale factor of Mx vertical shift"
+        },
+        {
+          "line": 40,
+          "source": "LMY   = TIRparam.LMY;           % Scale factor of rolling resistance torque"
+        },
+        {
+          "line": 43,
+          "source": "Fz     =  Fz_r;             % [N]   Wheel load"
+        },
+        {
+          "line": 44,
+          "source": "GAMMA  =  GAMMA.*pi/180;    % [rad] Camber angle"
+        },
+        {
+          "line": 46,
+          "source": "FZ0PR  = FZ0  .*  LFZO; %15,  NEED LFZO NOT LFZ0 TO MATCH TIRE PROP FILE"
+        },
+        {
+          "line": 47,
+          "source": "DFZ    = (Fz - FZ0PR) ./ FZ0PR; %14,  (%30)"
+        },
+        {
+          "line": 52,
+          "source": "PCY1 = TIRparam.PCY1;           % Shape faxtor Cfx for longitudinal force"
+        },
+        {
+          "line": 53,
+          "source": "PDY1 = TIRparam.PDY1;           % Longitudinal friction Mux at Fznom"
+        },
+        {
+          "line": 54,
+          "source": "PDY2 = TIRparam.PDY2;           % Variation of friction Mux with load"
+        },
+        {
+          "line": 55,
+          "source": "PDY3 = TIRparam.PDY3;           % Variation of friction Mux with camber"
+        },
+        {
+          "line": 56,
+          "source": "PEY1 = TIRparam.PEY1;           % Longitudinal curvature Efx at Fznom"
+        },
+        {
+          "line": 57,
+          "source": "PEY2 = TIRparam.PEY2;           % Variation of curvature Efx with load"
+        },
+        {
+          "line": 58,
+          "source": "PEY3 = TIRparam.PEY3;           % Variation of curvature Efx with load squared"
+        },
+        {
+          "line": 59,
+          "source": "PEY4 = TIRparam.PEY4;           % Factor in curvature Efx while driving"
+        },
+        {
+          "line": 60,
+          "source": "PKY1 = TIRparam.PKY1;           % Longitudinal slip stiffness Kfx/Fz at Fznom"
+        },
+        {
+          "line": 61,
+          "source": "PKY2 = TIRparam.PKY2;           % Variation of slip stiffness Kfx/Fz with load"
+        },
+        {
+          "line": 62,
+          "source": "PKY3 = TIRparam.PKY3;           % Exponent in slip stiffness Kfx/Fz with load"
+        },
+        {
+          "line": 63,
+          "source": "PHY1 = TIRparam.PHY1;           % Horizontal shift Shx at Fznom"
+        },
+        {
+          "line": 64,
+          "source": "PHY2 = TIRparam.PHY2;           % Variation of shift Shx with load"
+        },
+        {
+          "line": 65,
+          "source": "PHY3 = TIRparam.PHY3;           % Variation of shift Shx with load"
+        },
+        {
+          "line": 66,
+          "source": "PVY1 = TIRparam.PVY1;           % Vertical shift Svx/Fz at Fznom"
+        },
+        {
+          "line": 67,
+          "source": "PVY2 = TIRparam.PVY2;           % Variation of shift Svx/Fz with load"
+        },
+        {
+          "line": 68,
+          "source": "PVY3 = TIRparam.PVY3;           % Vertical shift Svx/Fz at Fznom"
+        },
+        {
+          "line": 69,
+          "source": "PVY4 = TIRparam.PVY4;           % Variation of shift Svx/Fz with load"
+        },
+        {
+          "line": 73,
+          "source": "FY0 = 0;"
+        },
+        {
+          "line": 74,
+          "source": "ALPHA = 0;"
+        },
+        {
+          "line": 78,
+          "source": "GAMMAY = GAMMA .* LGAY;"
+        },
+        {
+          "line": 79,
+          "source": "SHY = (PHY1 + PHY2 .* DFZ) .* LHY + PHY3 .* GAMMAY;"
+        },
+        {
+          "line": 80,
+          "source": "ALPHAY = ALPHA + SHY;"
+        },
+        {
+          "line": 81,
+          "source": "CY = PCY1 .* LCY;"
+        },
+        {
+          "line": 82,
+          "source": "MUY = (PDY1 + PDY2 .* DFZ) .* (1 - PDY3 .* GAMMAY.^2) .* LMUY;"
+        },
+        {
+          "line": 83,
+          "source": "DY = MUY .* Fz;"
+        },
+        {
+          "line": 84,
+          "source": "EY = (PEY1 + PEY2 .* DFZ) .* (1 - (PEY3 + PEY4 .* GAMMAY) .* sign(ALPHAY)) .* LEY;"
+        },
+        {
+          "line": 85,
+          "source": "KY = PKY1 .* FZ0 .* sin(2 * atan(Fz ./ (PKY2 .* FZ0 .* LFZO))) .* (1 - PKY3 .* abs(GAMMAY)) .* LFZO .* LKY;"
+        },
+        {
+          "line": 86,
+          "source": "BY = KY ./ (CY .* DY);"
+        },
+        {
+          "line": 87,
+          "source": "SVY = Fz .* ((PVY1 + PVY2 .* DFZ) .* LVY + (PVY3 + PVY4 .* DFZ) .* GAMMAY) .* LMUY;"
+        },
+        {
+          "line": 88,
+          "source": "FY0 = DY .* sin(CY .* atan(BY .* ALPHAY - EY .* (BY .* ALPHAY - atan(BY .* ALPHAY)))) + SVY;"
+        },
+        {
+          "line": 90,
+          "source": "ALPHA = ALPHA + 0.01;   % [rad]"
+        }
+      ],
+      "source_lines": 130,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-008",
+        "F-009",
+        "TYR-01",
+        "TYR-02",
+        "TYR-03",
+        "TYR-04",
+        "TYR-05",
+        "TYR-06",
+        "TYR-07"
+      ]
     },
     {
       "id": "VE-M011",
@@ -245,14 +534,351 @@
       "main_solver_call_sites": null,
       "classification": "not established or helper; inspect historical review",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments and historical review §3: Fz N, alpha/gamma degrees at MF52 boundary, kappa dimensionless, force N; reconcile adapter conventions per function",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "zero load/contact, declared parameter domain, signs and extrapolation policy must be qualified",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
-      "target": "Tire",
+      "target": "Tire component; shared pure/combined-slip physics, separate solver inversion",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "file identity and historical review only"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function FX = MF52_Fx_cs(ALPHA,Fz_r,GAMMA,KAPPA,TIRparam)",
+      "equation_statements": [
+        {
+          "line": 5,
+          "source": "FZ0   = TIRparam.FNOMIN;            % [N] Nominal wheel load"
+        },
+        {
+          "line": 6,
+          "source": "R0    = TIRparam.UNLOADED_RADIUS;   % [m] Unloaded tire radius"
+        },
+        {
+          "line": 9,
+          "source": "FZMIN = TIRparam.FZMIN;             % [N] Minimum wheel load"
+        },
+        {
+          "line": 10,
+          "source": "FZMAX = TIRparam.FZMAX;             % [N] Maximum wheel load"
+        },
+        {
+          "line": 13,
+          "source": "LFZO  = TIRparam.LFZO;          % Scale factor of nominal (rated) load"
+        },
+        {
+          "line": 14,
+          "source": "LCX   = TIRparam.LCX;           % Scale factor of Fx shape factor"
+        },
+        {
+          "line": 15,
+          "source": "LMUX  = TIRparam.LMUX;          % Scale factor of Fx peak friction coefficient"
+        },
+        {
+          "line": 16,
+          "source": "LEX   = TIRparam.LEX;           % Scale factor of Fx curvature factor"
+        },
+        {
+          "line": 17,
+          "source": "LKX   = TIRparam.LKX;           % Scale factor of Fx slip stiffness"
+        },
+        {
+          "line": 18,
+          "source": "LHX   = TIRparam.LHX;           % Scale factor of Fx horizontal shift"
+        },
+        {
+          "line": 19,
+          "source": "LVX   = TIRparam.LVX;           % Scale factor of Fx vertical shift"
+        },
+        {
+          "line": 20,
+          "source": "LGAX  = TIRparam.LGAX;          % Scale factor of camber for Fx"
+        },
+        {
+          "line": 21,
+          "source": "LCY   = TIRparam.LCY;\t\t\t% Scale factor of Fy shape factor"
+        },
+        {
+          "line": 22,
+          "source": "LMUY  = TIRparam.LMUY;          % Scale factor of Fy peak friction coefficient"
+        },
+        {
+          "line": 23,
+          "source": "LEY   = TIRparam.LEY;           % Scale factor of Fy curvature factor"
+        },
+        {
+          "line": 24,
+          "source": "LKY   = TIRparam.LKY;           % Scale factor of Fy cornering stiffness"
+        },
+        {
+          "line": 25,
+          "source": "LHY   = TIRparam.LHY;           % Scale factor of Fy horizontal shift"
+        },
+        {
+          "line": 26,
+          "source": "LVY   = TIRparam.LVY;           % Scale factor of Fy vertical shift"
+        },
+        {
+          "line": 27,
+          "source": "LGAY  = TIRparam.LGAY;          % Scale factor of camber for Fy"
+        },
+        {
+          "line": 28,
+          "source": "LTR   = TIRparam.LTR;           % Scale factor of Peak of pneumatic trail"
+        },
+        {
+          "line": 29,
+          "source": "LRES  = TIRparam.LRES;          % Scale factor for offset of residual torque"
+        },
+        {
+          "line": 30,
+          "source": "LGAZ  = TIRparam.LGAZ;          % Scale factor of camber for Mz"
+        },
+        {
+          "line": 31,
+          "source": "LXAL  = TIRparam.LXAL;          % Scale factor of alpha influence on Fx"
+        },
+        {
+          "line": 32,
+          "source": "LYKA  = TIRparam.LYKA;\t\t\t% Scale factor of alpha influence on Fy"
+        },
+        {
+          "line": 33,
+          "source": "LVYKA = TIRparam.LYKA;\t\t\t% Scale factor of kappa induced Fy"
+        },
+        {
+          "line": 34,
+          "source": "LS    = TIRparam.LS;\t\t\t% Scale factor of Moment arm of Fx"
+        },
+        {
+          "line": 35,
+          "source": "LSGKP = TIRparam.LSGKP;"
+        },
+        {
+          "line": 36,
+          "source": "LSGAL = TIRparam.LSGAL;"
+        },
+        {
+          "line": 37,
+          "source": "LGYR  = TIRparam.LGYR;"
+        },
+        {
+          "line": 38,
+          "source": "LMX   = TIRparam.LMX;\t\t\t% Scale factor of overturning couple"
+        },
+        {
+          "line": 39,
+          "source": "LVMX  = TIRparam.LVMX;          % Scale factor of Mx vertical shift"
+        },
+        {
+          "line": 40,
+          "source": "LMY   = TIRparam.LMY;           % Scale factor of rolling resistance torque"
+        },
+        {
+          "line": 42,
+          "source": "ALPHA  =  ALPHA.*pi/180;    % [rad] Slip angle"
+        },
+        {
+          "line": 43,
+          "source": "Fz     =  Fz_r;             % [N]   Wheel load"
+        },
+        {
+          "line": 44,
+          "source": "GAMMA  =  GAMMA.*pi/180;    % [rad] Camber angle"
+        },
+        {
+          "line": 46,
+          "source": "GAMMAY = GAMMA .* LGAY; %31 (%48 lgay=lg"
+        },
+        {
+          "line": 47,
+          "source": "GAMMAZ = GAMMA .* LGAZ; %47 (%63 lgaz = lg"
+        },
+        {
+          "line": 48,
+          "source": "FZ0PR  = FZ0  .*  LFZO; %15,  NEED LFZO NOT LFZ0 TO MATCH TIRE PROP FILE"
+        },
+        {
+          "line": 49,
+          "source": "DFZ    = (Fz-FZ0PR) ./ FZ0PR; %14,  (%30)"
+        },
+        {
+          "line": 54,
+          "source": "PCX1 = TIRparam.PCX1;           % Shape faxtor Cfx for longitudinal force"
+        },
+        {
+          "line": 55,
+          "source": "PDX1 = TIRparam.PDX1;           % Longitudinal friction Mux at Fznom"
+        },
+        {
+          "line": 56,
+          "source": "PDX2 = TIRparam.PDX2;           % Variation of friction Mux with load"
+        },
+        {
+          "line": 57,
+          "source": "PDX3 = TIRparam.PDX3;           % Variation of friction Mux with camber"
+        },
+        {
+          "line": 58,
+          "source": "PEX1 = TIRparam.PEX1;           % Longitudinal curvature Efx at Fznom"
+        },
+        {
+          "line": 59,
+          "source": "PEX2 = TIRparam.PEX2;           % Variation of curvature Efx with load"
+        },
+        {
+          "line": 60,
+          "source": "PEX3 = TIRparam.PEX3;           % Variation of curvature Efx with load squared"
+        },
+        {
+          "line": 61,
+          "source": "PEX4 = TIRparam.PEX4;           % Factor in curvature Efx while driving"
+        },
+        {
+          "line": 62,
+          "source": "PKX1 = TIRparam.PKX1;           % Longitudinal slip stiffness Kfx/Fz at Fznom"
+        },
+        {
+          "line": 63,
+          "source": "PKX2 = TIRparam.PKX2;           % Variation of slip stiffness Kfx/Fz with load"
+        },
+        {
+          "line": 64,
+          "source": "PKX3 = TIRparam.PKX3;           % Exponent in slip stiffness Kfx/Fz with load"
+        },
+        {
+          "line": 65,
+          "source": "PHX1 = TIRparam.PHX1;           % Horizontal shift Shx at Fznom"
+        },
+        {
+          "line": 66,
+          "source": "PHX2 = TIRparam.PHX2;           % Variation of shift Shx with load"
+        },
+        {
+          "line": 67,
+          "source": "PVX1 = TIRparam.PVX1;           % Vertical shift Svx/Fz at Fznom"
+        },
+        {
+          "line": 68,
+          "source": "PVX2 = TIRparam.PVX2;           % Variation of shift Svx/Fz with load"
+        },
+        {
+          "line": 71,
+          "source": "GAMMAX = GAMMA .* LGAX;"
+        },
+        {
+          "line": 72,
+          "source": "SHX = (PHX1 + PHX2 .* DFZ) .* LHX;"
+        },
+        {
+          "line": 73,
+          "source": "KAPPAX = KAPPA + SHX;"
+        },
+        {
+          "line": 74,
+          "source": "CX = PCX1 .* LCX;"
+        },
+        {
+          "line": 75,
+          "source": "MUX = (PDX1 + PDX2 .* DFZ) .* (1 - PDX3 .* GAMMAX.^2) .* LMUX;"
+        },
+        {
+          "line": 76,
+          "source": "DX = MUX .* Fz;"
+        },
+        {
+          "line": 77,
+          "source": "EX = (PEX1 + PEX2 .* DFZ + PEX3 .* DFZ.^2) .* (1 - PEX4 .* sign(KAPPAX)) .* LEX;"
+        },
+        {
+          "line": 78,
+          "source": "KX = Fz .* (PKX1 + PKX2 .* DFZ) .* exp(PKX3 .* DFZ) .* LKX;"
+        },
+        {
+          "line": 79,
+          "source": "BX = KX ./ (CX .* DX);"
+        },
+        {
+          "line": 80,
+          "source": "SVX = Fz .* (PVX1 + PVX2 .* DFZ) .* LVX .* LMUX;"
+        },
+        {
+          "line": 82,
+          "source": "FX0 = DX .* sin(CX .* atan(BX .* KAPPAX - EX .* (BX .* KAPPAX - atan(BX .* KAPPA)))) + SVX;"
+        },
+        {
+          "line": 87,
+          "source": "RBX1 = TIRparam.RBX1;           % Slope factor for combined slip Fx reduction"
+        },
+        {
+          "line": 88,
+          "source": "RBX2 = TIRparam.RBX2;           % Variation of slope Fx reduction with kappa"
+        },
+        {
+          "line": 89,
+          "source": "RBX3 = TIRparam.RBX3;           % ???"
+        },
+        {
+          "line": 90,
+          "source": "RCX1 = TIRparam.RCX1;           % Shape factor for combined slip Fx reduction"
+        },
+        {
+          "line": 91,
+          "source": "REX1 = TIRparam.REX1;           % Curvature factor of combined Fx"
+        },
+        {
+          "line": 92,
+          "source": "REX2 = TIRparam.REX2;           % Curvature factor of combined Fx with load"
+        },
+        {
+          "line": 93,
+          "source": "RHX1 = TIRparam.RHX1;           % Shift factor for combined slip Fx reduction"
+        },
+        {
+          "line": 95,
+          "source": "SHXA = RHX1;"
+        },
+        {
+          "line": 96,
+          "source": "ALPHAS = ALPHA + SHXA;"
+        },
+        {
+          "line": 97,
+          "source": "BXA = (RBX1 + RBX3 .* GAMMA^2) .* cos(atan(RBX2 .* KAPPA)) .* LXAL;"
+        },
+        {
+          "line": 98,
+          "source": "CXA = RCX1;"
+        },
+        {
+          "line": 99,
+          "source": "EXA = REX1 + REX2 * DFZ;"
+        },
+        {
+          "line": 100,
+          "source": "GXA0 = cos(CXA .* atan(BXA .* ALPHAS - EXA .* (BXA .* ALPHAS - atan(BXA .* ALPHAS))));"
+        },
+        {
+          "line": 101,
+          "source": "GXA = GXA0 ./ cos(CXA .*atan(BXA .* SHXA - EXA .* (BXA .* SHXA - atan(BXA .* SHXA))));"
+        },
+        {
+          "line": 103,
+          "source": "FX = FX0 .* GXA;"
+        }
+      ],
+      "source_lines": 104,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-008",
+        "F-009",
+        "TYR-01",
+        "TYR-02",
+        "TYR-03",
+        "TYR-04",
+        "TYR-05",
+        "TYR-06",
+        "TYR-07"
+      ]
     },
     {
       "id": "VE-M012",
@@ -268,14 +894,295 @@
       "main_solver_call_sites": null,
       "classification": "not established or helper; inspect historical review",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments and historical review §3: Fz N, alpha/gamma degrees at MF52 boundary, kappa dimensionless, force N; reconcile adapter conventions per function",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "zero load/contact, declared parameter domain, signs and extrapolation policy must be qualified",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
-      "target": "Tire",
+      "target": "Tire component; shared pure/combined-slip physics, separate solver inversion",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "file identity and historical review only"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function FX = MF52_Fx_ps(ALPHA,Fz_r,GAMMA,KAPPA,TIRparam)",
+      "equation_statements": [
+        {
+          "line": 5,
+          "source": "FZ0   = TIRparam.FNOMIN;            % [N] Nominal wheel load"
+        },
+        {
+          "line": 6,
+          "source": "R0    = TIRparam.UNLOADED_RADIUS;   % [m] Unloaded tire radius"
+        },
+        {
+          "line": 9,
+          "source": "FZMIN = TIRparam.FZMIN;             % [N] Minimum wheel load"
+        },
+        {
+          "line": 10,
+          "source": "FZMAX = TIRparam.FZMAX;             % [N] Maximum wheel load"
+        },
+        {
+          "line": 13,
+          "source": "LFZO  = TIRparam.LFZO;          % Scale factor of nominal (rated) load"
+        },
+        {
+          "line": 14,
+          "source": "LCX   = TIRparam.LCX;           % Scale factor of Fx shape factor"
+        },
+        {
+          "line": 15,
+          "source": "LMUX  = TIRparam.LMUX;          % Scale factor of Fx peak friction coefficient"
+        },
+        {
+          "line": 16,
+          "source": "LEX   = TIRparam.LEX;           % Scale factor of Fx curvature factor"
+        },
+        {
+          "line": 17,
+          "source": "LKX   = TIRparam.LKX;           % Scale factor of Fx slip stiffness"
+        },
+        {
+          "line": 18,
+          "source": "LHX   = TIRparam.LHX;           % Scale factor of Fx horizontal shift"
+        },
+        {
+          "line": 19,
+          "source": "LVX   = TIRparam.LVX;           % Scale factor of Fx vertical shift"
+        },
+        {
+          "line": 20,
+          "source": "LGAX  = TIRparam.LGAX;          % Scale factor of camber for Fx"
+        },
+        {
+          "line": 21,
+          "source": "LCY   = TIRparam.LCY;\t\t\t% Scale factor of Fy shape factor"
+        },
+        {
+          "line": 22,
+          "source": "LMUY  = TIRparam.LMUY;          % Scale factor of Fy peak friction coefficient"
+        },
+        {
+          "line": 23,
+          "source": "LEY   = TIRparam.LEY;           % Scale factor of Fy curvature factor"
+        },
+        {
+          "line": 24,
+          "source": "LKY   = TIRparam.LKY;           % Scale factor of Fy cornering stiffness"
+        },
+        {
+          "line": 25,
+          "source": "LHY   = TIRparam.LHY;           % Scale factor of Fy horizontal shift"
+        },
+        {
+          "line": 26,
+          "source": "LVY   = TIRparam.LVY;           % Scale factor of Fy vertical shift"
+        },
+        {
+          "line": 27,
+          "source": "LGAY  = TIRparam.LGAY;          % Scale factor of camber for Fy"
+        },
+        {
+          "line": 28,
+          "source": "LTR   = TIRparam.LTR;           % Scale factor of Peak of pneumatic trail"
+        },
+        {
+          "line": 29,
+          "source": "LRES  = TIRparam.LRES;          % Scale factor for offset of residual torque"
+        },
+        {
+          "line": 30,
+          "source": "LGAZ  = TIRparam.LGAZ;          % Scale factor of camber for Mz"
+        },
+        {
+          "line": 31,
+          "source": "LXAL  = TIRparam.LXAL;          % Scale factor of alpha influence on Fx"
+        },
+        {
+          "line": 32,
+          "source": "LYKA  = TIRparam.LYKA;\t\t\t% Scale factor of alpha influence on Fy"
+        },
+        {
+          "line": 33,
+          "source": "LVYKA = TIRparam.LYKA;\t\t\t% Scale factor of kappa induced Fy"
+        },
+        {
+          "line": 34,
+          "source": "LS    = TIRparam.LS;\t\t\t% Scale factor of Moment arm of Fx"
+        },
+        {
+          "line": 35,
+          "source": "LSGKP = TIRparam.LSGKP;"
+        },
+        {
+          "line": 36,
+          "source": "LSGAL = TIRparam.LSGAL;"
+        },
+        {
+          "line": 37,
+          "source": "LGYR  = TIRparam.LGYR;"
+        },
+        {
+          "line": 38,
+          "source": "LMX   = TIRparam.LMX;\t\t\t% Scale factor of overturning couple"
+        },
+        {
+          "line": 39,
+          "source": "LVMX  = TIRparam.LVMX;          % Scale factor of Mx vertical shift"
+        },
+        {
+          "line": 40,
+          "source": "LMY   = TIRparam.LMY;           % Scale factor of rolling resistance torque"
+        },
+        {
+          "line": 42,
+          "source": "ALPHA  =  ALPHA.*pi/180;    % [rad] Slip angle"
+        },
+        {
+          "line": 43,
+          "source": "Fz     =  Fz_r;             % [N]   Wheel load"
+        },
+        {
+          "line": 44,
+          "source": "GAMMA  =  GAMMA.*pi/180;    % [rad] Camber angle"
+        },
+        {
+          "line": 46,
+          "source": "GAMMAY = GAMMA .* LGAY; %31 (%48 lgay=lg"
+        },
+        {
+          "line": 47,
+          "source": "GAMMAZ = GAMMA .* LGAZ; %47 (%63 lgaz = lg"
+        },
+        {
+          "line": 48,
+          "source": "FZ0PR  = FZ0  .*  LFZO; %15,  NEED LFZO NOT LFZ0 TO MATCH TIRE PROP FILE"
+        },
+        {
+          "line": 49,
+          "source": "DFZ    = (Fz-FZ0PR) ./ FZ0PR; %14,  (%30)"
+        },
+        {
+          "line": 54,
+          "source": "PCX1 = TIRparam.PCX1;           % Shape faxtor Cfx for longitudinal force"
+        },
+        {
+          "line": 55,
+          "source": "PDX1 = TIRparam.PDX1;           % Longitudinal friction Mux at Fznom"
+        },
+        {
+          "line": 56,
+          "source": "PDX2 = TIRparam.PDX2;           % Variation of friction Mux with load"
+        },
+        {
+          "line": 57,
+          "source": "PDX3 = TIRparam.PDX3;           % Variation of friction Mux with camber"
+        },
+        {
+          "line": 58,
+          "source": "PEX1 = TIRparam.PEX1;           % Longitudinal curvature Efx at Fznom"
+        },
+        {
+          "line": 59,
+          "source": "PEX2 = TIRparam.PEX2;           % Variation of curvature Efx with load"
+        },
+        {
+          "line": 60,
+          "source": "PEX3 = TIRparam.PEX3;           % Variation of curvature Efx with load squared"
+        },
+        {
+          "line": 61,
+          "source": "PEX4 = TIRparam.PEX4;           % Factor in curvature Efx while driving"
+        },
+        {
+          "line": 62,
+          "source": "PKX1 = TIRparam.PKX1;           % Longitudinal slip stiffness Kfx/Fz at Fznom"
+        },
+        {
+          "line": 63,
+          "source": "PKX2 = TIRparam.PKX2;           % Variation of slip stiffness Kfx/Fz with load"
+        },
+        {
+          "line": 64,
+          "source": "PKX3 = TIRparam.PKX3;           % Exponent in slip stiffness Kfx/Fz with load"
+        },
+        {
+          "line": 65,
+          "source": "PHX1 = TIRparam.PHX1;           % Horizontal shift Shx at Fznom"
+        },
+        {
+          "line": 66,
+          "source": "PHX2 = TIRparam.PHX2;           % Variation of shift Shx with load"
+        },
+        {
+          "line": 67,
+          "source": "PVX1 = TIRparam.PVX1;           % Vertical shift Svx/Fz at Fznom"
+        },
+        {
+          "line": 68,
+          "source": "PVX2 = TIRparam.PVX2;           % Variation of shift Svx/Fz with load"
+        },
+        {
+          "line": 71,
+          "source": "GAMMAX = GAMMA .* LGAX;"
+        },
+        {
+          "line": 72,
+          "source": "SHX = (PHX1 + PHX2 .* DFZ) .* LHX;"
+        },
+        {
+          "line": 73,
+          "source": "KAPPAX = KAPPA + SHX;"
+        },
+        {
+          "line": 74,
+          "source": "CX = PCX1 .* LCX;"
+        },
+        {
+          "line": 75,
+          "source": "MUX = (PDX1 + PDX2 .* DFZ) .* (1 - PDX3 .* GAMMAX.^2) .* LMUX;"
+        },
+        {
+          "line": 76,
+          "source": "DX = MUX .* Fz;"
+        },
+        {
+          "line": 77,
+          "source": "EX = (PEX1 + PEX2 .* DFZ + PEX3 .* DFZ.^2) .* (1 - PEX4 .* sign(KAPPAX)) .* LEX;"
+        },
+        {
+          "line": 78,
+          "source": "KX = Fz .* (PKX1 + PKX2 .* DFZ) .* exp(PKX3 .* DFZ) .* LKX;"
+        },
+        {
+          "line": 79,
+          "source": "BX = KX ./ (CX .* DX);"
+        },
+        {
+          "line": 80,
+          "source": "SVX = Fz .* (PVX1 + PVX2 .* DFZ) .* LVX .* LMUX;"
+        },
+        {
+          "line": 82,
+          "source": "FX0 = DX .* sin(CX .* atan(BX .* KAPPAX - EX .* (BX .* KAPPAX - atan(BX .* KAPPA)))) + SVX;"
+        },
+        {
+          "line": 84,
+          "source": "FX = FX0;"
+        }
+      ],
+      "source_lines": 85,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-008",
+        "F-009",
+        "TYR-01",
+        "TYR-02",
+        "TYR-03",
+        "TYR-04",
+        "TYR-05",
+        "TYR-06",
+        "TYR-07"
+      ]
     },
     {
       "id": "VE-M013",
@@ -291,14 +1198,411 @@
       "main_solver_call_sites": null,
       "classification": "not established or helper; inspect historical review",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments and historical review §3: Fz N, alpha/gamma degrees at MF52 boundary, kappa dimensionless, force N; reconcile adapter conventions per function",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "zero load/contact, declared parameter domain, signs and extrapolation policy must be qualified",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
-      "target": "Tire",
+      "target": "Tire component; shared pure/combined-slip physics, separate solver inversion",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "file identity and historical review only"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function FY = MF52_Fy_cs(ALPHA,Fz_r,GAMMA,KAPPA,TIRparam)",
+      "equation_statements": [
+        {
+          "line": 5,
+          "source": "FZ0   = TIRparam.FNOMIN;            % [N] Nominal wheel load"
+        },
+        {
+          "line": 6,
+          "source": "R0    = TIRparam.UNLOADED_RADIUS;   % [m] Unloaded tire radius"
+        },
+        {
+          "line": 9,
+          "source": "FZMIN = TIRparam.FZMIN;             % [N] Minimum wheel load"
+        },
+        {
+          "line": 10,
+          "source": "FZMAX = TIRparam.FZMAX;             % [N] Maximum wheel load"
+        },
+        {
+          "line": 13,
+          "source": "LFZO  = TIRparam.LFZO;          % Scale factor of nominal (rated) load"
+        },
+        {
+          "line": 14,
+          "source": "LCX   = TIRparam.LCX;           % Scale factor of Fx shape factor"
+        },
+        {
+          "line": 15,
+          "source": "LMUX  = TIRparam.LMUX;          % Scale factor of Fx peak friction coefficient"
+        },
+        {
+          "line": 16,
+          "source": "LEX   = TIRparam.LEX;           % Scale factor of Fx curvature factor"
+        },
+        {
+          "line": 17,
+          "source": "LKX   = TIRparam.LKX;           % Scale factor of Fx slip stiffness"
+        },
+        {
+          "line": 18,
+          "source": "LHX   = TIRparam.LHX;           % Scale factor of Fx horizontal shift"
+        },
+        {
+          "line": 19,
+          "source": "LVX   = TIRparam.LVX;           % Scale factor of Fx vertical shift"
+        },
+        {
+          "line": 20,
+          "source": "LGAX  = TIRparam.LGAX;          % Scale factor of camber for Fx"
+        },
+        {
+          "line": 21,
+          "source": "LCY   = TIRparam.LCY;\t\t\t% Scale factor of Fy shape factor"
+        },
+        {
+          "line": 22,
+          "source": "LMUY  = TIRparam.LMUY;          % Scale factor of Fy peak friction coefficient"
+        },
+        {
+          "line": 23,
+          "source": "LEY   = TIRparam.LEY;           % Scale factor of Fy curvature factor"
+        },
+        {
+          "line": 24,
+          "source": "LKY   = TIRparam.LKY;           % Scale factor of Fy cornering stiffness"
+        },
+        {
+          "line": 25,
+          "source": "LHY   = TIRparam.LHY;           % Scale factor of Fy horizontal shift"
+        },
+        {
+          "line": 26,
+          "source": "LVY   = TIRparam.LVY;           % Scale factor of Fy vertical shift"
+        },
+        {
+          "line": 27,
+          "source": "LGAY  = TIRparam.LGAY;          % Scale factor of camber for Fy"
+        },
+        {
+          "line": 28,
+          "source": "LTR   = TIRparam.LTR;           % Scale factor of Peak of pneumatic trail"
+        },
+        {
+          "line": 29,
+          "source": "LRES  = TIRparam.LRES;          % Scale factor for offset of residual torque"
+        },
+        {
+          "line": 30,
+          "source": "LGAZ  = TIRparam.LGAZ;          % Scale factor of camber for Mz"
+        },
+        {
+          "line": 31,
+          "source": "LXAL  = TIRparam.LXAL;          % Scale factor of alpha influence on Fx"
+        },
+        {
+          "line": 32,
+          "source": "LYKA  = TIRparam.LYKA;\t\t\t% Scale factor of alpha influence on Fy"
+        },
+        {
+          "line": 33,
+          "source": "LVYKA = TIRparam.LYKA;\t\t\t% Scale factor of kappa induced Fy"
+        },
+        {
+          "line": 34,
+          "source": "LS    = TIRparam.LS;\t\t\t% Scale factor of Moment arm of Fx"
+        },
+        {
+          "line": 35,
+          "source": "LSGKP = TIRparam.LSGKP;"
+        },
+        {
+          "line": 36,
+          "source": "LSGAL = TIRparam.LSGAL;"
+        },
+        {
+          "line": 37,
+          "source": "LGYR  = TIRparam.LGYR;"
+        },
+        {
+          "line": 38,
+          "source": "LMX   = TIRparam.LMX;\t\t\t% Scale factor of overturning couple"
+        },
+        {
+          "line": 39,
+          "source": "LVMX  = TIRparam.LVMX;          % Scale factor of Mx vertical shift"
+        },
+        {
+          "line": 40,
+          "source": "LMY   = TIRparam.LMY;           % Scale factor of rolling resistance torque"
+        },
+        {
+          "line": 42,
+          "source": "ALPHA  =  ALPHA.*pi/180;    % [rad] Slip angle"
+        },
+        {
+          "line": 43,
+          "source": "Fz     =  Fz_r;             % [N]   Wheel load"
+        },
+        {
+          "line": 44,
+          "source": "GAMMA  =  GAMMA.*pi/180;    % [rad] Camber angle"
+        },
+        {
+          "line": 46,
+          "source": "GAMMAY = GAMMA .* LGAY; %31 (%48 lgay=lg"
+        },
+        {
+          "line": 47,
+          "source": "GAMMAZ = GAMMA .* LGAZ; %47 (%63 lgaz = lg"
+        },
+        {
+          "line": 48,
+          "source": "FZ0PR  = FZ0  .*  LFZO; %15,  NEED LFZO NOT LFZ0 TO MATCH TIRE PROP FILE"
+        },
+        {
+          "line": 49,
+          "source": "DFZ    = (Fz - FZ0PR) ./ FZ0PR; %14,  (%30)"
+        },
+        {
+          "line": 54,
+          "source": "PCY1 = TIRparam.PCY1;           % Shape faxtor Cfx for longitudinal force"
+        },
+        {
+          "line": 55,
+          "source": "PDY1 = TIRparam.PDY1;           % Longitudinal friction Mux at Fznom"
+        },
+        {
+          "line": 56,
+          "source": "PDY2 = TIRparam.PDY2;           % Variation of friction Mux with load"
+        },
+        {
+          "line": 57,
+          "source": "PDY3 = TIRparam.PDY3;           % Variation of friction Mux with camber"
+        },
+        {
+          "line": 58,
+          "source": "PEY1 = TIRparam.PEY1;           % Longitudinal curvature Efx at Fznom"
+        },
+        {
+          "line": 59,
+          "source": "PEY2 = TIRparam.PEY2;           % Variation of curvature Efx with load"
+        },
+        {
+          "line": 60,
+          "source": "PEY3 = TIRparam.PEY3;           % Variation of curvature Efx with load squared"
+        },
+        {
+          "line": 61,
+          "source": "PEY4 = TIRparam.PEY4;           % Factor in curvature Efx while driving"
+        },
+        {
+          "line": 62,
+          "source": "PKY1 = TIRparam.PKY1;           % Longitudinal slip stiffness Kfx/Fz at Fznom"
+        },
+        {
+          "line": 63,
+          "source": "PKY2 = TIRparam.PKY2;           % Variation of slip stiffness Kfx/Fz with load"
+        },
+        {
+          "line": 64,
+          "source": "PKY3 = TIRparam.PKY3;           % Exponent in slip stiffness Kfx/Fz with load"
+        },
+        {
+          "line": 65,
+          "source": "PHY1 = TIRparam.PHY1;           % Horizontal shift Shx at Fznom"
+        },
+        {
+          "line": 66,
+          "source": "PHY2 = TIRparam.PHY2;           % Variation of shift Shx with load"
+        },
+        {
+          "line": 67,
+          "source": "PHY3 = TIRparam.PHY3;           % Variation of shift Shx with load"
+        },
+        {
+          "line": 68,
+          "source": "PVY1 = TIRparam.PVY1;           % Vertical shift Svx/Fz at Fznom"
+        },
+        {
+          "line": 69,
+          "source": "PVY2 = TIRparam.PVY2;           % Variation of shift Svx/Fz with load"
+        },
+        {
+          "line": 70,
+          "source": "PVY3 = TIRparam.PVY3;           % Vertical shift Svx/Fz at Fznom"
+        },
+        {
+          "line": 71,
+          "source": "PVY4 = TIRparam.PVY4;           % Variation of shift Svx/Fz with load"
+        },
+        {
+          "line": 74,
+          "source": "GAMMAY = GAMMA .* LGAY;"
+        },
+        {
+          "line": 75,
+          "source": "SHY = (PHY1 + PHY2 .* DFZ) .* LHY + PHY3 .* GAMMAY;"
+        },
+        {
+          "line": 76,
+          "source": "ALPHAY = ALPHA + SHY;"
+        },
+        {
+          "line": 77,
+          "source": "CY = PCY1 .* LCY;"
+        },
+        {
+          "line": 78,
+          "source": "MUY = (PDY1 + PDY2 .* DFZ) .* (1 - PDY3 .* GAMMAY.^2) .* LMUY;"
+        },
+        {
+          "line": 79,
+          "source": "DY = MUY .* Fz;"
+        },
+        {
+          "line": 80,
+          "source": "EY = (PEY1 + PEY2 .* DFZ) .* (1 - (PEY3 + PEY4 .* GAMMAY) .* sign(ALPHAY)) .* LEY;"
+        },
+        {
+          "line": 81,
+          "source": "KY = PKY1 .* FZ0 .* sin(2 * atan(Fz ./ (PKY2 .* FZ0 .* LFZO))) .* (1 - PKY3 .* abs(GAMMAY)) .* LFZO .* LKY;"
+        },
+        {
+          "line": 82,
+          "source": "BY = KY ./ (CY .* DY);"
+        },
+        {
+          "line": 83,
+          "source": "SVY = Fz .* ((PVY1 + PVY2 .* DFZ) .* LVY + (PVY3 + PVY4 .* DFZ) .* GAMMAY) .* LMUY;"
+        },
+        {
+          "line": 85,
+          "source": "FY0 = DY .* sin(CY .* atan(BY .* ALPHAY - EY .* (BY .* ALPHAY - atan(BY .* ALPHAY)))) + SVY;"
+        },
+        {
+          "line": 90,
+          "source": "RBY1 = TIRparam.RBY1;           % Slope factor for combined slip Fx reduction"
+        },
+        {
+          "line": 91,
+          "source": "RBY2 = TIRparam.RBY2;           % Variation of slope Fx reduction with kappa"
+        },
+        {
+          "line": 92,
+          "source": "RBY3 = TIRparam.RBY3;           % Variation of slope Fx reduction with kappa"
+        },
+        {
+          "line": 93,
+          "source": "RCY1 = TIRparam.RCY1;           % Shape factor for combined slip Fx reduction"
+        },
+        {
+          "line": 94,
+          "source": "REY1 = TIRparam.REY1;           % Curvature factor of combined Fx"
+        },
+        {
+          "line": 95,
+          "source": "REY2 = TIRparam.REY2;           % Curvature factor of combined Fx with load"
+        },
+        {
+          "line": 96,
+          "source": "RHY1 = TIRparam.RHY1;           % Shift factor for combined slip Fx reduction"
+        },
+        {
+          "line": 97,
+          "source": "RHY2 = TIRparam.RHY2;           % Shift factor for combined slip Fx reduction"
+        },
+        {
+          "line": 98,
+          "source": "RVY1 = TIRparam.RVY1;           % Shift factor for combined slip Fx reduction"
+        },
+        {
+          "line": 99,
+          "source": "RVY2 = TIRparam.RVY2;           % Shift factor for combined slip Fx reduction"
+        },
+        {
+          "line": 100,
+          "source": "RVY3 = TIRparam.RVY3;           % Shift factor for combined slip Fx reduction"
+        },
+        {
+          "line": 101,
+          "source": "RVY4 = TIRparam.RVY4;           % Shift factor for combined slip Fx reduction"
+        },
+        {
+          "line": 102,
+          "source": "RVY5 = TIRparam.RVY5;           % Shift factor for combined slip Fx reduction"
+        },
+        {
+          "line": 103,
+          "source": "RVY6 = TIRparam.RVY6;           % Shift factor for combined slip Fx reduction"
+        },
+        {
+          "line": 104,
+          "source": "PTY1 = TIRparam.PTY1;           % Shift factor for combined slip Fx reduction"
+        },
+        {
+          "line": 105,
+          "source": "PTY2 = TIRparam.PTY2;           % Shift factor for combined slip Fx reduction"
+        },
+        {
+          "line": 108,
+          "source": "SHYK = RHY1 + RHY2 .* DFZ;"
+        },
+        {
+          "line": 109,
+          "source": "KAPPAS = KAPPA + SHYK;"
+        },
+        {
+          "line": 110,
+          "source": "BYK = RBY1 .* cos(atan(RBY2 .* (ALPHA - RBY3))) .* LYKA;"
+        },
+        {
+          "line": 111,
+          "source": "CYK = RCY1;"
+        },
+        {
+          "line": 112,
+          "source": "EYK = REY1 + REY2 * DFZ;"
+        },
+        {
+          "line": 113,
+          "source": "DYK = FY0 ./ (cos(CYK .* atan(BYK .* SHYK - EYK .* (BYK .* SHYK - atan(BYK .* SHYK)))));"
+        },
+        {
+          "line": 114,
+          "source": "DVYK = MUY .* Fz .* (RVY1 + RVY2 .* DFZ + RVY3 .* GAMMA) .* cos(atan(RVY4 .* ALPHA));"
+        },
+        {
+          "line": 115,
+          "source": "SVYK = DVYK .* sin(RVY5 .* atan(RVY6 .* KAPPA)) .* LVYKA;"
+        },
+        {
+          "line": 116,
+          "source": "GYK0 = cos(CYK .* atan(BYK .* KAPPAS - EYK .* (BYK .* KAPPAS - atan(BYK .* KAPPAS))));"
+        },
+        {
+          "line": 117,
+          "source": "GYK = GYK0 ./ (cos(CYK .* atan(BYK .* SHYK - EYK .* (BYK .* SHYK - atan(BYK .* SHYK)))));"
+        },
+        {
+          "line": 119,
+          "source": "FY = FY0 .* GYK + SVYK;"
+        }
+      ],
+      "source_lines": 120,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-008",
+        "F-009",
+        "TYR-01",
+        "TYR-02",
+        "TYR-03",
+        "TYR-04",
+        "TYR-05",
+        "TYR-06",
+        "TYR-07"
+      ]
     },
     {
       "id": "VE-M014",
@@ -314,14 +1618,307 @@
       "main_solver_call_sites": null,
       "classification": "not established or helper; inspect historical review",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments and historical review §3: Fz N, alpha/gamma degrees at MF52 boundary, kappa dimensionless, force N; reconcile adapter conventions per function",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "zero load/contact, declared parameter domain, signs and extrapolation policy must be qualified",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
-      "target": "Tire",
+      "target": "Tire component; shared pure/combined-slip physics, separate solver inversion",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "file identity and historical review only"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function FY = MF52_Fy_ps(ALPHA,Fz_r,GAMMA,KAPPA,TIRparam)",
+      "equation_statements": [
+        {
+          "line": 5,
+          "source": "FZ0   = TIRparam.FNOMIN;            % [N] Nominal wheel load"
+        },
+        {
+          "line": 6,
+          "source": "R0    = TIRparam.UNLOADED_RADIUS;   % [m] Unloaded tire radius"
+        },
+        {
+          "line": 9,
+          "source": "FZMIN = TIRparam.FZMIN;             % [N] Minimum wheel load"
+        },
+        {
+          "line": 10,
+          "source": "FZMAX = TIRparam.FZMAX;             % [N] Maximum wheel load"
+        },
+        {
+          "line": 13,
+          "source": "LFZO  = TIRparam.LFZO;          % Scale factor of nominal (rated) load"
+        },
+        {
+          "line": 14,
+          "source": "LCX   = TIRparam.LCX;           % Scale factor of Fx shape factor"
+        },
+        {
+          "line": 15,
+          "source": "LMUX  = TIRparam.LMUX;          % Scale factor of Fx peak friction coefficient"
+        },
+        {
+          "line": 16,
+          "source": "LEX   = TIRparam.LEX;           % Scale factor of Fx curvature factor"
+        },
+        {
+          "line": 17,
+          "source": "LKX   = TIRparam.LKX;           % Scale factor of Fx slip stiffness"
+        },
+        {
+          "line": 18,
+          "source": "LHX   = TIRparam.LHX;           % Scale factor of Fx horizontal shift"
+        },
+        {
+          "line": 19,
+          "source": "LVX   = TIRparam.LVX;           % Scale factor of Fx vertical shift"
+        },
+        {
+          "line": 20,
+          "source": "LGAX  = TIRparam.LGAX;          % Scale factor of camber for Fx"
+        },
+        {
+          "line": 21,
+          "source": "LCY   = TIRparam.LCY;\t\t\t% Scale factor of Fy shape factor"
+        },
+        {
+          "line": 22,
+          "source": "LMUY  = TIRparam.LMUY;          % Scale factor of Fy peak friction coefficient"
+        },
+        {
+          "line": 23,
+          "source": "LEY   = TIRparam.LEY;           % Scale factor of Fy curvature factor"
+        },
+        {
+          "line": 24,
+          "source": "LKY   = TIRparam.LKY;           % Scale factor of Fy cornering stiffness"
+        },
+        {
+          "line": 25,
+          "source": "LHY   = TIRparam.LHY;           % Scale factor of Fy horizontal shift"
+        },
+        {
+          "line": 26,
+          "source": "LVY   = TIRparam.LVY;           % Scale factor of Fy vertical shift"
+        },
+        {
+          "line": 27,
+          "source": "LGAY  = TIRparam.LGAY;          % Scale factor of camber for Fy"
+        },
+        {
+          "line": 28,
+          "source": "LTR   = TIRparam.LTR;           % Scale factor of Peak of pneumatic trail"
+        },
+        {
+          "line": 29,
+          "source": "LRES  = TIRparam.LRES;          % Scale factor for offset of residual torque"
+        },
+        {
+          "line": 30,
+          "source": "LGAZ  = TIRparam.LGAZ;          % Scale factor of camber for Mz"
+        },
+        {
+          "line": 31,
+          "source": "LXAL  = TIRparam.LXAL;          % Scale factor of alpha influence on Fx"
+        },
+        {
+          "line": 32,
+          "source": "LYKA  = TIRparam.LYKA;\t\t\t% Scale factor of alpha influence on Fy"
+        },
+        {
+          "line": 33,
+          "source": "LVYKA = TIRparam.LYKA;\t\t\t% Scale factor of kappa induced Fy"
+        },
+        {
+          "line": 34,
+          "source": "LS    = TIRparam.LS;\t\t\t% Scale factor of Moment arm of Fx"
+        },
+        {
+          "line": 35,
+          "source": "LSGKP = TIRparam.LSGKP;"
+        },
+        {
+          "line": 36,
+          "source": "LSGAL = TIRparam.LSGAL;"
+        },
+        {
+          "line": 37,
+          "source": "LGYR  = TIRparam.LGYR;"
+        },
+        {
+          "line": 38,
+          "source": "LMX   = TIRparam.LMX;\t\t\t% Scale factor of overturning couple"
+        },
+        {
+          "line": 39,
+          "source": "LVMX  = TIRparam.LVMX;          % Scale factor of Mx vertical shift"
+        },
+        {
+          "line": 40,
+          "source": "LMY   = TIRparam.LMY;           % Scale factor of rolling resistance torque"
+        },
+        {
+          "line": 42,
+          "source": "ALPHA  =  ALPHA.*pi/180;    % [rad] Slip angle"
+        },
+        {
+          "line": 43,
+          "source": "Fz     =  Fz_r;             % [N]   Wheel load"
+        },
+        {
+          "line": 44,
+          "source": "GAMMA  =  GAMMA.*pi/180;    % [rad] Camber angle"
+        },
+        {
+          "line": 46,
+          "source": "GAMMAY = GAMMA .* LGAY; %31 (%48 lgay=lg"
+        },
+        {
+          "line": 47,
+          "source": "GAMMAZ = GAMMA .* LGAZ; %47 (%63 lgaz = lg"
+        },
+        {
+          "line": 48,
+          "source": "FZ0PR  = FZ0  .*  LFZO; %15,  NEED LFZO NOT LFZ0 TO MATCH TIRE PROP FILE"
+        },
+        {
+          "line": 49,
+          "source": "DFZ    = (Fz - FZ0PR) ./ FZ0PR; %14,  (%30)"
+        },
+        {
+          "line": 54,
+          "source": "PCY1 = TIRparam.PCY1;           % Shape faxtor Cfx for longitudinal force"
+        },
+        {
+          "line": 55,
+          "source": "PDY1 = TIRparam.PDY1;           % Longitudinal friction Mux at Fznom"
+        },
+        {
+          "line": 56,
+          "source": "PDY2 = TIRparam.PDY2;           % Variation of friction Mux with load"
+        },
+        {
+          "line": 57,
+          "source": "PDY3 = TIRparam.PDY3;           % Variation of friction Mux with camber"
+        },
+        {
+          "line": 58,
+          "source": "PEY1 = TIRparam.PEY1;           % Longitudinal curvature Efx at Fznom"
+        },
+        {
+          "line": 59,
+          "source": "PEY2 = TIRparam.PEY2;           % Variation of curvature Efx with load"
+        },
+        {
+          "line": 60,
+          "source": "PEY3 = TIRparam.PEY3;           % Variation of curvature Efx with load squared"
+        },
+        {
+          "line": 61,
+          "source": "PEY4 = TIRparam.PEY4;           % Factor in curvature Efx while driving"
+        },
+        {
+          "line": 62,
+          "source": "PKY1 = TIRparam.PKY1;           % Longitudinal slip stiffness Kfx/Fz at Fznom"
+        },
+        {
+          "line": 63,
+          "source": "PKY2 = TIRparam.PKY2;           % Variation of slip stiffness Kfx/Fz with load"
+        },
+        {
+          "line": 64,
+          "source": "PKY3 = TIRparam.PKY3;           % Exponent in slip stiffness Kfx/Fz with load"
+        },
+        {
+          "line": 65,
+          "source": "PHY1 = TIRparam.PHY1;           % Horizontal shift Shx at Fznom"
+        },
+        {
+          "line": 66,
+          "source": "PHY2 = TIRparam.PHY2;           % Variation of shift Shx with load"
+        },
+        {
+          "line": 67,
+          "source": "PHY3 = TIRparam.PHY3;           % Variation of shift Shx with load"
+        },
+        {
+          "line": 68,
+          "source": "PVY1 = TIRparam.PVY1;           % Vertical shift Svx/Fz at Fznom"
+        },
+        {
+          "line": 69,
+          "source": "PVY2 = TIRparam.PVY2;           % Variation of shift Svx/Fz with load"
+        },
+        {
+          "line": 70,
+          "source": "PVY3 = TIRparam.PVY3;           % Vertical shift Svx/Fz at Fznom"
+        },
+        {
+          "line": 71,
+          "source": "PVY4 = TIRparam.PVY4;           % Variation of shift Svx/Fz with load"
+        },
+        {
+          "line": 74,
+          "source": "GAMMAY = GAMMA .* LGAY;"
+        },
+        {
+          "line": 75,
+          "source": "SHY = (PHY1 + PHY2 .* DFZ) .* LHY + PHY3 .* GAMMAY;"
+        },
+        {
+          "line": 76,
+          "source": "ALPHAY = ALPHA + SHY;"
+        },
+        {
+          "line": 77,
+          "source": "CY = PCY1 .* LCY;"
+        },
+        {
+          "line": 78,
+          "source": "MUY = (PDY1 + PDY2 .* DFZ) .* (1 - PDY3 .* GAMMAY.^2) .* LMUY;"
+        },
+        {
+          "line": 79,
+          "source": "DY = MUY .* Fz;"
+        },
+        {
+          "line": 80,
+          "source": "EY = (PEY1 + PEY2 .* DFZ) .* (1 - (PEY3 + PEY4 .* GAMMAY) .* sign(ALPHAY)) .* LEY;"
+        },
+        {
+          "line": 81,
+          "source": "KY = PKY1 .* FZ0 .* sin(2 * atan(Fz ./ (PKY2 .* FZ0 .* LFZO))) .* (1 - PKY3 .* abs(GAMMAY)) .* LFZO .* LKY;"
+        },
+        {
+          "line": 82,
+          "source": "BY = KY ./ (CY .* DY);"
+        },
+        {
+          "line": 83,
+          "source": "SVY = Fz .* ((PVY1 + PVY2 .* DFZ) .* LVY + (PVY3 + PVY4 .* DFZ) .* GAMMAY) .* LMUY;"
+        },
+        {
+          "line": 85,
+          "source": "FY0 = DY .* sin(CY .* atan(BY .* ALPHAY - EY .* (BY .* ALPHAY - atan(BY .* ALPHAY)))) + SVY;"
+        },
+        {
+          "line": 87,
+          "source": "FY = FY0;"
+        }
+      ],
+      "source_lines": 88,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-008",
+        "F-009",
+        "TYR-01",
+        "TYR-02",
+        "TYR-03",
+        "TYR-04",
+        "TYR-05",
+        "TYR-06",
+        "TYR-07"
+      ]
     },
     {
       "id": "VE-M015",
@@ -564,14 +2161,47 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments and historical review §3: Fz N, alpha/gamma degrees at MF52 boundary, kappa dimensionless, force N; reconcile adapter conventions per function",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "zero load/contact, declared parameter domain, signs and extrapolation policy must be qualified",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
-      "target": "Tire",
+      "target": "Tire component; shared pure/combined-slip physics, separate solver inversion",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [Rdyn_fl, Rdyn_fr, Rdyn_rl, Rdyn_rr] = calculateDynRadii(R0, FWZ_vl, FWZ_vr, FWZ_hl, FWZ_hr, cZ_vl, cZ_vr, cZ_hr, cZ_hl)",
+      "equation_statements": [
+        {
+          "line": 10,
+          "source": "Rdyn_fl = R0 - FWZ_vl/cZ_vl;    % [m] Dynamic front left tire radius (Dynamischer Reifenradius)"
+        },
+        {
+          "line": 11,
+          "source": "Rdyn_fr = R0 - FWZ_vr/cZ_vr;    % [m] Dynamic front right tire radius (Dynamischer Reifenradius)"
+        },
+        {
+          "line": 12,
+          "source": "Rdyn_rl = R0 - FWZ_hl/cZ_hl;    % [m] Dynamic rear left tire radius (Dynamischer Reifenradius)"
+        },
+        {
+          "line": 13,
+          "source": "Rdyn_rr = R0 - FWZ_hr/cZ_hr;    % [m] Dynamic rear right tire radius (Dynamischer Reifenradius)"
+        }
+      ],
+      "source_lines": 14,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-008",
+        "F-009",
+        "TYR-01",
+        "TYR-02",
+        "TYR-03",
+        "TYR-04",
+        "TYR-05",
+        "TYR-06",
+        "TYR-07"
+      ]
     },
     {
       "id": "VE-M025",
@@ -619,14 +2249,115 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments and historical review §3: Fz N, alpha/gamma degrees at MF52 boundary, kappa dimensionless, force N; reconcile adapter conventions per function",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "fixed alpha grid 0:0.025:12 deg; peak selection and accuracy unresolved",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
-      "target": "Tire",
+      "target": "Tire component; shared pure/combined-slip physics, separate solver inversion",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [FWYmax_fl, FWYmax_fr, FWYmax_rl, FWYmax_rr, FWYmax_f, FWYmax_r, alpha_f, alpha_r] = calculateLatTireforces(FWZ_vl, FWZ_vr, FWZ_hl, FWZ_hr, GAMMA, TIRparam, alpha_f, alpha_r)",
+      "equation_statements": [
+        {
+          "line": 10,
+          "source": "FWYmax_fl = max(abs(MF52_Fy_cs(alpha_f,FWZ_vl,GAMMA,0,TIRparam))); % [N] Maximum transmissible front left wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 11,
+          "source": "FWYmax_fr = max(abs(MF52_Fy_cs(alpha_f,FWZ_vr,GAMMA,0,TIRparam))); % [N] Maximum transmissible front right wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 12,
+          "source": "FWYmax_rl = max(abs(MF52_Fy_cs(alpha_r,FWZ_hl,GAMMA,0,TIRparam))); % [N] Maximum transmissible rear left wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 13,
+          "source": "FWYmax_rr = max(abs(MF52_Fy_cs(alpha_r,FWZ_hr,GAMMA,0,TIRparam))); % [N] Maximum transmissible rear right wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 15,
+          "source": "x = 0:0.025:12; % Slip angle range [deg]"
+        },
+        {
+          "line": 18,
+          "source": "FWYmax_fl = abs(MF52_Fy_cs(x,FWZ_vl,GAMMA,0,TIRparam)); % [N] Maximum transmissible front left wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 21,
+          "source": "[FWYmax_fl, index] = max(FWYmax_fl);"
+        },
+        {
+          "line": 24,
+          "source": "alpha_fl = x(index);"
+        },
+        {
+          "line": 27,
+          "source": "FWYmax_fr = abs(MF52_Fy_cs(x,FWZ_vr,GAMMA,0,TIRparam)); % [N] Maximum transmissible front right wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 30,
+          "source": "[FWYmax_fr, index] = max(FWYmax_fr);"
+        },
+        {
+          "line": 33,
+          "source": "alpha_fr = x(index);"
+        },
+        {
+          "line": 36,
+          "source": "FWYmax_rl = abs(MF52_Fy_cs(x,FWZ_hl,GAMMA,0,TIRparam)); % [N] Maximum transmissible rear left wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 39,
+          "source": "[FWYmax_rl, index] = max(FWYmax_rl);"
+        },
+        {
+          "line": 42,
+          "source": "alpha_rl = x(index);"
+        },
+        {
+          "line": 45,
+          "source": "FWYmax_rr = abs(MF52_Fy_cs(x,FWZ_hr,GAMMA,0,TIRparam)); % [N] Maximum transmissible rear right wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 48,
+          "source": "[FWYmax_rr, index] = max(FWYmax_rr);"
+        },
+        {
+          "line": 51,
+          "source": "alpha_rr = x(index);"
+        },
+        {
+          "line": 53,
+          "source": "alpha_f = max(alpha_fr, alpha_fl);"
+        },
+        {
+          "line": 54,
+          "source": "alpha_r = max(alpha_rr, alpha_rl);"
+        },
+        {
+          "line": 57,
+          "source": "FWYmax_f = FWYmax_fl + FWYmax_fr;    % [N] Maximum transmissible front axle force (Maximal übertragbare Achskraft)"
+        },
+        {
+          "line": 58,
+          "source": "FWYmax_r = FWYmax_rl + FWYmax_rr;    % [N] Maximum transmissible rear axle force (Maximal übertragbare Achskraft)"
+        }
+      ],
+      "source_lines": 59,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-008",
+        "F-009",
+        "TYR-01",
+        "TYR-02",
+        "TYR-03",
+        "TYR-04",
+        "TYR-05",
+        "TYR-06",
+        "TYR-07"
+      ]
     },
     {
       "id": "VE-M027",
@@ -645,14 +2376,71 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments and historical review §3: Fz N, alpha/gamma degrees at MF52 boundary, kappa dimensionless, force N; reconcile adapter conventions per function",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "fixed kappa grid 0:0.01:0.2; peak selection and combined-slip semantics unresolved",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
-      "target": "Tire",
+      "target": "Tire component; shared pure/combined-slip physics, separate solver inversion",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [FWXmax_fl, FWXmax_fr, FWXmax_rl, FWXmax_rr, FWXmax_f, FWXmax_r] = calculateLongiTireforces(FWZ_vl, FWZ_vr,FWZ_hl, FWZ_hr, GAMMA, TIRparam, alpha_f, alpha_r)",
+      "equation_statements": [
+        {
+          "line": 10,
+          "source": "FWXmax_fl = max(abs(MF52_Fx_cs(alpha_f,FWZ_vl,GAMMA,0:0.01:0.2,TIRparam)));   % [N] Maximum transmissible front left wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 11,
+          "source": "FWXmax_fr = max(abs(MF52_Fx_cs(alpha_f,FWZ_vr,GAMMA,0:0.01:0.2,TIRparam)));   % [N] Maximum transmissible front right wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 12,
+          "source": "FWXmax_rl = max(abs(MF52_Fx_cs(alpha_r,FWZ_hl,GAMMA,0:0.01:0.2,TIRparam)));   % [N] Maximum transmissible rear left wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 13,
+          "source": "FWXmax_rr = max(abs(MF52_Fx_cs(alpha_r,FWZ_hr,GAMMA,0:0.01:0.2,TIRparam)));   % [N] Maximum transmissible rear right wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 15,
+          "source": "FWXmax_fl = max(abs(MF52_Fx_cs(0,FWZ_vl,GAMMA,0:0.01:0.2,TIRparam)));   % [N] Maximum transmissible front left wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 16,
+          "source": "FWXmax_fr = max(abs(MF52_Fx_cs(0,FWZ_vr,GAMMA,0:0.01:0.2,TIRparam)));   % [N] Maximum transmissible front right wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 17,
+          "source": "FWXmax_rl = max(abs(MF52_Fx_cs(0,FWZ_hl,GAMMA,0:0.01:0.2,TIRparam)));   % [N] Maximum transmissible rear left wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 18,
+          "source": "FWXmax_rr = max(abs(MF52_Fx_cs(0,FWZ_hr,GAMMA,0:0.01:0.2,TIRparam)));   % [N] Maximum transmissible rear right wheel force (Maximal übertragbare Radkraft)"
+        },
+        {
+          "line": 21,
+          "source": "FWXmax_f = FWXmax_fl + FWXmax_fr;                                       % [N] Maximum transmissible front axle force (Maximal übertragbare Achskraft)"
+        },
+        {
+          "line": 22,
+          "source": "FWXmax_r = FWXmax_rl + FWXmax_rr;                                       % [N] Maximum transmissible rear axle force (Maximal übertragbare Achskraft)"
+        }
+      ],
+      "source_lines": 23,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-008",
+        "F-009",
+        "TYR-01",
+        "TYR-02",
+        "TYR-03",
+        "TYR-04",
+        "TYR-05",
+        "TYR-06",
+        "TYR-07"
+      ]
     },
     {
       "id": "VE-M028",
@@ -802,14 +2590,47 @@
       ],
       "classification": "direct lexical main solver call",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments and historical review §3: Fz N, alpha/gamma degrees at MF52 boundary, kappa dimensionless, force N; reconcile adapter conventions per function",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "zero load/contact, declared parameter domain, signs and extrapolation policy must be qualified",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
-      "target": "Tire",
+      "target": "Tire component; shared pure/combined-slip physics, separate solver inversion",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "source call-sites or equation summary; detailed contract pending"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [cZ_fl, cZ_fr, cZ_rl, cZ_rr] = calculateVtirestiff(Fz, cZ_tire, FWZ_fl, FWZ_fr, FWZ_rl, FWZ_rr)",
+      "equation_statements": [
+        {
+          "line": 10,
+          "source": "cZ_fl = interp1(Fz,cZ_tire,FWZ_fl,'linear','extrap'); % [N/m] Interpolated tire stiffness (Reifensteifigkeit interpoliert)"
+        },
+        {
+          "line": 11,
+          "source": "cZ_fr = interp1(Fz,cZ_tire,FWZ_fr,'linear','extrap'); % [N/m] Interpolated tire stiffness (Reifensteifigkeit interpoliert)"
+        },
+        {
+          "line": 12,
+          "source": "cZ_rl = interp1(Fz,cZ_tire,FWZ_rl,'linear','extrap'); % [N/m] Interpolated tire stiffness (Reifensteifigkeit interpoliert)"
+        },
+        {
+          "line": 13,
+          "source": "cZ_rr = interp1(Fz,cZ_tire,FWZ_rr,'linear','extrap'); % [N/m] Interpolated tire stiffness (Reifensteifigkeit interpoliert)"
+        }
+      ],
+      "source_lines": 14,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-008",
+        "F-009",
+        "TYR-01",
+        "TYR-02",
+        "TYR-03",
+        "TYR-04",
+        "TYR-05",
+        "TYR-06",
+        "TYR-07"
+      ]
     },
     {
       "id": "VE-M034",
@@ -973,14 +2794,115 @@
       "main_solver_call_sites": null,
       "classification": "not established or helper; inspect historical review",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments and historical review §3: Fz N, alpha/gamma degrees at MF52 boundary, kappa dimensionless, force N; reconcile adapter conventions per function",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "zero load/contact, declared parameter domain, signs and extrapolation policy must be qualified",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
-      "target": "Tire",
+      "target": "Tire component; shared pure/combined-slip physics, separate solver inversion",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "file identity and historical review only"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function originalTyre = loadTIR(FileNameLocation)",
+      "equation_statements": [
+        {
+          "line": 7,
+          "source": "fileID = fopen(FileNameLocation,'r'); % Open file filename for reading ('r')"
+        },
+        {
+          "line": 9,
+          "source": "counter = 0;"
+        },
+        {
+          "line": 10,
+          "source": "LineNumber = 0;"
+        },
+        {
+          "line": 15,
+          "source": "currentLine = fgetl(fileID);"
+        },
+        {
+          "line": 16,
+          "source": "LineNumber = LineNumber + 1;"
+        },
+        {
+          "line": 22,
+          "source": "counter = counter + 1;"
+        },
+        {
+          "line": 25,
+          "source": "index1 = strfind(currentLine, '=') + 1;"
+        },
+        {
+          "line": 26,
+          "source": "index2 = strfind(currentLine, '$') - 1;"
+        },
+        {
+          "line": 29,
+          "source": "value = currentLine(1:index1-2);"
+        },
+        {
+          "line": 30,
+          "source": "MFParamName{counter,1} = strtrim(value);"
+        },
+        {
+          "line": 33,
+          "source": "value = currentLine(index1:end);"
+        },
+        {
+          "line": 34,
+          "source": "MFParamValue{counter,1} = strtrim(value);"
+        },
+        {
+          "line": 36,
+          "source": "value = currentLine(index1:index2);"
+        },
+        {
+          "line": 37,
+          "source": "MFParamValue{counter,1} = strtrim(value);"
+        },
+        {
+          "line": 40,
+          "source": "value = currentLine(index2+1:end);"
+        },
+        {
+          "line": 41,
+          "source": "MFParamDescription{counter,1} = strtrim(value);"
+        },
+        {
+          "line": 57,
+          "source": "indSecondMass = find(strcmp(MFParamName,'MASS'),1,'last');"
+        },
+        {
+          "line": 58,
+          "source": "MFParamName(indSecondMass) = {'MASS1'};"
+        },
+        {
+          "line": 65,
+          "source": "originalTyre.(MFParamName{ii}) = str2double(MFParamValue{ii});"
+        },
+        {
+          "line": 67,
+          "source": "originalTyre.(MFParamName{ii}) = MFParamValue{ii};"
+        },
+        {
+          "line": 75,
+          "source": "originalTyre.TIRDescription.(MFParamName{jj}) = MFParamDescription{jj};"
+        }
+      ],
+      "source_lines": 80,
+      "known_findings": [
+        "F-002",
+        "F-003",
+        "F-008",
+        "F-009",
+        "TYR-01",
+        "TYR-02",
+        "TYR-03",
+        "TYR-04",
+        "TYR-05",
+        "TYR-06",
+        "TYR-07"
+      ]
     },
     {
       "id": "VE-M041",
@@ -1073,6 +2995,75 @@
       "target": "Track geometry",
       "reuse": "port or extract subject to independent qualification",
       "review_status": "file identity and historical review only"
+    }
+  ],
+  "source_audits": [
+    {
+      "scope": "Tire family",
+      "status": "static",
+      "source_commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+      "records": [
+        {
+          "id": "VE-M010",
+          "name": "MF52_ALPHA_cs",
+          "statements": 68,
+          "signature": "function ALPHA = MF52_ALPHA_cs(FY,Fz_r,GAMMA,TIRparam)"
+        },
+        {
+          "id": "VE-M011",
+          "name": "MF52_Fx_cs",
+          "statements": 80,
+          "signature": "function FX = MF52_Fx_cs(ALPHA,Fz_r,GAMMA,KAPPA,TIRparam)"
+        },
+        {
+          "id": "VE-M012",
+          "name": "MF52_Fx_ps",
+          "statements": 66,
+          "signature": "function FX = MF52_Fx_ps(ALPHA,Fz_r,GAMMA,KAPPA,TIRparam)"
+        },
+        {
+          "id": "VE-M013",
+          "name": "MF52_Fy_cs",
+          "statements": 95,
+          "signature": "function FY = MF52_Fy_cs(ALPHA,Fz_r,GAMMA,KAPPA,TIRparam)"
+        },
+        {
+          "id": "VE-M014",
+          "name": "MF52_Fy_ps",
+          "statements": 69,
+          "signature": "function FY = MF52_Fy_ps(ALPHA,Fz_r,GAMMA,KAPPA,TIRparam)"
+        },
+        {
+          "id": "VE-M024",
+          "name": "calculateDynRadii",
+          "statements": 4,
+          "signature": "function [Rdyn_fl, Rdyn_fr, Rdyn_rl, Rdyn_rr] = calculateDynRadii(R0, FWZ_vl, FWZ_vr, FWZ_hl, FWZ_hr, cZ_vl, cZ_vr, cZ_hr, cZ_hl)"
+        },
+        {
+          "id": "VE-M026",
+          "name": "calculateLatTireforces",
+          "statements": 21,
+          "signature": "function [FWYmax_fl, FWYmax_fr, FWYmax_rl, FWYmax_rr, FWYmax_f, FWYmax_r, alpha_f, alpha_r] = calculateLatTireforces(FWZ_vl, FWZ_vr, FWZ_hl, FWZ_hr, GAMMA, TIRparam, alpha_f, alpha_r)"
+        },
+        {
+          "id": "VE-M027",
+          "name": "calculateLongiTireforces",
+          "statements": 10,
+          "signature": "function [FWXmax_fl, FWXmax_fr, FWXmax_rl, FWXmax_rr, FWXmax_f, FWXmax_r] = calculateLongiTireforces(FWZ_vl, FWZ_vr,FWZ_hl, FWZ_hr, GAMMA, TIRparam, alpha_f, alpha_r)"
+        },
+        {
+          "id": "VE-M033",
+          "name": "calculateVtirestiff",
+          "statements": 4,
+          "signature": "function [cZ_fl, cZ_fr, cZ_rl, cZ_rr] = calculateVtirestiff(Fz, cZ_tire, FWZ_fl, FWZ_fr, FWZ_rl, FWZ_rr)"
+        },
+        {
+          "id": "VE-M040",
+          "name": "loadTIR",
+          "statements": 21,
+          "signature": "function originalTyre = loadTIR(FileNameLocation)"
+        }
+      ]
     }
   ]
 }
