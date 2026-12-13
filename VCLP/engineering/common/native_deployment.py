@@ -1,6 +1,7 @@
 """Local Engineering deployment service over the prelinked host owner."""
 
 from hashlib import sha256
+import json
 from secrets import token_hex
 
 from engineering.common.session import EngineeringSession
@@ -74,6 +75,16 @@ class NativeOwnerPipe:
         return candidate, NativePublication(int(generation), (int(bits), int(independent)))
 
 
+def resource_report(profile, path):
+    from core.admission.resources import evaluate
+
+    with path.open('rb') as stream:
+        raw = stream.read(1024 * 1024 + 1)
+    if len(raw) > 1024 * 1024:
+        raise ValueError('Resource artifact exceeds the host bound')
+    return evaluate(profile, json.loads(raw))
+
+
 class EngineeringDeployment:
     """Host composition of the existing staging, admission and deployment owners."""
 
@@ -82,21 +93,34 @@ class EngineeringDeployment:
         self.manifests = frozenset(profile["manifest_digests"])
         self.staging = ComponentStaging(root / "stage", profile["components"])
         self.owner = owner
+        self.resource_profile = profile.get("resource_profile")
         self.runtime = PrelinkedDeployment(owner, target=profile["target"],
                                            fixed_components=tuple(profile["fixed_components"]),
                                            candidates=profile["candidates"])
+
+        def resources(manifest, components):
+            self.runtime.check_candidate(manifest)
+            return self.resource_profile is None or resource_report(
+                self.resource_profile, components[manifest.resources])['admitted']
 
         def admit(actor, raw):
             return admit_deployment(
                 raw, actor=actor, authorize=authorize, hardware=profile["hardware"],
                 catalog=profile["catalog"], abi=tuple(profile["abi"]), staging=self.staging,
                 verify_bundle=lambda data, _: sha256(data).hexdigest() in self.manifests,
-                admit_resources=lambda manifest, _: self.runtime.check_candidate(manifest) is not None)
+                admit_resources=resources)
 
         self.deployment = LocalDeployment(root / "state.json", authorize=authorize, admit=admit,
                                           runtime=self.runtime, read_generation=lambda: self.runtime.verified_generation)
         self.session = EngineeringSession(principal, calibration=None, authorize=authorize,
                                           deployment_service=self.deployment)
+
+    def describe_resources(self, raw):
+        manifest = DeploymentManifest.parse(raw)
+        self._check_manifest(manifest, raw, 'read')
+        if self.resource_profile is None:
+            return {'scope': 'UNCONFIGURED', 'physical_timing': 'UNKNOWN'}
+        return resource_report(self.resource_profile, self.staging.verify_component(manifest.resources))
 
     def transfer_status(self, raw):
         manifest = DeploymentManifest.parse(raw)

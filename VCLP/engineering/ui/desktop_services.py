@@ -154,6 +154,7 @@ class DesktopServices:
             for label, command, fields in (
                 ('native_readback', 'deploy-readback', {}),
                 ('staged_artifacts', 'deploy-stage', {'manifest': raw.decode('utf-8')}),
+                ('resources', 'deploy-resource-admission', {'manifest': raw.decode('utf-8')}),
                 ('admission', 'deploy-validate', {'manifest': raw.decode('utf-8')}),
             ):
                 try:

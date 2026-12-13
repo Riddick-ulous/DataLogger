@@ -56,11 +56,12 @@ class NetworkEngineering(unittest.TestCase):
             sleep(.025)
         self.fail("no native samples")
 
-    def deployment_profile(self, root):
+    def deployment_profile(self, root, *, admission=None):
         def digest(data):
             return sha256(data).hexdigest()
 
-        fixed = [b"firmware", b"dataset", b"logging", b"resources"]
+        fixed = [b"firmware", b"dataset", b"logging",
+                 b"resources" if admission is None else json.dumps(admission[1]).encode()]
         ref = lambda data: "sha256:" + digest(data)
         manifests = [json.dumps({"deployment_id": ref(b"manifest:" + app),
                                  "project_id": str(UUID(int=1)), "variant_id": str(UUID(int=2)),
@@ -74,7 +75,8 @@ class NetworkEngineering(unittest.TestCase):
                                        "components": {digest(data): len(data) for data in fixed + [b"A", b"BB"]},
                                        "target": "RT_A", "fixed_components": [digest(data) for data in fixed],
                                        "hardware": "VCLP-HOST", "catalog": digest(fixed[0]), "abi": [1, 2],
-                                       "candidates": {digest(b"A"): "A", digest(b"BB"): "B"}}))
+                                       "candidates": {digest(b"A"): "A", digest(b"BB"): "B"},
+                                       **({"resource_profile": admission[0]} if admission else {})}))
         return profile, manifests, fixed
 
     def await_link(self, client, expected):
@@ -125,6 +127,30 @@ class NetworkEngineering(unittest.TestCase):
                             expected &= 1
                         self.assertEqual((row['core'], value), (0, expected))
                         self.assertEqual(row['boot'], UUID(device['boot']).hex)
+
+    def test_deployment_admission_retains_mandatory_capacity_and_reports_declared_cpu(self):
+        from core.admission.resources import RESOURCES
+
+        capacity = dict.fromkeys(RESOURCES, 100)
+        reserved = dict.fromkeys(RESOURCES, 0) | {"recording_queue_bytes": 60}
+        profile = {"capacity": capacity, "mandatory_system": reserved, "core_budget_ppm": {"user0": 200000}}
+        demands = {"resources": dict.fromkeys(RESOURCES, 0) | {"recording_queue_bytes": 41},
+                   "tasks": [{"id": "test", "core": "user0", "period_ns": 10, "execution_budget_ns": 3}]}
+        with TemporaryDirectory() as folder:
+            config, (manifest, _), fixed = self.deployment_profile(Path(folder), admission=(profile, demands))
+            _, device = self.start(Path(folder), profile=config)
+            with Client(device["endpoint"]) as client:
+                client.hello(device, KEYS["operator"])
+                client.call("deploy-stage", manifest=manifest)
+                for artifact in fixed + [b"A"]:
+                    client.call("deploy-upload", manifest=manifest, digest=sha256(artifact).hexdigest(),
+                                offset=0, hex=artifact.hex())
+                report = client.call("deploy-resource-admission", manifest=manifest)
+                self.assertEqual(report["rejections"],
+                                 ["CAPACITY_EXCEEDED:recording_queue_bytes", "CPU_BUDGET_EXCEEDED:user0"])
+                self.assertEqual(report["physical_timing"], "UNKNOWN")
+                with self.assertRaisesRegex(RemoteError, "resources not admitted"):
+                    client.call("deploy-validate", manifest=manifest)
 
     def test_remote_calibration_recording_and_reconnect(self):
         from mdfreader import Mdf

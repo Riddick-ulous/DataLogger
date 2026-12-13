@@ -23,6 +23,8 @@ def dispatch(service, request):
     if command == "readback":
         return service.readback()
     raw = request["manifest"].encode()
+    if command == "resource-admission":
+        return service.describe_resources(raw)
     if command == "stage":
         return service.transfer_status(raw)
     if command == "upload":
