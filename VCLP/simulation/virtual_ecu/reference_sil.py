@@ -316,27 +316,50 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
                     destination = root / 'active-download'
                     destination.mkdir()
                     interrupted, _ = connect(endpoint, credentials, 'reader')
+                    reused = {'resumed_prefix_bytes': 0, 'resumed_complete_artifacts': 0}
                     with interrupted:
                         session, = interrupted.call('session-list')
-                        query = {'name': session['name'], 'identity': session['identity']}
-                        files = interrupted.call('session-files', **query, active=True)
-                        first = next(file for file in files if file['name'].endswith('.mf4'))
-                        data = interrupted.call('session-read', **query, artifact=first['name'],
-                                                sha256=first['sha256'], offset=0)
-                        partial = destination / f".{first['name']}.{first['sha256']}.partial"
-                        partial.write_bytes(b64decode(data, validate=True)[:12])
-                        # The client disappears without sending session-release.
+                        if selective:
+                            seen = set()
+
+                            class InterruptedTransfer:
+                                def call(self, command, **fields):
+                                    if command == 'session-read':
+                                        seen.add(fields['artifact'])
+                                        if len(seen) == 3:
+                                            interrupted.__exit__()
+                                            raise ConnectionError('Disconnected after two verified artifacts')
+                                    return interrupted.call(command, **fields)
+
+                            try:
+                                download(InterruptedTransfer(), session, destination)
+                            except ConnectionError:
+                                reused['resumed_complete_artifacts'] = len(list(destination.glob('segment_*.mf4')))
+                                if reused['resumed_complete_artifacts'] != 2:
+                                    raise RuntimeError('Reference interruption missed its artifact boundary')
+                        else:
+                            query = {'name': session['name'], 'identity': session['identity']}
+                            files = interrupted.call('session-files', **query, active=True)
+                            first = next(file for file in files if file['name'].endswith('.mf4'))
+                            data = interrupted.call('session-read', **query, artifact=first['name'],
+                                                    sha256=first['sha256'], offset=0)
+                            partial = destination / f".{first['name']}.{first['sha256']}.partial"
+                            partial.write_bytes(b64decode(data, validate=True)[:12])
+                            reused['resumed_prefix_bytes'] = 12
                     client, _ = connect(endpoint, credentials, 'reader')
+                    completed = {path.name for path in destination.glob('segment_*.mf4')}
                     with client:
                         class GatedTransfer:
                             def call(self, command, **fields):
+                                if command == 'session-read' and fields['artifact'] in completed:
+                                    raise RuntimeError('Reference transfer downloaded an already verified artifact')
                                 reply = client.call(command, **fields)
                                 if command == 'session-read' and not first_read.is_set():
                                     wait_during_transfer()
                                 return reply
                         session, = client.call('session-list')
                         download(GatedTransfer(), session, destination)
-                    return 12
+                    return reused
                 else:
                     client = DownloadClient(recordings, capture.writer, wait_during_transfer)
                     session, = client.call('session-list')
@@ -611,9 +634,19 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
                             'confirmed_through_ns']
                         resume.set()
                         if network:
-                            active_download['resumed_prefix_bytes'] = remotely(pending.result, 30)
+                            active_download.update(remotely(pending.result, 30))
                             with capture.writer.retention.reader_lock:
                                 active_download['reader_leases_after_transfer'] = len(capture.writer.retention.readers)
+                            if selective:
+                                session, = remotely(reader.call, 'session-list')
+                                try:
+                                    remotely(download, reader, session, root / 'active-download')
+                                except ValueError as error:
+                                    if 'snapshot changed' not in str(error):
+                                        raise
+                                    active_download['changed_snapshot_rejected'] = True
+                                else:
+                                    raise RuntimeError('A changed active snapshot overwrote the earlier download')
                         else:
                             pending.result(timeout=30)
 

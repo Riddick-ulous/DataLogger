@@ -213,6 +213,8 @@ class FourAppReference(unittest.TestCase):
             self.assertEqual(closed.status, 'COMPLETE')
             self.assertEqual(result['trigger'], 'AVAILABLE')
             self.assertEqual(open_session(root / 'active-download').identity, closed.identity)
+            self.assertEqual(result['active_download']['resumed_complete_artifacts'], 2)
+            self.assertTrue(result['active_download']['changed_snapshot_rejected'])
             names = ('Reference.Dynamics.Sideslip', 'Reference.Traction.TorqueLimit',
                      'Reference.Thermal.CoolingRequest', 'Reference.Energy.PowerLimit')
             fields = ('Commit', 'Release', 'DispatchNs', 'Quality', 'SourceNs', 'SourceSeq', 'Generation')
