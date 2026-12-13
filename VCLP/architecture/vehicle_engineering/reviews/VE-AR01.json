@@ -1,6 +1,6 @@
 {
   "review": "VE-AR01",
-  "status": "PARTIAL_OWNER_ACCEPTANCE",
+  "status": "OWNER_ACCEPTED",
   "review_base": "1b433855511dcd7d6ed46b24dd8c366af4ce279d",
   "decisions": [
     {
@@ -47,43 +47,21 @@
     },
     {
       "id": "AR01-D07",
-      "decision": "Separate efficient real-time functions/models/calculations for operational control and torque path from higher-fidelity pre-/post-event engineering; execution role is distinct from fidelity",
-      "status": "OWNER_REQUIREMENT_CONFIRMED_DETAIL_PROPOSED",
+      "decision": "Four functional execution domains (Real-Time Control, Real-Time Plant, Live Engineering, Offline Engineering); common semantic contracts, independently qualified variants; independent fidelity, role and precision; reduced models and maps require separate numerical, physical and timing qualification for operational use.",
+      "status": "OWNER_ACCEPTED",
       "adr_trace": "VE-ADR-012/013/016",
-      "qualification": "Owner explicitly requests functional split. Detailed classes and admission policy below are proposed, not accepted."
+      "qualification": "Owner accepted the revised principle. Detailed descriptors, budgets, thresholds and target admission evidence remain pending."
     },
     {
       "id": "AR01-D08",
-      "decision": "Selective reuse of qualified numerical libraries behind backend boundaries",
-      "status": "PENDING_CONFIRMATION",
+      "decision": "Reuse first: assemble existing suitable qualified implementations and numerical libraries behind backend contracts; develop custom implementations only with documented technical justification.",
+      "status": "OWNER_ACCEPTED",
       "adr_trace": "VE-ADR-014",
-      "qualification": "Owner repeated the proposal without an explicit acceptance or rejection."
-    }
-  ],
-  "proposed_execution_roles": [
-    {
-      "id": "RT_CONTROL",
-      "purpose": "On-vehicle time-critical operational calculation, estimators and limits in existing native application paths",
-      "constraints": "Causal, task deadline, bounded execution/memory, no runtime allocation/blocking I/O in critical path; input quality, failure behavior and explicit admission under existing runtime. Model result is not itself actuator authority."
-    },
-    {
-      "id": "RT_PLANT",
-      "purpose": "Deterministic SIL/HIL plant and virtual sensors",
-      "constraints": "Separate from actual controller; causal fixed/multi-rate simulation, explicit sample/hold, qualified step budget and target, no implicit live-vehicle deployment."
-    },
-    {
-      "id": "LIVE_ANALYSIS",
-      "purpose": "Non-critical online monitoring and engineering diagnostics",
-      "constraints": "Latency target and explicit quality/freshness; isolate from hard real-time resources, no implicit control dependency; asynchronous or decimated processing permitted."
-    },
-    {
-      "id": "OFFLINE_ENGINEERING",
-      "purpose": "Pre-event setup simulation, post-event reconstruction, fitting, parameter studies and optimization",
-      "constraints": "No hard-real-time deadline, optional adaptive/noncausal analysis explicitly labeled; still bounded failure handling and reproducible configuration. No direct operational control authority."
+      "qualification": "Dependency selection, rights/license, portability, numerical and resource evidence remain pending; frozen FL unchanged."
     }
   ],
   "qualification_policy": {
-    "status": "PROPOSED",
+    "status": "OWNER_ACCEPTED_PRINCIPLE_DETAIL_PENDING",
     "principle": "Execution role, physical fidelity and numerical precision are independent axes. Shared physics where the same equations apply; separately identified reduced-order and high-fidelity models permitted. Model and application must be separately admitted to a target, task and resource budget.",
     "role_boundary": "A model may support multiple roles only with evidence for each. No automatic offline-to-control promotion; explicit adapter and qualification. Do not copy domain physics into frozen FL; preserve existing Catalog, Calibration, runtime and ECU ABI authority.",
     "proposed_manifest_fields": [
@@ -103,5 +81,40 @@
     ],
     "validation": "Compare reduced model against rights-cleared reference and measurements in control-relevant regions; define error, latency, domain and failure criteria per application. Target measurement is not by itself a proven WCET bound. All actual budgets and thresholds pending."
   },
-  "formal_gate": "VE-WP00 remains open; 16 parent ADRs remain PROPOSED until full joint architecture acceptance. D01-D06 owner decisions recorded, not product approval."
+  "formal_gate": "All eight AR01 design subdecisions owner accepted; VE-WP00 remains open, parent ADRs remain PROPOSED until full joint architecture acceptance; no product approval.",
+  "execution_domains": [
+    {
+      "id": "RT_CONTROL",
+      "purpose": "On-vehicle time-critical operational calculation, estimators and limits in existing native application paths",
+      "constraints": "Causal, task deadline, bounded execution/memory, no runtime allocation/blocking I/O in critical path; input quality, failure behavior and explicit admission under existing runtime. Model result is not itself actuator authority.",
+      "domain_id": "FED-01",
+      "name": "Real-Time Control"
+    },
+    {
+      "id": "RT_PLANT",
+      "purpose": "Deterministic SIL/HIL plant and virtual sensors",
+      "constraints": "Separate from actual controller; causal fixed/multi-rate simulation, explicit sample/hold, qualified step budget and target, no implicit live-vehicle deployment.",
+      "domain_id": "FED-02",
+      "name": "Real-Time Plant"
+    },
+    {
+      "id": "LIVE_ANALYSIS",
+      "purpose": "Non-critical online monitoring and engineering diagnostics",
+      "constraints": "Latency target and explicit quality/freshness; isolate from hard real-time resources, no implicit control dependency; asynchronous or decimated processing permitted.",
+      "domain_id": "FED-03",
+      "name": "Live Engineering"
+    },
+    {
+      "id": "OFFLINE_ENGINEERING",
+      "purpose": "Pre-event setup simulation, post-event reconstruction, fitting, parameter studies and optimization",
+      "constraints": "No hard-real-time deadline, optional adaptive/noncausal analysis explicitly labeled; still bounded failure handling and reproducible configuration. No direct operational control authority.",
+      "domain_id": "FED-04",
+      "name": "Offline Engineering"
+    }
+  ],
+  "reuse_policy": {
+    "status": "OWNER_ACCEPTED_PRINCIPLE",
+    "preference": "Reuse existing VCLP and LTS components and established external implementations before custom development.",
+    "selection_policy": "Proposed implementation procedure: identify candidate and compare fit, rights/license, dependencies, target, accuracy, maintenance and evidence; adapt or compose where possible. Record justified exceptions for missing capability, resource constraints, license or disproportionate integration costs. No dependency or port is automatically admitted."
+  }
 }

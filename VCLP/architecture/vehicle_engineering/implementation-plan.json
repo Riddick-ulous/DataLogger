@@ -72,7 +72,7 @@
       "implementation_requirements": "Documentation/qualification only; no product code",
       "integration_requirements": "ARCH/ICD/MIP, WP4.09/10, WP5.03, WP1.12; existing owner review and regression as applicable",
       "estimated_complexity": "medium (qualitative provisional estimate; no duration commitment)",
-      "progress": "AR01-D01–D06 owner accepted; D07 functional split confirmed, detailed role policy proposed; D08 pending. Parent ADRs and VE-WP00 gate remain open. See reviews/VE-AR01.md."
+      "progress": "AR01-D01–D08 accepted at architecture-principle level, including four functional domains and reuse-first. AR02 next; parent ADRs and VE-WP00 remain open."
     },
     {
       "id": "VE-WP02",

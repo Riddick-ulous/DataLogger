@@ -305,7 +305,7 @@
         "capability-based fidelity"
       ],
       "tradeoffs": "Variant qualification and scheduling cost",
-      "proposed_decision": "Composable fidelity variants and immutable study runs; no RT claim without measured target budgets",
+      "proposed_decision": "Four functional execution domains with independent model fidelity, precision and domain qualification; immutable study runs; no RT claim without measured target budgets.",
       "consequences": "Variant qualification and scheduling cost",
       "dependencies": [
         "Phase 1 OPEN; resolve applicable contract/rights issues",
@@ -313,7 +313,7 @@
       ],
       "verification": "Convergence, optimization replay and measured target WCET",
       "approval": "PENDING",
-      "owner_review": "AR01-D06 accepted; D07 owner requires separate operational real-time versus pre/post-event engineering functionality. Proposed execution-role classification in reviews/VE-AR01.md; formal ADR acceptance pending."
+      "owner_review": "AR01-D06/D07 accepted; detailed admission contracts pending."
     },
     {
       "id": "VE-ADR-013",
@@ -356,14 +356,15 @@
         "qualify and reuse existing FL only"
       ],
       "tradeoffs": "May defer dependent features; larger maps handled by domain contract",
-      "proposed_decision": "Reuse qualified primitives via WP1.12; domain physics lives outside FL; no FL08 merge here",
+      "proposed_decision": "Reuse-first: prefer existing suitable VCLP/LTS and third-party implementations behind backend contracts; justify custom development; qualified FL via WP1.12, frozen library and FL08 gate preserved.",
       "consequences": "May defer dependent features; larger maps handled by domain contract",
       "dependencies": [
         "Phase 1 contract closure",
         "Applicable existing WP owner review"
       ],
       "verification": "Pinned FL evidence, owner acceptance and native regression where applicable",
-      "approval": "PENDING"
+      "approval": "PENDING",
+      "owner_review": "AR01-D08 accepted as architecture principle; actual dependency admission pending."
     },
     {
       "id": "VE-ADR-015",

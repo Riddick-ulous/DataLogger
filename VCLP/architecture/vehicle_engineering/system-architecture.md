@@ -47,3 +47,7 @@ C11: predictable FFI and allocation discipline, but verbose variant management. 
 
 ## Approval condition
 Close architecture-affecting Phase 1 gaps; approve physical contracts, file/series mapping, solver semantics and existing-owner integration; then accept ADRs explicitly. Before implementation create a separate authorized WP scope. See [closure](phase1-closure.md), [plan](implementation-plan.json) and [integration](integration-dependencies.md).
+
+## Owner-accepted AR01 principles
+
+See [VE-AR01](reviews/VE-AR01.md). C++20 native core, C11 FL, Python orchestration, modular library architecture, versioned independent C facade, frozen resolved topology, independent worker instances, separate Real-Time Control/Real-Time Plant/Live Engineering/Offline Engineering domains and reuse-first dependency selection. Earlier language-selection alternatives above are historical; target qualification and precise interfaces remain open. This draft is not Rev 1.0.

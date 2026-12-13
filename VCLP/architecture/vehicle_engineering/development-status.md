@@ -8,4 +8,4 @@ MAT coverage expanded to all 12 presets (three metadata schema groups), DEFAULT 
 
 ## AR01 owner review
 
-[D01–D06 accepted, D07 requirement confirmed and detailed proposal pending, D08 pending confirmation](reviews/VE-AR01.md). This records design-level owner decisions without closing VE-WP00 or formally releasing the parent ADR set. No product implementation.
+[All D01–D08 accepted](reviews/VE-AR01.md). Four functional domains and reuse-first principle confirmed. Concrete dependencies, model contracts and qualification pending. Parent ADRs and VE-WP00 gate remain open. Next: VE-AR02 physical model core and vehicle assembly. No product implementation.

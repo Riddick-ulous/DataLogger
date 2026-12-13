@@ -115,4 +115,4 @@ See [seven proposed closure dispositions](semantic/closure-dispositions.json). T
 
 ## Subsequent owner review
 
-See [VE-AR01](reviews/VE-AR01.md) for owner-accepted subdecisions D01–D06, D07 functional split requirement and proposed role classification, and D08 pending confirmation. This pre-read is retained as historical proposal; the later owner review supersedes its language-selection recommendation, but does not release the parent ADR set.
+[VE-AR01](reviews/VE-AR01.md) records all eight owner-accepted design subdecisions. Its C++20 choice, execution domain separation and reuse-first principle supersede corresponding earlier recommendations. Parent ADRs remain proposed until full joint review and closure gate.
