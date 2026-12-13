@@ -4,7 +4,7 @@ from dataclasses import asdict
 import json
 import socket
 
-from engineering.network.host import json_value
+from engineering.network.host import LEASE_NS, json_value
 from engineering.sysinspect.relay import Receiver, Relay
 from services.telemetry.profiles import Profiles
 
@@ -20,13 +20,16 @@ class LocalRelayClient:
         self.token = None
 
     def hello(self, device, _):
-        self.token = self.acquisition.open('reader', expires_ns=10**9, now_ns=self.now())
+        now = self.now()
+        self.token = self.acquisition.open('reader', expires_ns=now + LEASE_NS, now_ns=now)
 
     def call(self, cmd, **fields):
         if cmd == 'telemetry-attach':
             return self.profiles.attach(self.token, fields['objects'], fields['interval_ns'])
         if cmd == 'telemetry-poll':
-            batch = self.profiles.poll(self.token, self.now())
+            now = self.now()
+            self.acquisition.renew(self.token, expires_ns=now + LEASE_NS, now_ns=now)
+            batch = self.profiles.poll(self.token, now)
             for data in batch['observations'].values():
                 data['samples'] = [observation_json(row) for row in data['samples']]
             return batch

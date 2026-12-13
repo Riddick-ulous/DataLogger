@@ -19,6 +19,7 @@ class ReferencePackage:
         self.tasks = tuple(app['task'] for app in design['apps'])
         self.resource_profile, demand = resource_contract(design)
         firmware = self.add((build / 'vclp_reference_vehicle').read_bytes())
+        self.firmware = firmware[7:]
         self.catalog = self.add((build / 'reference.catalog.json').read_bytes())
         dataset = self.add((build / 'reference.dataset.json').read_bytes())
         self.dataset = dataset[7:]
@@ -91,7 +92,8 @@ class InitialReferenceDeployment:
     def verify(self, manifest):
         self.check_candidate(manifest)
         generation, tasks = self.native.deployment_status()
-        if generation != 1 or tasks != self.package.tasks or self.native.revision() != self.package.dataset:
+        if (generation != 1 or tasks != self.package.tasks or self.native.revision() != self.package.dataset
+                or self.native.executable_digest() != self.package.firmware):
             return False
         self.verified_generation = generation
         return True

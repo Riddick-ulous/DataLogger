@@ -47,6 +47,11 @@ class EngineeringSession:
                                   if row["kind"] in {"parameter", "curve", "map"}]
         return catalog
 
+    def catalog_search(self, term='', *, parameters_only=False):
+        catalog = self.catalog(parameters_only=parameters_only)
+        term = term.casefold()
+        return [row for row in catalog['objects'] if term in row['name'].casefold()]
+
     def compare(self, target):
         self._check("read", "dataset")
         verified = Dataset.load(self.calibration.catalog, target.serialized, target.identity)

@@ -1,10 +1,12 @@
 """End-to-end four native applications, CAN acceptance, faults and MDF."""
+from contextlib import suppress
 import json
 from os import environ
 from pathlib import Path
 from struct import pack
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from simulation.virtual_ecu.reference_deployment import ReferencePackage
 from simulation.virtual_ecu.reference_native import NativeVehicle, open_native
@@ -33,6 +35,10 @@ class FourAppReference(unittest.TestCase):
             service = package.service(root, native, 'operator', authorized)
             self.assertEqual(service.transfer_status(package.raw)[digest]['received'], 16)
             package.stage(service)
+            incompatible = json.loads(package.raw)
+            incompatible['abi']['major'] += 1
+            with self.assertRaisesRegex(ValueError, 'hardware, Catalog or ABI'):
+                service.session.validate_deployment(json.dumps(incompatible).encode())
             reader = package.service(root, native, 'reader', authorized)
             with self.assertRaises(PermissionError):
                 reader.session.activate_deployment(package.raw)
@@ -46,12 +52,43 @@ class FourAppReference(unittest.TestCase):
             self.assertEqual(native.revision(), package.dataset)
             native.process.stdin.close()
 
+    def test_owner_interruption_after_four_app_start_remains_in_doubt(self):
+        design = json.loads((BUILD / 'reference.profile.json').read_text())
+        package = ReferencePackage(BUILD, design)
+        with TemporaryDirectory() as parent, open_native(BUILD) as process:
+            root = Path(parent)
+            native = NativeVehicle(process, ['1'*32, '2'*32], design['apps'])
+            service = package.service(root, native, 'operator', authorized)
+            package.stage(service)
+            readback = service.runtime.verify
+
+            def interrupted(manifest):
+                self.assertEqual(native.deployment_status(), (1, (100, 101, 102, 103)))
+                process.kill()
+                process.wait(timeout=5)
+                return readback(manifest)
+
+            with patch.object(service.runtime, 'verify', side_effect=interrupted):
+                with self.assertRaises((BrokenPipeError, RuntimeError)):
+                    service.session.activate_deployment(package.raw)
+            with suppress(BrokenPipeError):
+                process.stdin.close()
+            with open_native(BUILD) as restarted:
+                new_owner = NativeVehicle(restarted, ['3'*32, '4'*32], design['apps'])
+                reloaded = package.service(root, new_owner, 'operator', authorized)
+                self.assertEqual(reloaded.session.deployment()['state'], 'IN_DOUBT')
+                self.assertEqual(reloaded.session.deployment()['target'], package.manifest.identity)
+                with self.assertRaisesRegex(RuntimeError, 'verification failed'):
+                    reloaded.session.reconcile_deployment(package.raw)
+                self.assertIsNone(reloaded.session.deployment()['active'])
+                restarted.stdin.close()
+
     def test_60_second_trigger_windows_and_active_download_verify_all_native_rows(self):
         from mdfreader import Mdf
 
         with TemporaryDirectory() as parent:
             root = Path(parent)
-            result = run(BUILD, root, 42, full_window=True, network=True)
+            result = run(BUILD, root, 42, full_window=True, network=True, multicast=True)
             remote = result['remote']
             self.assertEqual((remote['sessions'], remote['reader_write'], remote['activation'], remote['stop']),
                              (2, 'ACCESS_DENIED', 'APPLIED', 'COMPLETE'))
@@ -59,6 +96,7 @@ class FourAppReference(unittest.TestCase):
             self.assertEqual(remote['deployment'], result['deployment'])
             self.assertEqual(remote['measurements']['0'], {'samples': 4, 'dropped': 0})
             self.assertGreater(remote['measurements'][str(59*SECOND)]['dropped'], 0)
+            self.assertEqual(remote['status_during_recording']['health']['logging'], 'OPEN')
             live = open_session(root / 'active-download')
             closed = open_session(root / 'download')
             self.assertEqual((live.identity, live.status), (closed.identity, 'INCOMPLETE'))
@@ -70,6 +108,8 @@ class FourAppReference(unittest.TestCase):
                               event['end_ns'], event['status']), (0, 0, 2*TRIGGER_NS, 2*TRIGGER_NS, 'AVAILABLE'))
             self.assertEqual(len(result['commits']), 4 * 121)
             active = result['active_download']
+            self.assertEqual(active['resumed_prefix_bytes'], 12)
+            self.assertEqual(active['reader_leases_after_transfer'], 0)
             self.assertEqual(active['recorded_through_before_release'], TRIGGER_NS + 2*SECOND)
             self.assertTrue(all(b > a for a, b in zip(active['commits_at_first_read'],
                                                         active['commits_before_release'])))

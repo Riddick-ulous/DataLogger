@@ -1,6 +1,7 @@
 """Deterministic four-application host loop over native commits and wire frames."""
 import argparse
 import asyncio
+from base64 import b64decode
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import asdict, replace
@@ -40,7 +41,7 @@ from simulation.transports.virtual_can import BusProfile, VirtualCan
 from simulation.virtual_ecu.model import VirtualECU
 from simulation.virtual_ecu.reference_deployment import ReferencePackage
 from simulation.virtual_ecu.reference_native import NativeVehicle, open_native
-from simulation.virtual_ecu.reference_network import ReferenceControls, connect, remote_engineering
+from simulation.virtual_ecu.reference_network import ReferenceControls, connect, deploy, remote_engineering
 from simulation.virtual_ecu.reference_telemetry import observation_json, pump_relays, start_relays
 
 
@@ -234,10 +235,6 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
         process = owners.enter_context(open_native(build))
         native = NativeVehicle(process, boots, plans)
         deployment = package.service(root / 'deployment', native, 'operator', authorized)
-        package.stage(deployment)
-        deployment.session.validate_deployment(package.raw)
-        deployment.session.activate_deployment(package.raw)
-        deployment_status = deployment.session.deployment()
         recordings = root / 'recordings' if network else root
         recordings.mkdir(exist_ok=True)
         journal = FileJournal(root / 'calibration.jsonl')
@@ -253,27 +250,35 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
             (capture if capture is not None else journal)(transition)
 
         journal_transition.recovered_requests = journal.recovered_requests
-        calibration = LocalCalibration(catalog, dataset, native, authorize=authorized, journal=journal_transition)
-        engineers = [EngineeringSession(role, calibration=calibration, authorize=authorized)
-                     for role in ('operator', 'reader')]
         sources = {app['outputs'][0]: app['output_slot'] for app in plans}
         acquisition = AcquisitionManager((boots[0], GENERATION), sources.values(), authorized)
         selections = [Selection() for _ in plans]
         if network:
-            controls = ReferenceControls(calibration, acquisition, sources, start_recording, selections)
+            controls = ReferenceControls(acquisition, sources, start_recording, selections)
             loop, endpoint, credentials, network_service = owners.enter_context(
-                remote_engineering(controls, root, model, deployment, GENERATION))
+                remote_engineering(controls, root, model, deployment, catalog, GENERATION))
 
             def remotely(function, *args, **kwargs):
                 return loop.run_until_complete(asyncio.to_thread(function, *args, **kwargs))
 
+            deployment_status = remotely(deploy, endpoint, credentials, package)
+        else:
+            package.stage(deployment)
+            deployment.session.validate_deployment(package.raw)
+            deployment.session.activate_deployment(package.raw)
+            deployment_status = deployment.session.deployment()
+        calibration = LocalCalibration(catalog, dataset, native, authorize=authorized, journal=journal_transition)
+        engineers = [EngineeringSession(role, calibration=calibration, authorize=authorized)
+                     for role in ('operator', 'reader')]
+        if network:
+            controls.service = calibration
             operator, found = remotely(connect, endpoint, credentials, 'operator')
             owners.enter_context(operator)
             reader, _ = remotely(connect, endpoint, credentials, 'reader')
             owners.enter_context(reader)
             remote_evidence.update(sessions=network_service.clients, catalog=found['catalog_hash'],
                                    boot=found['boot'], deployment=remotely(operator.call, 'deploy-status'))
-            if remotely(operator.call, 'catalog') != json.loads(catalog.export()):
+            if remotely(operator.call, 'catalog') != json.loads(catalog.export())['objects']:
                 raise RuntimeError('Discovery and Engineering Catalog disagree')
             for client in (operator, reader):
                 for object_id in sources:
@@ -293,6 +298,19 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
 
             def download_active():
                 if network:
+                    destination = root / 'active-download'
+                    destination.mkdir()
+                    interrupted, _ = connect(endpoint, credentials, 'reader')
+                    with interrupted:
+                        session, = interrupted.call('session-list')
+                        query = {'name': session['name'], 'identity': session['identity']}
+                        files = interrupted.call('session-files', **query, active=True)
+                        first = next(file for file in files if file['name'].endswith('.mf4'))
+                        data = interrupted.call('session-read', **query, artifact=first['name'],
+                                                sha256=first['sha256'], offset=0)
+                        partial = destination / f".{first['name']}.{first['sha256']}.partial"
+                        partial.write_bytes(b64decode(data, validate=True)[:12])
+                        # The client disappears without sending session-release.
                     client, _ = connect(endpoint, credentials, 'reader')
                     with client:
                         class GatedTransfer:
@@ -302,7 +320,8 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
                                     wait_during_transfer()
                                 return reply
                         session, = client.call('session-list')
-                        download(GatedTransfer(), session, root / 'active-download')
+                        download(GatedTransfer(), session, destination)
+                    return 12
                 else:
                     client = DownloadClient(recordings, capture.writer, wait_during_transfer)
                     session, = client.call('session-list')
@@ -330,6 +349,8 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
                 providers[f'System.Core.{lane}.DeadlineMiss'] = (int(misses), now)
                 providers[f'System.Can.{lane}.Drops'] = (diag['outcomes'].get('DROPPED', 0), now)
                 providers[f'System.Can.{lane}.State'] = (3 if diag['off'] else 1, now)
+            if network:
+                controls.providers = providers
             capture.writer.submit(Window(core=tuple(core_samples(providers, now)), end_ns=now))
 
         def bus_event(event):
@@ -463,10 +484,13 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
             if full_window and 0 < now <= STOP and now % (80*MS) == 0:
                 capture.flush(now)
             if network and now in (0, 59*SECOND, 62*SECOND):
+                network_service.frames = sum(commit_counts)
                 measured = [{key: remotely(client.call, 'measure', object_id=key) for key in sources}
                             for client in (operator, reader)]
                 if measured[0] != measured[1]:
                     raise RuntimeError('Independent remote measurement results disagree')
+                if now == 62*SECOND:
+                    remote_evidence['status_during_recording'] = remotely(reader.call, 'system-status')
                 remote_evidence.setdefault('measurements', {})[str(now)] = {
                     'samples': sum(len(row['samples']) for row in measured[0].values()),
                     'dropped': sum(row['dropped'] for row in measured[0].values()),
@@ -494,7 +518,9 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
                             'confirmed_through_ns']
                         resume.set()
                         if network:
-                            remotely(pending.result, 30)
+                            active_download['resumed_prefix_bytes'] = remotely(pending.result, 30)
+                            with capture.writer.retention.reader_lock:
+                                active_download['reader_leases_after_transfer'] = len(capture.writer.retention.readers)
                         else:
                             pending.result(timeout=30)
 
@@ -520,7 +546,11 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
             'native_tx_diagnostics': counters,
             'virtual_can': can.diagnostics(), 'wire': model.trace, 'can': trace,
             **({'remote': remote_evidence} if network else {}),
-            **({'commit_counts': commit_counts, 'active_download': active_download} if full_window else {}),
+            **({'commit_counts': commit_counts, 'active_download': active_download,
+                'package': json.loads(package.raw),
+                'retention': {key: capture.report['retention'][key] for key in
+                              ('retained_bytes', 'retained_segments', 'evicted_segments', 'artifact_bytes')},
+                'capture_queue_peak': capture.report['observed_queue_peak']} if full_window else {}),
             'capture': {key: capture.report[key] for key in ('status', 'segments', 'bytes_committed', 'dropped_windows',
                                                              'dropped_raw', 'dropped_core', 'dropped_observations')}}
 

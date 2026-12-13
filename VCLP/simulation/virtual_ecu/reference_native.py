@@ -1,5 +1,7 @@
 """Private host adapter for the four-app native coordinator and ICD-05 TX bytes."""
 from dataclasses import dataclass
+from hashlib import file_digest
+from pathlib import Path
 from struct import Struct, pack
 import subprocess
 
@@ -66,6 +68,12 @@ class NativeVehicle:
         if prefix != 'deployment':
             raise RuntimeError('No verified native lifecycle state')
         return int(generation), tuple(map(int, tasks))
+
+    def executable_digest(self):
+        # Host-only readback. The live process owns the inode even if a
+        # subsequent build replaces its former pathname.
+        with Path(f'/proc/{self.process.pid}/exe').open('rb') as binary:
+            return file_digest(binary, 'sha256').hexdigest()
 
     def operating_state(self):
         generation, tasks = self.deployment_status()

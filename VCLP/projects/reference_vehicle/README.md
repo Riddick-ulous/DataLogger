@@ -3,8 +3,8 @@
 The four reference applications are assigned one exclusive logical User Core
 each. Their periods, memory declarations and CAN IDs are initial host
 integration parameters. Execution budgets are declarations and still need
-analysis and target measurement. This draft does not publish a deployment
-manifest or bind these IDs to a physical vehicle.
+analysis and target measurement. The host deployment manifest identifies
+the prelinked SIL owner and its local artifacts.
 
 - `interfaces.json` supplies stable signal UUIDs, owners, units, timing and
   resource declarations.
@@ -69,3 +69,41 @@ The recorder reported zero dropped windows or observations. It closed after
 recording is explicitly incomplete because this short scenario ends inside the
 requested 60-second post-window. The declared CPU budget is 100,000 ppm per
 logical core. Physical timing, target memory and ISO CAN behavior are unqualified.
+
+## Reproduce the connected REG-14 host profile
+
+Use the existing host and MDF dependency pins. The temporary root needs free
+space for the admitted 128 MiB retention profile, its 2 MiB artifact budget
+and 18 MiB manifest headroom.
+
+```sh
+cmake --build build/host --target vclp_reference_vehicle
+run=$(mktemp -d)
+python -m simulation.virtual_ecu.reference_sil --build build/host \
+    --root "$run" --seed 42 --full-window --network --multicast > "$run/trace.json"
+VCLP_REFERENCE_BUILD=build/host python -m unittest discover -s tests/sil \
+    -p test_four_app_reference.py -v
+```
+
+The driver hosts the existing experimental Engineering service on IPv4
+loopback. An operator stages the package, disconnects after the first chunk,
+resumes and verifies native startup. Two clients connect with independent
+credentials and read the four Catalog-bound outputs. The operator starts the
+Python recorder, applies a scalar edit and stops the session. A reader
+disconnects during a transfer and resumes verified download while native
+execution and segment publication continue.
+
+| Output | Location |
+|---|---|
+| Current owner state, staged content and verified manifest archive | `$run/deployment` |
+| Recording and calibration artifacts | `$run/recordings/run` |
+| Downloaded checkpoint at 61 seconds, explicitly incomplete | `$run/active-download` |
+| Final verified session for SysInspect | `$run/download` |
+| Package hashes, native commit counts, loss and replay statistics | `$run/trace.json` |
+
+The trigger is at logical 60 seconds. The driver records each of four native
+outputs at 1 Hz with a complete pre/post window. Raw capture includes the
+initial fault scenario and the first 10 ms of each subsequent logical second.
+All four apps continue executing their own periods. The test driver waits for
+the storage boundary before advancing logical time. Host measurements from
+this profile do not qualify sustained real-time I/O or physical CAN timing.

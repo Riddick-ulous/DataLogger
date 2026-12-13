@@ -4,17 +4,19 @@ from contextlib import contextmanager
 from secrets import token_urlsafe
 from uuid import UUID
 
-from engineering.network.client import Client
+from core.diagnostics.core_samples import core_samples
+from engineering.network.client import Client, RemoteError
 from engineering.network.discovery import probe
 from engineering.network.host import HostService, listen_loopback
 
 
 class ReferenceControls:
-    def __init__(self, calibration, acquisition, sources, start_recording, selections):
-        self.service, self.acquisition, self.measurement_ids = calibration, acquisition, sources
+    def __init__(self, acquisition, sources, start_recording, selections):
+        self.service, self.acquisition, self.measurement_ids = None, acquisition, sources
         self.start_recording, self.selections = start_recording, selections
         self.capture = None
         self.tick = 0
+        self.providers = {}
 
     @property
     def writer(self):
@@ -24,9 +26,13 @@ class ReferenceControls:
         for selection in self.selections:
             selection.disable(session)
 
+    def core_diagnostics(self):
+        return core_samples(self.providers, self.tick)
+
     def call(self, cmd, request, *, now=None, engineering):
         if cmd == 'catalog':
-            return engineering.catalog()
+            return engineering.catalog_search(request.get('filter', ''),
+                                              parameters_only=request.get('parameters_only', False))
         if cmd == 'status':
             return engineering.status()
         if cmd == 'record-status':
@@ -56,12 +62,12 @@ class ReferenceControls:
 
 
 @contextmanager
-def remote_engineering(controls, root, model, deployment, generation):
+def remote_engineering(controls, root, model, deployment, catalog, generation):
     credentials = {role: token_urlsafe(24) for role in ('operator', 'reader')}
-    service = HostService(controls, root, credentials, deployment, command_clock=lambda: controls.tick)
+    service = HostService(controls, root, credentials, deployment, command_clock=lambda: controls.tick, catalog=catalog)
     loop = asyncio.new_event_loop()
-    listener = listen_loopback(service, model, firmware='VCLP-SIL/reference', generation=generation,
-                               catalog_hash=controls.service.catalog.sha256,
+    listener = listen_loopback(service, model, firmware='VCLP-SIL/1', generation=generation,
+                               catalog_hash=catalog.sha256,
                                capabilities={'measurement', 'calibration', 'recording', 'prelinked-deployment'})
     endpoint = loop.run_until_complete(listener.__aenter__())
     try:
@@ -88,3 +94,33 @@ def connect(endpoint, credentials, role):
         client.__exit__()
         raise
     return client, device
+
+
+def deploy(endpoint, credentials, package):
+    """Stage through the real loopback owner, disconnect, resume and activate."""
+    manifest = package.raw.decode()
+    digest = package.manifest.catalog
+    previous, _ = connect(endpoint, credentials, 'operator')
+    with previous:
+        previous.call('deploy-upload', manifest=manifest, digest=digest, offset=0,
+                      hex=package.blobs[digest][:16].hex())
+    client, _ = connect(endpoint, credentials, 'operator')
+    with client:
+        progress = client.call('deploy-stage', manifest=manifest)
+        if progress[digest]['received'] != 16:
+            raise RuntimeError('Deployment upload resume did not retain the verified offset')
+        for digest, status in progress.items():
+            blob = package.blobs[digest]
+            for offset in range(status['received'], len(blob), 24*1024):
+                client.call('deploy-upload', manifest=manifest, digest=digest, offset=offset,
+                            hex=blob[offset:offset + 24*1024].hex())
+        client.call('deploy-validate', manifest=manifest)
+        try:
+            client.call('deploy-activate', manifest=manifest, expected_generation=1)
+        except RemoteError as error:
+            if error.code != 'STALE_GENERATION':
+                raise
+        else:
+            raise RuntimeError('An unexpected deployment generation was accepted')
+        state = client.call('deploy-activate', manifest=manifest, expected_generation=0)['status']
+    return state

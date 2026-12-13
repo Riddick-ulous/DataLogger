@@ -51,7 +51,7 @@ def identify(device):
 
 
 class HostService:
-    def __init__(self, host, root, credentials, deployment=None, peer=None, *, command_clock=None):
+    def __init__(self, host, root, credentials, deployment=None, peer=None, *, command_clock=None, catalog=None):
         self.host, self.root, self.credentials = host, root, credentials
         self.deployment = deployment
         self.peer = peer
@@ -62,7 +62,7 @@ class HostService:
         self.origin = monotonic_ns()
         self.command_clock = command_clock or (lambda: monotonic_ns() - self.origin)
         self.telemetry = Profiles(host.acquisition, host.measurement_ids)
-        self.datasets = NamedDatasets(root / "datasets", host.service.catalog)
+        self.datasets = NamedDatasets(root / "datasets", host.service.catalog if catalog is None else catalog)
 
     def authorize(self, role, action, resource):
         if role not in self.credentials:
@@ -179,7 +179,7 @@ class HostService:
                 host.acquisition.close(token)
             if session:
                 host.cancel_stimulation(session)
-                pending = host.service.pending
+                pending = host.service.pending if host.service else None
                 if pending and not host.service.fault and pending.identity in session._transactions:
                     try:
                         session.abort(pending.identity, host.tick)
@@ -201,6 +201,8 @@ class HostService:
 
     def dispatch(self, session, token, command, request):
         host = self.host
+        if host.service is None and not command.startswith('deploy-'):
+            raise RuntimeError('No verified calibration and application owner is active')
         if command == 'calibration-revisions':
             session._check('read', 'calibration')
             active = host.service.active
