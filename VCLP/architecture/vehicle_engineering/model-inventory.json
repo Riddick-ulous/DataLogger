@@ -1,5 +1,5 @@
 {
-  "status": "PARTIAL inventory",
+  "status": "PARTIAL — all 44 selected model/helper files statically read, equation statement index present; semantic contracts and executable verification open",
   "models": [
     {
       "id": "VE-M001",
@@ -5551,14 +5551,66 @@
       "main_solver_call_sites": null,
       "classification": "not established or helper; inspect historical review",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §9; explicit coordinate/curvature and units contract pending",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "Geometry helper; collinear and coincident points",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Track geometry",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "file identity and historical review only"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [R,M,k] = circumcenter(A,B,C)",
+      "equation_statements": [
+        {
+          "line": 8,
+          "source": "D = cross(B-A,C-A);"
+        },
+        {
+          "line": 9,
+          "source": "b = norm(A-C);"
+        },
+        {
+          "line": 10,
+          "source": "c = norm(A-B);"
+        },
+        {
+          "line": 12,
+          "source": "a = norm(B-C);     % slightly faster if only R is required"
+        },
+        {
+          "line": 13,
+          "source": "R = a*b*c/2/norm(D);"
+        },
+        {
+          "line": 16,
+          "source": "E = cross(D,B-A);"
+        },
+        {
+          "line": 17,
+          "source": "F = cross(D,C-A);"
+        },
+        {
+          "line": 18,
+          "source": "G = (b^2*E-c^2*F)/norm(D)^2/2;"
+        },
+        {
+          "line": 19,
+          "source": "M = A + G;"
+        },
+        {
+          "line": 20,
+          "source": "R = norm(G);  % Radius of curvature"
+        },
+        {
+          "line": 22,
+          "source": "k = G;"
+        },
+        {
+          "line": 24,
+          "source": "k = G'/R^2;   % Curvature vector"
+        }
+      ],
+      "source_lines": 26
     },
     {
       "id": "VE-M038",
@@ -5574,14 +5626,62 @@
       "main_solver_call_sites": null,
       "classification": "not established or helper; inspect historical review",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §9; explicit coordinate/curvature and units contract pending",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "Discrete curvature; orientation and degenerate points",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Track geometry",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "file identity and historical review only"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [L,R,k] = curvature(X)",
+      "equation_statements": [
+        {
+          "line": 9,
+          "source": "N = size(X,1);"
+        },
+        {
+          "line": 10,
+          "source": "dims = size(X,2);"
+        },
+        {
+          "line": 12,
+          "source": "X = [X,zeros(N,1)];  % Do all calculations in 3D"
+        },
+        {
+          "line": 14,
+          "source": "L = zeros(N,1);"
+        },
+        {
+          "line": 15,
+          "source": "R = NaN(N,1);"
+        },
+        {
+          "line": 16,
+          "source": "k = NaN(N,3);"
+        },
+        {
+          "line": 18,
+          "source": "[R(i),~,k(i,:)] = circumcenter(X(i,:)',X(i-1,:)',X(i+1,:)');"
+        },
+        {
+          "line": 19,
+          "source": "L(i) = L(i-1)+norm(X(i,:)-X(i-1,:));"
+        },
+        {
+          "line": 21,
+          "source": "i = N;"
+        },
+        {
+          "line": 22,
+          "source": "L(i) = L(i-1)+norm(X(i,:)-X(i-1,:));"
+        },
+        {
+          "line": 24,
+          "source": "k = k(:,1:2);"
+        }
+      ],
+      "source_lines": 28
     },
     {
       "id": "VE-M039",
@@ -6199,14 +6299,222 @@
       "main_solver_call_sites": null,
       "classification": "not established or helper; inspect historical review",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §9; explicit coordinate/curvature and units contract pending",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "Legacy MAT track schema, interpolation, closed lap endpoint and spacing; source units and duplicate points need qualification",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Track geometry",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "file identity and historical review only"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [x_Track, y_Track, z_Track, s, R, Track, ApexIndexes, lapLength] = loadTrack(TrackFileName, disciplineID, numOfLaps, expandData)",
+      "equation_statements": [
+        {
+          "line": 11,
+          "source": "expandData = 1;"
+        },
+        {
+          "line": 17,
+          "source": "lapLength = length(Track);"
+        },
+        {
+          "line": 22,
+          "source": "x_Track = Track(:,1);           % [m] X-Coordinate of the Track"
+        },
+        {
+          "line": 23,
+          "source": "y_Track = Track(:,2);           % [m] Y-Coordinate of the Track"
+        },
+        {
+          "line": 24,
+          "source": "z_Track = Track(:,3);           % [m] Z-Coordinate of the Track"
+        },
+        {
+          "line": 25,
+          "source": "s = Track(:,4);                 % [m] Track Pathway (Verlauf der Streckenlänge)"
+        },
+        {
+          "line": 26,
+          "source": "R = Track(:,5);                 % [m] Radius of curves (Kurvenradien)"
+        },
+        {
+          "line": 29,
+          "source": "ApexIndexes = Apexes(abs(R));"
+        },
+        {
+          "line": 32,
+          "source": "x_Track = [];"
+        },
+        {
+          "line": 33,
+          "source": "y_Track = [];"
+        },
+        {
+          "line": 34,
+          "source": "z_Track = [];"
+        },
+        {
+          "line": 35,
+          "source": "s = [];"
+        },
+        {
+          "line": 36,
+          "source": "R = [];"
+        },
+        {
+          "line": 38,
+          "source": "s_max = max(Track(:,4));"
+        },
+        {
+          "line": 42,
+          "source": "x_Track = [x_Track; Track(:,1)];     % [m] X-Coordinate of the Track"
+        },
+        {
+          "line": 43,
+          "source": "y_Track = [y_Track; Track(:,2)];     % [m] Y-Coordinate of the Track"
+        },
+        {
+          "line": 44,
+          "source": "z_Track = [z_Track; Track(:,3)];     % [m] Z-Coordinate of the Track"
+        },
+        {
+          "line": 45,
+          "source": "s = [s; Track(:,4)+s_max*(i-1)];                 % [m] Track Pathway (Verlauf der Streckenlänge)"
+        },
+        {
+          "line": 46,
+          "source": "R = [R; Track(:,5)];                 % [m] Radius of curves (Kurvenradien)"
+        },
+        {
+          "line": 49,
+          "source": "ApexIndexes = Apexes(abs(R));"
+        },
+        {
+          "line": 53,
+          "source": "Track = [x_Track, y_Track, z_Track, s, R];"
+        },
+        {
+          "line": 58,
+          "source": "trackLength = length(Track);"
+        },
+        {
+          "line": 59,
+          "source": "lapLength = lapLength*3;"
+        },
+        {
+          "line": 61,
+          "source": "s(1) = 0;"
+        },
+        {
+          "line": 64,
+          "source": "x(i*3-2) = x_Track(i);"
+        },
+        {
+          "line": 65,
+          "source": "x(i*3-1) = x_Track(i);"
+        },
+        {
+          "line": 66,
+          "source": "x(i*3) = x_Track(i);"
+        },
+        {
+          "line": 68,
+          "source": "y(i*3-2) = y_Track(i);"
+        },
+        {
+          "line": 69,
+          "source": "y(i*3-1) = y_Track(i);"
+        },
+        {
+          "line": 70,
+          "source": "y(i*3) = y_Track(i);"
+        },
+        {
+          "line": 72,
+          "source": "z(i*3-2) = z_Track(i);"
+        },
+        {
+          "line": 73,
+          "source": "z(i*3-1) = z_Track(i);"
+        },
+        {
+          "line": 74,
+          "source": "z(i*3) = z_Track(i);"
+        },
+        {
+          "line": 77,
+          "source": "s_step = (s(i+1)-s(i))/3;"
+        },
+        {
+          "line": 78,
+          "source": "s_new(i*3-2) = s(i);"
+        },
+        {
+          "line": 79,
+          "source": "s_new(i*3-1) = s(i)+s_step;"
+        },
+        {
+          "line": 80,
+          "source": "s_new(i*3) = s(i)+s_step*2;"
+        },
+        {
+          "line": 82,
+          "source": "s_step = (s(2)-s(1))/3;"
+        },
+        {
+          "line": 83,
+          "source": "s_new(i*3-2) = 0;"
+        },
+        {
+          "line": 84,
+          "source": "s_new(i*3-1) = 0+s_step;"
+        },
+        {
+          "line": 85,
+          "source": "s_new(i*3) = 0+s_step*2;"
+        },
+        {
+          "line": 88,
+          "source": "R_new(i*3-2) = R(i);"
+        },
+        {
+          "line": 89,
+          "source": "R_new(i*3-1) = R(i);"
+        },
+        {
+          "line": 90,
+          "source": "R_new(i*3) = R(i);"
+        },
+        {
+          "line": 93,
+          "source": "Track = [x', y', z', s_new', R_new'];"
+        },
+        {
+          "line": 95,
+          "source": "x_Track = Track(:,1);           % [m] X-Coordinate of the Track"
+        },
+        {
+          "line": 96,
+          "source": "y_Track = Track(:,2);           % [m] Y-Coordinate of the Track"
+        },
+        {
+          "line": 97,
+          "source": "z_Track = Track(:,3);           % [m] Z-Coordinate of the Track"
+        },
+        {
+          "line": 98,
+          "source": "s = Track(:,4);                 % [m] Track Pathway (Verlauf der Streckenlänge)"
+        },
+        {
+          "line": 99,
+          "source": "R = Track(:,5);                 % [m] Radius of curves (Kurvenradien)"
+        },
+        {
+          "line": 100,
+          "source": "ApexIndexes = ApexIndexes.*3;"
+        }
+      ],
+      "source_lines": 102
     },
     {
       "id": "VE-M042",
@@ -6493,14 +6801,94 @@
       "main_solver_call_sites": null,
       "classification": "not established or helper; inspect historical review",
       "finding": null,
-      "units_signs": "source inline comments and Rev 0.1 §§2–9; semantic reconciliation open",
+      "units_signs": "source comments; historical review §9; explicit coordinate/curvature and units contract pending",
       "assumptions_states_initialization": "per-model contract open",
-      "method_validity_limits": "not fully qualified",
+      "method_validity_limits": "3D geometry helper; parallel/skew lines and degeneracies; tolerance semantics",
       "verification": "MATLAB tests not run",
       "historical_validation": "not established per model",
       "target": "Track geometry",
       "reuse": "port or extract subject to independent qualification",
-      "review_status": "file identity and historical review only"
+      "review_status": "source text read at pinned blob; equation statement index, not executable or independently verified",
+      "source_signature": "function [P_intersect,distances] = lineIntersect3D(PA,PB)",
+      "equation_statements": [
+        {
+          "line": 9,
+          "source": "Si = PB - PA; %N lines described as vectors"
+        },
+        {
+          "line": 10,
+          "source": "ni = Si ./ (sqrt(sum(Si.^2,2))*ones(1,3)); %Normalize vectors"
+        },
+        {
+          "line": 11,
+          "source": "nx = ni(:,1); ny = ni(:,2); nz = ni(:,3);"
+        },
+        {
+          "line": 12,
+          "source": "SXX = sum(nx.^2-1);"
+        },
+        {
+          "line": 13,
+          "source": "SYY = sum(ny.^2-1);"
+        },
+        {
+          "line": 14,
+          "source": "SZZ = sum(nz.^2-1);"
+        },
+        {
+          "line": 15,
+          "source": "SXY = sum(nx.*ny);"
+        },
+        {
+          "line": 16,
+          "source": "SXZ = sum(nx.*nz);"
+        },
+        {
+          "line": 17,
+          "source": "SYZ = sum(ny.*nz);"
+        },
+        {
+          "line": 18,
+          "source": "S = [SXX SXY SXZ;SXY SYY SYZ;SXZ SYZ SZZ];"
+        },
+        {
+          "line": 19,
+          "source": "CX  = sum(PA(:,1).*(nx.^2-1) + PA(:,2).*(nx.*ny)  + PA(:,3).*(nx.*nz));"
+        },
+        {
+          "line": 20,
+          "source": "CY  = sum(PA(:,1).*(nx.*ny)  + PA(:,2).*(ny.^2-1) + PA(:,3).*(ny.*nz));"
+        },
+        {
+          "line": 21,
+          "source": "CZ  = sum(PA(:,1).*(nx.*nz)  + PA(:,2).*(ny.*nz)  + PA(:,3).*(nz.^2-1));"
+        },
+        {
+          "line": 22,
+          "source": "C   = [CX;CY;CZ];"
+        },
+        {
+          "line": 23,
+          "source": "P_intersect = (S\\C)';"
+        },
+        {
+          "line": 26,
+          "source": "N = size(PA,1);"
+        },
+        {
+          "line": 27,
+          "source": "distances=zeros(N,1);"
+        },
+        {
+          "line": 29,
+          "source": "ui=(P_intersect-PA(i,:))*Si(i,:)'/(Si(i,:)*Si(i,:)');"
+        },
+        {
+          "line": 30,
+          "source": "distances(i)=norm(P_intersect-PA(i,:)-ui*Si(i,:));"
+        }
+      ],
+      "source_lines": 37
     }
   ],
   "source_audits": [
@@ -6768,6 +7156,37 @@
           "name": "catstruct",
           "statements": 28,
           "signature": "function A = catstruct(varargin)"
+        }
+      ]
+    },
+    {
+      "scope": "Remaining geometry and utility source batch 2",
+      "status": "static",
+      "source_commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+      "records": [
+        {
+          "id": "VE-M037",
+          "name": "circumcenter",
+          "statements": 12,
+          "signature": "function [R,M,k] = circumcenter(A,B,C)"
+        },
+        {
+          "id": "VE-M038",
+          "name": "curvature",
+          "statements": 11,
+          "signature": "function [L,R,k] = curvature(X)"
+        },
+        {
+          "id": "VE-M041",
+          "name": "loadTrack",
+          "statements": 51,
+          "signature": "function [x_Track, y_Track, z_Track, s, R, Track, ApexIndexes, lapLength] = loadTrack(TrackFileName, disciplineID, numOfLaps, expandData)"
+        },
+        {
+          "id": "VE-M044",
+          "name": "lineIntersect3D",
+          "statements": 19,
+          "signature": "function [P_intersect,distances] = lineIntersect3D(PA,PB)"
         }
       ]
     }
