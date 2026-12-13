@@ -1,5 +1,32 @@
 # Implementation status — Run 001
 
+## Calibration reliability and platform admission · 2026-12-13
+
+Verified implementation through `6f1ac0f`; the documentation commit follows
+that revision. All evidence below is for the host. R05 remains closed and
+Python remains the default recorder.
+
+| Scope | New implementation and evidence | Remaining acceptance |
+|---|---|---|
+| WP3.07 / CAL-C, SC-C01–04 (partial) | Authorized Engineering patches carry expected write and dependency object hashes plus boot, Catalog and deployment-generation evidence. For an older known base, re-materialization at staging requires all affected object hashes to match. Two authenticated clients activated disjoint stale edits on the native bank and read back both changes. Same-object writes, omitted dependency revisions, changed dependencies, obsolete boot evidence, altered requests and use by another session were rejected. A repeated patch or activation in the same live session did not reapply the transaction. The journal stores the canonical request digest and both requested and effective bases. | Once staged, the effective base still must match at Prepare. Automatic rebase after an intervening activation, recipe-derived read dependencies, full CAL-C logical request/response, cross-session exact-response replay and production group coordination remain open. Restart protects used IDs from reapplication and exposes journal status to the authorized actor. |
+| WP3.07 / CAL-D, SC-D01–04 (partial) | The Python path reserves one bounded Capture window and admits the immutable dataset before arming. ACTIVATE, COMMIT and checkpoint evidence occupy one window. A native scalar/map burst with a deliberately stalled writer filled the reservation. The next activation was rejected while PREPARED, with native readback still at the preceding revision and the service healthy. Recording drained to COMPLETE. An independent MDF reader reconstructed the checkpoint sequence in exact order. An injected journal failure after native activation left IN_DOUBT; same-owner reconciliation compared actual native bank readback and persisted APPLIED without reactivation. | The host journal has a 32 MiB logical activation preflight with 16 KiB headroom. It is an advisory free-space check plus a durable STARTED barrier. A hard filesystem reservation, reconciliation after owner or boot loss, reconciliation while the experimental native recorder is open, and full target failure qualification remain open. Writer/storage failures after arming can still produce incomplete evidence. |
+| WP1.10 (partial) | Optional trusted host deployment profiles account for declared task periods, execution budgets, state/stack/workspace, Signal Store, IPC, CAN/Ethernet, Capture, recording queues and rate, calibration banks/scratch/journal, and measurement/telemetry slots. Mandatory System Core quantities are deducted independently. Engineering exposes the decision for a verified staged resource artifact. Connected validation rejected simultaneous per-core CPU and reserved queue overbooking with deterministic reason codes. Exact per-core budget equality passed. | Profile sizes and cross-subsystem totals are declared. Live inventory accounting, cross-link and per-reservation peak tests, schedulability interference analysis and measured WCET/physical timing are outstanding. Timing is reported UNKNOWN. |
+| WP3.03 / AC-3.03-01 (partial) | Host Logging Table v1 admission validates Catalog UUIDs and the independent storage rate. An empty table retains all 76 System Core channel IDs. Periodic deadline arithmetic exposes missed intervals. Bounded pre/post-trigger planning keeps 60 seconds on both sides, reports missing history and joins overlapping retriggers after a successful reservation. A rejected reservation preserves the accepted range. | Live scheduler and Capture wiring, gated source events, typed change/delta, edge/level, debounce, holdoff, burst capture and the storage owner for durable pinning are open. AC-3.03-01 and physical recording windows remain open. |
+
+Checks passed: plan/DAG, GA-002 policy and anchors, structured calibration
+specification and host ABI layouts, Host CTest 20, Engineering offscreen 31,
+MDF/XCP 31, Calibration 5, Measurement 2, and Logging 2. Deployment discovery
+ran 7 tests with one process-restart case skipped because its fixture
+environment was absent in that invocation. Host CTest ran the deployment
+staging suite. No physical WCET, storage durability or power-off qualification
+is inferred.
+
+Next dependency-ready tasks are CAL-C prepare-time rebase and restart-safe
+reconciliation with retained authoritative owner evidence; connect the
+WP1.10 budget report to live reservations; wire WP3.03 deadlines and triggers
+to actual Capture and the WP3.05 retention owner. Historical calibration
+overlays and other optional Engineering changes remain open.
+
 ## Calibration Workbench and Engineering workflow · 2026-12-13
 
 Verified implementation through `807c22b`. The plan validator, policy and
