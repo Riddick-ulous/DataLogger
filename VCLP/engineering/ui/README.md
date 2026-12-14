@@ -179,6 +179,17 @@ historical lookup groups when present in the verified recording. It also
 exports selected recorded scalar channels as full-resolution CSV with rational
 timestamps, original values, quality and gap fields.
 
+To open a device recording in SysInspect, use **Device recordings**. Enter the
+same loopback endpoint and a reader or operator credential, then select
+**Refresh sessions**. Choose a completed or recoverable closed session and
+**Download and open…**. Select an empty destination directory or the existing
+directory for the same snapshot to resume. The transfer uses the existing
+manifest and checksum checks before opening the local session. An open session
+appears in the list and is unavailable for download from this panel. The device
+can continue recording another session during the transfer. The window uses one
+background worker, so live display refreshes in that window can wait while a
+download is running.
+
 In the Deployment dock, select the JSON manifest for a project and variant.
 **Compare with device** reports declared components, the active manifest
 digest and generation, available native readback, staging progress and the

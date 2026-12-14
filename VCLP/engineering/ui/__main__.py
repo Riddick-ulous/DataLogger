@@ -28,7 +28,7 @@ def main():
     elif args.application == "sysadmin":
         window = SysAdmin(address=args.endpoint, expected=args.expected, layout=args.workspace)
     else:
-        window = SysInspect(layout=args.workspace)
+        window = SysInspect(address=args.endpoint, layout=args.workspace)
         if args.live_profile:
             from engineering.ui.desktop_services import endpoint
             profile = json.loads(args.live_profile.read_text())

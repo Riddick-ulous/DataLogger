@@ -12,9 +12,11 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDockWid
                                QListWidget, QPlainTextEdit, QScrollArea)
 
 from engineering.sysinspect.export import export_csv
+from engineering.sysinspect.download import download
 from engineering.sysinspect.offline import analyse_range, channels, display_series, inspect_cursor
 from engineering.sysinspect.sources import LiveRecording
 from engineering.ui.chart_format import Axis
+from engineering.ui.desktop_services import DesktopServices, endpoint
 from engineering.ui.qt_desktop import button, panel
 from engineering.ui.qt_shell import Shell, Trace, heading
 from engineering.ui.time_window import TimeWindow, format_number
@@ -28,7 +30,7 @@ def channel_label(channel):
 
 
 class SysInspect(Shell):
-    def __init__(self, *, layout=None):
+    def __init__(self, *, address='127.0.0.1:7500', layout=None):
         super().__init__('SysInspect', layout=layout)
         self.path = None
         self.local_path = None
@@ -63,6 +65,7 @@ class SysInspect(Shell):
                             self.selector, QLabel('Start / end (s)'), self.start, self.end, self.linked,
                             button('Display selection', self.plot), button('Pin selected display', self.pin_selected), button('Live stream descriptor', self.live_descriptor)), Qt.DockWidgetArea.LeftDockWidgetArea)
         browser.setMinimumWidth(230)
+        self.add_remote_browser(address)
         self.statistics = QPlainTextEdit()
         self.statistics.setReadOnly(True)
         self.cursor_values = QPlainTextEdit()
@@ -80,6 +83,103 @@ class SysInspect(Shell):
         self.dock('Y axis', panel(self.axis_target, self.y_min, self.y_max, self.y_reference,
                                  button('Apply Y axis', self.apply_axis)), Qt.DockWidgetArea.LeftDockWidgetArea)
         self.restore_workspace()
+
+    def add_remote_browser(self, address):
+        # Preserve the legacy SysInspector lap picker, destination and local
+        # open flow (SoftwareV2/sysinspect/tools, d55b912). Session UUIDs and
+        # the verified transfer service are authoritative for VCLP.
+        self.remote_service = DesktopServices()
+        self.remote_device = None
+        self.remote_rows = []
+        self.remote_epoch = 0
+        self.remote_busy = False
+        self.remote_address = QLineEdit(address)
+        self.remote_address.setPlaceholderText('Engineering endpoint')
+        self.remote_key = QLineEdit()
+        self.remote_key.setPlaceholderText('Engineering credential')
+        self.remote_key.setEchoMode(QLineEdit.EchoMode.Password)
+        self.remote_list = QListWidget()
+        self.remote_refresh = button('Refresh sessions', self.refresh_remote)
+        self.remote_download = button('Download and open…', self.download_remote)
+        self.remote_download.setEnabled(False)
+        self.remote_address.textChanged.connect(self.invalidate_remote)
+        self.remote_key.textChanged.connect(self.invalidate_remote)
+        self.remote_list.currentRowChanged.connect(self.update_remote_action)
+        self.dock('Device recordings', panel(self.remote_address, self.remote_key,
+                                             self.remote_refresh, self.remote_list, self.remote_download))
+
+    def invalidate_remote(self):
+        self.remote_epoch += 1
+        self.remote_device = None
+        self.remote_rows = []
+        self.remote_list.clear()
+        self.update_remote_action()
+
+    def remote_selection(self):
+        index = self.remote_list.currentRow()
+        if self.remote_device is not None and 0 <= index < len(self.remote_rows):
+            row = self.remote_rows[index]
+            if row['identity'] and not row.get('error') and row['status'] in {'COMPLETE', 'INCOMPLETE'}:
+                return row
+        return None
+
+    def update_remote_action(self):
+        self.remote_refresh.setEnabled(not self.remote_busy)
+        self.remote_download.setEnabled(not self.remote_busy and self.remote_selection() is not None)
+
+    def remote_request(self, work, show):
+        epoch = self.remote_epoch
+        self.remote_busy = True
+        self.update_remote_action()
+
+        def finish(callback, result):
+            self.remote_busy = False
+            self.update_remote_action()
+            if not self.closing and epoch == self.remote_epoch:
+                callback(result)
+
+        self.submit(work, lambda result: finish(show, result), lambda error: finish(self.report, error))
+
+    def refresh_remote(self):
+        if self.remote_busy or self.closing:
+            return
+        self.invalidate_remote()
+        address, key = self.remote_address.text(), self.remote_key.text()
+
+        def list_sessions():
+            device = self.remote_service.identify(endpoint(address))
+            return device, self.remote_service.request(device, key, 'session-list')
+
+        def listed(result):
+            self.remote_device, self.remote_rows = result
+            for row in self.remote_rows:
+                self.remote_list.addItem(f"{row['name']} · {row['error'] or row['status']}")
+                self.remote_list.item(self.remote_list.count() - 1).setToolTip(row['identity'] or '')
+            self.statusBar().showMessage(f'{len(self.remote_rows)} device recordings')
+            self.update_remote_action()
+
+        self.remote_request(list_sessions, listed)
+
+    def download_remote(self):
+        if self.remote_busy or self.closing or (session := self.remote_selection()) is None:
+            return
+        directory = QFileDialog.getExistingDirectory(self, 'Choose an empty or matching session directory')
+        if not directory:
+            return
+        path = Path(directory)
+        device, key, current_source = self.remote_device, self.remote_key.text(), self.open_generation
+
+        def fetch():
+            with self.remote_service.connect(device, key) as client:
+                download(client, session, path)
+
+        def downloaded(_):
+            if current_source == self.open_generation:
+                self.open_recording(path)
+            self.statusBar().showMessage(f'Verified download · {path}')
+
+        self.statusBar().showMessage(f"Downloading {session['name']}…")
+        self.remote_request(fetch, downloaded)
 
     def choose(self):
         path, _ = QFileDialog.getOpenFileName(self, 'Open MDF recording', filter='MDF4 (*.mf4)')
@@ -109,6 +209,9 @@ class SysInspect(Shell):
 
     def configure_live(self, address, key, objects, **options):
         self.live_config = (address, key, objects, options)
+        if not self.remote_key.text():
+            self.remote_address.setText(':'.join(map(str, address)))
+            self.remote_key.setText(key)
 
     def cleanup(self):
         if self.live is not None:

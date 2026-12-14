@@ -39,7 +39,9 @@ class DesktopQtTest(unittest.TestCase):
         from PySide6.QtTest import QTest
         from PySide6.QtWidgets import QApplication, QMessageBox
         from asammdf import MDF
+        from mdfreader import Mdf
         from engineering.sysinspect.offline import channels, display_series
+        from engineering.sysinspect.session_recording import SessionRecording
         from engineering.ui.desktop_services import identity
         from engineering.ui.qt_desktop import FindSys, SysAdmin
         from engineering.ui.qt_inspect import SysInspect
@@ -255,15 +257,53 @@ class DesktopQtTest(unittest.TestCase):
                 self.assertEqual(restored_graph.config.bindings, (object_id,))
                 self.assertTrue(restored_graph.dock.isHidden())
 
-                inspection = SysInspect(layout=root / "inspect.ini")
+                restored.key.setText(credentials["operator"])
+                restored.connect_device()
+                self.wait(app, lambda: restored.device is not None)
+                restored.recording_name.setText("parallel")
+                restored.record_start()
+                self.wait(app, lambda: restored.record_state.text() == "OPEN")
+
+                inspection = SysInspect(address=address, layout=root / "inspect.ini")
                 windows.append(inspection)
                 inspection.show()
-                recordings = sorted((root / "recordings/desktop").glob("segment_*.mf4"))
+                inspection.remote_key.setText("invalid-operator-credential")
+                inspection.refresh_remote()
+                self.wait(app, lambda: "ACCESS_DENIED" in inspection.statusBar().currentMessage())
+                self.assertEqual(inspection.remote_list.count(), 0)
+                inspection.remote_key.setText(credentials["reader"])
+                inspection.refresh_remote()
+                self.wait(app, lambda: inspection.remote_list.count() == 2)
+                sessions = {row['name']: index for index, row in enumerate(inspection.remote_rows)}
+                inspection.remote_list.setCurrentRow(sessions['parallel'])
+                self.assertFalse(inspection.remote_download.isEnabled())
+                inspection.remote_list.setCurrentRow(sessions['desktop'])
+                self.assertTrue(inspection.remote_download.isEnabled())
+                selected_identity = inspection.remote_selection()['identity']
+                downloaded = root / 'downloaded'
+                with patch("engineering.ui.qt_inspect.QFileDialog.getExistingDirectory",
+                           return_value=str(downloaded)):
+                    inspection.remote_download.click()
+                self.wait(app, lambda: isinstance(inspection.path, SessionRecording))
+                self.assertEqual(str(inspection.path.session.identity), selected_identity)
+                self.assertEqual(inspection.path.session.status, "COMPLETE")
+                restored.record_status()
+                self.wait(app, lambda: not restored.pending)
+                self.assertEqual(restored.record_state.text(), "OPEN")
+                restored.record_stop()
+                self.wait(app, lambda: restored.record_state.text() == "COMPLETE")
+
+                recordings = sorted(downloaded.glob("segment_*.mf4"))
+                independent = set()
                 samples = {}
                 for path in recordings:
+                    recording = Mdf(str(path), convert_after_read=False)
+                    if "Derived" in recording:
+                        independent.update(map(float, recording.get_channel_data("Derived")))
                     for item in channels(path):
                         if item.name == "Derived":
                             samples[path] = display_series(path, item, 0, 60)[1]
+                self.assertEqual(independent, {5., 7.})
                 self.assertEqual({value for points in samples.values() for _, value in points}, {5., 7.})
                 measurement = max(samples, key=lambda path: len(samples[path]))
                 inspection.open_recording(measurement)
@@ -316,10 +356,9 @@ class DesktopQtTest(unittest.TestCase):
                 self.snapshot(inspection, "sysinspect")
                 from contextlib import closing
                 import socket
-                from engineering.sysinspect.session_recording import SessionRecording
                 from engineering.sysinspect.sources import LiveRecording
 
-                inspection.open_recording(root / 'recordings/desktop')
+                inspection.open_recording(downloaded)
                 self.wait(app, lambda: isinstance(inspection.path, SessionRecording))
                 from fractions import Fraction
                 captured = [part[3] for part in inspection.path.parts[inspection.selected()[0]]]
