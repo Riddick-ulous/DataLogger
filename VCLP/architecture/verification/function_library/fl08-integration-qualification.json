@@ -1,0 +1,1579 @@
+{
+  "schema_version": 1,
+  "status": "HOST PASS",
+  "revisions": {
+    "tested_integration": "00a7064555c0c67c2a7c546457dd1a0843779bf2",
+    "central": "88ed3b2449d41d2a5d8a48fdf7a9fc03800eb8bb",
+    "original_integration": "0ab9dce5cb29b9aa64de23a1c3b3139e328c4ac2",
+    "frozen_library": "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+    "standalone_reg14_fix": "ae8f359ef74f500b17bfca082f123aa33442360e",
+    "history_preserving_merge": "2f4811b3a8b478987e90bf4c3c9605f819bee040",
+    "xcplite_upstream": "52c3d13f96a64a144e66cdb567e86cfa95dbfb32"
+  },
+  "preserved_reviewed_library_source_blobs": 81,
+  "preserved_library_evidence_files": 7,
+  "toolchain": {
+    "compiler": "GNU-14.2.0",
+    "cmake": "4.5.1",
+    "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+    "python": "3.12.14",
+    "rust": "rustc 1.85.1 (4eb161250 2025-03-15)"
+  },
+  "dependencies": {
+    "function_library": {
+      "numpy": "2.3.5",
+      "scipy": "1.17.0"
+    },
+    "mdf_and_qt": {
+      "asammdf": "8.8.35",
+      "attrs": "26.1.0",
+      "canmatrix": "1.2",
+      "chardet": "7.7.0",
+      "click": "8.5.1",
+      "deflate": "0.9.0",
+      "isal": "1.9.1",
+      "lxml": "6.2.1",
+      "lz4": "4.4.5",
+      "mdfreader": "4.8.1",
+      "mpmath": "1.3.0",
+      "numexpr": "2.14.2",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "python-dateutil": "4.0.0",
+      "sympy": "1.14.0",
+      "typing_extensions": "4.16.0",
+      "tzdata": "2026.6",
+      "zstd": "1.5.7.2",
+      "PySide6-Essentials": "6.8.3",
+      "shiboken6": "6.8.3"
+    }
+  },
+  "execution_steps": [
+    {
+      "name": "frozen-library",
+      "command": [
+        "git",
+        "diff",
+        "--exit-code",
+        "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+        "HEAD",
+        "--",
+        "sdk/functions"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "plan",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "validate_plan.py"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "policy",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "ci/check_policy.py"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "structured",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "ci/check_structured_calibration_spec.py",
+        "--rustc",
+        "rustc"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "fl01-fl07",
+      "command": [
+        "/dev/shm/vclp-fl08-qualified.5p2zex/fl-env/bin/python",
+        "-B",
+        "tools/run_tests.py",
+        "--generator",
+        "Ninja",
+        "--out",
+        "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/library"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP/sdk/functions",
+      "exit_code": 0
+    },
+    {
+      "name": "xcplite-export",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "third_party/xcplite/prepare_readonly.py",
+        "/workspace/.vclp-xcplite",
+        "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/xcp"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "xcplite-configure",
+      "command": [
+        "cmake",
+        "-S",
+        "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/xcp",
+        "-B",
+        "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/xcp-build",
+        "-DBUILD_SHARED_LIBS=ON",
+        "-DCMAKE_BUILD_TYPE=Release"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "xcplite-build",
+      "command": [
+        "cmake",
+        "--build",
+        "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/xcp-build"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "central",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "ci/run_host.py",
+        "--function-library-integration"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "app_state",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/app_state",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "calibration",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/calibration",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "catalog",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/catalog",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "deployment",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/deployment",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "engineering",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/engineering",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "infrastructure",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/infrastructure",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "loader",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/loader",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "logging",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/logging",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "mdf",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/mdf",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "measurement",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/measurement",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "runner",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/runner",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "sil",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/sil",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "standards",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/standards",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "virtual_ecu",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/virtual_ecu",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "wire",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/wire",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "admission",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "ci/check_function_library_admission.py"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    },
+    {
+      "name": "selective-reg14",
+      "command": [
+        "/workspace/.vclp-poc-venv/bin/python",
+        "-m",
+        "simulation.virtual_ecu.reference_sil",
+        "--build",
+        "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP/build/host",
+        "--root",
+        "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/reg14-session",
+        "--network",
+        "--full-window",
+        "--selective",
+        "--multicast"
+      ],
+      "cwd": "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP",
+      "exit_code": 0
+    }
+  ],
+  "central_build_commands": [
+    {
+      "command": [
+        "cmake",
+        "--preset",
+        "host",
+        "-DVCLP_FN_LINK_PROBES=ON",
+        "-DVCLP_FN_REG16_NATIVE_PREFIX=ON",
+        "-DVCLP_FN_REG16_MDF=ON"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cmake",
+        "--build",
+        "--preset",
+        "host"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "ctest",
+        "--preset",
+        "host",
+        "--output-junit",
+        "/dev/shm/vclp-fl08-qualified.5p2zex/qualification/checkout/VCLP/out/host/ctest.xml"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "function_library": {
+    "configuration": "Release",
+    "toolchain": {
+      "c_compiler_id": "GNU",
+      "c_compiler_version": "14.2.0",
+      "cmake": "4.5.1",
+      "cxx_compiler_id": "GNU",
+      "cxx_compiler_version": "14.2.0",
+      "generator": "Ninja",
+      "processor": "x86_64",
+      "system": "Linux"
+    },
+    "counts": {
+      "FAIL": 0,
+      "PASS": 53,
+      "SKIP": 0
+    },
+    "by_increment": {
+      "FL01": {
+        "FAIL": 0,
+        "PASS": 8,
+        "SKIP": 0
+      },
+      "FL02": {
+        "FAIL": 0,
+        "PASS": 7,
+        "SKIP": 0
+      },
+      "FL03": {
+        "FAIL": 0,
+        "PASS": 7,
+        "SKIP": 0
+      },
+      "FL04": {
+        "FAIL": 0,
+        "PASS": 7,
+        "SKIP": 0
+      },
+      "FL05": {
+        "FAIL": 0,
+        "PASS": 7,
+        "SKIP": 0
+      },
+      "FL06": {
+        "FAIL": 0,
+        "PASS": 8,
+        "SKIP": 0
+      },
+      "FL07": {
+        "FAIL": 0,
+        "PASS": 9,
+        "SKIP": 0
+      }
+    },
+    "resources": {
+      "benchmark_status": "PASS",
+      "host_library_archive_bytes": 277870,
+      "host_object_section_totals": {
+        ".bss": 0,
+        ".comment": 256,
+        ".data": 0,
+        ".eh_frame": 12168,
+        ".note.GNU-stack": 0,
+        ".rodata": 64,
+        ".rodata.cst16": 496,
+        ".rodata.cst4": 100,
+        ".rodata.cst8": 464,
+        ".text": 180813,
+        ".text.unlikely": 12
+      },
+      "target_wcet_ns": null,
+      "physical_wcet_verified": false
+    }
+  },
+  "central_ctest": {
+    "counts": {
+      "pass": 26,
+      "fail": 0,
+      "skip": 0
+    },
+    "cases": [
+      {
+        "name": "function_library_link_c",
+        "status": "pass"
+      },
+      {
+        "name": "function_library_link_cpp",
+        "status": "pass"
+      },
+      {
+        "name": "REG16.native_prefix",
+        "status": "pass"
+      },
+      {
+        "name": "REG16.authorized_capture",
+        "status": "pass"
+      },
+      {
+        "name": "REG16.connected_mdf",
+        "status": "pass"
+      },
+      {
+        "name": "host_smoke",
+        "status": "pass"
+      },
+      {
+        "name": "plan_validation",
+        "status": "pass"
+      },
+      {
+        "name": "infrastructure_acceptance",
+        "status": "pass"
+      },
+      {
+        "name": "infrastructure_policy",
+        "status": "pass"
+      },
+      {
+        "name": "runner_acceptance",
+        "status": "pass"
+      },
+      {
+        "name": "catalog_contract_acceptance",
+        "status": "pass"
+      },
+      {
+        "name": "wire_acceptance",
+        "status": "pass"
+      },
+      {
+        "name": "standards_mapping_probe",
+        "status": "pass"
+      },
+      {
+        "name": "scheduled_calibration_prearm",
+        "status": "pass"
+      },
+      {
+        "name": "deployment_staging",
+        "status": "pass"
+      },
+      {
+        "name": "virtual_ecu_foundation",
+        "status": "pass"
+      },
+      {
+        "name": "signal_store_reference",
+        "status": "pass"
+      },
+      {
+        "name": "scheduler_host_reference",
+        "status": "pass"
+      },
+      {
+        "name": "lifecycle_host_reference",
+        "status": "pass"
+      },
+      {
+        "name": "native_host_app_run",
+        "status": "pass"
+      },
+      {
+        "name": "abi_c_cpp_reference",
+        "status": "pass"
+      },
+      {
+        "name": "abi_rust_reference",
+        "status": "pass"
+      },
+      {
+        "name": "runtime_api_host",
+        "status": "pass"
+      },
+      {
+        "name": "runtime_capture_fixture",
+        "status": "pass"
+      },
+      {
+        "name": "can_acquisition",
+        "status": "pass"
+      },
+      {
+        "name": "native_can_tx",
+        "status": "pass"
+      }
+    ]
+  },
+  "central_without_optional_library": {
+    "pass": 21,
+    "fail": 0,
+    "skip": 0
+  },
+  "python_regression": {
+    "status": "PASS",
+    "executions": 163,
+    "skipped": 0,
+    "counts_by_suite": {
+      "app_state": 2,
+      "calibration": 5,
+      "catalog": 17,
+      "deployment": 7,
+      "engineering": 34,
+      "infrastructure": 4,
+      "loader": 2,
+      "logging": 15,
+      "mdf": 31,
+      "measurement": 3,
+      "runner": 3,
+      "sil": 19,
+      "standards": 2,
+      "virtual_ecu": 15,
+      "wire": 4
+    }
+  },
+  "resource_admission": {
+    "exact_fit": {
+      "admitted": true,
+      "rejections": [],
+      "physical_timing": "UNKNOWN"
+    },
+    "state_exhausted": {
+      "admitted": false,
+      "rejections": [
+        "CAPACITY_EXCEEDED:state_bytes"
+      ],
+      "physical_timing": "UNKNOWN"
+    },
+    "workspace_exhausted": {
+      "admitted": false,
+      "rejections": [
+        "CAPACITY_EXCEEDED:workspace_bytes"
+      ],
+      "physical_timing": "UNKNOWN"
+    },
+    "cpu_exhausted": {
+      "admitted": false,
+      "rejections": [
+        "CPU_BUDGET_EXCEEDED:host"
+      ],
+      "physical_timing": "UNKNOWN"
+    }
+  },
+  "reg16": {
+    "status": "PASS",
+    "reader": {
+      "name": "mdfreader",
+      "version": "4.8.1"
+    },
+    "catalog_sha256": "b51a177967a5df5778eb61b785965f8f630e60af43434584a16d92bccdd28842",
+    "dataset_sha256": [
+      "31baae9f4845de61b4fce5aec03fd5db31b2304d954829d27a82d49d1128e804",
+      "b5622d70139ef97806e4e7633ec264b1e3c0ee0b7ce778da514480162bdfbad1"
+    ],
+    "journal": [
+      {
+        "transaction": "00000000-0000-0000-0000-000000000064",
+        "actor": "viewer",
+        "base": "b5622d70139ef97806e4e7633ec264b1e3c0ee0b7ce778da514480162bdfbad1",
+        "target": "31baae9f4845de61b4fce5aec03fd5db31b2304d954829d27a82d49d1128e804",
+        "time_ns": 11,
+        "phase": "STAGE",
+        "outcome": "REJECTED",
+        "requested_base": null,
+        "request_sha256": null
+      },
+      {
+        "transaction": "00000000-0000-0000-0000-000000000065",
+        "actor": "engineer",
+        "base": "b5622d70139ef97806e4e7633ec264b1e3c0ee0b7ce778da514480162bdfbad1",
+        "target": "31baae9f4845de61b4fce5aec03fd5db31b2304d954829d27a82d49d1128e804",
+        "time_ns": 21,
+        "phase": "ABORT",
+        "outcome": "SUCCEEDED",
+        "requested_base": null,
+        "request_sha256": null
+      },
+      {
+        "transaction": "00000000-0000-0000-0000-000000000066",
+        "actor": "engineer",
+        "base": "b5622d70139ef97806e4e7633ec264b1e3c0ee0b7ce778da514480162bdfbad1",
+        "target": "31baae9f4845de61b4fce5aec03fd5db31b2304d954829d27a82d49d1128e804",
+        "time_ns": 45,
+        "phase": "COMMIT",
+        "outcome": "SUCCEEDED",
+        "requested_base": null,
+        "request_sha256": null
+      },
+      {
+        "transaction": "00000000-0000-0000-0000-000000000067",
+        "actor": "engineer",
+        "base": "31baae9f4845de61b4fce5aec03fd5db31b2304d954829d27a82d49d1128e804",
+        "target": "b5622d70139ef97806e4e7633ec264b1e3c0ee0b7ce778da514480162bdfbad1",
+        "time_ns": 125,
+        "phase": "COMMIT",
+        "outcome": "SUCCEEDED",
+        "requested_base": null,
+        "request_sha256": null
+      }
+    ],
+    "mdf_rows": 35,
+    "commits": 13,
+    "checkpoints": [
+      [
+        0,
+        "b5622d70139ef97806e4e7633ec264b1e3c0ee0b7ce778da514480162bdfbad1"
+      ],
+      [
+        45,
+        "31baae9f4845de61b4fce5aec03fd5db31b2304d954829d27a82d49d1128e804"
+      ],
+      [
+        125,
+        "b5622d70139ef97806e4e7633ec264b1e3c0ee0b7ce778da514480162bdfbad1"
+      ]
+    ],
+    "segments": [
+      {
+        "name": "segment_000000.mf4",
+        "sha256": "4b3d5a6ab98470d38ef4c6f086b808c736b985389bb507a2be2782a8d82cbbd3"
+      },
+      {
+        "name": "segment_000001.mf4",
+        "sha256": "a3fe9d3d0f7bb5df650ded78e76027107498eaafcf98be208564b89914b72060"
+      },
+      {
+        "name": "segment_000002.mf4",
+        "sha256": "4aa4fb46867f42f9a2720140e6304b8a8c15c7622a46fd5d67d3cd26358d6a1a"
+      },
+      {
+        "name": "segment_000003.mf4",
+        "sha256": "b22d605c01a607fe62164ce8e7c192b1d0a9f4db4bdcecccbd736665d38bc0f9"
+      },
+      {
+        "name": "segment_000004.mf4",
+        "sha256": "9d9a8f012eeb8e9489231171397558820bb6a16fc7cd3150c2e7138a0368a1f3"
+      },
+      {
+        "name": "segment_000005.mf4",
+        "sha256": "81f7a516b49290288b31b76b21d224eed9486ff2c0445ca5dee4093c4b990120"
+      },
+      {
+        "name": "segment_000006.mf4",
+        "sha256": "0ad14152db209dee12bd2d255889be3251d891930891011a6cb35a7167bb27dd"
+      },
+      {
+        "name": "segment_000007.mf4",
+        "sha256": "a7fb1c3bf94132077601d3164ee37d4f2d3b89df70568a2643bd3ba9704d8610"
+      },
+      {
+        "name": "segment_000008.mf4",
+        "sha256": "a055b99790b077f1829a732bcd0022d1bfeb59da0ef93320e851dde6bc0c703c"
+      },
+      {
+        "name": "segment_000009.mf4",
+        "sha256": "e5414d0e1a8deb80597e15646bcb89cc3ef9a2b1a541f571c9d7318ccb1f991c"
+      },
+      {
+        "name": "segment_000010.mf4",
+        "sha256": "726339aff70874e48b6dc80c493d6ef67fef27f5ba4d68540940a981f8a8716e"
+      },
+      {
+        "name": "segment_000011.mf4",
+        "sha256": "3af219cfc36345e55ff64dd219f6e1d4f08e7bee01e1fa1b20eb3fe976894f75"
+      },
+      {
+        "name": "segment_000012.mf4",
+        "sha256": "8f850803e91522f24c6513fc8552a63aa426de646e0ea870ce62f4a581231b84"
+      },
+      {
+        "name": "segment_000013.mf4",
+        "sha256": "d81b535578c33ffb6675c18c6c70112a57afc9d4fb22b865014d80fc217c2c8a"
+      },
+      {
+        "name": "segment_000014.mf4",
+        "sha256": "5814ec5707202218f0c676ec90c8f1b2267d90addec6e8cbd87b5434c1004f0b"
+      },
+      {
+        "name": "segment_000015.mf4",
+        "sha256": "025dda60b51dc56b8008287b6361bf750e68d35fbc36d65a75c4ed62385b0653"
+      },
+      {
+        "name": "segment_000016.mf4",
+        "sha256": "420f9f1ae091008d8a390fb5930f6e6677467cec9dd8928877b6297e4ecc6ea0"
+      },
+      {
+        "name": "segment_000017.mf4",
+        "sha256": "cb2053b15ad0d1f6ea8f6bd87598e4b9153e46d35b61f360267fb34d0d08b2e1"
+      },
+      {
+        "name": "segment_000018.mf4",
+        "sha256": "2acc30b8ed9d8872ea1f6b509c82d9a3888579b5e4489e9cd320f12e70f01678"
+      },
+      {
+        "name": "segment_000019.mf4",
+        "sha256": "d08cfa7c0040c59949f9131a8c95a29027997645be39a6937778abb8ae3bc671"
+      },
+      {
+        "name": "segment_000020.mf4",
+        "sha256": "e091bc423010731ad5d5144009a64aa630f428fc6e05b11e4465e871f08b61e0"
+      },
+      {
+        "name": "segment_000021.mf4",
+        "sha256": "ed2f1d31b42e01351c55a48116c849cc99eaedd78bcadf83dbf3c902ec80ad5e"
+      },
+      {
+        "name": "segment_000022.mf4",
+        "sha256": "f301f5c15f1bd4da6417d9fc6f42e8f063783100b4b7ec04f453f53ad96f2443"
+      },
+      {
+        "name": "segment_000023.mf4",
+        "sha256": "983f619ec3daefd262d3bbd9c799b317d552be9e9c0f6e19fc495fb418d5c4b7"
+      },
+      {
+        "name": "segment_000024.mf4",
+        "sha256": "f1b5f9516232c491513071b2775759359d9c131f91b311122a4a1e072b2f48ff"
+      },
+      {
+        "name": "segment_000025.mf4",
+        "sha256": "332d21494e8ea3edf2a11147b979f1f50843c46f12b8db78f0014f1db61372e4"
+      },
+      {
+        "name": "segment_000026.mf4",
+        "sha256": "ee410e8a0c9f299af7341d6c0d02f23d96fad07a3f0cc635eaac7599bd9bbbb7"
+      },
+      {
+        "name": "segment_000027.mf4",
+        "sha256": "95b39613ffc9d84ee11f92a576f36b17747d115a7019793530881508d63c9558"
+      },
+      {
+        "name": "segment_000028.mf4",
+        "sha256": "41e6a02141df2d4bcbdf97c9c4cb8250b8f8475c153c6066a725a8ba8a66e8fb"
+      },
+      {
+        "name": "segment_000029.mf4",
+        "sha256": "fd4c04a24c5586da65e559bcb600e28bf9ab9d84dc01149d33c635cde3a3b8ac"
+      },
+      {
+        "name": "segment_000030.mf4",
+        "sha256": "918eaaacb8373e4eec18f8a4110b40f904ce7b711d184f935651e1e04b57d7ee"
+      },
+      {
+        "name": "segment_000031.mf4",
+        "sha256": "1af0d34354dd4e3aee6e0953fa9a3596ce5a8bef99f5a26abb8895b0d1436970"
+      },
+      {
+        "name": "segment_000032.mf4",
+        "sha256": "0438f3044a6989cff4baa5b600d5979cb65350c9a6a8da993cd0b120fe8856b2"
+      }
+    ],
+    "writer": {
+      "bytes_committed": 246848,
+      "dropped_core": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "dropped_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "failed_windows": 0,
+      "loss_spans": {},
+      "observed_queue_peak": 29,
+      "segments": 33,
+      "status": "COMPLETE",
+      "terminal_capture_loss": 0
+    },
+    "observations_sha256": "7fac894e3aa67503d8d01ede43fe286f6341c83246c81e3a7cdab04dba2e0651"
+  },
+  "selective_reg14": {
+    "acceptance": "PARTIAL",
+    "functional_check": "CONNECTED HOST PASS",
+    "root_cause": "Input reads compared producer generation with the receiving application generation. The incorrect validity was already present in native publications.",
+    "independently_verified_rows": 483,
+    "baseline": {
+      "seed": 42,
+      "catalog": "edd5dc473b2a51fdd6db25236b0d91aecf9b4672786b556d1c65be824f61d16e",
+      "initial_revision": "b4961633b70f304c3ae211ce8d71d7f9502d7cb79f05fe913050606a92d62ea2",
+      "final_revision": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+      "commit_counts": [
+        11900,
+        24001,
+        1201,
+        2401
+      ],
+      "active_download": {
+        "commits_at_first_read": [
+          6000,
+          12201,
+          611,
+          1221
+        ],
+        "commits_before_release": [
+          6100,
+          12401,
+          621,
+          1241
+        ],
+        "recorded_through_before_release": 62000000000,
+        "resumed_prefix_bytes": 0,
+        "resumed_complete_artifacts": 2,
+        "reader_leases_after_transfer": 0,
+        "changed_snapshot_rejected": true
+      },
+      "capture": {
+        "status": "COMPLETE",
+        "segments": 271,
+        "bytes_committed": 11904992,
+        "dropped_windows": 0,
+        "dropped_raw": 0,
+        "dropped_core": 0,
+        "dropped_observations": 0
+      },
+      "sysinspect": {
+        "Reference.Thermal.CoolingRequest [generation 1]": {
+          "count": 120,
+          "missing": 1,
+          "minimum": 0.575,
+          "maximum": 1.0
+        },
+        "Reference.Energy.PowerLimit [generation 1]": {
+          "count": 29,
+          "missing": 92,
+          "minimum": 1420.0,
+          "maximum": 1482.0
+        },
+        "Reference.Dynamics.Sideslip [generation 1]": {
+          "count": 29,
+          "missing": 1,
+          "minimum": 0.8999999999999999,
+          "maximum": 1.2000000000000002
+        },
+        "Reference.Traction.TorqueLimit [generation 1]": {
+          "count": 120,
+          "missing": 1,
+          "minimum": 9.75,
+          "maximum": 58.75
+        },
+        "Reference.Dynamics.Sideslip [generation 2]": {
+          "count": 0,
+          "missing": 10,
+          "minimum": null,
+          "maximum": null
+        },
+        "Reference.Dynamics.Sideslip [generation 3]": {
+          "count": 0,
+          "missing": 5,
+          "minimum": null,
+          "maximum": null
+        },
+        "Reference.Dynamics.Sideslip [generation 5]": {
+          "count": 0,
+          "missing": 16,
+          "minimum": null,
+          "maximum": null
+        },
+        "Reference.Dynamics.Sideslip [generation 6]": {
+          "count": 0,
+          "missing": 1,
+          "minimum": null,
+          "maximum": null
+        },
+        "Reference.Dynamics.Sideslip [generation 7]": {
+          "count": 0,
+          "missing": 58,
+          "minimum": null,
+          "maximum": null
+        }
+      },
+      "trigger": "AVAILABLE"
+    },
+    "corrected": {
+      "seed": 42,
+      "catalog": "edd5dc473b2a51fdd6db25236b0d91aecf9b4672786b556d1c65be824f61d16e",
+      "initial_revision": "b4961633b70f304c3ae211ce8d71d7f9502d7cb79f05fe913050606a92d62ea2",
+      "final_revision": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+      "commit_counts": [
+        11900,
+        24001,
+        1201,
+        2401
+      ],
+      "active_download": {
+        "commits_at_first_read": [
+          6000,
+          12201,
+          611,
+          1221
+        ],
+        "commits_before_release": [
+          6100,
+          12401,
+          621,
+          1241
+        ],
+        "recorded_through_before_release": 62000000000,
+        "resumed_prefix_bytes": 0,
+        "resumed_complete_artifacts": 2,
+        "reader_leases_after_transfer": 0,
+        "changed_snapshot_rejected": true
+      },
+      "capture": {
+        "status": "COMPLETE",
+        "segments": 271,
+        "bytes_committed": 11927520,
+        "dropped_windows": 0,
+        "dropped_raw": 0,
+        "dropped_core": 0,
+        "dropped_observations": 0
+      },
+      "sysinspect": {
+        "Reference.Thermal.CoolingRequest [generation 1]": {
+          "count": 120,
+          "missing": 1,
+          "minimum": 0.575,
+          "maximum": 1.0
+        },
+        "Reference.Energy.PowerLimit [generation 1]": {
+          "count": 115,
+          "missing": 6,
+          "minimum": 1300.0,
+          "maximum": 1482.0
+        },
+        "Reference.Dynamics.Sideslip [generation 1]": {
+          "count": 29,
+          "missing": 1,
+          "minimum": 0.8999999999999999,
+          "maximum": 1.2000000000000002
+        },
+        "Reference.Traction.TorqueLimit [generation 1]": {
+          "count": 120,
+          "missing": 1,
+          "minimum": 9.75,
+          "maximum": 58.75
+        },
+        "Reference.Dynamics.Sideslip [generation 2]": {
+          "count": 10,
+          "missing": 0,
+          "minimum": 1.7999999999999998,
+          "maximum": 2.4000000000000004
+        },
+        "Reference.Dynamics.Sideslip [generation 3]": {
+          "count": 5,
+          "missing": 0,
+          "minimum": 0.8999999999999999,
+          "maximum": 1.2000000000000002
+        },
+        "Reference.Dynamics.Sideslip [generation 5]": {
+          "count": 16,
+          "missing": 0,
+          "minimum": 0.8999999999999999,
+          "maximum": 1.2000000000000002
+        },
+        "Reference.Dynamics.Sideslip [generation 6]": {
+          "count": 1,
+          "missing": 0,
+          "minimum": 2.4000000000000004,
+          "maximum": 2.4000000000000004
+        },
+        "Reference.Dynamics.Sideslip [generation 7]": {
+          "count": 58,
+          "missing": 0,
+          "minimum": 0.8999999999999999,
+          "maximum": 1.2000000000000002
+        }
+      },
+      "trigger": "AVAILABLE"
+    },
+    "corrected_transitions": [
+      {
+        "time_ns": 29000000000,
+        "operation": "activate",
+        "variant": 3,
+        "manifest_sha256": "11e18d304c10e8afe49906e976de98feae4f2e21f355b2a5dd443f27daf9e79d",
+        "deployment": {
+          "active": "ea20ca610a52f0be75b11cef2f3d0ac2e4aa58efd760c94dafa5a110d82537b4",
+          "active_generation": 1,
+          "active_incarnation": "90dcbfb6a5cedde08be8f7a55020ee6209cf5f051814f0e63bd71a5559a0b127",
+          "active_manifest_sha256": "fd70ae60c0eaa5af8e0a545fe2bdeb79a23b6a13bfae487087a10d814be66d79",
+          "previous_good": null,
+          "state": "COMMITTED",
+          "target": null
+        },
+        "apps": [
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          2899,
+          5800,
+          290,
+          580
+        ],
+        "state": [
+          1,
+          2900,
+          0
+        ],
+        "checkpoint": null,
+        "error": "INVALID_REQUEST",
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b"
+      },
+      {
+        "time_ns": 30000000000,
+        "operation": "activate",
+        "variant": 1,
+        "manifest_sha256": "ee17e0d8dfa2d4b201d666cd9d29906a5d2380815e19026a81ad2bd3fd3b3eee",
+        "deployment": {
+          "active": "030c5043f7278672f3b75b50a75c993c50d272e763c5afeaa917aed52ed470e2",
+          "active_generation": 2,
+          "active_incarnation": "90dcbfb6a5cedde08be8f7a55020ee6209cf5f051814f0e63bd71a5559a0b127",
+          "active_manifest_sha256": "ee17e0d8dfa2d4b201d666cd9d29906a5d2380815e19026a81ad2bd3fd3b3eee",
+          "previous_good": "ea20ca610a52f0be75b11cef2f3d0ac2e4aa58efd760c94dafa5a110d82537b4",
+          "previous_good_manifest_sha256": "fd70ae60c0eaa5af8e0a545fe2bdeb79a23b6a13bfae487087a10d814be66d79",
+          "state": "COMMITTED",
+          "target": null
+        },
+        "apps": [
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          2999,
+          6000,
+          300,
+          600
+        ],
+        "state": [
+          2,
+          3000,
+          0
+        ],
+        "checkpoint": {
+          "source_generation": 1,
+          "value": 3000,
+          "digest": "25ac2f7d2f64fb4a4cfbb5862f6ae956ce1ecbb3e4842cb8a9e051c2b82bf170",
+          "restored": true,
+          "target_generation": 2
+        },
+        "error": null,
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b"
+      },
+      {
+        "time_ns": 40000000000,
+        "operation": "rollback",
+        "variant": 0,
+        "manifest_sha256": "fd70ae60c0eaa5af8e0a545fe2bdeb79a23b6a13bfae487087a10d814be66d79",
+        "deployment": {
+          "active": "ea20ca610a52f0be75b11cef2f3d0ac2e4aa58efd760c94dafa5a110d82537b4",
+          "active_generation": 3,
+          "active_incarnation": "90dcbfb6a5cedde08be8f7a55020ee6209cf5f051814f0e63bd71a5559a0b127",
+          "active_manifest_sha256": "fd70ae60c0eaa5af8e0a545fe2bdeb79a23b6a13bfae487087a10d814be66d79",
+          "previous_good": "030c5043f7278672f3b75b50a75c993c50d272e763c5afeaa917aed52ed470e2",
+          "previous_good_manifest_sha256": "ee17e0d8dfa2d4b201d666cd9d29906a5d2380815e19026a81ad2bd3fd3b3eee",
+          "state": "COMMITTED",
+          "target": null
+        },
+        "apps": [
+          [
+            3,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          3999,
+          8000,
+          400,
+          800
+        ],
+        "state": [
+          3,
+          4000,
+          0
+        ],
+        "checkpoint": {
+          "source_generation": 2,
+          "value": 4000,
+          "digest": "ea06ab80f4c514ea932a38fafa9271e409aa7a6831030c5f12b316b7627e60c9",
+          "restored": true,
+          "target_generation": 3
+        },
+        "error": null,
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b"
+      },
+      {
+        "time_ns": 45000000000,
+        "operation": "activate",
+        "variant": 2,
+        "manifest_sha256": "7382c4d61904e3b5b8f7c8e6f15a5048b5f4d7a73278c0e3619b706fffd27a7c",
+        "deployment": {
+          "active": "ea20ca610a52f0be75b11cef2f3d0ac2e4aa58efd760c94dafa5a110d82537b4",
+          "active_generation": 3,
+          "active_incarnation": "90dcbfb6a5cedde08be8f7a55020ee6209cf5f051814f0e63bd71a5559a0b127",
+          "active_manifest_sha256": "fd70ae60c0eaa5af8e0a545fe2bdeb79a23b6a13bfae487087a10d814be66d79",
+          "previous_good": "030c5043f7278672f3b75b50a75c993c50d272e763c5afeaa917aed52ed470e2",
+          "previous_good_manifest_sha256": "ee17e0d8dfa2d4b201d666cd9d29906a5d2380815e19026a81ad2bd3fd3b3eee",
+          "state": "IN_DOUBT",
+          "target": "fc1512b54a51db87435d0174039d1960df7cf6966bbf2830e9ee5342c189fbb3",
+          "target_incarnation": "90dcbfb6a5cedde08be8f7a55020ee6209cf5f051814f0e63bd71a5559a0b127",
+          "target_manifest_sha256": "7382c4d61904e3b5b8f7c8e6f15a5048b5f4d7a73278c0e3619b706fffd27a7c"
+        },
+        "apps": [
+          [
+            4,
+            2,
+            0
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          4499,
+          9000,
+          450,
+          900
+        ],
+        "state": [
+          4,
+          4500,
+          0
+        ],
+        "checkpoint": {
+          "source_generation": 3,
+          "value": 4500,
+          "digest": "5ed6e8dfb4ddc628db801c60cf2b9102293d5b9d2f6db61073511223231a7a09",
+          "restored": false
+        },
+        "error": "SERVICE_STATE",
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b"
+      },
+      {
+        "time_ns": 46000000000,
+        "operation": "recover",
+        "variant": 0,
+        "manifest_sha256": "fd70ae60c0eaa5af8e0a545fe2bdeb79a23b6a13bfae487087a10d814be66d79",
+        "deployment": {
+          "active": "ea20ca610a52f0be75b11cef2f3d0ac2e4aa58efd760c94dafa5a110d82537b4",
+          "active_generation": 5,
+          "active_incarnation": "90dcbfb6a5cedde08be8f7a55020ee6209cf5f051814f0e63bd71a5559a0b127",
+          "active_manifest_sha256": "fd70ae60c0eaa5af8e0a545fe2bdeb79a23b6a13bfae487087a10d814be66d79",
+          "previous_good": "030c5043f7278672f3b75b50a75c993c50d272e763c5afeaa917aed52ed470e2",
+          "previous_good_manifest_sha256": "ee17e0d8dfa2d4b201d666cd9d29906a5d2380815e19026a81ad2bd3fd3b3eee",
+          "state": "COMMITTED",
+          "target": null
+        },
+        "apps": [
+          [
+            5,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          4499,
+          9200,
+          460,
+          920
+        ],
+        "state": [
+          5,
+          4500,
+          0
+        ],
+        "checkpoint": {
+          "source_generation": 3,
+          "value": 4500,
+          "restored": true,
+          "target_generation": 5
+        },
+        "error": null,
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b"
+      },
+      {
+        "time_ns": 61500000000,
+        "operation": "verify-interrupted",
+        "variant": 1,
+        "manifest_sha256": "ee17e0d8dfa2d4b201d666cd9d29906a5d2380815e19026a81ad2bd3fd3b3eee",
+        "deployment": {
+          "active": "ea20ca610a52f0be75b11cef2f3d0ac2e4aa58efd760c94dafa5a110d82537b4",
+          "active_generation": 5,
+          "active_incarnation": "90dcbfb6a5cedde08be8f7a55020ee6209cf5f051814f0e63bd71a5559a0b127",
+          "active_manifest_sha256": "fd70ae60c0eaa5af8e0a545fe2bdeb79a23b6a13bfae487087a10d814be66d79",
+          "previous_good": "030c5043f7278672f3b75b50a75c993c50d272e763c5afeaa917aed52ed470e2",
+          "previous_good_manifest_sha256": "ee17e0d8dfa2d4b201d666cd9d29906a5d2380815e19026a81ad2bd3fd3b3eee",
+          "state": "IN_DOUBT",
+          "target": "030c5043f7278672f3b75b50a75c993c50d272e763c5afeaa917aed52ed470e2",
+          "target_incarnation": "90dcbfb6a5cedde08be8f7a55020ee6209cf5f051814f0e63bd71a5559a0b127",
+          "target_manifest_sha256": "ee17e0d8dfa2d4b201d666cd9d29906a5d2380815e19026a81ad2bd3fd3b3eee"
+        },
+        "apps": [
+          [
+            6,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          6049,
+          12300,
+          615,
+          1230
+        ],
+        "state": [
+          6,
+          6050,
+          0
+        ],
+        "checkpoint": {
+          "source_generation": 5,
+          "value": 6050,
+          "digest": "5b21b527292b6a786c3bb1392dd34c2fc94b56e96bc10cd7bd1ac0fe078c4807",
+          "restored": true,
+          "target_generation": 6
+        },
+        "error": "SERVICE_STATE",
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b"
+      },
+      {
+        "time_ns": 61510000000,
+        "operation": "verify",
+        "variant": 1,
+        "manifest_sha256": "ee17e0d8dfa2d4b201d666cd9d29906a5d2380815e19026a81ad2bd3fd3b3eee",
+        "deployment": {
+          "active": "030c5043f7278672f3b75b50a75c993c50d272e763c5afeaa917aed52ed470e2",
+          "active_generation": 6,
+          "active_incarnation": "90dcbfb6a5cedde08be8f7a55020ee6209cf5f051814f0e63bd71a5559a0b127",
+          "active_manifest_sha256": "ee17e0d8dfa2d4b201d666cd9d29906a5d2380815e19026a81ad2bd3fd3b3eee",
+          "previous_good": "ea20ca610a52f0be75b11cef2f3d0ac2e4aa58efd760c94dafa5a110d82537b4",
+          "previous_good_manifest_sha256": "fd70ae60c0eaa5af8e0a545fe2bdeb79a23b6a13bfae487087a10d814be66d79",
+          "state": "COMMITTED",
+          "target": null
+        },
+        "apps": [
+          [
+            6,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          6050,
+          12302,
+          616,
+          1231
+        ],
+        "state": [
+          6,
+          6051,
+          0
+        ],
+        "checkpoint": {
+          "source_generation": 5,
+          "value": 6050,
+          "digest": "5b21b527292b6a786c3bb1392dd34c2fc94b56e96bc10cd7bd1ac0fe078c4807",
+          "restored": true,
+          "target_generation": 6
+        },
+        "error": null,
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b"
+      },
+      {
+        "time_ns": 63000000000,
+        "operation": "rollback",
+        "variant": 0,
+        "manifest_sha256": "fd70ae60c0eaa5af8e0a545fe2bdeb79a23b6a13bfae487087a10d814be66d79",
+        "deployment": {
+          "active": "ea20ca610a52f0be75b11cef2f3d0ac2e4aa58efd760c94dafa5a110d82537b4",
+          "active_generation": 7,
+          "active_incarnation": "90dcbfb6a5cedde08be8f7a55020ee6209cf5f051814f0e63bd71a5559a0b127",
+          "active_manifest_sha256": "fd70ae60c0eaa5af8e0a545fe2bdeb79a23b6a13bfae487087a10d814be66d79",
+          "previous_good": "030c5043f7278672f3b75b50a75c993c50d272e763c5afeaa917aed52ed470e2",
+          "previous_good_manifest_sha256": "ee17e0d8dfa2d4b201d666cd9d29906a5d2380815e19026a81ad2bd3fd3b3eee",
+          "state": "COMMITTED",
+          "target": null
+        },
+        "apps": [
+          [
+            7,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          6199,
+          12600,
+          630,
+          1260
+        ],
+        "state": [
+          7,
+          6200,
+          0
+        ],
+        "checkpoint": {
+          "source_generation": 6,
+          "value": 6200,
+          "digest": "01338c5fc0a4dd83cc261185502d80cd10e1d2abee69aff7200fcbb66f5d029c",
+          "restored": true,
+          "target_generation": 7
+        },
+        "error": null,
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b"
+      }
+    ],
+    "os_dependent_queue_peaks": {
+      "baseline": 3,
+      "standalone_fix": 3,
+      "integration": 4,
+      "unit": "windows"
+    }
+  },
+  "artifact_sha256": {
+    "checkout/VCLP/out/host/report.json": "7385295fd423ec55d3ae328a8f623af2ad4dc5189327035786426ff537bcea02",
+    "library/report.json": "cb4cdd2d550af0ba0afa0d1253019113cb0a1e5b4d588baec8b0f0aee0e48389",
+    "library/resource-report.json": "2025d624c5f178dda9a01555c79060a6241790074918bd6aecec67dfd05656c7",
+    "reg16-authorized.json": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+    "reg16-mdf.json": "04422c2d6939ba168dd9953dd0324a0c871f21c56441586d8d28665d7caa9ff4",
+    "selective-reg14.log": "19d1a3d8db7d584a6ec4508bf3ace97e4028bb32b0b39b8f0ca370f9158764ee",
+    "admission.log": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16",
+    "xcp-build/libxcplite.so": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+    "cdf_v2.0.0.sl.dtd": "06f9e28e00540e1c86e2a5dec5ade6f1e39bb77d3149938205ed869b45af88c2",
+    "checkout/VCLP/build/host/vclp_reference_vehicle": "96ced8b68efa8daf30c5834390d9d309e2d0c2da9cd865c7c9480c0a6064049f",
+    "checkout/VCLP/build/host/vclp_fn_reg16_authorized": "d0e181f282a28bd1b99a0685653acd34e550f538d152b6e59f43b9a7833d22e9",
+    "baseline selective-reg14.json": "6e661f49164a2ed2b0ddb0629b5eedc113b2c405086922c11b516f55b90f05b2",
+    "library-disabled ctest.xml": "ab2c5ed9668c27adb458c0a98f0d85fa54e7e5b91181ab15de0b681685143ca8",
+    "out/host/ctest.xml": "5df95c63f99cce21ebc13c4164776f6570cae03d01501e335ae8ec829d0639d5",
+    "build/host/vclp_host_smoke": "554acf80990c7f7d318e2fa15c49b530c8eaf6dec1026ef15901bafaeca7494f",
+    "build/host/vclp_abi_reference": "5c9784a498099882a0ed5f76092b0c503f3fbc79d39fc30194b4a19f2e3f0c47",
+    "build/host/vclp_rust_reference": "ab5d2f73ff17328cfc645e581a6730226a805227acb21a1432f92f774a2e6c40",
+    "build/host/vclp_signal_store_reference": "a7775a840f08954844052dce41b14b05ba1f1356965722030092696b8c8c06ef"
+  },
+  "review_gate": "Development Review required before merge",
+  "physical_qualification": "OPEN"
+}

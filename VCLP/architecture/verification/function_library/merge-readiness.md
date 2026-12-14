@@ -1,4 +1,29 @@
-# FL08 Integration Review — partial qualification
+# FL08 Integration Review
+
+## Integration Sprint 01 · 2026-12-14
+
+**Host qualification passed. Ready for Development Review.** The full pinned run tested `00a7064555c0c67c2a7c546457dd1a0843779bf2`. The merge retains central `88ed3b2449d41d2a5d8a48fdf7a9fc03800eb8bb`, the original integration `0ab9dce5cb29b9aa64de23a1c3b3139e328c4ac2`, the parallel hardware history and all 81 reviewed source blobs from frozen FL01–FL07 `a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493`. The seven historical library evidence files also match the frozen revision.
+
+| Check | Sprint result |
+|---|---|
+| Published FL01–FL07 runner | **PASS**, 53 of 53 on GNU 14.2 Release, including resource benchmarks. NumPy 2.3.5 and SciPy 1.17.0 ran in the separate Function Library environment. |
+| Central host regression | **PASS**, 26 of 26 CTest cases with the optional library, including both link probes and all three REG-16 paths. A separate library-disabled build passed 21 of 21. |
+| Service regressions and Qt | **PASS**, 163 test executions across 15 suites, including 34 Engineering tests with PySide6 Essentials and Shiboken 6.8.3. No skips. MDF/XCP ran with NumPy 2.5.5, asammdf 8.8.35 and mdfreader 4.8.1. |
+| REG16.native_prefix and REG16.authorized_capture | **PASS** for the native application through Capture, including the authorized Dataset activation and rollback. |
+| REG16.connected_mdf | **PASS**. The independent reader verified 35 samples from 13 native commits, three calibration checkpoints and 33 committed segments. It compared scalar bits, provenance, calibration events and revisions. |
+| Resource manifest and admission | **PASS**. The exact-fit declaration was admitted; state, workspace and CPU overloads were rejected. Physical execution time remains unknown. |
+| Plan, policy and structured specifications | **PASS**, including the C, C++ and Rust LP64 candidate layout. |
+| XCPlite reproducibility | **PASS**. The exporter recovered the approved mixed line endings from a normalized checkout and verified the qualified patch hash before applying it. The rebuilt shared library repeated the existing qualified SHA-256. |
+
+The original selective REG-14 run reproduced all five zero-valid-sample Dynamics generations and 92 missing or invalid Energy observations. Native snapshot reads compared the source generation with the reader's application generation. The host correction is isolated in `ae8f359ef74f500b17bfca082f123aa33442360e`. The fixture now binds each affected input to its admitted source generation and invalidates the slot at a producer transition. No Application ABI or wire change was needed.
+
+The connected rerun checked native values and quality after each successful replacement and rollback, then independently read all 483 sampled rows. Dynamics recorded 10, 5, 16, 1 and 58 valid samples across generations 2, 3, 5, 6 and 7 respectively, with zero missing in those generations. Energy recorded 115 valid and six invalid rows. The remaining invalid rows correspond to startup, deployment cutovers and the injected failure. Both runs retained the logical 60/60-second trigger window with zero Capture loss. The queue peaks of three windows on the baseline and four on the integrated run are host scheduling observations. REG-14 remains **PARTIAL** because this scenario uses sparse logical-time recording.
+
+Run the combined qualification with `ci/run_fl08.py` as documented in [CI reproduction instructions](../../../ci/README.md). The [machine-readable Sprint evidence](fl08-integration-qualification.json) records the commands, toolchains, dependency versions, case outcomes, hashes, native transitions and artifact checks.
+
+Development Review approval is required before merge. This sprint leaves Windows/MSVC and target ARM execution untested. Physical G4, WCET, CAN and storage qualification remain open. R05 remains closed and Python remains the default recorder.
+
+## Historical partial qualification
 
 **Not merge-ready.** Reviewed FL01–FL07 algorithms are frozen at `a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493`. This branch preserves the original integration and library histories. The latest imported integration revision is `3f69fefaf1a362a4af1eee985a09e1e8f8d72c0c`; its changes were limited to two hardware documents. No update to main or vclp-development is authorized by this report.
 

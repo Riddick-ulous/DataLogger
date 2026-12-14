@@ -1,5 +1,35 @@
 # Implementation status — Run 001
 
+## WP1.12 / FL08 Integration Sprint 01 · 2026-12-14
+
+**HOST PASS. Ready for Development Review.** The qualified implementation is
+`00a7064555c0c67c2a7c546457dd1a0843779bf2`. Both central and Function Library
+integration histories, parallel hardware changes, all 81 reviewed source blobs
+and seven historical evidence files are preserved. FL01–FL07 remain frozen.
+
+- The published frozen runner passed 53/53 tests. Central passed 26/26 with the
+  optional Function Library and 21/21 with it disabled. All 163 service tests
+  passed, including 34 Engineering tests with pinned Qt. Plan, policy,
+  structured specification and resource admission checks also passed.
+- **CONNECTED HOST PASS** for `REG16.connected_mdf`. Independent MDF readback
+  verified 35 samples, 13 native commits, three calibration checkpoints and 33
+  committed segments. The native prefix and authorized Capture gates passed.
+- **CONNECTED HOST PASS** for selective REG-14 validity recovery. The separate
+  fix `ae8f359ef74f500b17bfca082f123aa33442360e` binds host task inputs to
+  their admitted producer generation. All five affected Dynamics generations
+  regained valid samples. Energy's invalid count fell from 92 to six while
+  preserving expected cutover and fault gaps. Independent readback verified all
+  483 rows and zero Capture losses. The observed queue peak was four windows on
+  the integrated run and three on the baseline. Full REG-14 remains **PARTIAL**.
+- The integration runner uses separate pinned reference and MDF Python
+  environments. XCPlite builds from the approved patch even after Git checkout
+  normalization, with the qualified shared-library hash reproduced.
+
+Development Review is the remaining merge gate. ARM, physical G4, timing and
+CAN qualification remain open. R05 remains closed and Python remains the
+default recorder. See [merge readiness](function_library/merge-readiness.md)
+and the [machine-readable qualification evidence](function_library/fl08-integration-qualification.json).
+
 ## WP1.12 / FL08 Function Library Integration · 2026-12-13 (historical)
 
 Partial host integration on `vclp-functionlibrary-integration`; **not merge-ready**. FL01–FL07 are frozen at `a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493`. The isolated published runner passed 212/212 test executions across GCC/Clang Release and ASan/UBSan. The optional central CMake module, C/C++ link probes, native REG-16 prefix through Capture and existing ABI reference passed isolated host tests. All 81 source blob identities match the reviewed library. Resource metadata, WP1.10 declared host budget example and generated function reference are available. WP5.06 handoff uses the existing draft interfaces without changing applications.

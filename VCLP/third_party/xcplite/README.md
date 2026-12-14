@@ -33,8 +33,11 @@ and sustained DAQ workload acceptance are outside this loopback evidence.
 ## Reproducing the multi-ODT qualification build
 
 Run the commands above with fresh, distinct source and build directories.
-Record `sha256sum third_party/xcplite/readonly.patch` and
-`sha256sum /path/to/build/libxcplite.so` alongside the regression output.
+The preparation tool restores the mixed line endings of the qualified
+`xcpappl.c` hunk after a clean Git checkout and verifies the exact patch
+SHA-256 before applying it. Record `sha256sum /path/to/build/libxcplite.so`
+alongside the regression output. The checked-out patch may have the
+LF-normalized SHA-256 `f8ed611b630c200562104097fb9bab3c9a16ddefb95d9c9c78739eeeae8efff3`.
 For the full suite, set `VCLP_SCOPED_XCPLITE` to that fresh library and run
 `python -m unittest discover -s tests/mdf` with the MDF test dependencies.
 
