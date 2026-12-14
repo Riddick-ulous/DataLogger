@@ -2,6 +2,9 @@
 from dataclasses import dataclass
 from typing import ClassVar
 from shutil import disk_usage
+from threading import RLock
+from time import monotonic_ns
+from uuid import uuid4
 
 from services.logging.plan import SECOND_NS
 from services.logging.trigger import TriggerWindows, Window, WINDOW_NS
@@ -49,6 +52,49 @@ class Retention:
         self.latest_ns = started_ns
         self.status = {'retained_bytes': 0, 'retained_segments': 0, 'events': {}}
         self.last_operation = None
+        self.reader_lock = RLock()
+        self.readers = {}
+
+    def _reader_pins(self):
+        now = monotonic_ns()
+        for token, (deadline, _) in tuple(self.readers.items()):
+            if deadline <= now:
+                del self.readers[token]
+        return {name for _, names in self.readers.values() for name in names}
+
+    def admit_reader(self, manifest, *, ttl_ns=120 * SECOND_NS):
+        with self.reader_lock:
+            pinned = self._reader_pins()
+            entries = manifest['segments']
+            if not entries or len(entries) > 4096 or len(self.readers) >= 2:
+                raise ValueError('Active snapshot outside reader admission')
+            names = frozenset(entry['name'] for entry in entries)
+            if not self._fits(manifest, entries, pinned | names):
+                raise ValueError('Reader pin storage reservation exhausted')
+            token = uuid4().hex
+            self.readers[token] = (monotonic_ns() + ttl_ns, names)
+            return token
+
+    def reader_valid(self, token):
+        with self.reader_lock:
+            self._reader_pins()
+            return token in self.readers
+
+    def release_reader(self, token):
+        with self.reader_lock:
+            self.readers.pop(token, None)
+
+    def _fits(self, manifest, entries, reader_pins, *, start=None, end=None):
+        events = [event for event in manifest['retention']['events'].values() if not event['released']]
+        pinned = [item for item in entries if item['name'] in reader_pins or any(
+            self._overlaps(item, event['start_ns'], event['end_ns']) for event in events
+        ) or (start is not None and self._overlaps(item, start, end))]
+        ends = [event['end_ns'] for event in events]
+        if end is not None:
+            ends.append(end)
+        buckets = max(0, max(ends) // SECOND_NS - self.latest_ns // SECOND_NS + 1) if ends else 0
+        return (sum(item['size'] for item in pinned)
+                + (62 + buckets) * self.profile.bytes_per_second <= self.profile.bytes)
 
     @staticmethod
     def _overlaps(entry, start, end):
@@ -78,23 +124,12 @@ class Retention:
         start = event['start_ns'] if event else timestamp - WINDOW_NS
         end = timestamp + WINDOW_NS
         entries = manifest['segments']
-        pinned = [item for item in entries if any(
-            not prior['released'] and self._overlaps(item, prior['start_ns'], prior['end_ns'])
-            for prior in events.values()
-        ) or self._overlaps(item, start, end)]
-        future_end = max([end, *(item['end_ns'] for item in events.values() if not item['released'])])
-        # Conservatively charge all pinned artifacts and future seconds plus
-        # 62 buckets of rolling/rotation headroom. Overlap is charged once
-        # among committed pins. The future/rolling overlap is double charged.
-        buckets = max(0, future_end // SECOND_NS - self.latest_ns // SECOND_NS + 1)
-
         retained_since = min((item['start_ns'] for item in entries
                               if self._overlaps(item, start, timestamp)), default=timestamp)
         available_from = max(start, retained_since, self.started_ns)
 
         def reserve(_):
-            return (sum(item['size'] for item in pinned)
-                    + (62 + buckets) * self.profile.bytes_per_second <= self.profile.bytes)
+            return self._fits(manifest, entries, self._reader_pins(), start=start, end=end)
 
         ranges = TriggerWindows(1)
         if event:
@@ -128,10 +163,11 @@ class Retention:
         events = retention['events']
         cutoff = end_ns - WINDOW_NS
         keep, removed = [], []
+        reader_pins = self._reader_pins()
         for item in entries:
             pinned = any(not event['released'] and self._overlaps(item, event['start_ns'], event['end_ns'])
                          for event in events.values())
-            (keep if pinned or item['end_ns'] >= cutoff else removed).append(item)
+            (keep if pinned or item['name'] in reader_pins or item['end_ns'] >= cutoff else removed).append(item)
         size = sum(item['size'] for item in keep)
         if size > self.profile.bytes or len(keep) > 4_096:
             raise ValueError('Retained segment storage exhausted')

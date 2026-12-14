@@ -16,6 +16,9 @@ class InputOrigin:
     source_ns: int
     quality: int
     override_id: int
+    effective_bits: int | None = None
+    effective_source_ns: int | None = None
+    effective_quality: int | None = None
 
 
 @dataclass(frozen=True)
@@ -130,6 +133,15 @@ def write_committed(path, observations, names, *, raw_frames=(), terminal_loss=0
                         getattr(row.input_origin, attr, 0) if attr else row.input_origin is not None
                         for row in rows], dtype=dtype)
                     signals.append(asammdf.Signal(evidence, stamps, name=f"{name}.OriginalInput{suffix}"))
+            if any(row.input_origin and row.input_origin.effective_bits is not None for row in rows):
+                for suffix, dtype, attr in (
+                        ("Present", "u1", None), ("Bits", "<u8", "effective_bits"),
+                        ("SourceNs", "<u8", "effective_source_ns"), ("Quality", "u1", "effective_quality")):
+                    evidence = np.asarray([
+                        (getattr(row.input_origin, attr, None) or 0) if attr
+                        else row.input_origin is not None and row.input_origin.effective_bits is not None
+                        for row in rows], dtype=dtype)
+                    signals.append(asammdf.Signal(evidence, stamps, name=f"{name}.EffectiveInput{suffix}"))
             for offset in (0, 8):
                 boot = np.asarray([int.from_bytes(row.boot[offset:offset + 8], "big")
                                    for row in rows], dtype="<u8")
@@ -200,6 +212,7 @@ def append_raw_observations(recording, raw_frames):
     """Host capture records with CAN bus layout and VCLP metadata."""
     dtype = np.dtype(CAN_DTYPE.descr + [
         ("CAN_DataFrame.EDL", "u1"), ("CAN_DataFrame.BRS", "u1"), ("CAN_DataFrame.Dir", "u1"),
+        ("CAN_DataFrame.TxRequestId", "<u4"),
         ("CAN_DataFrame.ReceiveNs", "<u8"), ("CAN_DataFrame.Sequence", "<u4"),
         ("CAN_DataFrame.Epoch", "<u4"), ("CAN_DataFrame.Quality", "u1"),
         ("CAN_DataFrame.BootHigh", "<u8"), ("CAN_DataFrame.BootLow", "<u8"),
@@ -211,7 +224,7 @@ def append_raw_observations(recording, raw_frames):
         if len(boot) != 16 or not 0 <= row.bus < 8:
             raise ValueError("invalid virtual CAN capture record")
         fields = {"ID": frame.identifier, "DLC": frame.dlc, "DataLength": len(frame.payload),
-                  "IDE": frame.extended, "Dir": row.tx,
+                  "IDE": frame.extended, "Dir": row.tx, "TxRequestId": row.request_id,
                   "BusChannel": row.bus, "SourceNs": row.source_ns, "ReceiveNs": row.rx_ns,
                   "EDL": row.fd, "BRS": row.brs, "Sequence": row.sequence,
                   "Epoch": row.epoch, "Quality": row.quality,

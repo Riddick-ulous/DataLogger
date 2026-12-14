@@ -86,7 +86,7 @@ class DeploymentManifest:
 
 
 def admit_deployment(raw, *, actor, authorize, hardware, catalog, abi,
-                     staging, verify_bundle, admit_resources):
+                     staging, verify_bundle, admit_resources, extra_references=()):
     """Return a parsed manifest only after authorization and all local checks."""
     manifest = DeploymentManifest.parse(raw)
     if not authorize(actor, "validate", manifest.identity):
@@ -99,7 +99,7 @@ def admit_deployment(raw, *, actor, authorize, hardware, catalog, abi,
     if not verify_bundle(raw, manifest):
         raise PermissionError("bundle authenticity policy rejected deployment")
     paths = {reference: staging.verify_component(reference)
-             for reference in dict.fromkeys(manifest.references())}
+             for reference in dict.fromkeys((*manifest.references(), *extra_references))}
     if not admit_resources(manifest, paths):
         raise ValueError("deployment dependencies or resources not admitted")
     return manifest

@@ -13,6 +13,8 @@ from core.diagnostics.events import CoreEvent
 from services.mdf.committed import write_committed
 from services.mdf.native_segments import persist
 from services.mdf.session_probe import _sync_directory, commit_segment, publish_manifest, scan_probe_session
+from services.session.library import read_object
+from services.session.run_identity import reserve_run
 from services.storage.retention import Retention, RetentionRequest
 
 
@@ -55,11 +57,13 @@ class SegmentWriter:
         if self.artifact_budget is not None and self.artifact_bytes > self.artifact_budget:
             raise ValueError("Initial immutable artifacts exceed retention admission")
         self.reserved_dataset = None
+        run_counter = reserve_run(root.parent) if session_context is not None else None
         root.mkdir(parents=True, exist_ok=False)
         self.root = root
         self.retention = Retention(retention_profile, session_context['started_ns']) if retention_profile else None
         if session_context is not None:
-            manifest = {'schema_version': 1, 'session_id': str(uuid4()), 'segments': [], 'context': session_context}
+            manifest = {'schema_version': 1, 'session_id': str(uuid4()), 'segments': [], 'context': session_context,
+                        'run_counter': run_counter}
             if catalog is not None:
                 persist(root / f'catalog-{catalog.sha256}.json', catalog.export())
                 manifest['catalog_sha256'] = catalog.sha256
@@ -205,16 +209,28 @@ class SegmentWriter:
             finally:
                 self.queue.task_done()
 
+    def lease_snapshot(self, identity):
+        if not self.retention:
+            raise ValueError('This recording has no active snapshot support')
+        with self.retention.reader_lock:
+            if self.closed or self.failure:
+                raise ValueError('Recording is no longer an active lease source')
+            manifest = json.loads((self.root / 'manifest.json').read_bytes())
+            if manifest.get('session_id') != identity:
+                raise ValueError('Recording identity changed')
+            return manifest, self.retention.admit_reader(manifest)
+
     def _retain(self, request):
         operation = {'operation': request.operation, 'event': request.event, 'timestamp_ns': request.timestamp_ns}
         try:
             if self.failure:
                 raise ValueError('Writer unavailable')
-            manifest = json.loads((self.root / 'manifest.json').read_bytes())
-            self.retention.request(manifest, request)
-            removed = self.retention.trim(manifest, manifest['segments'], self.retention.latest_ns)
-            publish_manifest(self.root, manifest)
-            self._retained(manifest, removed)
+            with self.retention.reader_lock:
+                manifest = json.loads((self.root / 'manifest.json').read_bytes())
+                self.retention.request(manifest, request)
+                removed = self.retention.trim(manifest, manifest['segments'], self.retention.latest_ns)
+                publish_manifest(self.root, manifest)
+                self._retained(manifest, removed)
             operation['status'] = 'COMMITTED'
         except ValueError as error:
             operation.update(status='REJECTED', reason=str(error))
@@ -238,6 +254,7 @@ class SegmentWriter:
             if self.failure:
                 self._count_failed(window)
                 continue
+            lock_acquired = False
             try:
                 work_start = perf_counter()
                 events = window.events
@@ -262,7 +279,13 @@ class SegmentWriter:
                 retained = None
 
                 def update(manifest, entry, size):
-                    nonlocal retained
+                    nonlocal retained, lock_acquired
+                    if self.retention is None:
+                        entry.update(start_ns=self._start_ns(window), end_ns=window.end_ns, size=size)
+                        manifest['segments'].append(entry)
+                        return
+                    self.retention.reader_lock.acquire()
+                    lock_acquired = True
                     removed = self.retention.commit(manifest, entry, self._start_ns(window), window.end_ns, size)
                     retained = manifest, removed
 
@@ -273,7 +296,7 @@ class SegmentWriter:
                         core=window.core, terminal_loss=window.terminal_loss,
                         session_end_ns=window.end_ns, core_events=events, lookups=window.lookups, anchors=anchors,
                         group_channels=self.group_channels, timings=timings),
-                    stage_hook=self.stage_hook, update_manifest=update if self.retention else None)
+                    stage_hook=self.stage_hook, update_manifest=update)
                 if timings is not None:
                     timings["artifact_prepare_s"] = prepared - work_start
                     timings["manifest_and_sync_s"] = max(0., perf_counter() - prepared - sum(
@@ -289,6 +312,9 @@ class SegmentWriter:
             except Exception as error:
                 self.failure = error
                 self._count_failed(window)
+            finally:
+                if lock_acquired:
+                    self.retention.reader_lock.release()
 
     def _checkpoints(self, window):
         if not self.datasets:
@@ -411,9 +437,13 @@ class SegmentWriter:
 
 
 def recover_capture(root):
-    """Report durable segments and explicit incompleteness after a host restart."""
+    """Report durable history and any unverified tail without altering old files."""
     try:
-        scan = scan_probe_session(root)
+        try:
+            manifest = read_object(root / "manifest.json")
+        except FileNotFoundError:
+            manifest = {"schema_version": 1, "segments": []}
+        scan = scan_probe_session(root, manifest=manifest)
     except (ValueError, OSError) as exc:
         # A corrupt manifest cannot authorize any segment, even if a file
         # happens to be independently readable.
@@ -429,9 +459,24 @@ def recover_capture(root):
     failures = any(items for kind, items in scan.items() if kind != "complete")
     complete = (report.get("status") == "COMPLETE" and
                 report.get("segments") == len(scan["complete"]) and not failures)
+    segments = tuple(sorted(scan["complete"]))
+    last_end = None
+    if segments:
+        final = next(item for item in manifest["segments"] if item["name"] == segments[-1])
+        end_ns = final.get("end_ns")
+        if type(end_ns) is int and end_ns >= 0:
+            last_end = end_ns
     return {
         "status": "COMPLETE" if complete else "INCOMPLETE",
-        "segments": tuple(sorted(scan["complete"])),
+        "segments": segments,
         "scan": scan,
         "capture_report": report,
+        "session_id": manifest.get("session_id"),
+        "discontinuity": None if complete else {
+            "reason": "UNFINALIZED_WRITER" if report.get("status") in (None, "OPEN") else "INCOMPLETE_CAPTURE",
+            "last_verified_segment": segments[-1] if segments else None,
+            "last_verified_end_ns": last_end,
+            "terminal_loss_reported": report.get("terminal_capture_loss"),
+            "unverified_tail_end_ns": None,
+        },
     }

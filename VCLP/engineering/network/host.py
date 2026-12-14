@@ -2,7 +2,7 @@
 
 import argparse
 import asyncio
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, asynccontextmanager, contextmanager
 from dataclasses import asdict, is_dataclass
 from hmac import compare_digest
 import json
@@ -26,7 +26,7 @@ from simulation.virtual_ecu.model import VirtualECU
 from services.telemetry.profiles import Profiles
 from services.calibration.named import NamedDatasets
 from services.calibration.patch import revision_sets
-from services.session.transfer import transfer
+from services.session.transfer import release, transfer
 
 READS = frozenset({"catalog", "status", "history", "parameter", "record-status", "stim-status"})
 WRITES = frozenset({"calibration-reconcile", "calibration-patch", "cell", "scalar", "calibration-rollback", "validate", "prepare", "activate", "abort", "outcome",
@@ -51,7 +51,7 @@ def identify(device):
 
 
 class HostService:
-    def __init__(self, host, root, credentials, deployment=None, peer=None):
+    def __init__(self, host, root, credentials, deployment=None, peer=None, *, command_clock=None, catalog=None):
         self.host, self.root, self.credentials = host, root, credentials
         self.deployment = deployment
         self.peer = peer
@@ -60,8 +60,9 @@ class HostService:
         self.frames = 0
         self.fault = None
         self.origin = monotonic_ns()
+        self.command_clock = command_clock or (lambda: monotonic_ns() - self.origin)
         self.telemetry = Profiles(host.acquisition, host.measurement_ids)
-        self.datasets = NamedDatasets(root / "datasets", host.service.catalog)
+        self.datasets = NamedDatasets(root / "datasets", host.service.catalog if catalog is None else catalog)
 
     def authorize(self, role, action, resource):
         if role not in self.credentials:
@@ -148,10 +149,16 @@ class HostService:
                         raise ConnectionError("measurement session expired")
                     else:
                         host.acquisition.renew(token, expires_ns=host.tick + LEASE_NS, now_ns=host.tick)
-                        if command in {'session-list', 'session-files', 'session-read'}:
+                        if command in {'session-list', 'session-files', 'session-read', 'session-release'}:
                             session._check('read', 'recording')
                             result = await asyncio.to_thread(transfer, self.root / 'recordings', command, request,
-                                                             download_snapshot)
+                                                             download_snapshot, active_writer=host.writer)
+                        elif command in {'deploy-active-bundle', 'deploy-artifact-read'}:
+                            session._check('read', 'deployment')
+                            if self.deployment is None:
+                                raise RuntimeError('deployment owner unavailable')
+                            result = await asyncio.to_thread(deploy_dispatch, self.deployment,
+                                                             request | {'command': command[7:]})
                         else:
                             result = self.dispatch(session, token, command, request)
                     reply = {"result": result}
@@ -166,12 +173,13 @@ class HostService:
         except (OSError, TimeoutError, ValueError):
             pass
         finally:
+            await asyncio.to_thread(release, download_snapshot)
             self.telemetry.streams.pop(token, None)
             if token in host.acquisition.sessions:
                 host.acquisition.close(token)
             if session:
                 host.cancel_stimulation(session)
-                pending = host.service.pending
+                pending = host.service.pending if host.service else None
                 if pending and not host.service.fault and pending.identity in session._transactions:
                     try:
                         session.abort(pending.identity, host.tick)
@@ -193,6 +201,8 @@ class HostService:
 
     def dispatch(self, session, token, command, request):
         host = self.host
+        if host.service is None and not command.startswith('deploy-'):
+            raise RuntimeError('No verified calibration and application owner is active')
         if command == 'calibration-revisions':
             session._check('read', 'calibration')
             active = host.service.active
@@ -320,10 +330,25 @@ class HostService:
         if command in {'calibration-patch', 'cell', 'scalar', 'calibration-rollback'}:
             context = self.calibration_context()
             identity = str(UUID(transaction))
-            result = host.call(command, request, now=monotonic_ns() - self.origin, engineering=session)
+            result = host.call(command, request, now=self.command_clock(), engineering=session)
             fences.setdefault(identity, context)
             return result
-        return host.call(command, request, now=monotonic_ns() - self.origin, engineering=session)
+        return host.call(command, request, now=self.command_clock(), engineering=session)
+
+
+@asynccontextmanager
+async def listen_loopback(service, model, *, firmware, generation, catalog_hash, capabilities, port=0):
+    server = await asyncio.start_server(service.client, "127.0.0.1", port, limit=LIMIT)
+    endpoint = server.sockets[0].getsockname()
+    async with server:
+        service.device = virtual_device(model, 1, firmware=firmware, generation=generation,
+                                        catalog_hash=catalog_hash, capabilities=capabilities, endpoint=endpoint)
+        discovery, _ = await asyncio.get_running_loop().create_datagram_endpoint(
+            lambda: DiscoveryEndpoint(lambda: identify(service.device)), local_addr=endpoint)
+        try:
+            yield endpoint
+        finally:
+            discovery.close()
 
 
 @contextmanager
@@ -372,21 +397,13 @@ async def run(args, credentials):
             capabilities.add("sil-peer-group")
         if deployment is not None:
             capabilities.add("prelinked-deployment")
-        server = await asyncio.start_server(service.client, "127.0.0.1", args.port, limit=LIMIT)
-        endpoint = server.sockets[0].getsockname()
-        service.device = virtual_device(model, 1, firmware="VCLP-SIL/1", generation=3,
-                                        catalog_hash=host.bank.catalog.sha256,
-                                        capabilities=capabilities,
-                                        endpoint=endpoint)
-        discovery, _ = await asyncio.get_running_loop().create_datagram_endpoint(
-            lambda: DiscoveryEndpoint(lambda: identify(service.device)), local_addr=endpoint)
-        print(json.dumps(identify(service.device)), flush=True)
-        ticker = asyncio.create_task(service.tick())
-        async with server:
+        async with listen_loopback(service, model, firmware="VCLP-SIL/1", generation=3,
+                                   catalog_hash=host.bank.catalog.sha256, capabilities=capabilities, port=args.port):
+            print(json.dumps(identify(service.device)), flush=True)
+            ticker = asyncio.create_task(service.tick())
             try:
                 await stop.wait()
             finally:
-                discovery.close()
                 ticker.cancel()
                 await asyncio.gather(ticker, return_exceptions=True)
 

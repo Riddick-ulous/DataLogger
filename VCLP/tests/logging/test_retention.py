@@ -23,6 +23,53 @@ def start(host, root, profile=QUOTA):
 
 @unittest.skipUnless((BUILD / 'vclp_virtual_runtime').is_file(), 'native host required')
 class HybridRetention(unittest.TestCase):
+    def test_owner_exit_preserves_immutable_history_and_reports_unknown_tail(self):
+        import select
+        import signal
+        import subprocess
+        import sys
+        from services.mdf.segment_writer import SegmentWriter
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory) / 'run'
+            program = """
+import sys
+from pathlib import Path
+from threading import Event
+from services.mdf.segment_writer import SegmentWriter, Window
+writer = SegmentWriter(Path(sys.argv[1]), {}, session_context={'boot': 'a', 'started_ns': 0})
+writer.submit(Window(end_ns=10, terminal_loss=1))
+writer.queue.join()
+def stall(phase):
+    if phase == 'after_segment_rename':
+        print('stalled', flush=True)
+        Event().wait()
+writer.stage_hook = stall
+writer.submit(Window(end_ns=20, terminal_loss=1))
+writer.queue.join()
+"""
+            with subprocess.Popen([sys.executable, '-c', program, str(root)], stdout=subprocess.PIPE,
+                                  text=True) as process:
+                try:
+                    self.assertTrue(select.select([process.stdout], [], [], 5)[0])
+                    self.assertEqual(process.stdout.readline().strip(), 'stalled')
+                finally:
+                    process.kill()
+                    self.assertEqual(process.wait(timeout=5), -signal.SIGKILL)
+            session = open_session(root)
+            segment = session.segment(session.manifest['segments'][0])
+            before = segment.read_bytes()
+            report = recover_capture(root)
+            self.assertEqual((report['status'], report['session_id']), ('INCOMPLETE', str(session.identity)))
+            self.assertEqual(report['discontinuity'], {
+                'reason': 'UNFINALIZED_WRITER', 'last_verified_segment': 'segment_000000.mf4',
+                'last_verified_end_ns': 10, 'terminal_loss_reported': None, 'unverified_tail_end_ns': None,
+            })
+            self.assertEqual(report['scan']['orphan'], ['segment_000001.mf4'])
+            with self.assertRaises(FileExistsError):
+                SegmentWriter(root, {}, session_context={'boot': 'b', 'started_ns': 0})
+            self.assertEqual(segment.read_bytes(), before)
+
     def test_two_events_retrigger_release_and_exact_60_second_windows(self):
         from mdfreader import Mdf
 
@@ -193,3 +240,84 @@ class HybridRetention(unittest.TestCase):
                 self.assertEqual(recovered['status'], 'INCOMPLETE')
                 self.assertEqual(recovered['segments'], before)
                 self.assertTrue(recovered['scan']['orphan' if interrupt else 'open'])
+
+    def test_active_download_pin_survives_rolling_eviction_and_releases(self):
+        from base64 import b64decode
+        from hashlib import sha256
+        from unittest.mock import patch
+        from services.session.transfer import transfer
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            with open_host(BUILD, root / 'journal', uuid4().hex, 'operator', editable=True) as host:
+                start(host, root)
+                host.call('frame', {}, now=0)
+                host.writer.queue.join()
+                session = open_session(root / 'run')
+                query = dict(name='run', identity=str(session.identity))
+                lease = {}
+                files = transfer(root, 'session-files', query | {'active': True}, lease, active_writer=host.writer)
+                other = {}
+                transfer(root, 'session-files', query | {'active': True}, other, active_writer=host.writer)
+                with self.assertRaisesRegex(ValueError, 'reader admission'):
+                    transfer(root, 'session-files', query | {'active': True}, {}, active_writer=host.writer)
+                transfer(root, 'session-release', {}, other)
+                first = next(file for file in files if file['name'].endswith('.mf4'))
+                read = query | {'artifact': first['name'], 'sha256': first['sha256']}
+                body = b64decode(transfer(root, 'session-read', read | {'offset': 0}, lease))
+                for i in range(1, 64):
+                    host.call('frame', {}, now=i*SEC)
+                    host.writer.queue.join()
+                self.assertTrue((root / 'run' / first['name']).is_file())
+                resumed = b64decode(transfer(root, 'session-read', read | {'offset': 12}, lease))
+                self.assertEqual(body[:12] + resumed, body)
+                self.assertEqual(sha256(body).hexdigest(), first['sha256'])
+                transfer(root, 'session-release', {}, lease)
+                with patch('services.storage.retention.monotonic_ns', return_value=100):
+                    # The old artifact is still published and can be re-admitted.
+                    transfer(root, 'session-files', query | {'active': True}, lease, active_writer=host.writer)
+                    self.assertEqual(b64decode(transfer(root, 'session-read', read | {'offset': 12}, lease)), resumed)
+                with patch('services.storage.retention.monotonic_ns', return_value=100 + 120*SEC):
+                    with self.assertRaisesRegex(ValueError, 'lease expired'):
+                        transfer(root, 'session-read', read | {'offset': 12}, lease)
+                host.call('frame', {}, now=64*SEC)
+                host.writer.queue.join()
+                self.assertFalse((root / 'run' / first['name']).exists())
+                transfer(root, 'session-files', query | {'active': True}, lease, active_writer=host.writer)
+                with self.assertRaisesRegex(ValueError, 'outside the verified session'):
+                    transfer(root, 'session-read', read | {'offset': 12}, lease)
+                transfer(root, 'session-release', {}, lease)
+                self.assertGreater(host.writer.segments, len(session.manifest['segments']))
+
+    def test_reader_storage_reservation_and_monotonic_expiry(self):
+        from unittest.mock import patch
+        from services.storage.retention import Retention, RetentionProfile
+
+        profile = RetentionProfile(62*1024, 1024, 1)
+        store = Retention(profile, 0)
+        manifest = {'segments': [{'name': 'segment_000001.mf4', 'size': 1}],
+                    'retention': {'events': {}}}
+        with self.assertRaisesRegex(ValueError, 'storage reservation'):
+            store.admit_reader(manifest)
+        store = Retention(RetentionProfile(63*1024, 1024, 1), 0)
+        with patch('services.storage.retention.monotonic_ns', return_value=100):
+            token = store.admit_reader(manifest, ttl_ns=10)
+            self.assertTrue(store.reader_valid(token))
+        with patch('services.storage.retention.monotonic_ns', return_value=110):
+            self.assertFalse(store.reader_valid(token))
+
+    def test_run_identity_survives_collision_and_restart(self):
+        from services.mdf.segment_writer import SegmentWriter
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            session_context = {'started_ns': 0}
+            SegmentWriter(root / 'run', {}, session_context=session_context).close()
+            first = open_session(root / 'run')
+            with self.assertRaises(FileExistsError):
+                SegmentWriter(root / 'run', {}, session_context=session_context)
+            (root / 'run-counter.tmp').write_bytes(b'{')
+            SegmentWriter(root / 'run-restart', {}, session_context=session_context).close()
+            second = open_session(root / 'run-restart')
+            self.assertEqual((first.metadata['run_counter'], second.metadata['run_counter']), (1, 3))
+            self.assertNotEqual(first.identity, second.identity)

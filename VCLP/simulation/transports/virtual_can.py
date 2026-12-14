@@ -53,6 +53,8 @@ class TxRequest:
     ready_ns: int
     deadline_ns: int
     priority: int
+    application_request_id: int | None = None
+    generation: int | None = None
 
 
 @dataclass(frozen=True)
@@ -103,6 +105,7 @@ class VirtualCan:
         self.now_ns = self.serial = 0
         self.periodic = {}
         self.faults = []
+        self.generations = {}
 
     def _bus(self, bus):
         if type(bus) is not int or not 0 <= bus < len(self.buses):
@@ -119,16 +122,37 @@ class VirtualCan:
             raise ValueError('CAN FD disabled on this logical bus')
         return state
 
-    def submit(self, bus, owner, frame, earliest_ns, deadline_ns, *, priority=0):
+    def bind_generation(self, owner, generation):
+        if (owner not in self.owners.values() or type(generation) is not int
+                or not self.generations.get(owner, 0) < generation <= 0xffffffff):
+            raise ValueError('Invalid native CAN TX generation')
+        self.generations[owner] = generation
+        revoked = []
+        for index, bus in enumerate(self.buses):
+            for req in tuple(bus.waiting):
+                if req.owner == owner and req.generation != generation:
+                    bus.waiting.remove(req)
+                    revoked.append(self._event(index, 'STALE', req))
+            # Controller work already in flight is never rolled back.
+        return tuple(revoked)
+
+    def submit(self, bus, owner, frame, earliest_ns, deadline_ns, *, priority=0,
+               application_request_id=None, generation=None):
         state = self.admit(bus, owner, frame)
         if (any(type(n) is not int for n in (earliest_ns, deadline_ns, priority))
                 or not 0 <= earliest_ns <= deadline_ns < 2**64 or not 0 <= priority <= 255):
             raise ValueError('Invalid CAN TX time or priority')
+        if application_request_id is not None and (
+                type(application_request_id) is not int or not 0 <= application_request_id <= 0xffffffff):
+            raise ValueError('Invalid application request identity')
         if self.serial == 0xffffffff:
             raise ValueError('CAN TX request identity exhausted')
         self.serial += 1
         request = TxRequest(owner, frame, self.serial, self.now_ns, earliest_ns,
-                            max(earliest_ns, self.now_ns) + state.profile.delay_ns, deadline_ns, priority)
+                            max(earliest_ns, self.now_ns) + state.profile.delay_ns, deadline_ns, priority,
+                            application_request_id, generation)
+        if generation != self.generations.get(owner):
+            return self._event(bus, 'STALE', request)
         if state.off:
             return self._event(bus, 'BUS_OFF', request)
         if request.ready_ns + state.profile.duration(frame) > deadline_ns:
@@ -213,7 +237,9 @@ class VirtualCan:
                 if bus.in_flight and bus.in_flight[0] == due:
                     _, started, request = bus.in_flight
                     bus.in_flight = None
-                    yield self._event(index, 'SENT', request, started, self._receive(index, request))
+                    rx = ('RX_STALE' if request.generation != self.generations.get(request.owner)
+                          else self._receive(index, request))
+                    yield self._event(index, 'SENT', request, started, rx)
             for _, rule in sorted(self.periodic.items()):
                 if rule.next_ns == due:
                     rule.next_ns += rule.interval_ns

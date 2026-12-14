@@ -77,8 +77,17 @@ public:
                                       std::span<const ParameterValue> values) noexcept {
         return context_ ? context_->prepare_parameters(expected, revision, values) : VCLP_NOT_FOUND;
     }
+    std::optional<signal_store::Value> captured_input(std::uint16_t slot) const noexcept {
+        return context_ ? context_->captured_input(slot) : std::nullopt;
+    }
+    bool attach_can(can::TxPort& port) noexcept {
+        return app_ && app_->state() == lifecycle::State::loaded && context_->attach_can(port);
+    }
     bool select_input(std::uint16_t slot, const std::optional<signal_store::Replacement>& replacement) noexcept {
         return context_ && context_->select_input(slot, replacement);
+    }
+    bool bind_input_generation(std::uint16_t slot, std::uint32_t generation) noexcept {
+        return context_ && context_->bind_input_generation(slot, generation);
     }
 
     vclp_status_t activate_parameters() noexcept {
@@ -140,6 +149,7 @@ public:
         if (!app_) return VCLP_NOT_FOUND;
         const auto status = app_->unload();
         if (status == VCLP_OK) {
+            context_->retire_can();
             app_.reset();
             context_.reset();
         }

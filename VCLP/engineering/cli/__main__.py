@@ -656,9 +656,7 @@ class HostClient:
         if cmd == "status":
             return eng.status()
         if cmd == "catalog":
-            view = eng.catalog(parameters_only=args.get("parameters_only", False))
-            term = args.get("filter", "").casefold()
-            return [row for row in view["objects"] if term in row["name"].casefold()]
+            return eng.catalog_search(args.get("filter", ""), parameters_only=args.get("parameters_only", False))
         if cmd == "history":
             return eng.history()
         if cmd == "can-frame":

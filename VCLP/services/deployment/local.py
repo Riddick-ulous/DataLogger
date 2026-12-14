@@ -13,9 +13,10 @@ class LocalDeployment:
     change. The last verified deployment remains available for readback.
     """
 
-    def __init__(self, path, *, authorize, admit, runtime, read_generation=None):
+    def __init__(self, path, *, authorize, admit, runtime, read_generation=None, read_incarnation=None):
         self.path, self.authorize, self.admit, self.runtime = path, authorize, admit, runtime
         self.read_generation = read_generation
+        self.read_incarnation = read_incarnation
         if not path.exists():
             self._save({"active": None, "previous_good": None, "target": None, "state": "IDLE"})
 
@@ -63,6 +64,7 @@ class LocalDeployment:
                 state.get("active_manifest_sha256") != digest or self.read_generation is None):
             raise ValueError("recovery requires the last verified manifest")
         self._admitted(actor, raw, manifest)
+        self._check_incarnation(state, "target_incarnation")
         prepared = self.runtime.prepare_failed_start_recovery(manifest)
         pending = state | {"target": manifest.identity, "target_manifest_sha256": digest,
                            "recovering": True}
@@ -89,6 +91,7 @@ class LocalDeployment:
         state = self.status()
         if state["state"] == "IN_DOUBT":
             raise RuntimeError("deployment requires reconciliation")
+        incarnation = self._check_incarnation(state, "active_incarnation")
         digest = sha256(raw).hexdigest()
         if action == "rollback" and (manifest.identity != state["previous_good"] or
                 state.get("previous_good_manifest_sha256", digest) != digest):
@@ -96,17 +99,33 @@ class LocalDeployment:
         self._admitted(actor, raw, manifest)
         # Prepare may reject before any active runtime is disturbed.
         prepared = self.runtime.prepare(manifest)
-        self._save(state | {"target": manifest.identity, "state": "IN_DOUBT",
-                            "target_manifest_sha256": digest})
+        pending = state | {"target": manifest.identity, "state": "IN_DOUBT", "target_manifest_sha256": digest}
+        if incarnation is not None:
+            pending["target_incarnation"] = incarnation
+        self._save(pending)
         self.runtime.activate_at_boundary(prepared)
-        return self._verify_and_commit(state, manifest, digest)
+        return self._verify_and_commit(pending, manifest, digest)
+
+    def _check_incarnation(self, state, field):
+        if self.read_incarnation is None:
+            return None
+        current = self.read_incarnation()
+        expected = state.get(field)
+        if expected is None and state.get(field.removesuffix("_incarnation")) is not None:
+            raise RuntimeError("deployment owner incarnation unrecorded; outcome unverified")
+        if not current or expected is not None and expected != current:
+            raise RuntimeError("deployment owner incarnation changed; outcome unverified")
+        return current
 
     def _verify_and_commit(self, state, manifest, digest):
+        incarnation = self._check_incarnation(state, "target_incarnation")
         if not self.runtime.verify(manifest):
             raise RuntimeError("deployment activation verification failed")
         committed = {"active": manifest.identity, "previous_good": state["active"],
                      "target": None, "state": "COMMITTED",
                      "active_manifest_sha256": digest}
+        if incarnation is not None:
+            committed["active_incarnation"] = incarnation
         if state.get("recovering"):
             committed["previous_good"] = state["previous_good"]
             if "previous_good_manifest_sha256" in state:

@@ -1,10 +1,103 @@
 # Implementation status — Run 001
 
-## WP1.12 / FL08 Function Library Integration · 2026-12-13
+## WP1.12 / FL08 Function Library Integration · 2026-12-13 (historical)
 
 Partial host integration on `vclp-functionlibrary-integration`; **not merge-ready**. FL01–FL07 are frozen at `a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493`. The isolated published runner passed 212/212 test executions across GCC/Clang Release and ASan/UBSan. The optional central CMake module, C/C++ link probes, native REG-16 prefix through Capture and existing ABI reference passed isolated host tests. All 81 source blob identities match the reviewed library. Resource metadata, WP1.10 declared host budget example and generated function reference are available. WP5.06 handoff uses the existing draft interfaces without changing applications.
 
 Full pinned root build, plan/policy and repository regression are blocked by checkout/toolchain availability. REG-16 remains open: the authorized Dataset → native Capture fixture now passes GCC/Clang Release and ASan/UBSan (13 commits, 35 rows, 3 checkpoints, identical evidence). The opt-in connected MDF test is implemented, but actual writer/independent reader execution is blocked by unavailable pinned dependencies. The isolated parent CMake test passes; full root qualification remains blocked. See [REG-16 qualification summary](function_library/reg16-qualification-summary.json). Windows/MSVC, ARM, Qt and physical G4 remain unqualified. No acceptance or gate status is promoted. See [FL08 merge-readiness](function_library/merge-readiness.md) and [machine-readable host summary](function_library/host-summary.json).
+
+## Selective Dynamics deployment and recovery · 2026-12-14
+
+Tested source revision `a4642390c7088186b11d4b6304e7d32b69019ecc`.
+The branch includes parallel RK3506 bring-up through `486b0e4`.
+
+| Scope | Status and evidence | Remaining gates |
+|---|---|---|
+| WP1.03 / WP3.12 | **CONNECTED HOST PASS** for the prelinked Dynamics slot. The existing Deployment Service admits the exact bundle and one staged context, revokes the old handle and TX ownership, and verifies the native app generation. A stale generation and incompatible state schema were rejected. Dynamics reached generation 7. Traction, Thermal and Energy stayed at generation 1 and committed at every scheduled release across the measured boundaries. The host CAN regression verifies revocation of queued requests and completion of an already handed-off frame. | Other replaceable slots, target ELF and physical CAN/AMP qualification remain open. |
+| WP3.12 recovery | **CONNECTED HOST PASS** for failed-start previous-good recovery and a withheld post-start verification. Native readback resolved the surviving owner's uncertain transaction before rollback. A separate native process kill before verification retained `IN_DOUBT`; a new owner remained fenced even with the same SIL boot labels. Older uncertain records without an owner identity also remain unresolved. | Native owner loss remains **PARTIAL**. Authoritative target restart and physical recovery are open. |
+| WP1.09 | **CONNECTED HOST PASS** for the 80-byte Dynamics checkpoint payload. It binds the release sequence to the app artifact, schema, owner incarnation, generation and logical time. The existing checkpoint store verifies persistence. The cyclic path only handles native RAM. The previous-good app restored release sequence 4,500 after a failed candidate start. The active calibration revision carried across cutovers. | Cross-owner warm restore, coordinated multi-app checkpoints and target storage qualification remain open. |
+| WP5.06 / REG-14 | **PARTIAL**, with a connected host pass for the extended Engineering workflow. An independent MDF reader reconstructed all 483 sampled user rows with their generations and dataset revisions. A missing Dynamics publication at the failed-start boundary and the corresponding native invalid Energy row were verified. Deployment events matched their downloaded manifest hashes. The 60 s pre-trigger and 60 s post-trigger windows remained available. Capture reported zero dropped windows, observations, raw frames or Core rows. | The logical-time run uses a sparse logging profile. Sustained throughput, physical CAN timing, complete REG-14 acceptance and target qualification remain open. |
+| WP3.05 / WP3.09 / WP4.09 | **CONNECTED HOST PASS** for same-snapshot download resume after two complete segments and rejection of an advanced snapshot in the existing destination. The host retention test also rejected reads after lease expiry and rejected re-admission of an evicted artifact. **HOST PASS** for read-only interrupted recording recovery after SIGKILL. It preserved the verified segment, reported the last verified end and left the tail's duration and loss count unknown. | WP3.09 remains **PARTIAL**. Continuing a closed or interrupted historical session would require an approved owner and continuation contract. |
+| Calibration recovery | **HOST PASS** for owner loss after a rebased patch was prepared and after native activation before verified journal commit. The recovered journal preserved the authenticated request fingerprint and effective Dataset identity. It distinguished `PREPARED` from `IN_DOUBT`. | Cross-boot reconciliation requires authoritative native evidence. |
+
+The selective run retained 271 MDF segments and 11,904,992 MDF bytes. The
+reader resumed at the same snapshot at logical 61 seconds, and all four apps
+and the writer advanced through logical 62 seconds while the transfer
+was open. The measured capture queue peak was three windows.
+See the [run evidence](WP5.06-selective-deployment-linux.json).
+
+The central host regression passed 21/21. The separate suites passed SIL 19,
+Logging 15, MDF/XCP 31, Engineering 34 with pinned Qt, Catalog/CDF 17,
+Deployment 7, Virtual ECU 15, Calibration 5, Measurement 3, Application
+State 2, Loader 2, Infrastructure 4, Runner 3, Wire 4 and Standards 2.
+Plan structure, policy and the structured calibration specification passed.
+The SHA-256 verified XCPlite library was reproduced byte-for-byte from pinned
+source and the documented mixed-EOL patch. The clean checkout normalizes
+that patch's line endings and could not apply it directly.
+
+The released Application ABI and wire formats are unchanged. Python remains
+the standard MDF recorder and R05 remains closed.
+
+## Connected Reference Vehicle Deployment and REG-14 · 2026-12-13
+
+Verified code through `135b1c1`. Parallel RK3506 bring-up through `c6d71f6`
+is in the branch history. R05 is closed and Python is the default recorder.
+
+| Work package / criterion | Verified host evidence | Open scope |
+|---|---|---|
+| WP3.12 / WP1.03 | The trusted host package pins the executable, four compiled application descriptors, Catalog, initial Dataset, Logging Table profile and resource demand. Engineering resumes an interrupted Catalog upload, validates hashes and admission, rejects an incompatible ABI and a stale expected generation, activates the initial four-app lifecycle and verifies running task IDs, Dataset and executable digest at generation 1. Killing the native owner after startup and before verification leaves persistent `IN_DOUBT`; a fresh owner cannot establish the previous outcome. | Per-app hot replacement and previous-good under the Reference Vehicle coordinator need separately admitted prelinked descriptors and generation-safe binding for the replaced origin while preserving unaffected peer routing and capture. The existing stand-alone native owner has rollback coverage. Target ELF and physical restart qualification remain open. |
+| WP4.01 / WP4.02 | Existing UDP discovery and TCP HELLO over experimental loopback. Two independently admitted Engineering clients browse and subscribe to all four actual Catalog outputs. The read-only client is denied a scalar write; the operator activates the edit through the native bank and obtains `APPLIED`. A stalled display queue drops its own observations while recording and multicast relay continue. | Persistent Reference Vehicle service outside the scripted driver, broader management commands and production transport qualification. |
+| WP3.05 / WP3.09, REG-20 | Up to two active reader leases per recorder, bounded by independently admitted storage and a 120-second monotonic TTL. Verified segment names and SHA-256 digests are fenced per connection. A network client disconnects after reading a prefix and resumes via an exact artifact digest. Reader release, expiry, quota rejection, overlap with trigger reservation, continued writer progress and eventual rolling eviction are exercised. Host session numbers are durable, uniquely reserved across restart and name collision, and may skip numbers. | Host-only scoped leases. A reconnect can resume only artifacts still advertised at the same digest. Retention and power-off on target storage remain open. |
+| WP5.06, REG-14 | Build, remote stage/deploy, discover, connect, measure, calibrate, record, download while recording, independently verify and replay completed for the initial prelinked package. Available trigger range was 0–120 s with the trigger at logical 60 s. Four 1 Hz user channels gave **484 independently reconstructed rows**, including exact original values, source times, identities, quality, boot and revision. All four apps advanced during the active download. Capture lost zero windows, user observations, raw frames or Core samples. | REG-14 remains partial for replacement/rollback in this four-app flow, broader raw load, production performance and hardware qualification. The full window deliberately uses a sparse host recording profile. |
+| WP4.07, REG-17 | SysAdmin exposes active/local artifact differences and a separate explicit Pull. The host regression pulls the verified active variant, confirms the local manifest is unchanged and rejects a stale generation after rollback. | Production approval, fleet and target deployment admission and Reference Vehicle hot replacement remain open. |
+| WP3.07, CAL-C | Two connected clients stage edits against one revision. After one native activation, Prepare safely rebases a disjoint admitted patch, preserving both values. An overlapping staged patch is rejected. The journal recovers the applied rebased target from the original authenticated intent. | Recovery of in-flight sessions and requests across native owner or boot loss remains conservative. Full Reference Vehicle application-state integration and resumed recording discontinuities remain open under WP1.09/WP3.09. |
+
+Seed 42 produced **39,603 native commits**, 256 retained MDF segments and
+11,910,448 MDF bytes. The published JSON recorded a queue peak of three
+windows. Three controlled repeats at source revision `135b1c1` observed
+peaks of 3, 4 and 2, with identical MDF size and zero capture loss. The
+active snapshot occupied 6,143,194 bytes including metadata and recorded
+through logical 61 seconds. All four origins advanced and the writer published
+through 62 seconds while the transfer was open. The accelerated run took
+7.35 seconds with 154,924 KiB peak host RSS, including the independent replay.
+The OS reported 115,512 KiB maximum child RSS for the run, including process
+startup. The result is a tmpfs logical-time check with storage-boundary pacing
+by the test driver. Physical CAN timing, sustained throughput, SSD power loss
+and ARM/AMP acceptance remain unverified.
+
+See the [machine-readable package and trace summary](WP5.06-reg14-connected-linux.json)
+and [reproduction commands](../../projects/reference_vehicle/README.md).
+
+The plan validator, policy and structured calibration specifications passed.
+A fresh Release build passed Host CTest 21, SIL 16, Logging 14, Deployment 7,
+Calibration 5, Measurement 3, Catalog/CDF 17, MDF/XCP 31, Application State 2,
+Virtual ECU 15, Wire 4 and Standards 2. Engineering passed 33 tests with pinned
+PySide6 6.8.3 in offscreen mode.
+
+Next dependency-ready tasks are independent prelinked replacement with
+generation-bound bindings under WP3.12, native per-app checkpoint and
+restore under WP1.09, and host interrupted-session discontinuity and
+retention recovery under WP3.09/WP3.05.
+
+## Native CAN TX and four-application Reference Vehicle SIL · 2026-12-13
+
+Verified implementation through `68387cc` and integrated parallel RK3506
+bring-up at `f75fe9a`. R05 remains closed. Python remains the default recorder.
+No ABI field, SDK function signature or wire format changed.
+
+| Scope | New implementation and evidence | Remaining acceptance |
+|---|---|---|
+| WP1.07 / WP1.11, Native CAN TX (partial) | The existing SDK trampoline validates and copies the 96-byte ICD-05 request into an admitted native SPSC port. Per-context admission, exact bus/ID/format ownership, generation checks at attach/retirement and drain, state, deadline and queue validation are tested. The simulated transport independently models queue, send completion and receive disposition. A native request accepted before a hook fault remained queued. In the combined scenario one deadline-missed release discarded its staged output and still transmitted its accepted CAN request. | Target HAL binding, physical controller timing and admission, full target lifecycle/epoch verification and supported hardware formats. |
+| WP5.03 / WP5.06, reference runtime (partial) | Four separately compiled C applications use Catalog/DBC generated bindings, native snapshots, exclusive logical cores, two Stores, native lifecycle and output commits. Thermal feeds Traction and Dynamics feeds Energy through validated ICD-04 EXT traffic. Seed 42 repeats the same 450 ms result: 151 commits, 80 native-originated CAN FD completions. A simulated bus-off produced eight native rejections. Sensor failure and peer partition yielded explicit invalid values and verified recovery. Admission checks declared budgets at 100,000 ppm per core, native TX peak one of four entries per App, virtual CAN peak two of four per bus. | Physical multicore execution and latency, target four-bus load, full deployment and reviewed Function Library integration. The scenario runs under one serialized host coordinator using scripted sensor values. |
+| WP3.07 / WP3.09 / WP3.10 / WP4.09, Engineering and Capture (partial) | Two independently admitted in-process Engineering sessions observed the same native commits as the telemetry profiles. The connected replay also exercised actual multicast relay and receiver for both source boots. Online gain activation populated all four native snapshots and verified the effective revision. The triggered Python recording carried 15 verified segments and 434,144 bytes with zero Capture drops. Independent MDF CAN reading matched all 80 completions and the stopped-session download reconstructed both datasets and SysInspect statistics. | Remote four-app management endpoint and full-window/throughput qualification. The short run reports an incomplete post-trigger window, with the original requested duration retained. |
+| WP1.08 / WP1.13, stimulation and diagnostics (partial) | Two Float64 input overrides ran simultaneously and expired by TTL. Native selected input bits, timestamp and quality and original Store values are available in MDF. Core records include authoritative simulated bus state, accepted transmit outcomes and native missed-release counters. | Persistent control-owner audit, broader scalar types and physical scheduler, clock and controller providers. |
+| WP5.05, FMI preparation (partial) | Bounded fixed-step contract exercises monotonic logical times, explicit units and immutable parameter identities. An invalid backend result requires restart. | FMI 2/3 adapter, FMU qualification, tolerances/licensing and separate plant integration. |
+
+Fresh Release Host CTest passed 21 tests. SIL passed 13 tests, Engineering offscreen
+with pinned PySide6 passed all 33, MDF/XCP passed 31, Logging 11, Virtual ECU 15,
+Calibration 5, Measurement 3, Catalog/CDF 17, Deployment 7, and Standards 2.
+Plan, policy and structured specification checks passed. Physical timing remains
+`UNKNOWN`. See [the reproduction and limit notes](../../projects/reference_vehicle/README.md).
 
 ## Virtual CAN, Signal Stimulation and Connected SIL · 2026-12-13
 

@@ -1,4 +1,4 @@
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import sleep
@@ -13,6 +13,76 @@ import test_network
 
 @unittest.skipUnless((Path('build/host') / 'vclp_virtual_runtime').is_file(), 'native host required')
 class CalibrationWorkbenchTest(unittest.TestCase):
+    def test_owner_loss_before_and_after_rebased_native_activation(self):
+        import json
+        from hashlib import sha256
+
+        from core.catalog.catalog import canonical_bytes
+        from engineering.cli.__main__ import open_host
+        from engineering.common.session import EngineeringSession
+        from services.calibration.patch import revision_sets
+        from services.calibration.recovery import recover_requests
+
+        for arm in (False, True):
+            with self.subTest(arm=arm), TemporaryDirectory() as folder:
+                journal_path = Path(folder) / 'journal'
+                tx = uuid4()
+                with suppress(BrokenPipeError), open_host(Path('build/host'), journal_path, uuid4().hex,
+                                                         'operator', editable=True) as host:
+                    catalog = host.service.catalog
+                    ids = {row['name']: row['object_id'] for row in host.call('catalog', {})}
+                    baseline = host.service.active
+                    right = EngineeringSession('operator', calibration=host.service, authorize=host.authorize)
+                    edits = [{'object': ids['curve'], 'plane': 'cell', 'coordinates': [1],
+                              'operation': 'set', 'value': 9.0}]
+                    writes, dependencies = revision_sets(catalog, baseline, [ids['curve']])
+                    expected = {'objects': writes, 'dependencies': dependencies}
+                    staged = right.stage_patch(tx, baseline.identity, edits, 0, expected=expected)
+                    left = uuid4()
+                    host.engineering.stage_scalar(left, baseline.identity, ids['Parameter.Gain'], 4.0, 0)
+                    host.engineering.prepare(left, 1)
+                    host.engineering.activate_at_boundary(left, 1)
+                    native_before = host.bank.revision()
+                    right.prepare(tx, 2)
+                    target = right.stage_patch(tx, baseline.identity, edits, 2, expected=expected)
+                    self.assertNotEqual(target, staged)
+                    self.assertEqual(host.bank.revision(), native_before)
+
+                    def lose_owner():
+                        host.bank.process.kill()
+                        host.bank.process.wait(timeout=5)
+
+                    if arm:
+                        journal = host.journal
+
+                        def interrupted(entry):
+                            if entry.phase == 'VERIFY':
+                                self.assertEqual(host.bank.revision(), target)
+                                lose_owner()
+                                raise OSError('Owner lost before verified commit')
+                            journal(entry)
+
+                        host.journal = interrupted
+                        with self.assertRaisesRegex(OSError, 'Owner lost'):
+                            right.activate_at_boundary(tx, 3)
+                    else:
+                        lose_owner()
+
+                status = 'IN_DOUBT' if arm else 'PREPARED'
+                self.assertEqual(recover_requests(journal_path)[tx], ('operator', target, status))
+                rebase, = [row for line in journal_path.read_text().splitlines() if
+                           (row := json.loads(line))['transaction'] == str(tx) and
+                           row['phase'] == 'PREPARE' and row['outcome'] == 'STARTED']
+                self.assertEqual(rebase['requested_base'], baseline.identity)
+                self.assertEqual(rebase['request_sha256'],
+                                 sha256(canonical_bytes([baseline.identity, edits, expected])).hexdigest())
+                with open_host(Path('build/host'), journal_path, uuid4().hex, 'operator', editable=True) as fresh:
+                    self.assertEqual(fresh.bank.revision(), baseline.identity)
+                    self.assertEqual(fresh.service.fault, arm)
+                    self.assertEqual(fresh.service.recovered_outcome(tx, 'operator'), status)
+                    with self.assertRaises(PermissionError):
+                        fresh.engineering.reconcile(tx, 4)
+
     def test_patch_named_datasets_conflict_restore_and_recorded_history(self):
         with TemporaryDirectory() as folder, ExitStack() as stack:
             root = Path(folder)
@@ -93,6 +163,9 @@ class CalibrationWorkbenchTest(unittest.TestCase):
             x = patch(scalar, 'scalar', [], 3.0, left)
             y = patch(curve, 'cell', [1], 6.0, right)
             target = a.call('calibration-patch', **x)
+            y_staged = b.call('calibration-patch', **y)
+            conflicting = patch(scalar, 'scalar', [], 4.0, left)
+            b.call('calibration-patch', **conflicting)
             with self.assertRaises(RemoteError):
                 b.call('calibration-patch', **x)
             with self.assertRaises(RemoteError):
@@ -101,16 +174,24 @@ class CalibrationWorkbenchTest(unittest.TestCase):
                 a.call(phase, tx=x['tx'])
             self.assertEqual(a.call('calibration-patch', **x), target)
             with self.assertRaisesRegex(RemoteError, 'Calibration conflict'):
+                b.call('prepare', tx=conflicting['tx'])
+            self.assertEqual(b.call('status')['active_revision'], target)
+            with self.assertRaisesRegex(RemoteError, 'Calibration conflict'):
                 b.call('calibration-patch', **patch(scalar, 'scalar', [], 4.0, left))
             with self.assertRaises(RemoteError) as stale:
                 b.call('calibration-patch', **(y | {'context': y['context'] | {'boot': str(uuid4())}}))
             self.assertEqual(stale.exception.code, 'STALE_GENERATION')
-            y_target = b.call('calibration-patch', **y)
             for phase in ('prepare', 'activate'):
                 b.call(phase, tx=y['tx'])
+            y_target = b.call('calibration-patch', **y)
+            self.assertNotEqual(y_target, y_staged)
             self.assertEqual(b.call('status')['active_revision'], y_target)
             self.assertEqual(b.call('parameter', object=scalar), 3.0)
             self.assertEqual(b.call('parameter', object=curve)['values'][1], 6.0)
+            from services.calibration.recovery import recover_requests
+
+            recovered = recover_requests(Path(folder) / 'calibration.journal')
+            self.assertEqual(recovered[UUID(y['tx'])], ('operator', y_target, 'APPLIED'))
 
     def test_recording_backpressure_rejects_before_native_activation(self):
         from threading import Event

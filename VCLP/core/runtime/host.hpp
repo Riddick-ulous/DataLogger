@@ -1,6 +1,7 @@
 #pragma once
 
 #include "contracts/abi/vclp_abi.h"
+#include "core/can/tx_port.hpp"
 #include "core/lifecycle/host.hpp"
 #include "core/scheduler/task_snapshot.hpp"
 
@@ -89,6 +90,7 @@ struct TaskLimits {
     std::size_t lookups = 16, parameter_reads = 32, parameter_copy_bytes = 0;
     std::size_t structured_bank_bytes = 128 * 1024;
     std::size_t trace_records = 0;
+    std::size_t can_requests = 0;
 };
 
 using Phase = lifecycle::HookPhase;
@@ -125,6 +127,20 @@ public:
     bool select_input(std::uint16_t slot, const std::optional<signal_store::Replacement>& replacement) noexcept {
         return snapshot_.select(slot, replacement);
     }
+    bool bind_input_generation(std::uint16_t slot, std::uint32_t generation) noexcept {
+        return snapshot_.bind_generation(slot, generation);
+    }
+    std::optional<signal_store::Value> captured_input(std::uint16_t slot) const noexcept {
+        return snapshot_.captured(slot);
+    }
+    bool attach_can(can::TxPort& port) noexcept {
+        if (tx_ || !limits_.can_requests || releases_ || current_ || !port.claim(generation_)) return false;
+        tx_ = &port;
+        return true;
+    }
+    void retire_can() noexcept {
+        if (tx_) tx_->retire();
+    }
     static HostContext* active(vclp_ctx_t* ctx) noexcept;
     // Control operations belong to the owning host dispatch strand. A verified
     // immutable dataset supplies the revision and complete bound values.
@@ -155,6 +171,7 @@ private:
     vclp_status_t resolve(vclp_handle_t, const Binding*&) const noexcept;
     friend const vclp_api_v1_t* ::vclp_get_api_v1(vclp_ctx_t*);
 
+    static vclp_status_t can_send(vclp_ctx_t*, const void*, std::uint32_t) noexcept;
     static const vclp_api_v1_t api_;
     static thread_local HostContext* current_;
     std::uint32_t generation_;
@@ -178,5 +195,7 @@ private:
     unsigned active_bank_ = 0;
     SourceIdentity source_;
     std::uint64_t releases_ = 0, commits_ = 0;
+    can::TxPort* tx_ = nullptr;
+    std::size_t tx_attempts_ = 0;
 };
 } // namespace vclp::runtime

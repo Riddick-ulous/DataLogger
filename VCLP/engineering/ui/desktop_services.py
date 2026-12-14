@@ -140,6 +140,7 @@ class DesktopServices:
         from dataclasses import asdict
         from hashlib import sha256
         from engineering.network.client import RemoteError
+        from engineering.common.deployment_review import checked_bundle, differences
         from services.deployment.manifest import DeploymentManifest
 
         with Path(manifest_path).open('rb') as stream:
@@ -151,6 +152,13 @@ class DesktopServices:
             result = {'local': asdict(local) | {'project': str(local.project), 'variant': str(local.variant),
                                                'manifest_sha256': digest}, 'device': active,
                       'matches_active': active.get('active_manifest_sha256') == digest}
+            if active['state'] == 'COMMITTED':
+                try:
+                    bundle = client.call('deploy-active-bundle', expected_generation=active['active_generation'])
+                    _, device_manifest = checked_bundle(bundle, active['active_manifest_sha256'])
+                    result['differences'] = differences(local, device_manifest)
+                except RemoteError as error:
+                    result['differences'] = {'code': error.code, 'detail': str(error)}
             for label, command, fields in (
                 ('native_readback', 'deploy-readback', {}),
                 ('staged_artifacts', 'deploy-stage', {'manifest': raw.decode('utf-8')}),
@@ -162,6 +170,12 @@ class DesktopServices:
                 except RemoteError as error:
                     result[label] = {'code': error.code, 'detail': str(error)}
         return result
+
+    def pull_deployment(self, device, key, directory):
+        from engineering.common.deployment_review import pull_active
+
+        with self.connect(device, key) as client:
+            return pull_active(client, directory)
 
     def deploy(self, device, key, operation, manifest_path):
         with self.connect(device, key) as client:

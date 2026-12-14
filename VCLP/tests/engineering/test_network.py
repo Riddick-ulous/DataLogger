@@ -233,8 +233,25 @@ class NetworkEngineering(unittest.TestCase):
                     control.call("deploy-validate", manifest=manifest)
                     control.call("deploy-activate", manifest=manifest, expected_generation=generation)
                 self.assertEqual(display.call("deploy-readback")["values"][0], 128)
+                from engineering.ui.desktop_services import DesktopServices, device_record
+
+                desktop, recorded_device = DesktopServices(), device_record(device)
+                local_manifest = root / 'local.manifest.json'
+                local_manifest.write_text(first_manifest)
+                review = desktop.review_deployment(recorded_device, KEYS['operator'], local_manifest)
+                self.assertFalse(review['matches_active'])
+                self.assertIn('RT_A', review['differences'])
+                pull = desktop.pull_deployment(recorded_device, KEYS['reader'], root)
+                self.assertEqual((pull['generation'], Path(pull['path'], 'manifest.json').read_text()),
+                                 (4, second_manifest))
+                self.assertEqual(local_manifest.read_text(), first_manifest)
+                self.assertEqual(Path(pull['path'], sha256(b'BB').hexdigest()).read_bytes(), b'BB')
                 control.call("deploy-rollback", manifest=first_manifest, expected_generation=4)
                 self.assertEqual(display.call("deploy-readback")["values"][0], 43)
+                with self.assertRaises(RemoteError) as fenced_pull:
+                    display.call('deploy-artifact-read', expected_generation=4, offset=0,
+                                 digest=sha256(b'BB').hexdigest())
+                self.assertEqual(fenced_pull.exception.code, 'STALE_GENERATION')
                 with self.assertRaises(RemoteError) as fenced:
                     control.call('activate', tx=retired)
                 self.assertEqual(fenced.exception.code, 'STALE_GENERATION')

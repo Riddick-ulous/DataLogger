@@ -18,9 +18,9 @@ def _address(group, port):
 
 
 class Relay:
-    def __init__(self, device, key, objects, *, group, port, interface, interval_ns=0):
+    def __init__(self, device, key, objects, *, group, port, interface, interval_ns=0, client_factory=Client):
         self.destination = _address(group, port)
-        self.client = Client(device['endpoint'])
+        self.client = client_factory(device['endpoint'])
         self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sequence = self.bytes_sent = self.samples_sent = 0
         try:

@@ -1,0 +1,1389 @@
+{
+  "active_download": {
+    "changed_snapshot_rejected": true,
+    "commits_at_first_read": [
+      6000,
+      12201,
+      611,
+      1221
+    ],
+    "commits_before_release": [
+      6100,
+      12401,
+      621,
+      1241
+    ],
+    "reader_leases_after_transfer": 0,
+    "recorded_through_before_release": 62000000000,
+    "resumed_complete_artifacts": 2,
+    "resumed_prefix_bytes": 0
+  },
+  "admission": {
+    "admitted": true,
+    "cores": {
+      "0": {
+        "capacity_ppm": 500000,
+        "used_ppm_ceiling": 100000
+      },
+      "1": {
+        "capacity_ppm": 500000,
+        "used_ppm_ceiling": 100000
+      },
+      "2": {
+        "capacity_ppm": 500000,
+        "used_ppm_ceiling": 100000
+      },
+      "3": {
+        "capacity_ppm": 500000,
+        "used_ppm_ceiling": 100000
+      }
+    },
+    "physical_timing": "UNKNOWN",
+    "rejections": [],
+    "resources": {
+      "calibration_bank_bytes": {
+        "capacity": 4096,
+        "mandatory": 0,
+        "requested": 1280,
+        "used": 1280
+      },
+      "calibration_scratch_bytes": {
+        "capacity": 4096,
+        "mandatory": 0,
+        "requested": 1280,
+        "used": 1280
+      },
+      "can_bits_per_second": {
+        "capacity": 4000000,
+        "mandatory": 0,
+        "requested": 169600,
+        "used": 169600
+      },
+      "capture_bytes_per_second": {
+        "capacity": 512000,
+        "mandatory": 0,
+        "requested": 63680,
+        "used": 63680
+      },
+      "ethernet_bits_per_second": {
+        "capacity": 100000000,
+        "mandatory": 0,
+        "requested": 64000,
+        "used": 64000
+      },
+      "ipc_bytes": {
+        "capacity": 8192,
+        "mandatory": 0,
+        "requested": 4608,
+        "used": 4608
+      },
+      "journal_bytes": {
+        "capacity": 131072,
+        "mandatory": 32768,
+        "requested": 8192,
+        "used": 40960
+      },
+      "measurement_slots": {
+        "capacity": 64,
+        "mandatory": 0,
+        "requested": 8,
+        "used": 8
+      },
+      "recording_bytes_per_second": {
+        "capacity": 4000000,
+        "mandatory": 500000,
+        "requested": 1000000,
+        "used": 1500000
+      },
+      "recording_queue_bytes": {
+        "capacity": 262144,
+        "mandatory": 32768,
+        "requested": 131072,
+        "used": 163840
+      },
+      "signal_store_bytes": {
+        "capacity": 4096,
+        "mandatory": 0,
+        "requested": 1536,
+        "used": 1536
+      },
+      "stack_bytes": {
+        "capacity": 131072,
+        "mandatory": 0,
+        "requested": 81920,
+        "used": 81920
+      },
+      "state_bytes": {
+        "capacity": 32768,
+        "mandatory": 0,
+        "requested": 20480,
+        "used": 20480
+      },
+      "telemetry_slots": {
+        "capacity": 16,
+        "mandatory": 0,
+        "requested": 4,
+        "used": 4
+      },
+      "workspace_bytes": {
+        "capacity": 131072,
+        "mandatory": 0,
+        "requested": 81920,
+        "used": 81920
+      }
+    },
+    "scope": "DECLARED_BUDGET"
+  },
+  "artifacts": {
+    "deployment-02efe230abded22fcb6043efac2dce5a3c228ec7591380148665e4bb9da812ff.json": {
+      "abi": {
+        "major": 1,
+        "minor": 2
+      },
+      "catalog_hash": "sha256:edd5dc473b2a51fdd6db25236b0d91aecf9b4672786b556d1c65be824f61d16e",
+      "components": {
+        "RT_A": {
+          "apps": [
+            "sha256:ad274af570ede56a9383ff2761e4614bb6726e108752d58566137f2832cfad1b",
+            "sha256:071d3cd15ee7e87dc9859c4a23a6a4eb27170b427d204f13dadeb562b71b7230"
+          ],
+          "firmware": "sha256:1fda65c3245d64720dd0275f8727d5b3fee4d50089be513344bbd22e7376970d"
+        },
+        "RT_B": {
+          "apps": [
+            "sha256:87ce296769bf31b66080d01ea15f370857b2b247df455e3c38fe11cbcb4a5bb5",
+            "sha256:dd9876247800385161c18f6f2cd878ad9b64eff21d6b146b525c32a07bf48094"
+          ],
+          "firmware": "sha256:1fda65c3245d64720dd0275f8727d5b3fee4d50089be513344bbd22e7376970d"
+        }
+      },
+      "dataset": "sha256:b4961633b70f304c3ae211ce8d71d7f9502d7cb79f05fe913050606a92d62ea2",
+      "deployment_id": "sha256:f104c3e6efb2dd91977ae0d535aff801f60bb220cd650d78e54118097bd4a72a",
+      "hardware_profile": "reference-host-prelinked",
+      "logging": "sha256:1766227cfaa9500d0f778ac4e6b51697081dbed32583b05e7d3a5010e1825b10",
+      "project_id": "dd806a15-08f3-52a8-ab91-77682708097e",
+      "resources": "sha256:79e13d3ad342c309fe0a37533b910c5f5a5ae75ce8920ca0bf0590497f38a1ee",
+      "variant_id": "2fec8b27-3f3b-52ee-8b18-47c434373a2b"
+    },
+    "deployment-9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a.json": {
+      "abi": {
+        "major": 1,
+        "minor": 2
+      },
+      "catalog_hash": "sha256:edd5dc473b2a51fdd6db25236b0d91aecf9b4672786b556d1c65be824f61d16e",
+      "components": {
+        "RT_A": {
+          "apps": [
+            "sha256:f464c0c5f616c2a4c78d1a37c94c90d0c993d92d7afaa1a2ff3ab4397d9c1f44",
+            "sha256:071d3cd15ee7e87dc9859c4a23a6a4eb27170b427d204f13dadeb562b71b7230"
+          ],
+          "firmware": "sha256:1fda65c3245d64720dd0275f8727d5b3fee4d50089be513344bbd22e7376970d"
+        },
+        "RT_B": {
+          "apps": [
+            "sha256:87ce296769bf31b66080d01ea15f370857b2b247df455e3c38fe11cbcb4a5bb5",
+            "sha256:dd9876247800385161c18f6f2cd878ad9b64eff21d6b146b525c32a07bf48094"
+          ],
+          "firmware": "sha256:1fda65c3245d64720dd0275f8727d5b3fee4d50089be513344bbd22e7376970d"
+        }
+      },
+      "dataset": "sha256:b4961633b70f304c3ae211ce8d71d7f9502d7cb79f05fe913050606a92d62ea2",
+      "deployment_id": "sha256:e6aa4f2dccf8947385e6fb506736509b0ea2859f4470e8f0372c620a45d575fc",
+      "hardware_profile": "reference-host-prelinked",
+      "logging": "sha256:1766227cfaa9500d0f778ac4e6b51697081dbed32583b05e7d3a5010e1825b10",
+      "project_id": "dd806a15-08f3-52a8-ab91-77682708097e",
+      "resources": "sha256:79e13d3ad342c309fe0a37533b910c5f5a5ae75ce8920ca0bf0590497f38a1ee",
+      "variant_id": "2fec8b27-3f3b-52ee-8b18-47c434373a2b"
+    },
+    "deployment-ba0ddb45e490963c4f46066bb834a75f2f3bb6d261eb47ae922dd9698e01f6c4.json": {
+      "abi": {
+        "major": 1,
+        "minor": 2
+      },
+      "catalog_hash": "sha256:edd5dc473b2a51fdd6db25236b0d91aecf9b4672786b556d1c65be824f61d16e",
+      "components": {
+        "RT_A": {
+          "apps": [
+            "sha256:605927615923639ad9a63697fe3364132de7432157bb0d2b205f0836495e6fbe",
+            "sha256:071d3cd15ee7e87dc9859c4a23a6a4eb27170b427d204f13dadeb562b71b7230"
+          ],
+          "firmware": "sha256:1fda65c3245d64720dd0275f8727d5b3fee4d50089be513344bbd22e7376970d"
+        },
+        "RT_B": {
+          "apps": [
+            "sha256:87ce296769bf31b66080d01ea15f370857b2b247df455e3c38fe11cbcb4a5bb5",
+            "sha256:dd9876247800385161c18f6f2cd878ad9b64eff21d6b146b525c32a07bf48094"
+          ],
+          "firmware": "sha256:1fda65c3245d64720dd0275f8727d5b3fee4d50089be513344bbd22e7376970d"
+        }
+      },
+      "dataset": "sha256:b4961633b70f304c3ae211ce8d71d7f9502d7cb79f05fe913050606a92d62ea2",
+      "deployment_id": "sha256:80f066c761f3ec952ef4dc72a9aa5191a7180f513b48066e34c356691d5dea02",
+      "hardware_profile": "reference-host-prelinked",
+      "logging": "sha256:1766227cfaa9500d0f778ac4e6b51697081dbed32583b05e7d3a5010e1825b10",
+      "project_id": "dd806a15-08f3-52a8-ab91-77682708097e",
+      "resources": "sha256:79e13d3ad342c309fe0a37533b910c5f5a5ae75ce8920ca0bf0590497f38a1ee",
+      "variant_id": "2fec8b27-3f3b-52ee-8b18-47c434373a2b"
+    },
+    "deployment-c5d70ddcdbea0153d4d04d8f9564dc1ea8e026444e6a46fb1862e5517bf1fbf1.json": {
+      "abi": {
+        "major": 1,
+        "minor": 2
+      },
+      "catalog_hash": "sha256:edd5dc473b2a51fdd6db25236b0d91aecf9b4672786b556d1c65be824f61d16e",
+      "components": {
+        "RT_A": {
+          "apps": [
+            "sha256:2f1dfab50a7a6a3ba413a21de17a8b51a9d75731ec6e10e7d18d3a65cb74d38f",
+            "sha256:071d3cd15ee7e87dc9859c4a23a6a4eb27170b427d204f13dadeb562b71b7230"
+          ],
+          "firmware": "sha256:1fda65c3245d64720dd0275f8727d5b3fee4d50089be513344bbd22e7376970d"
+        },
+        "RT_B": {
+          "apps": [
+            "sha256:87ce296769bf31b66080d01ea15f370857b2b247df455e3c38fe11cbcb4a5bb5",
+            "sha256:dd9876247800385161c18f6f2cd878ad9b64eff21d6b146b525c32a07bf48094"
+          ],
+          "firmware": "sha256:1fda65c3245d64720dd0275f8727d5b3fee4d50089be513344bbd22e7376970d"
+        }
+      },
+      "dataset": "sha256:b4961633b70f304c3ae211ce8d71d7f9502d7cb79f05fe913050606a92d62ea2",
+      "deployment_id": "sha256:06d0bf10583f333501cde6592bb0ce3b6c78a45b53a41ac516360e6d4b6efefa",
+      "hardware_profile": "reference-host-prelinked",
+      "logging": "sha256:1766227cfaa9500d0f778ac4e6b51697081dbed32583b05e7d3a5010e1825b10",
+      "project_id": "dd806a15-08f3-52a8-ab91-77682708097e",
+      "resources": "sha256:79e13d3ad342c309fe0a37533b910c5f5a5ae75ce8920ca0bf0590497f38a1ee",
+      "variant_id": "2fec8b27-3f3b-52ee-8b18-47c434373a2b"
+    }
+  },
+  "baseline_queue_peaks": [
+    {
+      "capture": {
+        "bytes_committed": 11910448,
+        "dropped_core": 0,
+        "dropped_observations": 0,
+        "dropped_raw": 0,
+        "dropped_windows": 0,
+        "segments": 256,
+        "status": "COMPLETE"
+      },
+      "capture_queue_peak": 3
+    },
+    {
+      "capture": {
+        "bytes_committed": 11910448,
+        "dropped_core": 0,
+        "dropped_observations": 0,
+        "dropped_raw": 0,
+        "dropped_windows": 0,
+        "segments": 256,
+        "status": "COMPLETE"
+      },
+      "capture_queue_peak": 4
+    },
+    {
+      "capture": {
+        "bytes_committed": 11910448,
+        "dropped_core": 0,
+        "dropped_observations": 0,
+        "dropped_raw": 0,
+        "dropped_windows": 0,
+        "segments": 256,
+        "status": "COMPLETE"
+      },
+      "capture_queue_peak": 2
+    }
+  ],
+  "baseline_source_revision": "135b1c1e2b996731afd67b1a2ed95753f7275d25",
+  "capture": {
+    "bytes_committed": 11904992,
+    "dropped_core": 0,
+    "dropped_observations": 0,
+    "dropped_raw": 0,
+    "dropped_windows": 0,
+    "segments": 271,
+    "status": "COMPLETE"
+  },
+  "capture_queue_peak": 3,
+  "catalog": "edd5dc473b2a51fdd6db25236b0d91aecf9b4672786b556d1c65be824f61d16e",
+  "central_host": {
+    "cases": [
+      {
+        "name": "host_smoke",
+        "status": "pass"
+      },
+      {
+        "name": "plan_validation",
+        "status": "pass"
+      },
+      {
+        "name": "infrastructure_acceptance",
+        "status": "pass"
+      },
+      {
+        "name": "infrastructure_policy",
+        "status": "pass"
+      },
+      {
+        "name": "runner_acceptance",
+        "status": "pass"
+      },
+      {
+        "name": "catalog_contract_acceptance",
+        "status": "pass"
+      },
+      {
+        "name": "wire_acceptance",
+        "status": "pass"
+      },
+      {
+        "name": "standards_mapping_probe",
+        "status": "pass"
+      },
+      {
+        "name": "scheduled_calibration_prearm",
+        "status": "pass"
+      },
+      {
+        "name": "deployment_staging",
+        "status": "pass"
+      },
+      {
+        "name": "virtual_ecu_foundation",
+        "status": "pass"
+      },
+      {
+        "name": "signal_store_reference",
+        "status": "pass"
+      },
+      {
+        "name": "scheduler_host_reference",
+        "status": "pass"
+      },
+      {
+        "name": "lifecycle_host_reference",
+        "status": "pass"
+      },
+      {
+        "name": "native_host_app_run",
+        "status": "pass"
+      },
+      {
+        "name": "abi_c_cpp_reference",
+        "status": "pass"
+      },
+      {
+        "name": "abi_rust_reference",
+        "status": "pass"
+      },
+      {
+        "name": "runtime_api_host",
+        "status": "pass"
+      },
+      {
+        "name": "runtime_capture_fixture",
+        "status": "pass"
+      },
+      {
+        "name": "can_acquisition",
+        "status": "pass"
+      },
+      {
+        "name": "native_can_tx",
+        "status": "pass"
+      }
+    ],
+    "counts": {
+      "fail": 0,
+      "pass": 21,
+      "skip": 0
+    }
+  },
+  "commit_counts": [
+    11900,
+    24001,
+    1201,
+    2401
+  ],
+  "dependencies": {
+    "PySide6-Essentials": "6.8.3",
+    "asammdf": "8.8.35",
+    "cdf_dtd_sha256": "06f9e28e00540e1c86e2a5dec5ade6f1e39bb77d3149938205ed869b45af88c2",
+    "mdfreader": "4.8.1",
+    "shiboken6": "6.8.3",
+    "xcplite_binary_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+    "xcplite_checkout_patch_sha256": "f8ed611b630c200562104097fb9bab3c9a16ddefb95d9c9c78739eeeae8efff3",
+    "xcplite_pinned_patch_sha256": "926458deb787d660e4d2c2d90094834845827a202692113d945062f350f8bdfa",
+    "xcplite_provenance": "Archived scoped library verified against the documented SHA-256 pin and reproduced byte-for-byte from pinned source and the mixed-EOL patch",
+    "xcplite_source_revision": "52c3d13f96a64a144e66cdb567e86cfa95dbfb32"
+  },
+  "deployment": {
+    "active": "e6aa4f2dccf8947385e6fb506736509b0ea2859f4470e8f0372c620a45d575fc",
+    "active_generation": 1,
+    "active_incarnation": "98cb3a0979ab7b3e1e8eb4454ae9d139124a89713fcfe911953dcac6598f3608",
+    "active_manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+    "previous_good": null,
+    "state": "COMMITTED",
+    "target": null
+  },
+  "final_revision": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+  "historical_revisions": [
+    "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+    "b4961633b70f304c3ae211ce8d71d7f9502d7cb79f05fe913050606a92d62ea2"
+  ],
+  "host_elapsed_seconds": 7.284954405999969,
+  "independently_verified_user_rows": 483,
+  "initial_revision": "b4961633b70f304c3ae211ce8d71d7f9502d7cb79f05fe913050606a92d62ea2",
+  "native_tx_diagnostics": [
+    {
+      "accepted": 0,
+      "bus_off": 0,
+      "deadline_misses": 1,
+      "denied": 0,
+      "expired": 0,
+      "invalid": 0,
+      "peak": 0,
+      "queue_full": 0,
+      "stale": 0
+    },
+    {
+      "accepted": 23933,
+      "bus_off": 8,
+      "deadline_misses": 0,
+      "denied": 0,
+      "expired": 0,
+      "invalid": 0,
+      "peak": 1,
+      "queue_full": 0,
+      "stale": 0
+    },
+    {
+      "accepted": 1199,
+      "bus_off": 0,
+      "deadline_misses": 0,
+      "denied": 0,
+      "expired": 0,
+      "invalid": 0,
+      "peak": 1,
+      "queue_full": 0,
+      "stale": 0
+    },
+    {
+      "accepted": 599,
+      "bus_off": 0,
+      "deadline_misses": 0,
+      "denied": 0,
+      "expired": 0,
+      "invalid": 0,
+      "peak": 1,
+      "queue_full": 0,
+      "stale": 0
+    }
+  ],
+  "package": {
+    "abi": {
+      "major": 1,
+      "minor": 2
+    },
+    "catalog_hash": "sha256:edd5dc473b2a51fdd6db25236b0d91aecf9b4672786b556d1c65be824f61d16e",
+    "components": {
+      "RT_A": {
+        "apps": [
+          "sha256:f464c0c5f616c2a4c78d1a37c94c90d0c993d92d7afaa1a2ff3ab4397d9c1f44",
+          "sha256:071d3cd15ee7e87dc9859c4a23a6a4eb27170b427d204f13dadeb562b71b7230"
+        ],
+        "firmware": "sha256:1fda65c3245d64720dd0275f8727d5b3fee4d50089be513344bbd22e7376970d"
+      },
+      "RT_B": {
+        "apps": [
+          "sha256:87ce296769bf31b66080d01ea15f370857b2b247df455e3c38fe11cbcb4a5bb5",
+          "sha256:dd9876247800385161c18f6f2cd878ad9b64eff21d6b146b525c32a07bf48094"
+        ],
+        "firmware": "sha256:1fda65c3245d64720dd0275f8727d5b3fee4d50089be513344bbd22e7376970d"
+      }
+    },
+    "dataset": "sha256:b4961633b70f304c3ae211ce8d71d7f9502d7cb79f05fe913050606a92d62ea2",
+    "deployment_id": "sha256:e6aa4f2dccf8947385e6fb506736509b0ea2859f4470e8f0372c620a45d575fc",
+    "hardware_profile": "reference-host-prelinked",
+    "logging": "sha256:1766227cfaa9500d0f778ac4e6b51697081dbed32583b05e7d3a5010e1825b10",
+    "project_id": "dd806a15-08f3-52a8-ab91-77682708097e",
+    "resources": "sha256:79e13d3ad342c309fe0a37533b910c5f5a5ae75ce8920ca0bf0590497f38a1ee",
+    "variant_id": "2fec8b27-3f3b-52ee-8b18-47c434373a2b"
+  },
+  "profile": "Linux tmpfs; accelerated logical time; authorized Engineering loopback and generation-scoped multicast",
+  "reg14": "PARTIAL",
+  "regressions": {
+    "app_state": {
+      "cases": [
+        "test_interrupted_staging_and_previous_good (test_checkpoint.AppStateTest.test_interrupted_staging_and_previous_good) ... ok",
+        "test_native_state_after_restart_and_interrupted_staging (test_native_checkpoint.NativeCheckpoint.test_native_state_after_restart_and_interrupted_staging) ... ok"
+      ],
+      "count": 2,
+      "status": "OK"
+    },
+    "calibration": {
+      "cases": [
+        "test_retains_old_epoch_and_refuses_backward_mapping (test_clock_mapping.ClockMappingTest.test_retains_old_epoch_and_refuses_backward_mapping) ... ok",
+        "test_partition_failover_holdover_and_rejoin (test_clock_mapping.CoordinatedClockTest.test_partition_failover_holdover_and_rejoin) ... ok",
+        "test_dependency_changes_conflict_with_otherwise_disjoint_write (test_patch_dependencies.DependencyRevisionTest.test_dependency_changes_conflict_with_otherwise_disjoint_write) ... ok",
+        "test_interrupted_activation_is_uncertain (test_restart.CalibrationRestart.test_interrupted_activation_is_uncertain) ... ok",
+        "test_pre_arm_rechecks_time_and_participant_generation (test_scheduled.ScheduledPreparation.test_pre_arm_rechecks_time_and_participant_generation) ... ok"
+      ],
+      "count": 5,
+      "status": "OK"
+    },
+    "catalog": {
+      "cases": [
+        "test_cat_004_entire_u16_range (test_catalog.CatalogAcceptance.test_cat_004_entire_u16_range) ... ok",
+        "test_cat_005_capacity_and_deterministic_hash (test_catalog.CatalogAcceptance.test_cat_005_capacity_and_deterministic_hash) ... ok",
+        "test_cat_006_export_and_generation (test_catalog.CatalogAcceptance.test_cat_006_export_and_generation) ... ok",
+        "test_reg_003_equal_signal_names_in_distinct_messages (test_catalog.CatalogAcceptance.test_reg_003_equal_signal_names_in_distinct_messages) ... ok",
+        "test_external_schema (test_cdf.CatalogCdf.test_external_schema) ... ok",
+        "test_roundtrip_preserves_values_identity_shape_and_type (test_cdf.CatalogCdf.test_roundtrip_preserves_values_identity_shape_and_type) ... ok",
+        "test_curve_rejects_nonmonotonic_axis_and_dimension_mismatch (test_dataset_revision.DatasetRevision.test_curve_rejects_nonmonotonic_axis_and_dimension_mismatch) ... ok",
+        "test_hash_comparison_and_immutable_checkpoint_reconstruction (test_dataset_revision.DatasetRevision.test_hash_comparison_and_immutable_checkpoint_reconstruction) ... ok",
+        "test_merge_preserves_distinct_edits_and_reports_same_object_conflict (test_dataset_revision.DatasetRevision.test_merge_preserves_distinct_edits_and_reports_same_object_conflict) ... ok",
+        "test_cat_001_rename_and_rebind (test_model.CatalogContractAcceptance.test_cat_001_rename_and_rebind) ... ok",
+        "test_cat_002_duplicate_id_two_owners_incompatible_unit (test_model.CatalogContractAcceptance.test_cat_002_duplicate_id_two_owners_incompatible_unit) ... ok",
+        "test_cat_003_primitives_and_bounds (test_model.CatalogContractAcceptance.test_cat_003_primitives_and_bounds) ... ok",
+        "test_reg_24_naming_and_capability_boundaries (test_model.CatalogContractAcceptance.test_reg_24_naming_and_capability_boundaries) ... ok",
+        "test_explicit_structured_binding_admission (test_native_calibration.CalibrationNativeImage.test_explicit_structured_binding_admission) ... ok",
+        "test_map_layout_and_candidate_cell (test_native_calibration.CalibrationNativeImage.test_map_layout_and_candidate_cell) ... ok",
+        "test_core_applies_to_empty_selection_and_optional_budget_is_separate (test_runtime_bindings.RuntimeContracts.test_core_applies_to_empty_selection_and_optional_budget_is_separate) ... ok",
+        "test_owner_generation_and_deterministic_binding (test_runtime_bindings.RuntimeContracts.test_owner_generation_and_deterministic_binding) ... ok"
+      ],
+      "count": 17,
+      "status": "OK"
+    },
+    "deployment": {
+      "cases": [
+        "test_previous_good_and_uncertain_activation_survive_reopen (test_manifest.ManifestAdmission.test_previous_good_and_uncertain_activation_survive_reopen) ... ok",
+        "test_requires_authority_compatibility_and_verified_components (test_manifest.ManifestAdmission.test_requires_authority_compatibility_and_verified_components) ... ok",
+        "test_native_replace_restore_and_restart_status (test_native.NativeDeploymentTest.test_native_replace_restore_and_restart_status) ... ok",
+        "test_exact_capacity_and_utilization_are_admitted (test_resource_profile.ResourceProfileTest.test_exact_capacity_and_utilization_are_admitted) ... ok",
+        "test_invalid_or_incomplete_declarations_are_rejected (test_resource_profile.ResourceProfileTest.test_invalid_or_incomplete_declarations_are_rejected) ... ok",
+        "test_interrupted_upload_resumes_and_inactive_until_hash_verified (test_staging.DeploymentStaging.test_interrupted_upload_resumes_and_inactive_until_hash_verified) ... ok",
+        "test_unadmitted_paths_and_hash_mismatch_cannot_publish (test_staging.DeploymentStaging.test_unadmitted_paths_and_hash_mismatch_cannot_publish) ... ok"
+      ],
+      "count": 7,
+      "status": "OK"
+    },
+    "engineering": {
+      "cases": [
+        "test_owner_loss_before_and_after_rebased_native_activation (test_calibration_workbench.CalibrationWorkbenchTest.test_owner_loss_before_and_after_rebased_native_activation) ... ok",
+        "test_patch_named_datasets_conflict_restore_and_recorded_history (test_calibration_workbench.CalibrationWorkbenchTest.test_patch_named_datasets_conflict_restore_and_recorded_history) ... ok",
+        "test_recording_backpressure_rejects_before_native_activation (test_calibration_workbench.CalibrationWorkbenchTest.test_recording_backpressure_rejects_before_native_activation) ... ok",
+        "test_revision_sets_idempotence_and_session_fencing (test_calibration_workbench.CalibrationWorkbenchTest.test_revision_sets_idempotence_and_session_fencing) ... ok",
+        "test_uncertain_activation_reconciles_using_native_readback (test_calibration_workbench.CalibrationWorkbenchTest.test_uncertain_activation_reconciles_using_native_readback) ... ok",
+        "test_rx_compiler_preserves_mux_and_scoped_source_identity (test_can_routes.DbcReviewTest.test_rx_compiler_preserves_mux_and_scoped_source_identity) ... ok",
+        "test_unavailable_direction_and_bad_configuration_are_explicit (test_can_routes.DbcReviewTest.test_unavailable_direction_and_bad_configuration_are_explicit) ... ok",
+        "test_32768_entries_filter_and_drag_stable_catalog_uuids (test_catalog_browser.CatalogBrowserTest.test_32768_entries_filter_and_drag_stable_catalog_uuids) ... ok",
+        "test_cursor_preserves_explicit_and_temporal_gaps (test_chart_analysis.ChartAnalysisTest.test_cursor_preserves_explicit_and_temporal_gaps) ... ok",
+        "test_distinct_records_at_equal_timestamps_and_empty_series (test_chart_analysis.ChartAnalysisTest.test_distinct_records_at_equal_timestamps_and_empty_series) ... ok",
+        "test_exact_large_integer_values_and_time_window (test_chart_analysis.ChartAnalysisTest.test_exact_large_integer_values_and_time_window) ... ok",
+        "test_full_resolution_stats_keep_narrow_peak_above_previous_limit (test_chart_analysis.ChartAnalysisTest.test_full_resolution_stats_keep_narrow_peak_above_previous_limit) ... ok",
+        "test_statistics_raw_values_and_reverse_selection (test_chart_analysis.ChartAnalysisTest.test_statistics_raw_values_and_reverse_selection) ... ok",
+        "test_edit_observe_and_reject_replay_after_restart (test_cli.NativeEngineeringClient.test_edit_observe_and_reject_replay_after_restart) ... ok",
+        "test_recording_checkpoint_survives_cell_edit_and_independent_readback (test_cli.NativeEngineeringClient.test_recording_checkpoint_survives_cell_edit_and_independent_readback) ... ok",
+        "test_connected_workspaces_and_offline_mdf (test_desktop_qt.DesktopQtTest.test_connected_workspaces_and_offline_mdf) ... This plugin does not support propagateSizeHints()",
+        "test_manual_unicast (test_findsys.FindSysTest.test_manual_unicast) ... ok",
+        "test_virtual_discovery_and_connection_admission (test_findsys.FindSysTest.test_virtual_discovery_and_connection_admission) ... ok",
+        "test_catalog_uuid_delivery_uses_two_native_origins_and_original_types (test_network.NetworkEngineering.test_catalog_uuid_delivery_uses_two_native_origins_and_original_types) ... ok",
+        "test_deployment_admission_retains_mandatory_capacity_and_reports_declared_cpu (test_network.NetworkEngineering.test_deployment_admission_retains_mandatory_capacity_and_reports_declared_cpu) ... ok",
+        "test_discovery_duplicate_incompatibility_and_restart (test_network.NetworkEngineering.test_discovery_duplicate_incompatibility_and_restart) ... ok",
+        "test_operator_stimulation_is_owned_by_the_connection (test_network.NetworkEngineering.test_operator_stimulation_is_owned_by_the_connection) ... ok",
+        "test_remote_calibration_recording_and_reconnect (test_network.NetworkEngineering.test_remote_calibration_recording_and_reconnect) ... ok",
+        "test_decimation_preserves_extrema_and_bounds_without_changing_file (test_offline_display.OfflineDisplayTest.test_decimation_preserves_extrema_and_bounds_without_changing_file) ... ok",
+        "test_exact_integer_master_and_repeated_uint64_observations (test_offline_display.OfflineDisplayTest.test_exact_integer_master_and_repeated_uint64_observations) ... ok",
+        "test_exact_vclp_dispatch_companions_quality_and_capture_gaps (test_offline_display.OfflineDisplayTest.test_exact_vclp_dispatch_companions_quality_and_capture_gaps) ... ok",
+        "test_exact_segment_join_epoch_boundary_and_corrupt_gap (test_session_library.SessionLibraryTest.test_exact_segment_join_epoch_boundary_and_corrupt_gap) ... ok",
+        "test_reads_reported_active_cell_provenance (test_session_library.SessionLibraryTest.test_reads_reported_active_cell_provenance) ... ok",
+        "test_expired_profile_can_be_readmitted_and_hello_rejects_old_generation (test_session_network.SessionNetworkTest.test_expired_profile_can_be_readmitted_and_hello_rejects_old_generation) ... ok",
+        "test_one_stream_multicast_and_resume_while_recording (test_session_network.SessionNetworkTest.test_one_stream_multicast_and_resume_while_recording) ... ok",
+        "test_operator_retention_and_incomplete_download (test_session_network.SessionNetworkTest.test_operator_retention_and_incomplete_download) ... ok",
+        "test_duplicate_widget_identifiers_and_malformed_bindings_are_rejected (test_workspace.WorkspaceTest.test_duplicate_widget_identifiers_and_malformed_bindings_are_rejected) ... ok",
+        "test_mcu_sim_migration_orders_widgets_and_requires_explicit_uuid_mapping (test_workspace.WorkspaceTest.test_mcu_sim_migration_orders_widgets_and_requires_explicit_uuid_mapping) ... ok",
+        "test_roundtrip_retains_geometry_and_independent_uuid_bindings (test_workspace.WorkspaceTest.test_roundtrip_retains_geometry_and_independent_uuid_bindings) ... ok"
+      ],
+      "count": 34,
+      "status": "OK"
+    },
+    "infrastructure": {
+      "cases": [
+        "test_mismatched_case_count_is_not_accepted (test_evidence.HostEvidenceParsing.test_mismatched_case_count_is_not_accepted) ... ok",
+        "test_pass_fail_and_skip_remain_distinct (test_evidence.HostEvidenceParsing.test_pass_fail_and_skip_remain_distinct) ... ok",
+        "test_inf_002_forbidden_core_firmware_include (test_policy.InfrastructureAcceptance.test_inf_002_forbidden_core_firmware_include) ... ok",
+        "test_inf_003_missing_library_metadata (test_policy.InfrastructureAcceptance.test_inf_003_missing_library_metadata) ... ok"
+      ],
+      "count": 4,
+      "status": "OK"
+    },
+    "loader": {
+      "cases": [
+        "test_incompatible_and_malformed (test_elf_envelope.ElfEnvelope.test_incompatible_and_malformed) ... ok",
+        "test_structural_objects (test_elf_envelope.ElfEnvelope.test_structural_objects) ... ok"
+      ],
+      "count": 2,
+      "status": "OK"
+    },
+    "logging": {
+      "cases": [
+        "test_empty_user_table_records_authoritative_core (test_connected.ConnectedLogging.test_empty_user_table_records_authoritative_core) ... ok",
+        "test_native_periodic_held_and_source_event (test_connected.ConnectedLogging.test_native_periodic_held_and_source_event) ... ok",
+        "test_level_debounce_holdoff_and_invalid_reset (test_plan.LoggingTest.test_level_debounce_holdoff_and_invalid_reset) ... ok",
+        "test_retrigger_union_and_reserve_failure_keep_existing_windows (test_plan.LoggingTest.test_retrigger_union_and_reserve_failure_keep_existing_windows) ... ok",
+        "test_storage_rate_and_mandatory_profile_are_independent (test_plan.LoggingTest.test_storage_rate_and_mandatory_profile_are_independent) ... ok",
+        "test_typed_delta_and_quality_at_full_uint64_precision (test_plan.LoggingTest.test_typed_delta_and_quality_at_full_uint64_precision) ... ok",
+        "test_active_download_pin_survives_rolling_eviction_and_releases (test_retention.HybridRetention.test_active_download_pin_survives_rolling_eviction_and_releases) ... ok",
+        "test_calibration_artifact_reservation_releases_after_cancellation (test_retention.HybridRetention.test_calibration_artifact_reservation_releases_after_cancellation) ... ok",
+        "test_exhaustion_and_interrupted_finalization_keep_manifest_evidence (test_retention.HybridRetention.test_exhaustion_and_interrupted_finalization_keep_manifest_evidence) ... ok",
+        "test_native_rising_edge_enables_admitted_burst_and_conditional_delta (test_retention.HybridRetention.test_native_rising_edge_enables_admitted_burst_and_conditional_delta) ... ok",
+        "test_owner_exit_preserves_immutable_history_and_reports_unknown_tail (test_retention.HybridRetention.test_owner_exit_preserves_immutable_history_and_reports_unknown_tail) ... ok",
+        "test_reader_storage_reservation_and_monotonic_expiry (test_retention.HybridRetention.test_reader_storage_reservation_and_monotonic_expiry) ... ok",
+        "test_run_identity_survives_collision_and_restart (test_retention.HybridRetention.test_run_identity_survives_collision_and_restart) ... ok",
+        "test_stalled_writer_preserves_core_and_calibration_lanes (test_retention.HybridRetention.test_stalled_writer_preserves_core_and_calibration_lanes) ... ok",
+        "test_two_events_retrigger_release_and_exact_60_second_windows (test_retention.HybridRetention.test_two_events_retrigger_release_and_exact_60_second_windows) ... ok"
+      ],
+      "count": 15,
+      "status": "OK"
+    },
+    "mdf": {
+      "cases": [
+        "test_group_replay_and_corrupted_artifact_fail_closed (test_active_calibration.ActiveCalibration.test_group_replay_and_corrupted_artifact_fail_closed) ... ok",
+        "test_native_activation_history_without_signal_publication (test_active_calibration.ActiveCalibration.test_native_activation_history_without_signal_publication) ... ok",
+        "test_fifo_and_explicit_rejection (test_capture_queue.CaptureQueueTest.test_fifo_and_explicit_rejection) ... ok",
+        "test_invalid_input (test_capture_queue.CaptureQueueTest.test_invalid_input) ... ok",
+        "test_native_commits_survive_independent_mdf_readback (test_committed_runtime.RuntimeToMdf.test_native_commits_survive_independent_mdf_readback) ... ok",
+        "test_core_continues_during_disconnect_with_invalid_can (test_continuous_runtime.ContinuousRuntime.test_core_continues_during_disconnect_with_invalid_can) ... ok",
+        "test_disconnect_invalidates_measurement_until_new_boot (test_continuous_runtime.ContinuousRuntime.test_disconnect_invalidates_measurement_until_new_boot) ... ok",
+        "test_interrupted_input_does_not_finalize_as_complete (test_continuous_runtime.ContinuousRuntime.test_interrupted_input_does_not_finalize_as_complete) ... ok",
+        "test_interrupted_rotation_leaves_orphan_and_marks_session_incomplete (test_continuous_runtime.ContinuousRuntime.test_interrupted_rotation_leaves_orphan_and_marks_session_incomplete) ... ok",
+        "test_multi_segment_can_mdf_and_independent_measurement_consumer (test_continuous_runtime.ContinuousRuntime.test_multi_segment_can_mdf_and_independent_measurement_consumer) ... ok",
+        "test_recovery_does_not_authorize_segments_from_corrupt_manifest (test_continuous_runtime.ContinuousRuntime.test_recovery_does_not_authorize_segments_from_corrupt_manifest) ... ok",
+        "test_writer_stall_accounts_for_terminal_overflow (test_continuous_runtime.ContinuousRuntime.test_writer_stall_accounts_for_terminal_overflow) ... ok",
+        "test_native_publication_references_reconstructable_fixture_dataset (test_dataset_checkpoints.DatasetCheckpoints.test_native_publication_references_reconstructable_fixture_dataset) ... ok",
+        "test_reconstruct_snapshot_from_independent_mdf_event_readback (test_dataset_checkpoints.DatasetCheckpoints.test_reconstruct_snapshot_from_independent_mdf_event_readback) ... ok",
+        "test_writer_records_revision_transitions_and_rejects_missing_artifact (test_dataset_checkpoints.DatasetCheckpoints.test_writer_records_revision_transitions_and_rejects_missing_artifact) ... ok",
+        "test_native_task_and_recording_follow_resnapshot (test_native_peer.NativePeer.test_native_task_and_recording_follow_resnapshot) ... ok",
+        "test_independent_reader_checks_values_quality_and_time (test_poc.MdfInteropProbe.test_independent_reader_checks_values_quality_and_time) ... ok",
+        "test_completed_and_interrupted_segments_are_distinguished (test_session_probe.SessionCommitProbe.test_completed_and_interrupted_segments_are_distinguished) ... ok",
+        "test_invalid_commit_metadata_and_symlink_are_never_complete (test_session_probe.SessionCommitProbe.test_invalid_commit_metadata_and_symlink_are_never_complete) ... ok",
+        "test_manifest_checksum_and_missing_segment_are_reported (test_session_probe.SessionCommitProbe.test_manifest_checksum_and_missing_segment_are_reported) ... ok",
+        "test_writer_sigkill_at_commit_barriers (test_session_probe.SessionCommitProbe.test_writer_sigkill_at_commit_barriers) ... ok",
+        "test_bus_event_metadata_and_independent_payload_reader (test_standard_can_probe.StandardCanProbe.test_bus_event_metadata_and_independent_payload_reader) ... ok",
+        "test_bounded_queue_rejects_writer_stall_without_silent_loss (test_stream_profile.StreamProfile.test_bounded_queue_rejects_writer_stall_without_silent_loss) ... ok",
+        "test_cli_writes_failure_evidence_for_full_queue (test_stream_profile.StreamProfile.test_cli_writes_failure_evidence_for_full_queue) ... ok",
+        "test_four_bus_logging_profile_is_independently_readable (test_stream_profile.StreamProfile.test_four_bus_logging_profile_is_independently_readable) ... ok",
+        "test_multi_batch_writer_is_independently_readable (test_stream_profile.StreamProfile.test_multi_batch_writer_is_independently_readable) ... ok",
+        "test_queued_writer_segment_commit_and_orphan_recovery (test_stream_profile.StreamProfile.test_queued_writer_segment_commit_and_orphan_recovery) ... ok",
+        "test_sigkill_queued_writer_after_segment_rename (test_stream_profile.StreamProfile.test_sigkill_queued_writer_after_segment_rename) ... ok",
+        "test_decoded_frames_drive_native_output_and_terminal_loss_is_readable (test_virtual_runtime.VirtualRuntimeMdf.test_decoded_frames_drive_native_output_and_terminal_loss_is_readable) ... ok",
+        "test_empty_user_selection_retains_core_and_real_capture_loss (test_virtual_runtime.VirtualRuntimeMdf.test_empty_user_selection_retains_core_and_real_capture_loss) ... ok",
+        "test_isolated_scalar_and_artifact_interop (test_xcp_scoped_network.ScopedXcpNetwork.test_isolated_scalar_and_artifact_interop) ... ok"
+      ],
+      "count": 31,
+      "status": "OK"
+    },
+    "measurement": {
+      "cases": [
+        "test_overlap_loss_rate_lease_and_generation (test_acquisition.Acquisition.test_overlap_loss_rate_lease_and_generation) ... ok",
+        "test_sixteen_sessions_do_not_duplicate_source_or_mutate_recording (test_acquisition.Acquisition.test_sixteen_sessions_do_not_duplicate_source_or_mutate_recording) ... ok",
+        "test_telemetry_reserves_all_cells_or_none_and_releases_on_expiry (test_acquisition.Acquisition.test_telemetry_reserves_all_cells_or_none_and_releases_on_expiry) ... ok"
+      ],
+      "count": 3,
+      "status": "OK"
+    },
+    "runner": {
+      "cases": [
+        "test_run_001_distinguishes_all_outcomes (test_runner.RunnerAcceptance.test_run_001_distinguishes_all_outcomes) ... ok",
+        "test_run_002_seed_reproduces_artifact (test_runner.RunnerAcceptance.test_run_002_seed_reproduces_artifact) ... ok",
+        "test_run_003_missing_fixture_never_executes (test_runner.RunnerAcceptance.test_run_003_missing_fixture_never_executes) ... ok"
+      ],
+      "count": 3,
+      "status": "OK"
+    },
+    "sil": {
+      "cases": [
+        "test_application_counter_and_configured_crc_after_encoding (test_can.VirtualCanTests.test_application_counter_and_configured_crc_after_encoding) ... ok",
+        "test_dbc_intel_and_motorola_mux_golden_vectors (test_can.VirtualCanTests.test_dbc_intel_and_motorola_mux_golden_vectors) ... ok",
+        "test_delayed_can_loss_keeps_successful_tx_distinct_from_rx (test_can.VirtualCanTests.test_delayed_can_loss_keeps_successful_tx_distinct_from_rx) ... ok",
+        "test_gateway_cycle_and_rate_limit (test_can.VirtualCanTests.test_gateway_cycle_and_rate_limit) ... ok",
+        "test_independent_buses_arbitration_queue_miss_and_recovery (test_can.VirtualCanTests.test_independent_buses_arbitration_queue_miss_and_recovery) ... ok",
+        "test_network_loss_overflow_jitter_and_partition (test_can.VirtualCanTests.test_network_loss_overflow_jitter_and_partition) ... ok",
+        "test_seed_repeats_and_mdf_proves_native_io_calibration_and_original (test_connected.ConnectedSil.test_seed_repeats_and_mdf_proves_native_io_calibration_and_original) ... ok",
+        "test_session_conflict_authorization_and_boot_reset (test_connected.ConnectedSil.test_session_conflict_authorization_and_boot_reset) ... ok",
+        "test_60_second_trigger_windows_and_active_download_verify_all_native_rows (test_four_app_reference.FourAppReference.test_60_second_trigger_windows_and_active_download_verify_all_native_rows) ... ok",
+        "test_backend_generation_revokes_queued_requests_without_undoing_inflight (test_four_app_reference.FourAppReference.test_backend_generation_revokes_queued_requests_without_undoing_inflight) ... ok",
+        "test_equal_seed_and_independent_native_timing_fault_and_mdf_evidence (test_four_app_reference.FourAppReference.test_equal_seed_and_independent_native_timing_fault_and_mdf_evidence) ... ok",
+        "test_owner_interruption_after_four_app_start_remains_in_doubt (test_four_app_reference.FourAppReference.test_owner_interruption_after_four_app_start_remains_in_doubt) ... ok",
+        "test_reference_deployment_resumes_staging_and_admits_native_readback (test_four_app_reference.FourAppReference.test_reference_deployment_resumes_staging_and_admits_native_readback) ... ok",
+        "test_selective_checkpoint_rollback_and_failed_start_recovery (test_four_app_reference.FourAppReference.test_selective_checkpoint_rollback_and_failed_start_recovery) ... ok",
+        "test_selective_connected_recording_across_replacement_and_recovery (test_four_app_reference.FourAppReference.test_selective_connected_recording_across_replacement_and_recovery) ... ok",
+        "test_selective_owner_loss_cannot_reconcile_on_reused_boot_labels (test_four_app_reference.FourAppReference.test_selective_owner_loss_cannot_reconcile_on_reused_boot_labels) ... ok",
+        "test_backend_invalid_output_requires_restart (test_plant_boundary.PlantBoundary.test_backend_invalid_output_requires_restart) ... ok",
+        "test_exact_time_units_and_parameter_identity (test_plant_boundary.PlantBoundary.test_exact_time_units_and_parameter_identity) ... ok",
+        "test_reference_owners_and_can_bindings_compile (test_reference_interfaces.ReferenceInterfaces.test_reference_owners_and_can_bindings_compile) ... ok"
+      ],
+      "count": 19,
+      "status": "OK"
+    },
+    "standards": {
+      "cases": [
+        "test_derived_map_is_deterministic_and_catalog_bound (test_xcp_mapping.XcpMappingProbe.test_derived_map_is_deterministic_and_catalog_bound) ... ok",
+        "test_virtual_addresses_are_catalog_bound_and_no_raw_writes (test_xcp_mapping.XcpMappingProbe.test_virtual_addresses_are_catalog_bound_and_no_raw_writes) ... ok"
+      ],
+      "count": 2,
+      "status": "OK"
+    },
+    "virtual_ecu": {
+      "cases": [
+        "test_duplicate_and_delayed_transport_trace_is_replayable (test_model.VirtualECUFoundation.test_duplicate_and_delayed_transport_trace_is_replayable) ... ok",
+        "test_existing_wire_receiver_handles_gap_duplicate_and_crc (test_model.VirtualECUFoundation.test_existing_wire_receiver_handles_gap_duplicate_and_crc) ... ok",
+        "test_node_stop_does_not_stop_peer_or_sil_clock (test_model.VirtualECUFoundation.test_node_stop_does_not_stop_peer_or_sil_clock) ... ok",
+        "test_sil_001_three_nodes_and_four_reserved_user_cores (test_model.VirtualECUFoundation.test_sil_001_three_nodes_and_four_reserved_user_cores) ... ok",
+        "test_sil_002_virtual_time_tie_break_and_seed_replay (test_model.VirtualECUFoundation.test_sil_002_virtual_time_tie_break_and_seed_replay) ... ok",
+        "test_sil_003_link_loss_and_reboot_do_not_stop_healthy_node (test_model.VirtualECUFoundation.test_sil_003_link_loss_and_reboot_do_not_stop_healthy_node) ... ok",
+        "test_source_clock_discontinuity_is_explicit_and_replayable (test_model.VirtualECUFoundation.test_source_clock_discontinuity_is_explicit_and_replayable) ... ok",
+        "test_wire_session_requires_reinstallation_after_reboot (test_model.VirtualECUFoundation.test_wire_session_requires_reinstallation_after_reboot) ... ok",
+        "test_complete_live_source_retries_an_incomplete_baseline (test_peer_recovery.RemoteRecovery.test_complete_live_source_retries_an_incomplete_baseline) ... ok",
+        "test_disconnect_rejoin_wrap_gap_and_delayed_obsolete_boot (test_peer_recovery.RemoteRecovery.test_disconnect_rejoin_wrap_gap_and_delayed_obsolete_boot) ... ok",
+        "test_in_flight_control_is_rejected_after_same_boot_link_cycle (test_peer_recovery.RemoteRecovery.test_in_flight_control_is_rejected_after_same_boot_link_cycle) ... ok",
+        "test_incomplete_and_incompatible_recovery_stay_unavailable (test_peer_recovery.RemoteRecovery.test_incomplete_and_incompatible_recovery_stay_unavailable) ... ok",
+        "test_invalid_scenario_does_not_run (test_scenario.ScenarioRunner.test_invalid_scenario_does_not_run) ... ok",
+        "test_scenario_replays_source_clock_step (test_scenario.ScenarioRunner.test_scenario_replays_source_clock_step) ... ok",
+        "test_seeded_trace_replays_and_keeps_healthy_node_active (test_scenario.ScenarioRunner.test_seeded_trace_replays_and_keeps_healthy_node_active) ... ok"
+      ],
+      "count": 15,
+      "status": "OK"
+    },
+    "wire": {
+      "cases": [
+        "test_wire_001_golden_and_max_payload (test_codec.WireAcceptance.test_wire_001_golden_and_max_payload) ... ok",
+        "test_wire_002_malformed_and_seeded_inputs (test_codec.WireAcceptance.test_wire_002_malformed_and_seeded_inputs) ... ok",
+        "test_wire_003_sequence_wrap_gap_and_epoch (test_codec.WireAcceptance.test_wire_003_sequence_wrap_gap_and_epoch) ... ok",
+        "test_wire_004_timing_semantics_design (test_codec.WireAcceptance.test_wire_004_timing_semantics_design) ... ok"
+      ],
+      "count": 4,
+      "status": "OK"
+    }
+  },
+  "remaining_gates": [
+    "Generalized selective deployment outside the prelinked Dynamics host slot",
+    "Authoritative recovery after native owner loss and cross-owner state restoration",
+    "Persistent recording continuation after interruption requires an approved contract",
+    "Target ELF, ARM/AMP, physical CAN timing, sustained logging throughput and storage power-loss qualification"
+  ],
+  "remote": {
+    "activation": "APPLIED",
+    "boot": "b774d9ea-71ac-1a52-47ba-85dcdd555f93",
+    "catalog": "edd5dc473b2a51fdd6db25236b0d91aecf9b4672786b556d1c65be824f61d16e",
+    "deployment": {
+      "active": "e6aa4f2dccf8947385e6fb506736509b0ea2859f4470e8f0372c620a45d575fc",
+      "active_generation": 1,
+      "active_incarnation": "98cb3a0979ab7b3e1e8eb4454ae9d139124a89713fcfe911953dcac6598f3608",
+      "active_manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+      "previous_good": null,
+      "state": "COMMITTED",
+      "target": null
+    },
+    "measurements": {
+      "0": {
+        "dropped": 0,
+        "samples": 4
+      },
+      "59000000000": {
+        "dropped": 221,
+        "samples": 8
+      },
+      "62000000000": {
+        "dropped": 3,
+        "samples": 7
+      }
+    },
+    "reader_write": "ACCESS_DENIED",
+    "sessions": 2,
+    "status_during_recording": {
+      "domains": {
+        "deployment": {
+          "aggregate": "RUNNING",
+          "local": "RUNNING"
+        }
+      },
+      "health": {
+        "deployment": "COMMITTED",
+        "link": null,
+        "logging": "OPEN",
+        "power": null,
+        "time": null
+      },
+      "operating": "RUNNING"
+    },
+    "stop": "COMPLETE"
+  },
+  "retention": {
+    "artifact_bytes": 9486,
+    "evicted_segments": 0,
+    "retained_bytes": 11904992,
+    "retained_segments": 271
+  },
+  "seed": 42,
+  "selective_transitions": [
+    {
+      "apps": [
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "checkpoint": null,
+      "commit_counts": [
+        2899,
+        5800,
+        290,
+        580
+      ],
+      "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+      "deployment": {
+        "active": "e6aa4f2dccf8947385e6fb506736509b0ea2859f4470e8f0372c620a45d575fc",
+        "active_generation": 1,
+        "active_incarnation": "98cb3a0979ab7b3e1e8eb4454ae9d139124a89713fcfe911953dcac6598f3608",
+        "active_manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+        "previous_good": null,
+        "state": "COMMITTED",
+        "target": null
+      },
+      "error": "INVALID_REQUEST",
+      "manifest_sha256": "ba0ddb45e490963c4f46066bb834a75f2f3bb6d261eb47ae922dd9698e01f6c4",
+      "operation": "activate",
+      "state": [
+        1,
+        2900,
+        0
+      ],
+      "time_ns": 29000000000,
+      "variant": 3
+    },
+    {
+      "apps": [
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "checkpoint": {
+        "digest": "42ff2d85e448643e81df23c3abcc317884fc4dea27819152f4f76868d9ed7094",
+        "restored": true,
+        "source_generation": 1,
+        "target_generation": 2,
+        "value": 3000
+      },
+      "commit_counts": [
+        2999,
+        6000,
+        300,
+        600
+      ],
+      "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+      "deployment": {
+        "active": "06d0bf10583f333501cde6592bb0ce3b6c78a45b53a41ac516360e6d4b6efefa",
+        "active_generation": 2,
+        "active_incarnation": "98cb3a0979ab7b3e1e8eb4454ae9d139124a89713fcfe911953dcac6598f3608",
+        "active_manifest_sha256": "c5d70ddcdbea0153d4d04d8f9564dc1ea8e026444e6a46fb1862e5517bf1fbf1",
+        "previous_good": "e6aa4f2dccf8947385e6fb506736509b0ea2859f4470e8f0372c620a45d575fc",
+        "previous_good_manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+        "state": "COMMITTED",
+        "target": null
+      },
+      "error": null,
+      "manifest_sha256": "c5d70ddcdbea0153d4d04d8f9564dc1ea8e026444e6a46fb1862e5517bf1fbf1",
+      "operation": "activate",
+      "state": [
+        2,
+        3000,
+        0
+      ],
+      "time_ns": 30000000000,
+      "variant": 1
+    },
+    {
+      "apps": [
+        [
+          3,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "checkpoint": {
+        "digest": "2509166a4f1cd618a4dd40e61e3c8dc0135564b3da890b2a433226566e29177c",
+        "restored": true,
+        "source_generation": 2,
+        "target_generation": 3,
+        "value": 4000
+      },
+      "commit_counts": [
+        3999,
+        8000,
+        400,
+        800
+      ],
+      "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+      "deployment": {
+        "active": "e6aa4f2dccf8947385e6fb506736509b0ea2859f4470e8f0372c620a45d575fc",
+        "active_generation": 3,
+        "active_incarnation": "98cb3a0979ab7b3e1e8eb4454ae9d139124a89713fcfe911953dcac6598f3608",
+        "active_manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+        "previous_good": "06d0bf10583f333501cde6592bb0ce3b6c78a45b53a41ac516360e6d4b6efefa",
+        "previous_good_manifest_sha256": "c5d70ddcdbea0153d4d04d8f9564dc1ea8e026444e6a46fb1862e5517bf1fbf1",
+        "state": "COMMITTED",
+        "target": null
+      },
+      "error": null,
+      "manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+      "operation": "rollback",
+      "state": [
+        3,
+        4000,
+        0
+      ],
+      "time_ns": 40000000000,
+      "variant": 0
+    },
+    {
+      "apps": [
+        [
+          4,
+          2,
+          0
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "checkpoint": {
+        "digest": "1a008376dc4abfbb1e4fcc0d47b3e27cfadd23af006318efa98fd6ee4d78e09d",
+        "restored": false,
+        "source_generation": 3,
+        "value": 4500
+      },
+      "commit_counts": [
+        4499,
+        9000,
+        450,
+        900
+      ],
+      "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+      "deployment": {
+        "active": "e6aa4f2dccf8947385e6fb506736509b0ea2859f4470e8f0372c620a45d575fc",
+        "active_generation": 3,
+        "active_incarnation": "98cb3a0979ab7b3e1e8eb4454ae9d139124a89713fcfe911953dcac6598f3608",
+        "active_manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+        "previous_good": "06d0bf10583f333501cde6592bb0ce3b6c78a45b53a41ac516360e6d4b6efefa",
+        "previous_good_manifest_sha256": "c5d70ddcdbea0153d4d04d8f9564dc1ea8e026444e6a46fb1862e5517bf1fbf1",
+        "state": "IN_DOUBT",
+        "target": "f104c3e6efb2dd91977ae0d535aff801f60bb220cd650d78e54118097bd4a72a",
+        "target_incarnation": "98cb3a0979ab7b3e1e8eb4454ae9d139124a89713fcfe911953dcac6598f3608",
+        "target_manifest_sha256": "02efe230abded22fcb6043efac2dce5a3c228ec7591380148665e4bb9da812ff"
+      },
+      "error": "SERVICE_STATE",
+      "manifest_sha256": "02efe230abded22fcb6043efac2dce5a3c228ec7591380148665e4bb9da812ff",
+      "operation": "activate",
+      "state": [
+        4,
+        4500,
+        0
+      ],
+      "time_ns": 45000000000,
+      "variant": 2
+    },
+    {
+      "apps": [
+        [
+          5,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "checkpoint": {
+        "restored": true,
+        "source_generation": 3,
+        "target_generation": 5,
+        "value": 4500
+      },
+      "commit_counts": [
+        4499,
+        9200,
+        460,
+        920
+      ],
+      "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+      "deployment": {
+        "active": "e6aa4f2dccf8947385e6fb506736509b0ea2859f4470e8f0372c620a45d575fc",
+        "active_generation": 5,
+        "active_incarnation": "98cb3a0979ab7b3e1e8eb4454ae9d139124a89713fcfe911953dcac6598f3608",
+        "active_manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+        "previous_good": "06d0bf10583f333501cde6592bb0ce3b6c78a45b53a41ac516360e6d4b6efefa",
+        "previous_good_manifest_sha256": "c5d70ddcdbea0153d4d04d8f9564dc1ea8e026444e6a46fb1862e5517bf1fbf1",
+        "state": "COMMITTED",
+        "target": null
+      },
+      "error": null,
+      "manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+      "operation": "recover",
+      "state": [
+        5,
+        4500,
+        0
+      ],
+      "time_ns": 46000000000,
+      "variant": 0
+    },
+    {
+      "apps": [
+        [
+          6,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "checkpoint": {
+        "digest": "7d822767701c3bb03ca74a5caa28b897c9b08bacc2ef381d0d7834cbb5a4a612",
+        "restored": true,
+        "source_generation": 5,
+        "target_generation": 6,
+        "value": 6050
+      },
+      "commit_counts": [
+        6049,
+        12300,
+        615,
+        1230
+      ],
+      "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+      "deployment": {
+        "active": "e6aa4f2dccf8947385e6fb506736509b0ea2859f4470e8f0372c620a45d575fc",
+        "active_generation": 5,
+        "active_incarnation": "98cb3a0979ab7b3e1e8eb4454ae9d139124a89713fcfe911953dcac6598f3608",
+        "active_manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+        "previous_good": "06d0bf10583f333501cde6592bb0ce3b6c78a45b53a41ac516360e6d4b6efefa",
+        "previous_good_manifest_sha256": "c5d70ddcdbea0153d4d04d8f9564dc1ea8e026444e6a46fb1862e5517bf1fbf1",
+        "state": "IN_DOUBT",
+        "target": "06d0bf10583f333501cde6592bb0ce3b6c78a45b53a41ac516360e6d4b6efefa",
+        "target_incarnation": "98cb3a0979ab7b3e1e8eb4454ae9d139124a89713fcfe911953dcac6598f3608",
+        "target_manifest_sha256": "c5d70ddcdbea0153d4d04d8f9564dc1ea8e026444e6a46fb1862e5517bf1fbf1"
+      },
+      "error": "SERVICE_STATE",
+      "manifest_sha256": "c5d70ddcdbea0153d4d04d8f9564dc1ea8e026444e6a46fb1862e5517bf1fbf1",
+      "operation": "verify-interrupted",
+      "state": [
+        6,
+        6050,
+        0
+      ],
+      "time_ns": 61500000000,
+      "variant": 1
+    },
+    {
+      "apps": [
+        [
+          6,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "checkpoint": {
+        "digest": "7d822767701c3bb03ca74a5caa28b897c9b08bacc2ef381d0d7834cbb5a4a612",
+        "restored": true,
+        "source_generation": 5,
+        "target_generation": 6,
+        "value": 6050
+      },
+      "commit_counts": [
+        6050,
+        12302,
+        616,
+        1231
+      ],
+      "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+      "deployment": {
+        "active": "06d0bf10583f333501cde6592bb0ce3b6c78a45b53a41ac516360e6d4b6efefa",
+        "active_generation": 6,
+        "active_incarnation": "98cb3a0979ab7b3e1e8eb4454ae9d139124a89713fcfe911953dcac6598f3608",
+        "active_manifest_sha256": "c5d70ddcdbea0153d4d04d8f9564dc1ea8e026444e6a46fb1862e5517bf1fbf1",
+        "previous_good": "e6aa4f2dccf8947385e6fb506736509b0ea2859f4470e8f0372c620a45d575fc",
+        "previous_good_manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+        "state": "COMMITTED",
+        "target": null
+      },
+      "error": null,
+      "manifest_sha256": "c5d70ddcdbea0153d4d04d8f9564dc1ea8e026444e6a46fb1862e5517bf1fbf1",
+      "operation": "verify",
+      "state": [
+        6,
+        6051,
+        0
+      ],
+      "time_ns": 61510000000,
+      "variant": 1
+    },
+    {
+      "apps": [
+        [
+          7,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "checkpoint": {
+        "digest": "2fa3152e40f3eecb3f2a83f012ff9e666776e909d993b693c182a79ada309ff0",
+        "restored": true,
+        "source_generation": 6,
+        "target_generation": 7,
+        "value": 6200
+      },
+      "commit_counts": [
+        6199,
+        12600,
+        630,
+        1260
+      ],
+      "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+      "deployment": {
+        "active": "e6aa4f2dccf8947385e6fb506736509b0ea2859f4470e8f0372c620a45d575fc",
+        "active_generation": 7,
+        "active_incarnation": "98cb3a0979ab7b3e1e8eb4454ae9d139124a89713fcfe911953dcac6598f3608",
+        "active_manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+        "previous_good": "06d0bf10583f333501cde6592bb0ce3b6c78a45b53a41ac516360e6d4b6efefa",
+        "previous_good_manifest_sha256": "c5d70ddcdbea0153d4d04d8f9564dc1ea8e026444e6a46fb1862e5517bf1fbf1",
+        "state": "COMMITTED",
+        "target": null
+      },
+      "error": null,
+      "manifest_sha256": "9caa2a2d1fc759eb7fd5a9a330272c05616972796f9e3db116530e7cf9d5084a",
+      "operation": "rollback",
+      "state": [
+        7,
+        6200,
+        0
+      ],
+      "time_ns": 63000000000,
+      "variant": 0
+    }
+  ],
+  "source_revision": "a4642390c7088186b11d4b6304e7d32b69019ecc",
+  "state_region": {
+    "payload_bytes": 80,
+    "schema_sha256": "a1f5db5a0fe396570f46906656c2ce381084e2a0da2f1de884648eb67007e03e"
+  },
+  "sysinspect": {
+    "Reference.Dynamics.Sideslip [generation 1]": {
+      "count": 29,
+      "maximum": 1.2000000000000002,
+      "minimum": 0.8999999999999999,
+      "missing": 1
+    },
+    "Reference.Dynamics.Sideslip [generation 2]": {
+      "count": 0,
+      "maximum": null,
+      "minimum": null,
+      "missing": 10
+    },
+    "Reference.Dynamics.Sideslip [generation 3]": {
+      "count": 0,
+      "maximum": null,
+      "minimum": null,
+      "missing": 5
+    },
+    "Reference.Dynamics.Sideslip [generation 5]": {
+      "count": 0,
+      "maximum": null,
+      "minimum": null,
+      "missing": 16
+    },
+    "Reference.Dynamics.Sideslip [generation 6]": {
+      "count": 0,
+      "maximum": null,
+      "minimum": null,
+      "missing": 1
+    },
+    "Reference.Dynamics.Sideslip [generation 7]": {
+      "count": 0,
+      "maximum": null,
+      "minimum": null,
+      "missing": 58
+    },
+    "Reference.Energy.PowerLimit [generation 1]": {
+      "count": 29,
+      "maximum": 1482.0,
+      "minimum": 1420.0,
+      "missing": 92
+    },
+    "Reference.Thermal.CoolingRequest [generation 1]": {
+      "count": 120,
+      "maximum": 1.0,
+      "minimum": 0.575,
+      "missing": 1
+    },
+    "Reference.Traction.TorqueLimit [generation 1]": {
+      "count": 120,
+      "maximum": 58.75,
+      "minimum": 9.75,
+      "missing": 1
+    }
+  },
+  "target_qualification": "OPEN",
+  "terminal_capture_loss": 0,
+  "toolchain": {
+    "cmake": "4.5.1",
+    "compiler": "GNU-14.2.0",
+    "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+    "python": "3.12.14",
+    "rust": "rustc 1.85.1 (4eb161250 2025-03-15)"
+  },
+  "trigger": "AVAILABLE",
+  "trigger_window_ns": {
+    "available_from_ns": 0,
+    "available_through_ns": 120000000000,
+    "end_ns": 120000000000,
+    "start_ns": 0,
+    "triggers_ns": [
+      60000000000
+    ]
+  },
+  "validation": {
+    "plan": [
+      "PASS: planning structure and dependency DAG only; no implementation tests executed.",
+      "PASS: GA-002 decision references and 24 regression specifications; no tests executed.",
+      "PASS: 56 AR index entries and 14 initial-tranche references; document anchors valid."
+    ],
+    "policy": [],
+    "structured": [
+      "PASS: 11 numeric specification vectors.",
+      "PASS: 31 calibration acceptance criteria trace to WP test specs.",
+      "PASS: C, C++ and Rust LP64 candidate layout; no ARM or runtime qualification."
+    ]
+  },
+  "verification_outcomes": {
+    "plan": "PASS",
+    "policy": "PASS",
+    "structured": "PASS"
+  }
+}

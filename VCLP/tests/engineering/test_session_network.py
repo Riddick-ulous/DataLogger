@@ -38,6 +38,14 @@ class SessionNetworkTest(unittest.TestCase):
             target.mkdir()
             partial = target / f".{segment['name']}.{segment['sha256']}.partial"
             partial.write_bytes((root / 'recordings' / 'historical' / segment['name']).read_bytes()[:33])
+            legacy = root / 'legacy'
+            legacy.mkdir()
+            stale_manifest = legacy / 'manifest.json'
+            stale_manifest.write_bytes(b'{}')
+            with self.assertRaisesRegex(ValueError, 'Existing artifact has different content: manifest.json'):
+                download(control, history, legacy)
+            self.assertEqual(list(legacy.iterdir()), [stale_manifest])
+            self.assertEqual(stale_manifest.read_bytes(), b'{}')
             control.call('record-start', name='active')
             objects = [row['object_id'] for row in control.call('catalog') if row['name'] == 'Signal.Value1']
             with closing(socket.socket(socket.AF_INET, socket.SOCK_DGRAM)) as probe:
