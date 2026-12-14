@@ -41,3 +41,25 @@ libraries are absent.
 If the pinned libraries are missing, the MDF runner exits nonzero and still
 records per-case import errors, diagnostics and `null` dependency versions.
 
+## FL08 integration qualification
+
+Use the pinned central host toolchain on Linux. Provision the interpreters
+separately because the FL03–FL07 oracles and MDF use different NumPy pins.
+Install `sdk/functions/requirements-fl03.txt` in the Function Library
+environment. Install `ci/mdf-poc-requirements.txt` and
+`engineering/ui/requirements.txt` in the MDF environment.
+
+```sh
+python ci/run_fl08.py --out /path/outside/repository/fl08 \
+  --fl-python /path/to/fl-env/bin/python --mdf-python /path/to/mdf-env/bin/python \
+  --xcplite /path/to/pinned/XCPlite --cdf-dtd /path/to/cdf_v2.0.0.sl.dtd
+```
+
+The runner operates on the committed HEAD in a disposable checkout. It
+invokes the published FL01–FL07 Evidence Runner, the central host runner
+with REG-16 and the link probes enabled, existing unittest suites, the
+resource admission check and selective REG-14. Keep its JSON, command logs
+and verified sessions together. The functional checks compare exact
+observations and identities. The writer queue peak is a per-run measurement
+that can change with host scheduling.
+

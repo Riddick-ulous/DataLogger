@@ -1,5 +1,6 @@
 """Configure, build and test VCLP on a provisioned host CI runner."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -35,6 +36,10 @@ def summarize_junit(path):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--function-library-integration", action="store_true",
+                        help="include the FL08 link probes and connected REG-16 tests")
+    args = parser.parse_args()
     if BUILD.exists():
         shutil.rmtree(BUILD)
     REPORT.mkdir(parents=True, exist_ok=True)
@@ -53,8 +58,12 @@ def main():
         "artifacts": {},
         "outcome": "fail",
     }
+    configure = ["cmake", "--preset", "host"]
+    if args.function_library_integration:
+        configure.extend(("-DVCLP_FN_LINK_PROBES=ON", "-DVCLP_FN_REG16_NATIVE_PREFIX=ON",
+                          "-DVCLP_FN_REG16_MDF=ON"))
     commands = [
-        ["cmake", "--preset", "host"],
+        configure,
         ["cmake", "--build", "--preset", "host"],
         ["ctest", "--preset", "host", "--output-junit", str(REPORT / "ctest.xml")],
     ]
