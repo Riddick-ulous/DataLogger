@@ -1,0 +1,1569 @@
+{
+  "schema_version": 1,
+  "phase": "pre_merge",
+  "status": "HOST PASS",
+  "development_review": {
+    "decision": "APPROVED for host integration",
+    "merge_authorization": "explicit user confirmation",
+    "pull_request": 1,
+    "reviewed_integration": "993a1d6dc5a47e81fc594fa1a3b6270a99fa76ba",
+    "reviewed_central": "88ed3b2449d41d2a5d8a48fdf7a9fc03800eb8bb",
+    "qualified_review_fixes": "f0722040d43f51c22b37562dd14bfc68854ef585",
+    "history": "merge commit"
+  },
+  "scope_status": {
+    "FL01-FL07": "CLOSED / FROZEN",
+    "FL08": "READY FOR CONTROLLED MERGE",
+    "REG-16": "HOST PASS",
+    "REG-14": "PARTIAL"
+  },
+  "review_findings": {
+    "FL08-R01": {
+      "commit": "649e18ed5432d88269f559efe6c9337f57035464",
+      "status": "VERIFIED",
+      "evidence": "Independent central build with the optional Function Library disabled"
+    },
+    "FL08-R02": {
+      "commit": "f0722040d43f51c22b37562dd14bfc68854ef585",
+      "status": "VERIFIED",
+      "evidence": "Qualified XCPlite toolchain profile and exact binary SHA-256"
+    }
+  },
+  "source_integrity": {
+    "frozen_revision": "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+    "git_tree": "a113815034786a433571b115a0a9cbf7d5ba11df",
+    "blob_count": 88,
+    "reviewed_source_blobs": 81,
+    "historical_evidence_blobs": 7,
+    "parallel_hardware_preserved": true
+  },
+  "function_library": {
+    "status": "PASS",
+    "test_counts": {
+      "FAIL": 0,
+      "PASS": 53,
+      "SKIP": 0
+    },
+    "test_counts_by_increment": {
+      "FL01": {
+        "FAIL": 0,
+        "PASS": 8,
+        "SKIP": 0
+      },
+      "FL02": {
+        "FAIL": 0,
+        "PASS": 7,
+        "SKIP": 0
+      },
+      "FL03": {
+        "FAIL": 0,
+        "PASS": 7,
+        "SKIP": 0
+      },
+      "FL04": {
+        "FAIL": 0,
+        "PASS": 7,
+        "SKIP": 0
+      },
+      "FL05": {
+        "FAIL": 0,
+        "PASS": 7,
+        "SKIP": 0
+      },
+      "FL06": {
+        "FAIL": 0,
+        "PASS": 8,
+        "SKIP": 0
+      },
+      "FL07": {
+        "FAIL": 0,
+        "PASS": 9,
+        "SKIP": 0
+      }
+    },
+    "toolchain": {
+      "c_compiler_id": "GNU",
+      "c_compiler_version": "14.2.0",
+      "cmake": "4.5.1",
+      "cxx_compiler_id": "GNU",
+      "cxx_compiler_version": "14.2.0",
+      "generator": "Ninja",
+      "processor": "x86_64",
+      "system": "Linux"
+    },
+    "evidence_sha256": {
+      "benchmark.log": "4a9d83e92eb1b0fb4da23b27ac880eea953fcc873723f458d6631b48e7bc9034",
+      "benchmark_fl02.log": "1aa635963afb488a065e4f90051f082ff16dc350e7fc44b7c938c900b438f63c",
+      "benchmark_fl03.log": "a1b1eb7ebf301adef09e68d0ce69af9fb4f2a265390fb6417fc5f257e8a356f8",
+      "benchmark_fl04.log": "4d7ef009c1e65e922d3a502728185a38053fd3fec86bd1b2ee7aa382c8a4b92e",
+      "benchmark_fl05.log": "df25977033b541e6ff3da81118cb31b491267336ea032af21055f80e143af2b1",
+      "benchmark_fl06.log": "e8afdbae1c9c47d8ea1b3699d837844140082c427b9fa373d09a4ef1fa8c8c54",
+      "benchmark_fl07.log": "3e6462eca125707fea8abcad4d9324116898eec434baa8a3a575ea253d083911",
+      "build.log": "592b0d72898c7ad9e17f4d4f9d37d8fe54fcbe9ec264b3c63231b7fba39ad7ab",
+      "configure.log": "e256008175673827fd048215cccef1767469d3dc524022af8a9e900373ef5539",
+      "ctest.log": "66f46288b1ea5114fb9d7913c3108e66e350c0e2e05bdf1f0f6458691f01a57c",
+      "ctest.xml": "5ef5c297e5b8eb0af93c2b865fe6d16ea90235fbdeaad0c3fdf272dd1cf3ee59",
+      "resource-report.json": "4f936868bab44f003340be57917b4c55be51242d6c29da24ef4138ef25de0e4a",
+      "sections.log": "d2ab481e45c77bf13db0c78b0637aa1a0831dcfbf259b71d9644250fa0d5b90c",
+      "symbols.log": "4bccd9f2bd951206580746bfaea9268e4254592e08f1e98cbda157e175f14c24"
+    }
+  },
+  "python_regression": {
+    "status": "PASS",
+    "pass": 163,
+    "skip": 0,
+    "by_suite": {
+      "app_state": 2,
+      "calibration": 5,
+      "catalog": 17,
+      "deployment": 7,
+      "engineering": 34,
+      "infrastructure": 4,
+      "loader": 2,
+      "logging": 15,
+      "mdf": 31,
+      "measurement": 3,
+      "runner": 3,
+      "sil": 19,
+      "standards": 2,
+      "virtual_ecu": 15,
+      "wire": 4
+    }
+  },
+  "resource_admission": {
+    "exact_fit": {
+      "admitted": true,
+      "rejections": [],
+      "physical_timing": "UNKNOWN"
+    },
+    "state_exhausted": {
+      "admitted": false,
+      "rejections": [
+        "CAPACITY_EXCEEDED:state_bytes"
+      ],
+      "physical_timing": "UNKNOWN"
+    },
+    "workspace_exhausted": {
+      "admitted": false,
+      "rejections": [
+        "CAPACITY_EXCEEDED:workspace_bytes"
+      ],
+      "physical_timing": "UNKNOWN"
+    },
+    "cpu_exhausted": {
+      "admitted": false,
+      "rejections": [
+        "CPU_BUDGET_EXCEEDED:host"
+      ],
+      "physical_timing": "UNKNOWN"
+    }
+  },
+  "reg16": {
+    "status": "HOST PASS",
+    "cases": [
+      "REG16.authorized_capture",
+      "REG16.connected_mdf",
+      "REG16.native_prefix"
+    ],
+    "independent_reader": "mdfreader",
+    "reader_version": "4.8.1",
+    "catalog_sha256": "b51a177967a5df5778eb61b785965f8f630e60af43434584a16d92bccdd28842",
+    "mdf_rows": 35,
+    "commits": 13,
+    "checkpoints": [
+      [
+        0,
+        "b5622d70139ef97806e4e7633ec264b1e3c0ee0b7ce778da514480162bdfbad1"
+      ],
+      [
+        45,
+        "31baae9f4845de61b4fce5aec03fd5db31b2304d954829d27a82d49d1128e804"
+      ],
+      [
+        125,
+        "b5622d70139ef97806e4e7633ec264b1e3c0ee0b7ce778da514480162bdfbad1"
+      ]
+    ],
+    "segments": [
+      {
+        "name": "segment_000000.mf4",
+        "sha256": "2fdca961e9f7f42c3c582c0c351aa5ab7ee9420eada7a4e4d39f26ee2749a332"
+      },
+      {
+        "name": "segment_000001.mf4",
+        "sha256": "611d6b95ac3a5f2f73580b5f06c7d41a94f12394fde183df0e8dd6047f712bb0"
+      },
+      {
+        "name": "segment_000002.mf4",
+        "sha256": "28a6ce31350a4d087ef0431ea04a639dbe33e8fb32902f20671f2a5483c0ea96"
+      },
+      {
+        "name": "segment_000003.mf4",
+        "sha256": "73ba1e34c972f7499448cd15c29875b43026a5c5698f56a25152124ff12d7a2d"
+      },
+      {
+        "name": "segment_000004.mf4",
+        "sha256": "4df7eec05ae88c54313fc0ec7b07811bc95d0b4db8dace2292309e14281c9ee1"
+      },
+      {
+        "name": "segment_000005.mf4",
+        "sha256": "4b74ee7b21e1978f1589cd11195b2192eda7970e6fa221fefbd194f6a85284a7"
+      },
+      {
+        "name": "segment_000006.mf4",
+        "sha256": "68abd6aa4609bbd7db620f9c994c646f5325e86f23ff17ec470787441b3e4a6a"
+      },
+      {
+        "name": "segment_000007.mf4",
+        "sha256": "8363016a3528215ad5cd87530fe01d5627294f7fa2530e2cb69919a974efd8e9"
+      },
+      {
+        "name": "segment_000008.mf4",
+        "sha256": "e5fda92cccdcdecc9689bc902c499ee896315053c3aab311d0c2b7a996b2351d"
+      },
+      {
+        "name": "segment_000009.mf4",
+        "sha256": "2ff31822ff6f81a7f273914aa0a8a4dd649ea48ff817aba79be73dcd29dfb118"
+      },
+      {
+        "name": "segment_000010.mf4",
+        "sha256": "a2df5cb1ea9a9007fab1b683b196cb545f92d72c6a80960bc64e781a2f411b93"
+      },
+      {
+        "name": "segment_000011.mf4",
+        "sha256": "dbd41d3c85e6b61140e44521a8fc13f23e88dd06cf92eec275282a5ca00ca992"
+      },
+      {
+        "name": "segment_000012.mf4",
+        "sha256": "d23f2f10de1b320ebe0b657b95112500164f347811462316da3c75b33096d77a"
+      },
+      {
+        "name": "segment_000013.mf4",
+        "sha256": "c8767990d4b38b78736d64bbc4245ccd5e04a3402c2543eaa5571d1987426995"
+      },
+      {
+        "name": "segment_000014.mf4",
+        "sha256": "518db28a651138efe998b9b840876799afb0caeb6afa0a14074ed94d755007e2"
+      },
+      {
+        "name": "segment_000015.mf4",
+        "sha256": "5bfe63901903293c30ff0a21110eb70d2aae15e7e10f91d6e07350b940b2fdb6"
+      },
+      {
+        "name": "segment_000016.mf4",
+        "sha256": "645c99eee5e79f5e5b83ba9ce43fe4189e2ff762b33cb114cf618f92941c681b"
+      },
+      {
+        "name": "segment_000017.mf4",
+        "sha256": "87a9cbb09be4b9a62cfb010ec151b5e44a281ff024bbe0cb9b439052dc31d1b8"
+      },
+      {
+        "name": "segment_000018.mf4",
+        "sha256": "5e0e5870c05a785565c303c5f50da32d6250af012c8f0315894ede7027bf21bf"
+      },
+      {
+        "name": "segment_000019.mf4",
+        "sha256": "da6160e444d8d343e7b5536016d6b437e0ede3bc48f47aa3d9da8e9d72f24a4f"
+      },
+      {
+        "name": "segment_000020.mf4",
+        "sha256": "f10f111c9bb552f69f593a1c634345aaf9025c79253a8beef844f1e390500e81"
+      },
+      {
+        "name": "segment_000021.mf4",
+        "sha256": "d1b3b7bebc991ebfae12bef386489ce7d074c03de15754bf76b9778a30471244"
+      },
+      {
+        "name": "segment_000022.mf4",
+        "sha256": "ddfb311eb616b49f748c63a82a9fdb39278629fca0f52d925df98cd705943d92"
+      },
+      {
+        "name": "segment_000023.mf4",
+        "sha256": "6404c87bd0ba99f17d833f9b322a7b385b4618a01be1563ec3357c349f9e162e"
+      },
+      {
+        "name": "segment_000024.mf4",
+        "sha256": "f95adcef3f6653009ca09a90593fe743f829f68d9683c9b659f21514e9ed0674"
+      },
+      {
+        "name": "segment_000025.mf4",
+        "sha256": "28cfc63986067d7adccdf466f5f0431658c6b0d91aeecf9eaf8f4ce9d43e28a2"
+      },
+      {
+        "name": "segment_000026.mf4",
+        "sha256": "7a1f7520b5c41f35e2e08b4fe79390e496e5395aa992fb8bcbf3dc8d9e21cbf3"
+      },
+      {
+        "name": "segment_000027.mf4",
+        "sha256": "c5af0150ec38efd396243ac1b78b24ebd064d1c8405fe26f3192da6c8fd10eaa"
+      },
+      {
+        "name": "segment_000028.mf4",
+        "sha256": "4c2deca0b782776e3524f4daaadee4330c966e649e9a3055662d05dab1b2c460"
+      },
+      {
+        "name": "segment_000029.mf4",
+        "sha256": "3eb13f8daf32f27b45e2f6165f528ffb47a510bd0e3a92b772aa3ada2b927d4a"
+      },
+      {
+        "name": "segment_000030.mf4",
+        "sha256": "736a470e52b1801e26d1e11e8e10bf5d5b47cb3f996691fda34c066d660f9ee2"
+      },
+      {
+        "name": "segment_000031.mf4",
+        "sha256": "df00ee8ad21196c4a59270a4b8b2742410a0ea436287f3464982a4efc59a70e6"
+      },
+      {
+        "name": "segment_000032.mf4",
+        "sha256": "75857e40612592b8a207bbd0a289bef15e312797af9dfacdfa89046915503a70"
+      }
+    ],
+    "writer": {
+      "bytes_committed": 246848,
+      "dropped_core": 0,
+      "dropped_observations": 0,
+      "dropped_raw": 0,
+      "dropped_windows": 0,
+      "failed_observations": 0,
+      "failed_raw": 0,
+      "failed_windows": 0,
+      "loss_spans": {},
+      "observed_queue_peak": 29,
+      "segments": 33,
+      "status": "COMPLETE",
+      "terminal_capture_loss": 0
+    },
+    "observations_sha256": "7fac894e3aa67503d8d01ede43fe286f6341c83246c81e3a7cdab04dba2e0651"
+  },
+  "selective_reg14": {
+    "status": "CONNECTED HOST PASS",
+    "full_regression_status": "PARTIAL",
+    "independent_reader": "mdfreader",
+    "independently_verified_rows": 483,
+    "independent_readback_case": "test_selective_connected_recording_across_replacement_and_recovery",
+    "seed": 42,
+    "trigger": "AVAILABLE",
+    "capture": {
+      "status": "COMPLETE",
+      "segments": 271,
+      "bytes_committed": 11927520,
+      "dropped_windows": 0,
+      "dropped_raw": 0,
+      "dropped_core": 0,
+      "dropped_observations": 0
+    },
+    "os_dependent_capture_queue_peak_windows": 3,
+    "sysinspect": {
+      "Reference.Thermal.CoolingRequest [generation 1]": {
+        "count": 120,
+        "missing": 1,
+        "minimum": 0.575,
+        "maximum": 1.0
+      },
+      "Reference.Energy.PowerLimit [generation 1]": {
+        "count": 115,
+        "missing": 6,
+        "minimum": 1300.0,
+        "maximum": 1482.0
+      },
+      "Reference.Dynamics.Sideslip [generation 1]": {
+        "count": 29,
+        "missing": 1,
+        "minimum": 0.8999999999999999,
+        "maximum": 1.2000000000000002
+      },
+      "Reference.Traction.TorqueLimit [generation 1]": {
+        "count": 120,
+        "missing": 1,
+        "minimum": 9.75,
+        "maximum": 58.75
+      },
+      "Reference.Dynamics.Sideslip [generation 2]": {
+        "count": 10,
+        "missing": 0,
+        "minimum": 1.7999999999999998,
+        "maximum": 2.4000000000000004
+      },
+      "Reference.Dynamics.Sideslip [generation 3]": {
+        "count": 5,
+        "missing": 0,
+        "minimum": 0.8999999999999999,
+        "maximum": 1.2000000000000002
+      },
+      "Reference.Dynamics.Sideslip [generation 5]": {
+        "count": 16,
+        "missing": 0,
+        "minimum": 0.8999999999999999,
+        "maximum": 1.2000000000000002
+      },
+      "Reference.Dynamics.Sideslip [generation 6]": {
+        "count": 1,
+        "missing": 0,
+        "minimum": 2.4000000000000004,
+        "maximum": 2.4000000000000004
+      },
+      "Reference.Dynamics.Sideslip [generation 7]": {
+        "count": 58,
+        "missing": 0,
+        "minimum": 0.8999999999999999,
+        "maximum": 1.2000000000000002
+      }
+    },
+    "active_download": {
+      "commits_at_first_read": [
+        6000,
+        12201,
+        611,
+        1221
+      ],
+      "commits_before_release": [
+        6100,
+        12401,
+        621,
+        1241
+      ],
+      "recorded_through_before_release": 62000000000,
+      "resumed_prefix_bytes": 0,
+      "resumed_complete_artifacts": 2,
+      "reader_leases_after_transfer": 0,
+      "changed_snapshot_rejected": true
+    },
+    "unaffected_application_order": [
+      "Traction",
+      "Thermal",
+      "Energy"
+    ],
+    "unaffected_generations": [
+      1,
+      1,
+      1
+    ],
+    "unaffected_commit_progression": [
+      {
+        "from_ns": 29000000000,
+        "through_ns": 30000000000,
+        "commit_deltas": [
+          200,
+          10,
+          20
+        ]
+      },
+      {
+        "from_ns": 30000000000,
+        "through_ns": 40000000000,
+        "commit_deltas": [
+          2000,
+          100,
+          200
+        ]
+      },
+      {
+        "from_ns": 40000000000,
+        "through_ns": 45000000000,
+        "commit_deltas": [
+          1000,
+          50,
+          100
+        ]
+      },
+      {
+        "from_ns": 45000000000,
+        "through_ns": 46000000000,
+        "commit_deltas": [
+          200,
+          10,
+          20
+        ]
+      },
+      {
+        "from_ns": 46000000000,
+        "through_ns": 61500000000,
+        "commit_deltas": [
+          3100,
+          155,
+          310
+        ]
+      },
+      {
+        "from_ns": 61500000000,
+        "through_ns": 61510000000,
+        "commit_deltas": [
+          2,
+          1,
+          1
+        ]
+      },
+      {
+        "from_ns": 61510000000,
+        "through_ns": 63000000000,
+        "commit_deltas": [
+          298,
+          14,
+          29
+        ]
+      }
+    ],
+    "transitions": [
+      {
+        "time_ns": 29000000000,
+        "operation": "activate",
+        "apps": [
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          2899,
+          5800,
+          290,
+          580
+        ],
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+        "error": "INVALID_REQUEST"
+      },
+      {
+        "time_ns": 30000000000,
+        "operation": "activate",
+        "apps": [
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          2999,
+          6000,
+          300,
+          600
+        ],
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+        "error": null
+      },
+      {
+        "time_ns": 40000000000,
+        "operation": "rollback",
+        "apps": [
+          [
+            3,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          3999,
+          8000,
+          400,
+          800
+        ],
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+        "error": null
+      },
+      {
+        "time_ns": 45000000000,
+        "operation": "activate",
+        "apps": [
+          [
+            4,
+            2,
+            0
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          4499,
+          9000,
+          450,
+          900
+        ],
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+        "error": "SERVICE_STATE"
+      },
+      {
+        "time_ns": 46000000000,
+        "operation": "recover",
+        "apps": [
+          [
+            5,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          4499,
+          9200,
+          460,
+          920
+        ],
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+        "error": null
+      },
+      {
+        "time_ns": 61500000000,
+        "operation": "verify-interrupted",
+        "apps": [
+          [
+            6,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          6049,
+          12300,
+          615,
+          1230
+        ],
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+        "error": "SERVICE_STATE"
+      },
+      {
+        "time_ns": 61510000000,
+        "operation": "verify",
+        "apps": [
+          [
+            6,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          6050,
+          12302,
+          616,
+          1231
+        ],
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+        "error": null
+      },
+      {
+        "time_ns": 63000000000,
+        "operation": "rollback",
+        "apps": [
+          [
+            7,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ]
+        ],
+        "commit_counts": [
+          6199,
+          12600,
+          630,
+          1260
+        ],
+        "dataset": "5ffe50c8000dc4e339e14fa4ae5a3c1bb196bf88fee872e8f02845b78929568b",
+        "error": null
+      }
+    ]
+  },
+  "target_qualification_open": [
+    "Windows/MSVC",
+    "ARM execution",
+    "physical WCET",
+    "physical G4",
+    "physical CAN",
+    "storage"
+  ],
+  "runner": {
+    "status": "PASS",
+    "steps": [
+      {
+        "name": "checkout",
+        "command": [
+          "git",
+          "worktree",
+          "add",
+          "--detach",
+          "/dev/shm/vclp-fl08-review.foQlLE/output/checkout",
+          "HEAD"
+        ],
+        "cwd": "/workspace/DataLogger",
+        "exit_code": 0,
+        "log": "checkout.log"
+      },
+      {
+        "name": "frozen-library",
+        "command": [
+          "git",
+          "diff",
+          "--exit-code",
+          "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+          "HEAD",
+          "--",
+          "sdk/functions"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "frozen-library.log"
+      },
+      {
+        "name": "plan",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "validate_plan.py"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "plan.log"
+      },
+      {
+        "name": "policy",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "ci/check_policy.py"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "policy.log"
+      },
+      {
+        "name": "structured",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "ci/check_structured_calibration_spec.py",
+          "--rustc",
+          "rustc"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "structured.log"
+      },
+      {
+        "name": "fl01-fl07",
+        "command": [
+          "/dev/shm/vclp-fl08-review.foQlLE/fl/bin/python",
+          "-B",
+          "tools/run_tests.py",
+          "--generator",
+          "Ninja",
+          "--out",
+          "/dev/shm/vclp-fl08-review.foQlLE/output/library"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP/sdk/functions",
+        "exit_code": 0,
+        "log": "fl01-fl07.log"
+      },
+      {
+        "name": "xcplite-export",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "third_party/xcplite/prepare_readonly.py",
+          "/workspace/.vclp-xcplite",
+          "/dev/shm/vclp-fl08-review.foQlLE/output/xcp"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "xcplite-export.log"
+      },
+      {
+        "name": "xcplite-configure",
+        "command": [
+          "cmake",
+          "-G",
+          "Unix Makefiles",
+          "-S",
+          "/dev/shm/vclp-fl08-review.foQlLE/output/xcp",
+          "-B",
+          "/dev/shm/vclp-fl08-review.foQlLE/output/xcp-build",
+          "-DBUILD_SHARED_LIBS=ON",
+          "-DCMAKE_BUILD_TYPE=Release",
+          "-DXCPLITE_CONFIGURATION=default"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "xcplite-configure.log"
+      },
+      {
+        "name": "xcplite-build",
+        "command": [
+          "cmake",
+          "--build",
+          "/dev/shm/vclp-fl08-review.foQlLE/output/xcp-build"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "xcplite-build.log"
+      },
+      {
+        "name": "central-without-library",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "ci/run_host.py",
+          "--without-function-library"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "central-without-library.log"
+      },
+      {
+        "name": "central",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "ci/run_host.py",
+          "--function-library-integration"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "central.log"
+      },
+      {
+        "name": "app_state",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/app_state",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "app_state.log"
+      },
+      {
+        "name": "calibration",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/calibration",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "calibration.log"
+      },
+      {
+        "name": "catalog",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/catalog",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "catalog.log"
+      },
+      {
+        "name": "deployment",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/deployment",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "deployment.log"
+      },
+      {
+        "name": "engineering",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/engineering",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "engineering.log"
+      },
+      {
+        "name": "infrastructure",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/infrastructure",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "infrastructure.log"
+      },
+      {
+        "name": "loader",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/loader",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "loader.log"
+      },
+      {
+        "name": "logging",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/logging",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "logging.log"
+      },
+      {
+        "name": "mdf",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/mdf",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "mdf.log"
+      },
+      {
+        "name": "measurement",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/measurement",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "measurement.log"
+      },
+      {
+        "name": "runner",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/runner",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "runner.log"
+      },
+      {
+        "name": "sil",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/sil",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "sil.log"
+      },
+      {
+        "name": "standards",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/standards",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "standards.log"
+      },
+      {
+        "name": "virtual_ecu",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/virtual_ecu",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "virtual_ecu.log"
+      },
+      {
+        "name": "wire",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/wire",
+          "-v"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "wire.log"
+      },
+      {
+        "name": "admission",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "ci/check_function_library_admission.py"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "admission.log"
+      },
+      {
+        "name": "selective-reg14",
+        "command": [
+          "/workspace/.vclp-poc-venv/bin/python",
+          "-m",
+          "simulation.virtual_ecu.reference_sil",
+          "--build",
+          "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP/build/host",
+          "--root",
+          "/dev/shm/vclp-fl08-review.foQlLE/output/reg14-session",
+          "--network",
+          "--full-window",
+          "--selective",
+          "--multicast"
+        ],
+        "cwd": "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP",
+        "exit_code": 0,
+        "log": "selective-reg14.log"
+      }
+    ],
+    "frozen_library": "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+    "dependencies": {
+      "function_library": {
+        "numpy": "2.3.5",
+        "scipy": "1.17.0"
+      },
+      "mdf_and_qt": {
+        "asammdf": "8.8.35",
+        "attrs": "26.1.0",
+        "canmatrix": "1.2",
+        "chardet": "7.7.0",
+        "click": "8.5.1",
+        "deflate": "0.9.0",
+        "isal": "1.9.1",
+        "lxml": "6.2.1",
+        "lz4": "4.4.5",
+        "mdfreader": "4.8.1",
+        "mpmath": "1.3.0",
+        "numexpr": "2.14.2",
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "python-dateutil": "4.0.0",
+        "sympy": "1.14.0",
+        "typing_extensions": "4.16.0",
+        "tzdata": "2026.6",
+        "zstd": "1.5.7.2",
+        "PySide6-Essentials": "6.8.3",
+        "shiboken6": "6.8.3"
+      }
+    },
+    "source_revision": "f0722040d43f51c22b37562dd14bfc68854ef585",
+    "xcplite_source": "52c3d13f96a64a144e66cdb567e86cfa95dbfb32",
+    "xcplite_binary": {
+      "status": "PASS",
+      "profile": {
+        "CMAKE_GENERATOR": "Unix Makefiles",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON",
+        "XCPLITE_CONFIGURATION": "default",
+        "XCPLITE_CFG_OVERRIDE": "",
+        "CMAKE_C_FLAGS": "",
+        "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG",
+        "CMAKE_SHARED_LINKER_FLAGS": "",
+        "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "",
+        "system": "Linux",
+        "machine": "x86_64",
+        "cmake": "cmake version 4.5.1",
+        "c_compiler": "(Debian 14.2.0-19) 14.2.0",
+        "cxx_compiler": "(Debian 14.2.0-19) 14.2.0",
+        "linker": "GNU ld (GNU Binutils for Debian) 2.44"
+      },
+      "profile_differences": [],
+      "observed_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+      "qualified_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183"
+    },
+    "host_without_library": {
+      "commit": "f0722040d43f51c22b37562dd14bfc68854ef585",
+      "working_tree_changes": [],
+      "target": "host",
+      "platform": "Linux",
+      "machine": "x86_64",
+      "steps": [
+        {
+          "command": [
+            "cmake",
+            "--preset",
+            "host",
+            "-DVCLP_ENABLE_FUNCTION_LIBRARY=OFF"
+          ],
+          "exit_code": 0
+        },
+        {
+          "command": [
+            "cmake",
+            "--build",
+            "--preset",
+            "host"
+          ],
+          "exit_code": 0
+        },
+        {
+          "command": [
+            "ctest",
+            "--preset",
+            "host",
+            "--output-junit",
+            "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP/out/host/ctest.xml"
+          ],
+          "exit_code": 0
+        }
+      ],
+      "artifacts": {
+        "out/host/ctest.xml": "f0684570d7b4e0df7474ba5c6694bb96736ef85ff7687b28fe28ccf19c7dae81",
+        "build/host/vclp_host_smoke": "554acf80990c7f7d318e2fa15c49b530c8eaf6dec1026ef15901bafaeca7494f",
+        "build/host/vclp_abi_reference": "5c9784a498099882a0ed5f76092b0c503f3fbc79d39fc30194b4a19f2e3f0c47",
+        "build/host/vclp_rust_reference": "68551476ea27b72b87e929601929e4dbd26958c79ea4665c8a0f84200a62cb81",
+        "build/host/vclp_signal_store_reference": "a7775a840f08954844052dce41b14b05ba1f1356965722030092696b8c8c06ef"
+      },
+      "outcome": "pass",
+      "toolchain": {
+        "compiler": "GNU-14.2.0",
+        "cmake": "4.5.1",
+        "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+        "python": "3.12.14",
+        "rust": "rustc 1.85.1 (4eb161250 2025-03-15)"
+      },
+      "ctest": {
+        "counts": {
+          "pass": 21,
+          "fail": 0,
+          "skip": 0
+        },
+        "cases": [
+          {
+            "name": "host_smoke",
+            "status": "pass"
+          },
+          {
+            "name": "plan_validation",
+            "status": "pass"
+          },
+          {
+            "name": "infrastructure_acceptance",
+            "status": "pass"
+          },
+          {
+            "name": "infrastructure_policy",
+            "status": "pass"
+          },
+          {
+            "name": "runner_acceptance",
+            "status": "pass"
+          },
+          {
+            "name": "catalog_contract_acceptance",
+            "status": "pass"
+          },
+          {
+            "name": "wire_acceptance",
+            "status": "pass"
+          },
+          {
+            "name": "standards_mapping_probe",
+            "status": "pass"
+          },
+          {
+            "name": "scheduled_calibration_prearm",
+            "status": "pass"
+          },
+          {
+            "name": "deployment_staging",
+            "status": "pass"
+          },
+          {
+            "name": "virtual_ecu_foundation",
+            "status": "pass"
+          },
+          {
+            "name": "signal_store_reference",
+            "status": "pass"
+          },
+          {
+            "name": "scheduler_host_reference",
+            "status": "pass"
+          },
+          {
+            "name": "lifecycle_host_reference",
+            "status": "pass"
+          },
+          {
+            "name": "native_host_app_run",
+            "status": "pass"
+          },
+          {
+            "name": "abi_c_cpp_reference",
+            "status": "pass"
+          },
+          {
+            "name": "abi_rust_reference",
+            "status": "pass"
+          },
+          {
+            "name": "runtime_api_host",
+            "status": "pass"
+          },
+          {
+            "name": "runtime_capture_fixture",
+            "status": "pass"
+          },
+          {
+            "name": "can_acquisition",
+            "status": "pass"
+          },
+          {
+            "name": "native_can_tx",
+            "status": "pass"
+          }
+        ]
+      }
+    },
+    "host": {
+      "commit": "f0722040d43f51c22b37562dd14bfc68854ef585",
+      "working_tree_changes": [],
+      "target": "host",
+      "platform": "Linux",
+      "machine": "x86_64",
+      "steps": [
+        {
+          "command": [
+            "cmake",
+            "--preset",
+            "host",
+            "-DVCLP_FN_LINK_PROBES=ON",
+            "-DVCLP_FN_REG16_NATIVE_PREFIX=ON",
+            "-DVCLP_FN_REG16_MDF=ON"
+          ],
+          "exit_code": 0
+        },
+        {
+          "command": [
+            "cmake",
+            "--build",
+            "--preset",
+            "host"
+          ],
+          "exit_code": 0
+        },
+        {
+          "command": [
+            "ctest",
+            "--preset",
+            "host",
+            "--output-junit",
+            "/dev/shm/vclp-fl08-review.foQlLE/output/checkout/VCLP/out/host/ctest.xml"
+          ],
+          "exit_code": 0
+        }
+      ],
+      "artifacts": {
+        "out/host/ctest.xml": "c5f19631466fb3536c03f05753bec75c95212f6324c5fa38c90ef33a73d7a488",
+        "build/host/vclp_host_smoke": "554acf80990c7f7d318e2fa15c49b530c8eaf6dec1026ef15901bafaeca7494f",
+        "build/host/vclp_abi_reference": "5c9784a498099882a0ed5f76092b0c503f3fbc79d39fc30194b4a19f2e3f0c47",
+        "build/host/vclp_rust_reference": "68551476ea27b72b87e929601929e4dbd26958c79ea4665c8a0f84200a62cb81",
+        "build/host/vclp_signal_store_reference": "a7775a840f08954844052dce41b14b05ba1f1356965722030092696b8c8c06ef"
+      },
+      "outcome": "pass",
+      "toolchain": {
+        "compiler": "GNU-14.2.0",
+        "cmake": "4.5.1",
+        "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+        "python": "3.12.14",
+        "rust": "rustc 1.85.1 (4eb161250 2025-03-15)"
+      },
+      "ctest": {
+        "counts": {
+          "pass": 26,
+          "fail": 0,
+          "skip": 0
+        },
+        "cases": [
+          {
+            "name": "function_library_link_c",
+            "status": "pass"
+          },
+          {
+            "name": "function_library_link_cpp",
+            "status": "pass"
+          },
+          {
+            "name": "REG16.native_prefix",
+            "status": "pass"
+          },
+          {
+            "name": "REG16.authorized_capture",
+            "status": "pass"
+          },
+          {
+            "name": "REG16.connected_mdf",
+            "status": "pass"
+          },
+          {
+            "name": "host_smoke",
+            "status": "pass"
+          },
+          {
+            "name": "plan_validation",
+            "status": "pass"
+          },
+          {
+            "name": "infrastructure_acceptance",
+            "status": "pass"
+          },
+          {
+            "name": "infrastructure_policy",
+            "status": "pass"
+          },
+          {
+            "name": "runner_acceptance",
+            "status": "pass"
+          },
+          {
+            "name": "catalog_contract_acceptance",
+            "status": "pass"
+          },
+          {
+            "name": "wire_acceptance",
+            "status": "pass"
+          },
+          {
+            "name": "standards_mapping_probe",
+            "status": "pass"
+          },
+          {
+            "name": "scheduled_calibration_prearm",
+            "status": "pass"
+          },
+          {
+            "name": "deployment_staging",
+            "status": "pass"
+          },
+          {
+            "name": "virtual_ecu_foundation",
+            "status": "pass"
+          },
+          {
+            "name": "signal_store_reference",
+            "status": "pass"
+          },
+          {
+            "name": "scheduler_host_reference",
+            "status": "pass"
+          },
+          {
+            "name": "lifecycle_host_reference",
+            "status": "pass"
+          },
+          {
+            "name": "native_host_app_run",
+            "status": "pass"
+          },
+          {
+            "name": "abi_c_cpp_reference",
+            "status": "pass"
+          },
+          {
+            "name": "abi_rust_reference",
+            "status": "pass"
+          },
+          {
+            "name": "runtime_api_host",
+            "status": "pass"
+          },
+          {
+            "name": "runtime_capture_fixture",
+            "status": "pass"
+          },
+          {
+            "name": "can_acquisition",
+            "status": "pass"
+          },
+          {
+            "name": "native_can_tx",
+            "status": "pass"
+          }
+        ]
+      }
+    },
+    "hashes": {
+      "checkout/VCLP/out/host/report.json": "9b0b023e0df1fe444d25548ed68290fdaab8b292790ca36c48108ad562a18493",
+      "host-without-library.json": "30419e3ed19499ccf5008f6a75149eef1bef24276697fcfb7819eb86ac957a76",
+      "host-without-library-ctest.xml": "f0684570d7b4e0df7474ba5c6694bb96736ef85ff7687b28fe28ccf19c7dae81",
+      "library/report.json": "94221874099e9767e6d52a4072247bd1084346056616cbe0bfba7658b468a188",
+      "library/resource-report.json": "4f936868bab44f003340be57917b4c55be51242d6c29da24ef4138ef25de0e4a",
+      "reg16-authorized.json": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+      "reg16-mdf.json": "a519857aeb674dd0121f94a0416ad150e09106d2b038ec2be51a721adfa70bb3",
+      "selective-reg14.log": "563130415425b2f02acbf2212f7d67498a15b77c6064c9a5286ef8e3cea07f58",
+      "admission.log": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16",
+      "xcp-build/libxcplite.so": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+      "cdf_v2.0.0.sl.dtd": "06f9e28e00540e1c86e2a5dec5ade6f1e39bb77d3149938205ed869b45af88c2",
+      "checkout/VCLP/build/host/vclp_reference_vehicle": "96ced8b68efa8daf30c5834390d9d309e2d0c2da9cd865c7c9480c0a6064049f",
+      "checkout/VCLP/build/host/vclp_fn_reg16_authorized": "d0e181f282a28bd1b99a0685653acd34e550f538d152b6e59f43b9a7833d22e9"
+    }
+  }
+}
