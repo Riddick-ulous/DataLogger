@@ -1,6 +1,42 @@
 # Implementation status — Run 001
 
-## WP1.12 / FL08 Integration Sprint 01 · 2026-12-14
+## WP1.12 / FL08 host integration closure · 2026-12-15
+
+**HOST INTEGRATION COMPLETE.** Development Review approved the host integration
+and the user authorized publication and merge. PR #1 merged at
+`2078a260c2c22f5149d357d5c203ee3c17319e81` with both branch histories intact.
+The reviewed integration was `993a1d6dc5a47e81fc594fa1a3b6270a99fa76ba`.
+The published integration branch ends at
+`86d64443a37451f31ac11972ac84c86e508fb8e6`, which includes the qualified runner
+fixes and their review evidence. [PR #1](https://github.com/Riddick-ulous/DataLogger/pull/1)
+
+- **FL01–FL07 CLOSED / FROZEN.** All 88 blobs match
+  `a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493`. The merge preserves the
+  parallel hardware changes.
+- **FL08-R01 CLOSED.** The hardened runner executed independent clean central
+  builds with and without the optional Function Library. All 26 and 21 CTests
+  passed respectively. The frozen runner passed 53/53 tests, and all 163
+  service tests passed, including 34 Engineering tests with pinned Qt. Plan,
+  policy, structured Calibration and resource admission also passed.
+- **FL08-R02 CLOSED.** The rebuilt XCPlite shared library matched the qualified
+  SHA-256 on the admitted Linux x86-64 build profile. Other build profiles
+  remain unqualified.
+- **REG-16 HOST PASS.** All three paths passed on the merge commit. The
+  independent MDF reader verified 35 samples from 13 native commits, three
+  calibration checkpoints and 33 committed segments.
+- **REG-14 PARTIAL.** Independent MDF readback verified all 483 sampled rows,
+  including valid Dynamics outputs after the five affected generation changes.
+  Energy had 115 valid and six expected invalid observations. Traction,
+  Thermal and Energy stayed at generation 1 and committed at every scheduled
+  release across the measured transitions. The logical 60/60-second trigger
+  window remained available with zero Capture losses.
+
+Windows/MSVC, ARM execution, physical WCET, G4, CAN and storage qualification
+remain open. R05 remains closed and Python remains the default recorder.
+[Merge readiness](function_library/merge-readiness.md) ·
+[Post-merge machine-readable evidence](function_library/fl08-post-merge-qualification.json)
+
+## WP1.12 / FL08 Integration Sprint 01 · 2026-12-14 (historical)
 
 **HOST PASS. Ready for Development Review.** The qualified implementation is
 `00a7064555c0c67c2a7c546457dd1a0843779bf2`. Both central and Function Library
@@ -25,10 +61,9 @@ and seven historical evidence files are preserved. FL01–FL07 remain frozen.
   environments. XCPlite builds from the approved patch even after Git checkout
   normalization, with the qualified shared-library hash reproduced.
 
-Development Review is the remaining merge gate. ARM, physical G4, timing and
-CAN qualification remain open. R05 remains closed and Python remains the
-default recorder. See [merge readiness](function_library/merge-readiness.md)
-and the [machine-readable qualification evidence](function_library/fl08-integration-qualification.json).
+Development Review was pending at the end of this sprint. See
+[merge readiness](function_library/merge-readiness.md) and the
+[machine-readable sprint evidence](function_library/fl08-integration-qualification.json).
 
 ## WP1.12 / FL08 Function Library Integration · 2026-12-13 (historical)
 

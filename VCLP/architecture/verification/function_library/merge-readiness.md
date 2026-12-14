@@ -1,6 +1,39 @@
 # FL08 Integration Review
 
-## Integration Sprint 01 · 2026-12-14
+## Development Review closure · 2026-12-15
+
+**HOST INTEGRATION COMPLETE.** Development Review approved host integration and
+the user authorized PR #1. The history-preserving merge commit is
+`2078a260c2c22f5149d357d5c203ee3c17319e81`. Its parents are central
+`88ed3b2449d41d2a5d8a48fdf7a9fc03800eb8bb` and the published integration
+`86d64443a37451f31ac11972ac84c86e508fb8e6`. The published integration includes
+reviewed revision `993a1d6dc5a47e81fc594fa1a3b6270a99fa76ba` and the runner
+fixes qualified at `f0722040d43f51c22b37562dd14bfc68854ef585`.
+Both branches are retained. The complete Function Library tree still matches
+the 88 frozen blobs, and the parallel hardware work is preserved.
+[PR #1](https://github.com/Riddick-ulous/DataLogger/pull/1)
+
+| Item | Post-merge status |
+|---|---|
+| FL01–FL07 | **CLOSED / FROZEN**. The pinned evidence runner passed 53/53 tests. |
+| FL08-R01 | **CLOSED**. The separate library-disabled central build passed 21/21 CTests. The enabled build passed 26/26, including the C and C++ link probes. |
+| FL08-R02 | **CLOSED**. XCPlite's rebuilt SHA-256 matched the admitted Linux x86-64 reference. Other build profiles remain separately unqualified. |
+| Plan, policy, Calibration and admission | **PASS**. The structured Calibration specification and exact-fit and overload resource checks passed. |
+| Python service regressions | **PASS**. All 163 tests across 15 suites passed, including 34 Engineering tests using pinned Qt. Zero skips. |
+| REG-16 | **HOST PASS**. All three native and connected paths passed. Independent MDF verification covered 35 samples, 13 native commits, three calibration checkpoints and 33 committed segments. |
+| REG-14 | **PARTIAL**. The selective connected workflow passed, including 483 independent MDF observations. Dynamics regained valid values in generations 2, 3, 5, 6 and 7. Energy recorded 115 valid and six expected invalid observations. Unaffected applications stayed at generation 1 and their commit sequences advanced at every scheduled release across the measured transitions. |
+
+The selective scenario kept the 60/60-second logical trigger window and
+recorded zero Capture losses. Its writer queue high-water mark is a host
+scheduling observation. Windows/MSVC, ARM execution, physical WCET, G4, CAN
+and storage qualification remain open. R05 stays closed and Python remains
+the default recorder.
+
+[Published review qualification](fl08-review-qualification.json) ·
+[Post-merge qualification](fl08-post-merge-qualification.json) ·
+[Reproduction instructions](../../../ci/README.md)
+
+## Integration Sprint 01 · 2026-12-14 (historical)
 
 **Host qualification passed. Ready for Development Review.** The full pinned run tested `00a7064555c0c67c2a7c546457dd1a0843779bf2`. The merge retains central `88ed3b2449d41d2a5d8a48fdf7a9fc03800eb8bb`, the original integration `0ab9dce5cb29b9aa64de23a1c3b3139e328c4ac2`, the parallel hardware history and all 81 reviewed source blobs from frozen FL01–FL07 `a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493`. The seven historical library evidence files also match the frozen revision.
 
@@ -21,7 +54,7 @@ The connected rerun checked native values and quality after each successful repl
 
 Run the combined qualification with `ci/run_fl08.py` as documented in [CI reproduction instructions](../../../ci/README.md). The [machine-readable Sprint evidence](fl08-integration-qualification.json) records the commands, toolchains, dependency versions, case outcomes, hashes, native transitions and artifact checks.
 
-Development Review approval is required before merge. This sprint leaves Windows/MSVC and target ARM execution untested. Physical G4, WCET, CAN and storage qualification remain open. R05 remains closed and Python remains the default recorder.
+Development Review approval was pending at the end of the sprint. Windows/MSVC, ARM execution and physical qualification were outside the sprint results.
 
 ## Historical partial qualification
 
