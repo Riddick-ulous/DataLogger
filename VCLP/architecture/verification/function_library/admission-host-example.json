@@ -1,0 +1,98 @@
+{
+  "status": "PASS",
+  "scope": "synthetic host declared budget only",
+  "profile": {
+    "capacity": {
+      "state_bytes": 1288,
+      "stack_bytes": 12288,
+      "workspace_bytes": 4192,
+      "signal_store_bytes": 0,
+      "ipc_bytes": 0,
+      "can_bits_per_second": 0,
+      "ethernet_bits_per_second": 0,
+      "capture_bytes_per_second": 0,
+      "recording_bytes_per_second": 0,
+      "recording_queue_bytes": 0,
+      "calibration_bank_bytes": 0,
+      "calibration_scratch_bytes": 0,
+      "journal_bytes": 0,
+      "measurement_slots": 0,
+      "telemetry_slots": 0
+    },
+    "mandatory_system": {
+      "state_bytes": 256,
+      "stack_bytes": 4096,
+      "workspace_bytes": 128,
+      "signal_store_bytes": 0,
+      "ipc_bytes": 0,
+      "can_bits_per_second": 0,
+      "ethernet_bits_per_second": 0,
+      "capture_bytes_per_second": 0,
+      "recording_bytes_per_second": 0,
+      "recording_queue_bytes": 0,
+      "calibration_bank_bytes": 0,
+      "calibration_scratch_bytes": 0,
+      "journal_bytes": 0,
+      "measurement_slots": 0,
+      "telemetry_slots": 0
+    },
+    "core_budget_ppm": {
+      "host": 100000
+    }
+  },
+  "demand": {
+    "resources": {
+      "state_bytes": 1032,
+      "stack_bytes": 8192,
+      "workspace_bytes": 4064,
+      "signal_store_bytes": 0,
+      "ipc_bytes": 0,
+      "can_bits_per_second": 0,
+      "ethernet_bits_per_second": 0,
+      "capture_bytes_per_second": 0,
+      "recording_bytes_per_second": 0,
+      "recording_queue_bytes": 0,
+      "calibration_bank_bytes": 0,
+      "calibration_scratch_bytes": 0,
+      "journal_bytes": 0,
+      "measurement_slots": 0,
+      "telemetry_slots": 0
+    },
+    "tasks": [
+      {
+        "id": "host-kalman-example",
+        "core": "host",
+        "period_ns": 1000000,
+        "execution_budget_ns": 100000
+      }
+    ]
+  },
+  "cases": {
+    "exact_fit": {
+      "admitted": true,
+      "rejections": [],
+      "physical_timing": "UNKNOWN"
+    },
+    "state_exhausted": {
+      "admitted": false,
+      "rejections": [
+        "CAPACITY_EXCEEDED:state_bytes"
+      ],
+      "physical_timing": "UNKNOWN"
+    },
+    "workspace_exhausted": {
+      "admitted": false,
+      "rejections": [
+        "CAPACITY_EXCEEDED:workspace_bytes"
+      ],
+      "physical_timing": "UNKNOWN"
+    },
+    "cpu_exhausted": {
+      "admitted": false,
+      "rejections": [
+        "CPU_BUDGET_EXCEEDED:host"
+      ],
+      "physical_timing": "UNKNOWN"
+    }
+  }
+}

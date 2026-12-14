@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "work_package": "WP1.12",
+  "increment": "FL03",
+  "library_version": "0.3.0",
+  "step_arithmetic": {"f32": "binary32", "f64": "binary64"},
+  "coefficient_design_and_stability_check": "binary64, then quantized-profile validation",
+  "heap_allocation_calls": 0,
+  "library_lock_calls": 0,
+  "mutable_library_globals": 0,
+  "os_api_calls_in_library_source": 0,
+  "application_abi_changes": false,
+  "step_transcendental_calls": 0,
+  "target_wcet_ns": null,
+  "target_stack_bytes": null,
+  "target_code_bytes": null,
+  "physical_wcet_verified": false,
+  "families": {
+    "smooth_pt1_exponential_complementary": {"state": "2*T+uint32 marker, sizeof per target", "workspace_bytes": 0, "init_reconfigure_step": "O(1)", "design_calls": ["expm1"]},
+    "highpass": {"state": "3*T+uint32 marker", "workspace_bytes": 0, "init_reconfigure_step": "O(1)", "design_calls": ["exp"]},
+    "rate": {"state": "3*T+uint32 marker", "workspace_bytes": 0, "init_reconfigure_step": "O(1)"},
+    "integrator": {"state": "4*T+2*uint32", "workspace_bytes": 0, "init_reconfigure_step": "O(1)"},
+    "differentiator": {"state": "4*T+uint32 marker", "workspace_bytes": 0, "init_reconfigure_step": "O(1)"},
+    "leaky_integrator": {"state": "3*T+uint32 marker", "workspace_bytes": 0, "init_reconfigure_step": "O(1)", "configuration_calls": ["expm1"]},
+    "biquad": {"state": "7*T+uint32 marker", "workspace_bytes": 0, "init_reconfigure_step": "O(1)"},
+    "cascade": {"max_sections": 16, "state": "16*sizeof(biquad)+2*uint32, sizeof per target", "external_workspace_bytes": 0, "atomic_step_scratch_bytes_f32": 128, "atomic_step_scratch_bytes_f64": 256, "step": "O(S), <=16 evaluation and <=16 commit iterations", "init_reconfigure_reset": "O(S)"},
+    "fir": {"max_taps": 1024, "state": "pointer+3*uint32, sizeof per target", "workspace_elements": "2*N", "max_workspace_bytes_f32": 8192, "max_workspace_bytes_f64": 16384, "step": "O(N), <=1024 products and <=1023 compensated adds", "init_reconfigure_reset": "O(N)"},
+    "sos_pt2_notch_design": {"complexity": "O(1)", "design_calls": ["sin", "cos"]},
+    "butterworth_design": {"max_order": 16, "max_sections": 8, "complexity": "O(order), <=8 section designs", "output_elements": "ceil(order/2)", "staging_bytes_f32": 160, "staging_bytes_f64": 320, "design_calls": ["sin", "cos"]}
+  },
+  "notes": ["sizeof includes target-specific padding; actual host sizes are measured", "scratch sizes are array storage only, not full stack frames", "compiler memory helpers and target FP support/imports separately qualified", "resource bounds not physical WCET"]
+}

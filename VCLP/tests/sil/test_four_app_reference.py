@@ -247,10 +247,16 @@ class FourAppReference(unittest.TestCase):
             self.assertEqual(len(expected), 483)
             self.assertNotIn((0, 45*SECOND), expected)
             self.assertEqual(expected[3, 45*SECOND]['quality'], 2)
-            alternative, restored = expected[0, 31*SECOND], expected[0, 41*SECOND]
-            for sample, multiplier in ((alternative, 2.0), (restored, 1.0)):
+            for second, generation, multiplier in ((31, 2, 2.0), (41, 3, 1.0), (47, 5, 1.0),
+                                                    (62, 6, 2.0), (64, 7, 1.0)):
+                sample = expected[0, second*SECOND]
+                self.assertEqual((sample['generation'], sample['quality'] & 3), (generation, 1))
                 original, = unpack('<d', sample['original']['effective_bits'].to_bytes(8, 'little'))
+                self.assertGreater(original, 0)
+                self.assertEqual(sample['original']['effective_quality'] & 3, 1)
                 self.assertEqual(sample['value'], (original / 10.0) * multiplier * 1.5)
+                self.assertEqual(expected[3, second*SECOND]['quality'] & 3, 1)
+                self.assertGreater(result['sysinspect'][f'Reference.Dynamics.Sideslip [generation {generation}]']['count'], 0)
             closed = open_session(root / 'download')
             self.assertEqual(closed.status, 'COMPLETE')
             self.assertEqual(result['trigger'], 'AVAILABLE')

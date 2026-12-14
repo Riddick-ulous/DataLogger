@@ -1,0 +1,331 @@
+{
+  "schema_version": 1,
+  "work_package": "WP1.12",
+  "increment": "FL08",
+  "status": "PARTIAL",
+  "merge_ready": false,
+  "source_revision": "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+  "initial_integration_revision": "11326be312934fe43414f1762fd1d940bf1450e9",
+  "latest_imported_integration_revision": "3f69fefaf1a362a4af1eee985a09e1e8f8d72c0c",
+  "qualification_source_revision": "047c7c322afedb18fa4e332a649470be97e5eb70",
+  "library_version": "0.7.0",
+  "source_git_blob_sha1": {
+    "CMakeLists.txt": "a54c78e4e185978d0691f1272086b37eb254ea90",
+    "FL02.md": "9368bb8b744b03f845a48782e34bbe2c6933c1e6",
+    "FL03.md": "59ed7f05d576b084ff8ba7b88133ca820e9b4163",
+    "FL04.md": "1a17f7ab0305253479d72428c9079d4ab6801322",
+    "FL05.md": "111d2589bdf61bc7d3c210c04c3da4bca2cd32ac",
+    "FL06.md": "38d2273c3a84060103050e3e6f7353b29368b709",
+    "FL07.md": "ab01bb248b6fa544054f10df169413e3040be907",
+    "include/vclp/functions/conditioning.h": "0a5ae7e5bafd02cb75ab694aad80afc48cc6461d",
+    "include/vclp/functions/control.h": "5eb50459638ad522f54f04b8c73913fdcf06a275",
+    "include/vclp/functions/engineering.h": "51be216e50a7abb1de8b9d670f01a1b8f2bcdc5a",
+    "include/vclp/functions/estimation.h": "daa8441eceff022c32333d387c75d4d37fe5d5c2",
+    "include/vclp/functions/events.h": "ac9fbf57ca2661407849c97a5c5f74db7a401705",
+    "include/vclp/functions/filters.h": "5ce1e28e44f3ec6674121e10c34095019dad0b4a",
+    "include/vclp/functions/functions.h": "a5cd9b1ae9e3cdb7851ef9b433d0398a23a7b430",
+    "include/vclp/functions/math.h": "36989f3de4faae6a3b228bd3ba332c7fa75ea11b",
+    "include/vclp/functions/signal.h": "8e095dd3c0bd63c646fbe704c8b04a22a0f8d6e6",
+    "include/vclp/functions/statistics.h": "33b18f2487ed7146fe18333bdeb1b0a905246d1d",
+    "include/vclp/functions/types.h": "0d589cad2111c52e97a26d6fff21459235f16312",
+    "README.md": "cb4dfb23d1b997b2f5df9c22bd8d80e5076614bd",
+    "requirements-fl03.txt": "e6a755b95bec4a441a1be445a60edccb0ab0f6e7",
+    "resources-fl02.json": "28f33dd29ce4f5ab57260a7efc4ed0c69f54e5f6",
+    "resources-fl03.json": "d73c7922c24d6be95ea96e450df11f62a3f46473",
+    "resources-fl04.json": "50dd1c3ba8926a74f551d1543af90999a6d32866",
+    "resources-fl05.json": "bb3f785e693ba40fd3f08002994d47caa8e663f7",
+    "resources-fl06.json": "fb26e9dbf562fa88ec789ab6fd81e2dad2761134",
+    "resources-fl07.json": "01ebe3c9b2c3ec171cbf7dd7b688438ed23b2147",
+    "resources.json": "6549f8508fc43c82ac4dc575b8d4ef49f4561345",
+    "src/conditioning_impl.inc": "b1387c78f12e9d193bc33cf0e617aec340bb11e5",
+    "src/conditioning.c": "1e6498d04b2ff6beaba8ad37d8ed8cee3559ebdb",
+    "src/control_impl.inc": "90e292c6154d681f54e3bd1a9518373a9fec3f49",
+    "src/control.c": "f49c89898eed6af82a28c09e94b33da1422ed370",
+    "src/engineering_impl.inc": "ef0157e2d59a3a11fa227316b59d47029ca3b4c7",
+    "src/engineering.c": "5c349a5fe293adac94fde2ac553c5b8ca981d650",
+    "src/estimation_impl.inc": "8bb421abe2bcc220e645f3d65d1be0cc8f7f32f8",
+    "src/estimation.c": "27860335e7eb210f2210c0ad28733dc3e15fae4c",
+    "src/events.c": "d00cb7032d68b2b4a1a182f87f216dcc5496229d",
+    "src/filters_impl.inc": "ace4d9a2d6b452ddba8f3e474bf0f24a0f534a7a",
+    "src/filters.c": "0d13a8dd2ddf9a5af11bc9faee02bd0e48076599",
+    "src/fl02_internal.h": "f9311d0a52441afe6e50f00bf7408eee00d36316",
+    "src/functions_impl.inc": "077cf08000cb33a703ff7e7212505d21ffc4362f",
+    "src/functions.c": "b0b2b94bc4296b0455eb10dec0f6aa84dcbb2c66",
+    "src/statistics.c": "ac507e6912592976989fe32e3a2a6716ef318eff",
+    "src/window_impl.inc": "9186ae30e9f71c3bf428f84d300887775e9112ad",
+    "tests/benchmark_fl02.cpp": "c03cf0b7cf721e10ae14c722ed66b7cb2803a289",
+    "tests/benchmark_fl03.cpp": "1c8541d2ef7e64b6f9550e3a0ac8164d0f812814",
+    "tests/benchmark_fl04.cpp": "0e4099b9583cf96f40f1c1a4017bc1ec58eb4ca7",
+    "tests/benchmark_fl05.cpp": "1fb7a8b871d6cb45b180988b8de9273792a7c14d",
+    "tests/benchmark_fl06.cpp": "dae7e2b50db67dccbc0d14cba771ab76d8665a66",
+    "tests/benchmark_fl07.cpp": "d5d26821208b0e29b11c87d485ed6592fd68a72a",
+    "tests/benchmark.cpp": "436a1f498176ad6870954f123d3ceaedb0ee3e2a",
+    "tests/fl02_probe.c": "13e93c6d008aba2e26c0cb3b5153b4152c8a196a",
+    "tests/fl03_test_impl.inc": "8e7d6cec6be205b8f1494d8cf7f5e58ed8ae7e2d",
+    "tests/fl04_test_impl.inc": "9beb1e9bbf79301cb7fa53f3560a50579a6bb4cb",
+    "tests/fl05_test_impl.inc": "fdec0ef1513b16d411674e6c14f188f807f4417c",
+    "tests/fl06_test_impl.inc": "068706e46bc9dafac7344faa601125cb260123a7",
+    "tests/fl07_test_impl.inc": "f847632205a0e9f53ebfa1483f0e4b4243f00776",
+    "tests/golden_vectors.h": "f87f186eee85ec323f7915520ba747d0ea9f27bd",
+    "tests/reference_fl02.py": "c98c70f3860cc589d7df1218044275f42743a522",
+    "tests/reference_fl03.py": "247f60c63e24a8b75f65fc5a218c994e9f3fd57f",
+    "tests/reference_fl04.py": "7d38032ba73993443bab3d768671046ca51bd361",
+    "tests/reference_fl05.py": "45030cdaedf4fed1c60ad97fadef8f5d9c606a8e",
+    "tests/reference_fl06.py": "60122f99c8bbc34e49b1b154c38373fd197862cd",
+    "tests/reference_fl07.py": "216878fc3a7f6f90dd391b630f9ae7ba732d6bcc",
+    "tests/test_cpp.cpp": "be9a91407fc48ef1eb60b18c1e965c9ab522eb53",
+    "tests/test_fl02_cpp.cpp": "a45c7d718a09d15d371394b15b0f893ce2b4013a",
+    "tests/test_fl02.c": "c9f3e2a32efda215c31cd582a42e3c517e37fe81",
+    "tests/test_fl03_cpp.cpp": "634cac96e01100a3418d9aa7087922db1a46719f",
+    "tests/test_fl03.c": "cb817e46b506afae13b19f19fa60c46f0d95cdf7",
+    "tests/test_fl04_cpp.cpp": "3d5447f6c9c9995fe597e66be8337f95d4819688",
+    "tests/test_fl04.c": "e830d33314645ec3de4e2d28d072f460c57ca0f1",
+    "tests/test_fl05_cpp.cpp": "757c253152499b42a0ae67c2d8f9b53400f5f749",
+    "tests/test_fl05.c": "16f34f31a990930857658fc42e2eee1229f24c61",
+    "tests/test_fl06_cpp.cpp": "7f07667d37ed798773fa45722b2378ff9631d91a",
+    "tests/test_fl06.c": "2d732c1d97a6fd6ae766fbc625935fadac8fe1f4",
+    "tests/test_fl07_cpp.cpp": "0cdb43d4c8271b0b522b71c07e533cda9440954b",
+    "tests/test_fl07.c": "5e78d1c72827d062b7058e692e9457d77a7c593d",
+    "tests/test_unit.c": "03451b3297258dc2c3ea63e44f8efac39b0f7d23",
+    "tests/test_vectors.c": "4da323c2697bf9c78ef83f64639e5e2535d713b6",
+    "tests/unit_impl.inc": "672ec204ef6e88947000ec9f7889d76f48efbd4b",
+    "tools/generate_vectors.py": "4b6efe34c254a789d218616e56b8f5438b162d26",
+    "tools/run_tests.py": "b27150c8905146aee2c8778e7be60129c858a623"
+  },
+  "native_source_git_blob_sha1": {
+    "ci/check_function_library_admission.py": "be4a50ea3fec81e4f7598cb26f283a162ba6d541",
+    "contracts/abi/vclp_abi.h": "2ec5accd2e64576249f2fb0159785b39c89a6072",
+    "core/admission/resources.py": "60c4e646f283384d6050ec68b9047d88fba85c79",
+    "core/lifecycle/host.hpp": "d6bba93d623092d82de417c20f117185cd999cd7",
+    "core/runtime/host.cpp": "883a22b0960171f245d3be110546e5b7d1c086ab",
+    "core/runtime/host.hpp": "00b8fc2017fe6cb4cd300edcceb2670d41db1a3b",
+    "core/runtime/parameter_image.hpp": "fee6714507034200c30a6854ee933c2498134217",
+    "core/runtime/store_receiver.hpp": "a09d95cf6e47edfeef2765abda58ae5939dfab50",
+    "core/scheduler/task_snapshot.hpp": "1e4006d6b6615a9e87d530156571b1cc6757a8ee",
+    "core/signal_store/store.hpp": "987e17aa433ac6beca3a54300f944202e111e017",
+    "sdk/include/vclp_sdk.hpp": "28b22bbd6b139fdc896efcc5a4acf0c7d27388ff",
+    "services/capture/committed.hpp": "a43d7584daba769bf63089e5ec2e0118877d8ff7",
+    "tests/abi/reference_app.c": "12ff232097306d7ad38cb536d71bf8727e138d32",
+    "tests/abi/test_abi.cpp": "fd6268117751c8988c63ecb333d80537770278cb",
+    "tests/function_library/reg16_app.c": "09bb31c2ed35d8c088e5f8a14bc1b56ae36a1fa1",
+    "tests/function_library/reg16_native.cpp": "d36f6970464ea6fdc5ac30889e8d0b787707625b"
+  },
+  "host_environment": {
+    "platform": "Linux x86_64",
+    "cmake": "3.31.6",
+    "ninja": "1.12.1",
+    "python": "3.13.5"
+  },
+  "standalone": {
+    "status": "PASS",
+    "runner": "VCLP/sdk/functions/tools/run_tests.py",
+    "runs": [
+      {
+        "configuration": "gcc-release",
+        "compiler": "GNU",
+        "version": "14.2.0",
+        "sanitizers": false,
+        "materialized_source_count": 76,
+        "status": "PASS",
+        "test_counts": {
+          "PASS": 53,
+          "FAIL": 0,
+          "SKIP": 0
+        },
+        "report_sha256": "c94dd4fa65d61454e83aa083c39f06eb93a0edee790918be2b0051c889de6a6a",
+        "resources_sha256": "4b32788cc06574ce59917ac77161308c7b4c2c83f3605e8e8a38bd6c7a9b2240",
+        "ctest_sha256": "77f9e7050013489d9a73ec2a2ce41ee831e14741ab12d905750d58f8ded6a987",
+        "benchmark_status": "PASS",
+        "source_manifest_git_blob_sha1": "eb8ebc8e3b282e6d230395d4d40954ff6fa3aaa4",
+        "native_prefix_status": "PASS",
+        "native_observations_sha256": "cfc469d928bce0fc95ac4d9661160b6c5ae57daf992ed761b2c9ba02d0fce503"
+      },
+      {
+        "configuration": "clang-release",
+        "compiler": "Clang",
+        "version": "17.0.0",
+        "sanitizers": false,
+        "materialized_source_count": 77,
+        "status": "PASS",
+        "test_counts": {
+          "PASS": 53,
+          "FAIL": 0,
+          "SKIP": 0
+        },
+        "report_sha256": "83b272ca894f6e4101a0f000d6ac8fe990e48bdc419cdf9c06760ec9fccf263f",
+        "resources_sha256": "bdf373d43ea964682676591ce4414a98c2056dde7a8cc3e70d7d3e5393f27e6f",
+        "ctest_sha256": "48d14af982af62a80b2a2088bfe2c73329bd11ccd7dccee21c574915230e08d2",
+        "benchmark_status": "PASS",
+        "source_manifest_git_blob_sha1": "84f5ca31640f9d11d66142835f4a14e5876a7d01",
+        "native_prefix_status": "PASS",
+        "native_observations_sha256": "cfc469d928bce0fc95ac4d9661160b6c5ae57daf992ed761b2c9ba02d0fce503"
+      },
+      {
+        "configuration": "gcc-sanitized",
+        "compiler": "GNU",
+        "version": "14.2.0",
+        "sanitizers": true,
+        "materialized_source_count": 77,
+        "status": "PASS",
+        "test_counts": {
+          "PASS": 53,
+          "FAIL": 0,
+          "SKIP": 0
+        },
+        "report_sha256": "e05c4ff8f30c1a5caf0444dbac2f8606c43aeb626eb2785cbc72b811a30ef9f1",
+        "resources_sha256": "8d5c7348ad7b412c3312e81f05563173e0918743c839005d0befabf858a54790",
+        "ctest_sha256": "575de369cb5c1d427816b211e39e370757802463a0a213cf288687498d35d105",
+        "benchmark_status": "SKIP",
+        "source_manifest_git_blob_sha1": "84f5ca31640f9d11d66142835f4a14e5876a7d01",
+        "native_prefix_status": "PASS",
+        "native_observations_sha256": "cfc469d928bce0fc95ac4d9661160b6c5ae57daf992ed761b2c9ba02d0fce503"
+      },
+      {
+        "configuration": "clang-sanitized",
+        "compiler": "Clang",
+        "version": "17.0.0",
+        "sanitizers": true,
+        "materialized_source_count": 77,
+        "status": "PASS",
+        "test_counts": {
+          "PASS": 53,
+          "FAIL": 0,
+          "SKIP": 0
+        },
+        "report_sha256": "9ffd0c4e22b62ab4510bde004d8c1f2045a8dc39e6e123541de54d04502ebc03",
+        "resources_sha256": "8be5069e73a91da3f53d65e293b86f0c0eceba5fe7ab6ad3192c17440938a1c6",
+        "ctest_sha256": "db43aa793ec42c2d5961fc47af772785a22304b5fdb9b7b715fa4fd10c4affb7",
+        "benchmark_status": "SKIP",
+        "source_manifest_git_blob_sha1": "84f5ca31640f9d11d66142835f4a14e5876a7d01",
+        "native_prefix_status": "PASS",
+        "native_observations_sha256": "cfc469d928bce0fc95ac4d9661160b6c5ae57daf992ed761b2c9ba02d0fce503"
+      }
+    ],
+    "test_counts": {
+      "PASS": 212,
+      "FAIL": 0,
+      "SKIP": 0
+    },
+    "tests_per_increment": {
+      "FL01": 8,
+      "FL02": 7,
+      "FL03": 7,
+      "FL04": 7,
+      "FL05": 7,
+      "FL06": 8,
+      "FL07": 9
+    },
+    "remote_only_documents": [
+      "FL02.md",
+      "FL03.md",
+      "FL06.md",
+      "README.md"
+    ],
+    "additional_remote_only_gcc_release": [
+      "FL05.md"
+    ],
+    "source_provenance": "All materialized source and regression files match the reviewed Git blob fingerprints. Missing files were documentation only."
+  },
+  "central_build": {
+    "status": "BLOCKED",
+    "isolated_parent_probe": "PASS",
+    "isolated_ctest": {
+      "PASS": 3,
+      "FAIL": 0,
+      "SKIP": 0
+    },
+    "ctest_sha256": "7da5729f6a290047b2f66696f4001c1aedee0900c545ba2475a1033165267520",
+    "reason": "Full repository checkout and pinned CMake/Ninja/Python toolchain not available; root pins unchanged.",
+    "authorized_capture_test": "PASS (isolated parent CMake/CTest; four tests)"
+  },
+  "abi_sdk": {
+    "status": "PASS",
+    "scope": "existing ABI reference tests built and executed directly with GCC and Clang Release, LP64 layout readback",
+    "tests": 2,
+    "layout": [
+      32,
+      8,
+      28,
+      72,
+      32,
+      80,
+      16,
+      16
+    ],
+    "gcc_log_sha256": "64335be2bee052aa59aeabe2bdbba7acb26a5d8cae3e5a468c6b434650c3f280",
+    "clang_log_sha256": "6da0b546b6bac13a5227ed225f2f77f1b382771db67521f5f152bcab98da77c5"
+  },
+  "reg16": {
+    "status": "BLOCKED",
+    "native_prefix_status": "PASS",
+    "native_configurations": 4,
+    "recorded_commits": 12,
+    "recorded_rows": 32,
+    "capture_drops": 1,
+    "scope": "Actual Store, TaskSnapshot, native app, Function Library, native ParameterBank prepare/activate, StoreReceiver, CommittedQueue; invalid input, fallback/recovery, source reset, lifecycle reset, publication and Capture capacity failure.",
+    "blockers": [
+      "Connected existing SegmentWriter and mdfreader positive execution blocked by unavailable pinned dependencies; test definition and prerequisite rejection implemented.",
+      "Full pinned VCLP checkout/toolchain and root regressions remain blocked."
+    ],
+    "authorized_capture": {
+      "status": "PASS",
+      "configurations": 4,
+      "recorded_commits": 13,
+      "recorded_rows": 35,
+      "checkpoints_ns": [
+        0,
+        45,
+        125
+      ],
+      "evidence": "reg16-qualification-summary.json"
+    },
+    "connected_mdf_status": "BLOCKED"
+  },
+  "resource_manifest": {
+    "status": "PASS",
+    "path": "VCLP/architecture/verification/function_library/resource-manifest.json",
+    "admission_host_example": "PASS",
+    "admission_cases": 4,
+    "scope": "host declared-budget example only"
+  },
+  "function_reference": {
+    "status": "PASS",
+    "declarations": 305,
+    "header_families": 9,
+    "path": "VCLP/architecture/verification/function_library/function-reference.json",
+    "sha256": "d0f627ecfaa04cfe470a4acf77f2b330643f834f9d9aaea845159c3d377b419e",
+    "scope": "All C signatures with profile and links to reviewed family contracts and examples; GCC and Clang preprocessor comparison."
+  },
+  "regression_status": {
+    "plan_validator": "BLOCKED",
+    "policy_validator": "BLOCKED",
+    "full_root_ctest": "BLOCKED",
+    "native_runtime": "NOT_RUN",
+    "calibration_dataset_management": "NOT_RUN",
+    "signal_store": "NOT_RUN",
+    "can_sil": "NOT_RUN",
+    "measurement_telemetry": "NOT_RUN",
+    "logging_mdf_xcp": "BLOCKED",
+    "engineering": "BLOCKED",
+    "qt": "BLOCKED",
+    "msvc": "BLOCKED",
+    "arm": "BLOCKED"
+  },
+  "physical": {
+    "target_wcet_ns": null,
+    "target_stack_bytes": null,
+    "target_code_bytes": null,
+    "scheduling_interference": null,
+    "G4": "NOT_RUN"
+  },
+  "host_evidence_archive": {
+    "filename": "FL08-host-evidence.zip",
+    "sha256": "38e5e7f49b0d142febfa4eecc7ca0564228f4c0c928da41b0c74290b0e8fb9a3",
+    "bytes": 166427
+  },
+  "notes": [
+    "No full repository regression executed. Existing historical VCLP test results are not counted as current tests.",
+    "SKIP applies only to sanitized benchmarks (explicit runner mode); missing dependencies and full qualification prerequisites are BLOCKED.",
+    "AC-1.12-01 host evidence is available; formal acceptance status and WP1.12/G4 remain unchanged."
+  ]
+}

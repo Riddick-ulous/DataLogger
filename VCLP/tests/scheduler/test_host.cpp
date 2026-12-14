@@ -96,4 +96,14 @@ int main() {
     check(!snapshot.read(0));
     const auto& snapshot_trace = snapshots.run_until(500);
     check(snapshot_trace.size() == 2 && reader.calls == 2 && !snapshot.read(0));
+    check(!snapshot.bind_generation(2, 2)); // Unsubscribed.
+    check(snapshot.bind_generation(1, 2));
+    snapshot.begin();
+    check(snapshot.read(0)->generation == 3 && snapshot.read(1)->generation == 2);
+    check(!snapshot.bind_generation(1, 4)); // Never rebind an active snapshot.
+    snapshot.end();
+    check(snapshot.bind_generation(1, 4) && !snapshot.captured(1));
+    snapshot.begin();
+    check(snapshot.read(0)->generation == 3 && !snapshot.read(1)); // Retired producer.
+    snapshot.end();
 }

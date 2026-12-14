@@ -1,0 +1,393 @@
+{
+  "schema_version": 1,
+  "work_package": "WP1.12",
+  "increment": "FL07",
+  "library_version": "0.7.0",
+  "repository": "Riddick-ulous/DataLogger",
+  "branch": "vlcp-functionlibrary-development",
+  "baseline": "d27443e9801a40e200ef5cec583015020a488ac3",
+  "status": "PASS",
+  "verification_scope": "Isolated direct CMake/CTest matrix. Updated tools/run_tests.py wrapper not executed end-to-end.",
+  "host_materialized_source_count": 71,
+  "remote_only_sources": [
+    "FL02.md",
+    "FL03.md",
+    "FL05.md",
+    "FL06.md",
+    "README.md",
+    "requirements-fl03.txt",
+    "resources-fl02.json",
+    "resources-fl03.json",
+    "resources-fl06.json",
+    "tools/run_tests.py"
+  ],
+  "source_git_blob_sha1": {
+    "CMakeLists.txt": "a54c78e4e185978d0691f1272086b37eb254ea90",
+    "FL02.md": "9368bb8b744b03f845a48782e34bbe2c6933c1e6",
+    "FL03.md": "59ed7f05d576b084ff8ba7b88133ca820e9b4163",
+    "FL04.md": "1a17f7ab0305253479d72428c9079d4ab6801322",
+    "FL05.md": "111d2589bdf61bc7d3c210c04c3da4bca2cd32ac",
+    "FL06.md": "38d2273c3a84060103050e3e6f7353b29368b709",
+    "FL07.md": "ab01bb248b6fa544054f10df169413e3040be907",
+    "include/vclp/functions/conditioning.h": "0a5ae7e5bafd02cb75ab694aad80afc48cc6461d",
+    "include/vclp/functions/control.h": "5eb50459638ad522f54f04b8c73913fdcf06a275",
+    "include/vclp/functions/engineering.h": "51be216e50a7abb1de8b9d670f01a1b8f2bcdc5a",
+    "include/vclp/functions/estimation.h": "daa8441eceff022c32333d387c75d4d37fe5d5c2",
+    "include/vclp/functions/events.h": "ac9fbf57ca2661407849c97a5c5f74db7a401705",
+    "include/vclp/functions/filters.h": "5ce1e28e44f3ec6674121e10c34095019dad0b4a",
+    "include/vclp/functions/functions.h": "a5cd9b1ae9e3cdb7851ef9b433d0398a23a7b430",
+    "include/vclp/functions/math.h": "36989f3de4faae6a3b228bd3ba332c7fa75ea11b",
+    "include/vclp/functions/signal.h": "8e095dd3c0bd63c646fbe704c8b04a22a0f8d6e6",
+    "include/vclp/functions/statistics.h": "33b18f2487ed7146fe18333bdeb1b0a905246d1d",
+    "include/vclp/functions/types.h": "0d589cad2111c52e97a26d6fff21459235f16312",
+    "README.md": "cb4dfb23d1b997b2f5df9c22bd8d80e5076614bd",
+    "requirements-fl03.txt": "e6a755b95bec4a441a1be445a60edccb0ab0f6e7",
+    "resources-fl02.json": "28f33dd29ce4f5ab57260a7efc4ed0c69f54e5f6",
+    "resources-fl03.json": "d73c7922c24d6be95ea96e450df11f62a3f46473",
+    "resources-fl04.json": "50dd1c3ba8926a74f551d1543af90999a6d32866",
+    "resources-fl05.json": "bb3f785e693ba40fd3f08002994d47caa8e663f7",
+    "resources-fl06.json": "fb26e9dbf562fa88ec789ab6fd81e2dad2761134",
+    "resources-fl07.json": "01ebe3c9b2c3ec171cbf7dd7b688438ed23b2147",
+    "resources.json": "6549f8508fc43c82ac4dc575b8d4ef49f4561345",
+    "src/conditioning_impl.inc": "b1387c78f12e9d193bc33cf0e617aec340bb11e5",
+    "src/conditioning.c": "1e6498d04b2ff6beaba8ad37d8ed8cee3559ebdb",
+    "src/control_impl.inc": "90e292c6154d681f54e3bd1a9518373a9fec3f49",
+    "src/control.c": "f49c89898eed6af82a28c09e94b33da1422ed370",
+    "src/engineering_impl.inc": "ef0157e2d59a3a11fa227316b59d47029ca3b4c7",
+    "src/engineering.c": "5c349a5fe293adac94fde2ac553c5b8ca981d650",
+    "src/estimation_impl.inc": "8bb421abe2bcc220e645f3d65d1be0cc8f7f32f8",
+    "src/estimation.c": "27860335e7eb210f2210c0ad28733dc3e15fae4c",
+    "src/events.c": "d00cb7032d68b2b4a1a182f87f216dcc5496229d",
+    "src/filters_impl.inc": "ace4d9a2d6b452ddba8f3e474bf0f24a0f534a7a",
+    "src/filters.c": "0d13a8dd2ddf9a5af11bc9faee02bd0e48076599",
+    "src/fl02_internal.h": "f9311d0a52441afe6e50f00bf7408eee00d36316",
+    "src/functions_impl.inc": "077cf08000cb33a703ff7e7212505d21ffc4362f",
+    "src/functions.c": "b0b2b94bc4296b0455eb10dec0f6aa84dcbb2c66",
+    "src/statistics.c": "ac507e6912592976989fe32e3a2a6716ef318eff",
+    "src/window_impl.inc": "9186ae30e9f71c3bf428f84d300887775e9112ad",
+    "tests/benchmark_fl02.cpp": "c03cf0b7cf721e10ae14c722ed66b7cb2803a289",
+    "tests/benchmark_fl03.cpp": "1c8541d2ef7e64b6f9550e3a0ac8164d0f812814",
+    "tests/benchmark_fl04.cpp": "0e4099b9583cf96f40f1c1a4017bc1ec58eb4ca7",
+    "tests/benchmark_fl05.cpp": "1fb7a8b871d6cb45b180988b8de9273792a7c14d",
+    "tests/benchmark_fl06.cpp": "dae7e2b50db67dccbc0d14cba771ab76d8665a66",
+    "tests/benchmark_fl07.cpp": "d5d26821208b0e29b11c87d485ed6592fd68a72a",
+    "tests/benchmark.cpp": "436a1f498176ad6870954f123d3ceaedb0ee3e2a",
+    "tests/fl02_probe.c": "13e93c6d008aba2e26c0cb3b5153b4152c8a196a",
+    "tests/fl03_test_impl.inc": "8e7d6cec6be205b8f1494d8cf7f5e58ed8ae7e2d",
+    "tests/fl04_test_impl.inc": "9beb1e9bbf79301cb7fa53f3560a50579a6bb4cb",
+    "tests/fl05_test_impl.inc": "fdec0ef1513b16d411674e6c14f188f807f4417c",
+    "tests/fl06_test_impl.inc": "068706e46bc9dafac7344faa601125cb260123a7",
+    "tests/fl07_test_impl.inc": "f847632205a0e9f53ebfa1483f0e4b4243f00776",
+    "tests/golden_vectors.h": "f87f186eee85ec323f7915520ba747d0ea9f27bd",
+    "tests/reference_fl02.py": "c98c70f3860cc589d7df1218044275f42743a522",
+    "tests/reference_fl03.py": "247f60c63e24a8b75f65fc5a218c994e9f3fd57f",
+    "tests/reference_fl04.py": "7d38032ba73993443bab3d768671046ca51bd361",
+    "tests/reference_fl05.py": "45030cdaedf4fed1c60ad97fadef8f5d9c606a8e",
+    "tests/reference_fl06.py": "60122f99c8bbc34e49b1b154c38373fd197862cd",
+    "tests/reference_fl07.py": "216878fc3a7f6f90dd391b630f9ae7ba732d6bcc",
+    "tests/test_cpp.cpp": "be9a91407fc48ef1eb60b18c1e965c9ab522eb53",
+    "tests/test_fl02_cpp.cpp": "a45c7d718a09d15d371394b15b0f893ce2b4013a",
+    "tests/test_fl02.c": "c9f3e2a32efda215c31cd582a42e3c517e37fe81",
+    "tests/test_fl03_cpp.cpp": "634cac96e01100a3418d9aa7087922db1a46719f",
+    "tests/test_fl03.c": "cb817e46b506afae13b19f19fa60c46f0d95cdf7",
+    "tests/test_fl04_cpp.cpp": "3d5447f6c9c9995fe597e66be8337f95d4819688",
+    "tests/test_fl04.c": "e830d33314645ec3de4e2d28d072f460c57ca0f1",
+    "tests/test_fl05_cpp.cpp": "757c253152499b42a0ae67c2d8f9b53400f5f749",
+    "tests/test_fl05.c": "16f34f31a990930857658fc42e2eee1229f24c61",
+    "tests/test_fl06_cpp.cpp": "7f07667d37ed798773fa45722b2378ff9631d91a",
+    "tests/test_fl06.c": "2d732c1d97a6fd6ae766fbc625935fadac8fe1f4",
+    "tests/test_fl07_cpp.cpp": "0cdb43d4c8271b0b522b71c07e533cda9440954b",
+    "tests/test_fl07.c": "5e78d1c72827d062b7058e692e9457d77a7c593d",
+    "tests/test_unit.c": "03451b3297258dc2c3ea63e44f8efac39b0f7d23",
+    "tests/test_vectors.c": "4da323c2697bf9c78ef83f64639e5e2535d713b6",
+    "tests/unit_impl.inc": "672ec204ef6e88947000ec9f7889d76f48efbd4b",
+    "tools/generate_vectors.py": "4b6efe34c254a789d218616e56b8f5438b162d26",
+    "tools/run_tests.py": "b27150c8905146aee2c8778e7be60129c858a623"
+  },
+  "executed_case_totals": {
+    "PASS": 212,
+    "FAIL": 0,
+    "SKIP": 0
+  },
+  "test_counts_by_increment": {
+    "FL01": 8,
+    "FL02": 7,
+    "FL03": 7,
+    "FL04": 7,
+    "FL05": 7,
+    "FL06": 8,
+    "FL07": 9
+  },
+  "runs": [
+    {
+      "configuration": "gcc-release",
+      "status": "PASS",
+      "compiler": "GNU",
+      "version": "14.2.0",
+      "ctest_xml_sha256": "1854903f83fcceafee8be4821294ab7a5a28f481d3fee2196cd3c24ac8248064",
+      "test_counts": {
+        "PASS": 53,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "reference": [
+        {
+          "profile": "f32",
+          "seed": 42,
+          "lookup_rows": 4096,
+          "fault_rows": 16000,
+          "transitions": 6069,
+          "selection_counts": [
+            0,
+            2648,
+            4966,
+            6896,
+            1490
+          ],
+          "max_lookup_abs_error": 0.0000057220458984375
+        },
+        {
+          "profile": "f64",
+          "seed": 42,
+          "lookup_rows": 4096,
+          "fault_rows": 16000,
+          "transitions": 6069,
+          "selection_counts": [
+            0,
+            2648,
+            4966,
+            6896,
+            1490
+          ],
+          "max_lookup_abs_error": 1.4210854715202004e-14
+        }
+      ],
+      "archive_bytes": 277870,
+      "benchmark_status": "PASS",
+      "resources": {
+        "text_bytes": 180813,
+        "data_bytes": 0,
+        "bss_bytes": 0,
+        "fl07_text_bytes": 29954,
+        "fl07_max_stack_frame_bytes": 656,
+        "benchmark_status": "PASS",
+        "benchmark_median_ns": {
+          "f32": {
+            "lookup64x64": 3422.0664,
+            "lookup2": 15.0252,
+            "fallback_init": 26.2849,
+            "fallback_step": 58.847,
+            "monitor_step": 92.3815,
+            "vote5": 309.6827
+          },
+          "f64": {
+            "lookup64x64": 4124.8203,
+            "lookup2": 16.1859,
+            "fallback_init": 28.1516,
+            "fallback_step": 105.3317,
+            "monitor_step": 274.8854,
+            "vote5": 455.2559
+          }
+        }
+      }
+    },
+    {
+      "configuration": "clang-release",
+      "status": "PASS",
+      "compiler": "Clang",
+      "version": "17.0.0",
+      "ctest_xml_sha256": "02e1d8f6b63db63bf8ebdb443e567b95c7e238651cf7d987804db7837578305c",
+      "test_counts": {
+        "PASS": 53,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "reference": [
+        {
+          "profile": "f32",
+          "seed": 42,
+          "lookup_rows": 4096,
+          "fault_rows": 16000,
+          "transitions": 6069,
+          "selection_counts": [
+            0,
+            2648,
+            4966,
+            6896,
+            1490
+          ],
+          "max_lookup_abs_error": 0.0000057220458984375
+        },
+        {
+          "profile": "f64",
+          "seed": 42,
+          "lookup_rows": 4096,
+          "fault_rows": 16000,
+          "transitions": 6069,
+          "selection_counts": [
+            0,
+            2648,
+            4966,
+            6896,
+            1490
+          ],
+          "max_lookup_abs_error": 1.4210854715202004e-14
+        }
+      ],
+      "archive_bytes": 266214,
+      "benchmark_status": "PASS",
+      "resources": {
+        "text_bytes": 155297,
+        "data_bytes": 0,
+        "bss_bytes": 0,
+        "fl07_text_bytes": 22814,
+        "fl07_max_stack_frame_bytes": 600,
+        "benchmark_status": "PASS",
+        "benchmark_median_ns": {
+          "f32": {
+            "lookup64x64": 2297.9737,
+            "lookup2": 15.5681,
+            "fallback_init": 16.6978,
+            "fallback_step": 66.1822,
+            "monitor_step": 50.9426,
+            "vote5": 310.5736
+          },
+          "f64": {
+            "lookup64x64": 3720.7656,
+            "lookup2": 15.8375,
+            "fallback_init": 14.7909,
+            "fallback_step": 59.1717,
+            "monitor_step": 44.4959,
+            "vote5": 327.355
+          }
+        }
+      }
+    },
+    {
+      "configuration": "gcc-sanitized",
+      "status": "PASS",
+      "compiler": "GNU",
+      "version": "14.2.0",
+      "ctest_xml_sha256": "34f8e04ac932e2b45d92a606218cdadff4b8baeb323295927bb4b0078832166f",
+      "test_counts": {
+        "PASS": 53,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "reference": [
+        {
+          "profile": "f32",
+          "seed": 42,
+          "lookup_rows": 4096,
+          "fault_rows": 16000,
+          "transitions": 6069,
+          "selection_counts": [
+            0,
+            2648,
+            4966,
+            6896,
+            1490
+          ],
+          "max_lookup_abs_error": 0.0000057220458984375
+        },
+        {
+          "profile": "f64",
+          "seed": 42,
+          "lookup_rows": 4096,
+          "fault_rows": 16000,
+          "transitions": 6069,
+          "selection_counts": [
+            0,
+            2648,
+            4966,
+            6896,
+            1490
+          ],
+          "max_lookup_abs_error": 1.4210854715202004e-14
+        }
+      ],
+      "archive_bytes": 2369662,
+      "benchmark_status": "SKIP"
+    },
+    {
+      "configuration": "clang-sanitized",
+      "status": "PASS",
+      "compiler": "Clang",
+      "version": "17.0.0",
+      "ctest_xml_sha256": "93b564d9657c5f7d33bf9e9dc6db4bc8370beab6a9b629932b0cc8ffb2b9d866",
+      "test_counts": {
+        "PASS": 53,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "reference": [
+        {
+          "profile": "f32",
+          "seed": 42,
+          "lookup_rows": 4096,
+          "fault_rows": 16000,
+          "transitions": 6069,
+          "selection_counts": [
+            0,
+            2648,
+            4966,
+            6896,
+            1490
+          ],
+          "max_lookup_abs_error": 0.0000057220458984375
+        },
+        {
+          "profile": "f64",
+          "seed": 42,
+          "lookup_rows": 4096,
+          "fault_rows": 16000,
+          "transitions": 6069,
+          "selection_counts": [
+            0,
+            2648,
+            4966,
+            6896,
+            1490
+          ],
+          "max_lookup_abs_error": 1.4210854715202004e-14
+        }
+      ],
+      "archive_bytes": 1907550,
+      "benchmark_status": "SKIP"
+    }
+  ],
+  "c_only_build": "PASS",
+  "host_state_bytes": {
+    "f32": {
+      "observation": 48,
+      "fallback": 272,
+      "monitor": 192,
+      "selection": 192,
+      "lookup": 40
+    },
+    "f64": {
+      "observation": 48,
+      "fallback": 272,
+      "monitor": 216,
+      "selection": 192,
+      "lookup": 40
+    }
+  },
+  "workspace_bytes": 0,
+  "benchmark_method": "21 blocks of 10000 calls; median block means, not WCET",
+  "sanitizers": "ASan and UBSan, Debug, non-PIE",
+  "target_wcet_ns": null,
+  "target_stack_bytes": null,
+  "target_code_bytes": null,
+  "physical_wcet_verified": false,
+  "not_run": [
+    "updated tools/run_tests.py end-to-end",
+    "Windows/MSVC",
+    "ARM",
+    "full VCLP repo regression",
+    "central plan validator",
+    "REG-16",
+    "physical G4"
+  ],
+  "full_evidence_sha256": "64759775c45efc247588b665244b203f2226d340040fc09e5872601d4da57069"
+}

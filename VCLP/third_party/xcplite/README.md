@@ -33,12 +33,16 @@ and sustained DAQ workload acceptance are outside this loopback evidence.
 ## Reproducing the multi-ODT qualification build
 
 Run the commands above with fresh, distinct source and build directories.
-Record `sha256sum third_party/xcplite/readonly.patch` and
-`sha256sum /path/to/build/libxcplite.so` alongside the regression output.
+The preparation tool restores the mixed line endings of the qualified
+`xcpappl.c` hunk after a clean Git checkout and verifies the exact patch
+SHA-256 before applying it. Record `sha256sum /path/to/build/libxcplite.so`
+alongside the regression output. The checked-out patch may have the
+LF-normalized SHA-256 `f8ed611b630c200562104097fb9bab3c9a16ddefb95d9c9c78739eeeae8efff3`.
 For the full suite, set `VCLP_SCOPED_XCPLITE` to that fresh library and run
 `python -m unittest discover -s tests/mdf` with the MDF test dependencies.
 
-The 2026-12-12 host run used Debian GCC 14.2.0-19, CMake 4.5,
+The admitted FL08 Linux x86-64 profile uses Debian GCC 14.2.0-19 and GNU ld
+2.44 from Debian, CMake 4.5.1 with the Unix Makefiles generator,
 `BUILD_SHARED_LIBS=ON`, `CMAKE_BUILD_TYPE=Release`, the default XCPlite
 configuration and flags `-O2 -DNDEBUG -std=c11 -fPIC -pedantic -Wall`.
 Patch revision `2be3e5cd70c63b655ded8bfa0adab7dcb902d124` had SHA-256
@@ -46,6 +50,8 @@ Patch revision `2be3e5cd70c63b655ded8bfa0adab7dcb902d124` had SHA-256
 The fresh artifact had SHA-256
 `6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183`,
 matching the prior distributed build. All 31 MDF tests passed.
+`ci/run_fl08.py` checks this hash for the admitted profile. Builds from other
+profiles remain `UNQUALIFIED` and need independent evidence.
 
 The older blockers-final and scoped-repro libraries both had SHA-256
 `41539cd7b0f9565c83750d1beaaaba761d41ac73ac801b8df810d93993e77632`.

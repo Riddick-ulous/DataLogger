@@ -1,0 +1,1016 @@
+{
+  "schema_version": 1,
+  "work_package": "WP1.12",
+  "increment": "FL08",
+  "library_version": "0.7.0",
+  "source_revision": "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+  "scope": "HOST_EVIDENCE_NOT_TARGET_ADMISSION",
+  "host_platform": "Linux x86_64",
+  "native_dependencies": [
+    "C11 standard library",
+    "libm on Unix"
+  ],
+  "test_dependencies": "reviewed standalone requirements; full root pins unchanged",
+  "design_contracts": {
+    "FL01": {
+      "path": "VCLP/sdk/functions/resources.json",
+      "git_blob_sha1": "6549f8508fc43c82ac4dc575b8d4ef49f4561345",
+      "contract": {
+        "schema_version": 1,
+        "work_package": "WP1.12",
+        "increment": "FL01",
+        "library_version": "0.1.0",
+        "scope": "source-level resource design; not target measurement",
+        "profiles": [
+          "IEEE754-binary32",
+          "IEEE754-binary64"
+        ],
+        "heap_allocation_calls": 0,
+        "mutable_library_globals": 0,
+        "library_lock_calls": 0,
+        "caller_workspace_bytes": 0,
+        "os_api_calls_in_library_source": 0,
+        "application_abi_changes": false,
+        "target_wcet_ns": null,
+        "target_stack_bytes": null,
+        "target_code_bytes": null,
+        "target_math_import_qualification": null,
+        "functions": [
+          {
+            "name": "clamp",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": 0,
+            "control_flow": "constant bounded",
+            "math_library_calls": []
+          },
+          {
+            "name": "lerp",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": 0,
+            "control_flow": "constant bounded",
+            "math_library_calls": []
+          },
+          {
+            "name": "bilerp",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": 0,
+            "control_flow": "three bounded lerp evaluations",
+            "math_library_calls": []
+          },
+          {
+            "name": "normalize",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": 0,
+            "control_flow": "constant bounded",
+            "math_library_calls": []
+          },
+          {
+            "name": "map",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": 0,
+            "control_flow": "one normalize and one lerp evaluation",
+            "math_library_calls": []
+          },
+          {
+            "name": "deadband",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": 0,
+            "control_flow": "constant bounded",
+            "math_library_calls": []
+          },
+          {
+            "name": "safe_div",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": 0,
+            "control_flow": "constant bounded plus implementation-specific FP divide and abs",
+            "math_library_calls": [
+              "fabsf",
+              "fabs"
+            ]
+          },
+          {
+            "name": "wrap_rad",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": 0,
+            "control_flow": "one remainder call; remainder implementation cost input dependent",
+            "math_library_calls": [
+              "fmodf",
+              "fmod"
+            ]
+          },
+          {
+            "name": "wrap_deg",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": 0,
+            "control_flow": "one remainder call; remainder implementation cost input dependent",
+            "math_library_calls": [
+              "fmodf",
+              "fmod"
+            ]
+          },
+          {
+            "name": "gain_offset",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": 0,
+            "control_flow": "constant bounded",
+            "math_library_calls": []
+          },
+          {
+            "name": "hysteresis_init",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": null,
+            "state_layout": "2 numeric fields + 2 uint32_t fields; sizeof measured per target",
+            "control_flow": "constant bounded",
+            "math_library_calls": []
+          },
+          {
+            "name": "hysteresis_reset",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": null,
+            "state_layout": "same as init",
+            "control_flow": "constant bounded",
+            "math_library_calls": []
+          },
+          {
+            "name": "hysteresis_step",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state_bytes": null,
+            "state_layout": "same as init",
+            "control_flow": "constant bounded; overlap check at most sizeof(state)+sizeof(uint32_t) pointer comparisons",
+            "math_library_calls": []
+          }
+        ],
+        "notes": [
+          "isfinite is a C math macro; compiler/runtime FP helper calls can differ per target",
+          "No claim about hidden target libm internals until target link and measurement",
+          "Actual host measurements in generated resource-report.json"
+        ]
+      }
+    },
+    "FL02": {
+      "path": "VCLP/sdk/functions/resources-fl02.json",
+      "git_blob_sha1": "28f33dd29ce4f5ab57260a7efc4ed0c69f54e5f6",
+      "contract": {
+        "schema_version": 1,
+        "work_package": "WP1.12",
+        "increment": "FL02",
+        "library_version": "0.2.0",
+        "scope": "source-level design; sizeof and host timing are separately measured",
+        "sample_profiles": [
+          "IEEE754-binary32",
+          "IEEE754-binary64",
+          "uint32-discrete"
+        ],
+        "accumulator_profile": "IEEE754-binary64 for both floating input profiles",
+        "max_window_samples": 65536,
+        "max_running_or_peak_samples": 4294967295,
+        "moving_exponent_bins": 32,
+        "heap_allocation_calls": 0,
+        "mutable_library_globals": 0,
+        "library_lock_calls": 0,
+        "os_api_calls_in_library_source": 0,
+        "application_abi_changes": false,
+        "target_wcet_ns": null,
+        "target_stack_bytes": null,
+        "target_code_bytes": null,
+        "target_math_import_qualification": null,
+        "physical_wcet_verified": false,
+        "functions": [
+          {
+            "family": "running",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state": "sizeof(vclp_fn_running_t)",
+            "workspace_bytes": 0,
+            "init_reset": "O(1)",
+            "step": "O(1)",
+            "get": "O(1)",
+            "math_calls": [
+              "fabs",
+              "ilogb",
+              "scalbn",
+              "sqrt"
+            ],
+            "counter": "uint32; reject next update at UINT32_MAX"
+          },
+          {
+            "family": "moving",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state": "sizeof(vclp_fn_moving_<profile>_t); 32 fixed bins",
+            "workspace_bytes": "capacity * sizeof(input_type)",
+            "max_workspace_f32": 262144,
+            "max_workspace_f64": 524288,
+            "init_reset": "O(1); clear fixed bin array, do not read/write ring",
+            "step": "O(1) in capacity; modify at most two bins and one ring element; fixed 32-bin rebase at ring wrap",
+            "get": "O(32) = O(1) in capacity",
+            "math_calls": [
+              "fabs",
+              "ilogb",
+              "sqrt"
+            ],
+            "counter": "bounded by capacity; no lifetime sample counter"
+          },
+          {
+            "family": "minmax",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state": "sizeof(vclp_fn_minmax_<profile>_t)",
+            "workspace_bytes": "2 * next_power_of_two(capacity) * sizeof(vclp_fn_minmax_node_<profile>_t)",
+            "max_workspace_f32": 1048576,
+            "max_workspace_f64": 2097152,
+            "init_reset": "O(next_power_of_two(capacity)); at most 131072 nodes",
+            "step": "O(log capacity); exactly ceil(log2(capacity)) parent updates, at most 16",
+            "get": "O(1)",
+            "math_calls": [],
+            "counter": "bounded by capacity; no lifetime sample counter"
+          },
+          {
+            "family": "edge",
+            "profiles": [
+              "discrete"
+            ],
+            "state": "sizeof(vclp_fn_edge_t)",
+            "workspace_bytes": 0,
+            "init_reset": "O(1)",
+            "step": "O(1)",
+            "math_calls": []
+          },
+          {
+            "family": "debounce",
+            "profiles": [
+              "discrete"
+            ],
+            "state": "sizeof(vclp_fn_debounce_t)",
+            "workspace_bytes": 0,
+            "init_reset": "O(1)",
+            "step": "O(1)",
+            "math_calls": [],
+            "counter": "consecutive samples; threshold in [1, UINT32_MAX]"
+          },
+          {
+            "family": "peak",
+            "profiles": [
+              "f32",
+              "f64"
+            ],
+            "state": "sizeof(vclp_fn_peak_t)",
+            "workspace_bytes": 0,
+            "init_reset": "O(1)",
+            "step": "O(1)",
+            "math_calls": [],
+            "counter": "uint32; reject next update at UINT32_MAX"
+          }
+        ],
+        "notes": [
+          "State and workspaces are caller-owned, nonoverlapping and not a wire/persistence format.",
+          "Native C/FP helpers and math-library imports must be qualified on each target; host symbol audit is not target proof.",
+          "Moving windows use a relatively large fixed state to avoid cancellation across widely separated exponent ranges; query and wrap cost are independent of capacity.",
+          "No external algorithm library is needed for FL02; future generic matrix/FFT/estimation work requires a library evaluation."
+        ]
+      }
+    },
+    "FL03": {
+      "path": "VCLP/sdk/functions/resources-fl03.json",
+      "git_blob_sha1": "d73c7922c24d6be95ea96e450df11f62a3f46473",
+      "contract": {
+        "schema_version": 1,
+        "work_package": "WP1.12",
+        "increment": "FL03",
+        "library_version": "0.3.0",
+        "step_arithmetic": {
+          "f32": "binary32",
+          "f64": "binary64"
+        },
+        "coefficient_design_and_stability_check": "binary64, then quantized-profile validation",
+        "heap_allocation_calls": 0,
+        "library_lock_calls": 0,
+        "mutable_library_globals": 0,
+        "os_api_calls_in_library_source": 0,
+        "application_abi_changes": false,
+        "step_transcendental_calls": 0,
+        "target_wcet_ns": null,
+        "target_stack_bytes": null,
+        "target_code_bytes": null,
+        "physical_wcet_verified": false,
+        "families": {
+          "smooth_pt1_exponential_complementary": {
+            "state": "2*T+uint32 marker, sizeof per target",
+            "workspace_bytes": 0,
+            "init_reconfigure_step": "O(1)",
+            "design_calls": [
+              "expm1"
+            ]
+          },
+          "highpass": {
+            "state": "3*T+uint32 marker",
+            "workspace_bytes": 0,
+            "init_reconfigure_step": "O(1)",
+            "design_calls": [
+              "exp"
+            ]
+          },
+          "rate": {
+            "state": "3*T+uint32 marker",
+            "workspace_bytes": 0,
+            "init_reconfigure_step": "O(1)"
+          },
+          "integrator": {
+            "state": "4*T+2*uint32",
+            "workspace_bytes": 0,
+            "init_reconfigure_step": "O(1)"
+          },
+          "differentiator": {
+            "state": "4*T+uint32 marker",
+            "workspace_bytes": 0,
+            "init_reconfigure_step": "O(1)"
+          },
+          "leaky_integrator": {
+            "state": "3*T+uint32 marker",
+            "workspace_bytes": 0,
+            "init_reconfigure_step": "O(1)",
+            "configuration_calls": [
+              "expm1"
+            ]
+          },
+          "biquad": {
+            "state": "7*T+uint32 marker",
+            "workspace_bytes": 0,
+            "init_reconfigure_step": "O(1)"
+          },
+          "cascade": {
+            "max_sections": 16,
+            "state": "16*sizeof(biquad)+2*uint32, sizeof per target",
+            "external_workspace_bytes": 0,
+            "atomic_step_scratch_bytes_f32": 128,
+            "atomic_step_scratch_bytes_f64": 256,
+            "step": "O(S), <=16 evaluation and <=16 commit iterations",
+            "init_reconfigure_reset": "O(S)"
+          },
+          "fir": {
+            "max_taps": 1024,
+            "state": "pointer+3*uint32, sizeof per target",
+            "workspace_elements": "2*N",
+            "max_workspace_bytes_f32": 8192,
+            "max_workspace_bytes_f64": 16384,
+            "step": "O(N), <=1024 products and <=1023 compensated adds",
+            "init_reconfigure_reset": "O(N)"
+          },
+          "sos_pt2_notch_design": {
+            "complexity": "O(1)",
+            "design_calls": [
+              "sin",
+              "cos"
+            ]
+          },
+          "butterworth_design": {
+            "max_order": 16,
+            "max_sections": 8,
+            "complexity": "O(order), <=8 section designs",
+            "output_elements": "ceil(order/2)",
+            "staging_bytes_f32": 160,
+            "staging_bytes_f64": 320,
+            "design_calls": [
+              "sin",
+              "cos"
+            ]
+          }
+        },
+        "notes": [
+          "sizeof includes target-specific padding; actual host sizes are measured",
+          "scratch sizes are array storage only, not full stack frames",
+          "compiler memory helpers and target FP support/imports separately qualified",
+          "resource bounds not physical WCET"
+        ]
+      }
+    },
+    "FL04": {
+      "path": "VCLP/sdk/functions/resources-fl04.json",
+      "git_blob_sha1": "50dd1c3ba8926a74f551d1543af90999a6d32866",
+      "contract": {
+        "schema_version": 1,
+        "work_package": "WP1.12",
+        "increment": "FL04",
+        "library_version": "0.4.0",
+        "profiles": [
+          "binary32",
+          "binary64"
+        ],
+        "cyclic_precision": {
+          "f32": "binary32",
+          "f64": "binary64"
+        },
+        "coefficient_transcendental_precision": "binary64",
+        "heap_allocation_calls": 0,
+        "mutable_library_globals": 0,
+        "library_lock_calls": 0,
+        "os_api_calls": 0,
+        "caller_workspace_bytes": 0,
+        "sample_counter_max_successful_updates_per_epoch": 18446744073709552000,
+        "functions": [
+          {
+            "name": "pid_prepare",
+            "complexity": "O(1)",
+            "transcendental_calls_max": 1,
+            "imports_allowed": [
+              "expm1"
+            ]
+          },
+          {
+            "name": "pid_init",
+            "complexity": "O(1)",
+            "transcendental_calls_max": 0
+          },
+          {
+            "name": "pid_reset",
+            "complexity": "O(1)",
+            "transcendental_calls_max": 0
+          },
+          {
+            "name": "pid_reconfigure",
+            "complexity": "O(1)",
+            "transcendental_calls_max": 0
+          },
+          {
+            "name": "pid_step",
+            "complexity": "O(1)",
+            "transcendental_calls_max": 0,
+            "dynamic_loops": 0,
+            "maximum_external_feedback_delay_samples": 1
+          }
+        ],
+        "target_wcet_ns": null,
+        "target_stack_bytes": null,
+        "target_code_bytes": null,
+        "physical_wcet_verified": false,
+        "notes": [
+          "Compiler-generated memcpy/memset or FP helpers may vary by target",
+          "State layout is a native source contract, not serialized ABI",
+          "Host measurements recorded separately; stack frames exclude external libm call chains"
+        ]
+      }
+    },
+    "FL05": {
+      "path": "VCLP/sdk/functions/resources-fl05.json",
+      "git_blob_sha1": "bb3f785e693ba40fd3f08002994d47caa8e663f7",
+      "contract": {
+        "schema_version": 1,
+        "work_package": "WP1.12",
+        "increment": "FL05",
+        "library_version": "0.5.0",
+        "storage_profiles": [
+          "binary32",
+          "binary64"
+        ],
+        "internal_arithmetic": "binary64 for both profiles; no contraction",
+        "max_state_dimension": 8,
+        "max_measurement_dimension": 4,
+        "max_matrix_dimension": 8,
+        "state": "16 bytes header plus 72*T, sizeof/padding measured per target",
+        "diagnostics": "16 bytes header plus 53*T, sizeof/padding measured per target",
+        "scratch_binary64_elements": 508,
+        "scratch_bytes": 4064,
+        "scratch_semantics": "caller owned, disposable; unspecified after every operation, not a persistent result; nonoverlap required",
+        "state_and_diagnostics_error_atomic": true,
+        "heap_allocation_calls": 0,
+        "library_lock_calls": 0,
+        "mutable_library_globals": 0,
+        "os_api_calls_in_library_source": 0,
+        "application_abi_changes": false,
+        "math_calls": [
+          "sqrt",
+          "fabs"
+        ],
+        "target_wcet_ns": null,
+        "target_stack_bytes": null,
+        "target_code_bytes": null,
+        "physical_wcet_verified": false,
+        "complexity": {
+          "matrix_multiply": "O(r*k*c), <=512 products",
+          "vector_dot_norm": "O(n), <=8 elements, norm uses one sqrt",
+          "matrix_add_transpose": "O(r*c), <=64 elements",
+          "gram": "O(r*r*c), <=288 products",
+          "covariance_validation": "O(n^3), <=8 diagonal pivots; fixed scratch in stack",
+          "cholesky": "O(n^3), <=8 square roots and <=84 inner products",
+          "triangular_solve": "O(n^2), <=28 subtract-products",
+          "prediction": "O(N^3); 2 matrix products, 3 covariance validations, 1 matrix-vector product unless model supplied",
+          "correction": "O(N^3 + N^2*M + N*M^2 + M^3); <=8 gain solves of dimension <=4; 3 covariance validations; Joseph update",
+          "alpha_beta_cv_model_quaternion_imu": "O(1)"
+        },
+        "notes": [
+          "fixed-size scratch can be reused sequentially, not concurrently",
+          "diagnostics storage and native stack staging are distinct",
+          "host timings are batch means, not WCET",
+          "no external native math library adopted"
+        ]
+      }
+    },
+    "FL06": {
+      "path": "VCLP/sdk/functions/resources-fl06.json",
+      "git_blob_sha1": "fb26e9dbf562fa88ec789ab6fd81e2dad2761134",
+      "contract": {
+        "schema_version": 1,
+        "work_package": "WP1.12",
+        "increment": "FL06",
+        "library_version": "0.6.0",
+        "profiles": [
+          "binary32",
+          "binary64"
+        ],
+        "internal_arithmetic": "binary64 for both profiles; floating outputs narrowed after finite/range checks",
+        "workspace_bytes": 0,
+        "heap_allocation_calls": 0,
+        "library_lock_calls": 0,
+        "mutable_library_globals": 0,
+        "os_api_calls_in_library_source": 0,
+        "application_abi_changes": false,
+        "target_wcet_ns": null,
+        "target_stack_bytes": null,
+        "target_code_bytes": null,
+        "physical_wcet_verified": false,
+        "families": {
+          "vehicle_dynamics": {
+            "state_bytes": 0,
+            "complexity": "O(1)",
+            "math_calls": [
+              "atan2",
+              "sin",
+              "cos",
+              "tan"
+            ]
+          },
+          "powertrain": {
+            "state_bytes": 0,
+            "complexity": "O(1)"
+          },
+          "signed_integral": {
+            "state": "sizeof(vclp_fn_eng_integral_t); 5 binary64 values and uint32 marker",
+            "init_step": "O(1)",
+            "staging": "one state; at most two signed segment areas"
+          },
+          "battery": {
+            "state": "sizeof(vclp_fn_eng_battery_t); two integral states, 5 binary64 values and uint32 marker",
+            "init_step": "O(1)",
+            "staging": "one battery state; at most two integral updates; check interior SOC extremum"
+          },
+          "thermal": {
+            "state_bytes": 0,
+            "complexity": "O(1)",
+            "math_calls": [
+              "expm1"
+            ],
+            "reuse": "vclp_fn_lerp_f64"
+          },
+          "brakes": {
+            "state_bytes": 0,
+            "complexity": "O(1)",
+            "energy_state": "same signed integral state"
+          },
+          "measurement": {
+            "state_bytes": 0,
+            "complexity": "O(1)"
+          },
+          "force_and_limit_helpers": {
+            "state_bytes": 0,
+            "complexity": "O(1)",
+            "math_calls": [
+              "hypot"
+            ]
+          }
+        },
+        "notes": [
+          "No dynamic iteration; finite argument validation has at most seven floating values per public call.",
+          "All state is caller-owned; actual sizeof, object code, imports, stack frames and block timings are measured on host by run_tests.py.",
+          "No target timing guarantee; transcendental implementations and stack call chains must be qualified on each target.",
+          "Native source reuses FL01 safe division and interpolation; no external native algorithm library."
+        ]
+      }
+    },
+    "FL07": {
+      "path": "VCLP/sdk/functions/resources-fl07.json",
+      "git_blob_sha1": "01ebe3c9b2c3ec171cbf7dd7b688438ed23b2147",
+      "contract": {
+        "schema_version": 1,
+        "work_package": "WP1.12",
+        "increment": "FL07",
+        "library_version": "0.7.0",
+        "profiles": [
+          "binary32",
+          "binary64"
+        ],
+        "internal_arithmetic": "native profile for lookup and range/tolerance checks; binary64 rate after exact integer elapsed time",
+        "timestamp_storage_bits": 64,
+        "sequence_storage_bits": 32,
+        "quality_storage_bits": 8,
+        "workspace_bytes": 0,
+        "heap_allocation_calls": 0,
+        "library_lock_calls": 0,
+        "mutable_library_globals": 0,
+        "os_api_calls_in_library_source": 0,
+        "application_abi_changes": false,
+        "max_lookup_axis": 64,
+        "max_lookup_cells": 4096,
+        "max_vote_sensors": 5,
+        "max_vote_subsets": 31,
+        "families": {
+          "lookup": {
+            "state_bytes": 0,
+            "complexity": "O(nx*ny+nx+ny) full validation plus O(log nx+log ny) search",
+            "max_axis_bisections": 6,
+            "caller_table_payload_bytes_max_f32": 16896,
+            "caller_table_payload_bytes_max_f64": 33792
+          },
+          "quality": {
+            "state_bytes": 0,
+            "complexity": "O(1)"
+          },
+          "fallback": {
+            "state": "sizeof(vclp_fn_fallback_{profile}_t)",
+            "complexity": "O(1)",
+            "staging": "one state and one result"
+          },
+          "monitor": {
+            "state": "sizeof(vclp_fn_monitor_{profile}_t)",
+            "complexity": "O(1)",
+            "staging": "one state and one result"
+          },
+          "vote": {
+            "state_bytes": 0,
+            "complexity": "O(2^n*n+n^2), n<=5",
+            "staging": "five views, five masks and one result"
+          }
+        },
+        "target_wcet_ns": null,
+        "target_stack_bytes": null,
+        "target_code_bytes": null,
+        "physical_wcet_verified": false,
+        "notes": [
+          "C caller supplies valid aligned objects and table extents; no native dependency beyond C standard library and FL01.",
+          "Measured host structure sizes, code, stack frames and block timings are evidence, not target qualification."
+        ]
+      }
+    }
+  },
+  "host_sizes": {
+    "FL01": {
+      "state_alignment_bytes": {
+        "hysteresis_f32": 4,
+        "hysteresis_f64": 8
+      },
+      "state_bytes": {
+        "hysteresis_f32": 16,
+        "hysteresis_f64": 24
+      }
+    },
+    "FL02": {
+      "state_bytes": {
+        "debounce": 20,
+        "edge": 8,
+        "minmax_f32": 32,
+        "minmax_f64": 32,
+        "moving_f32": 2336,
+        "moving_f64": 2336,
+        "peak": 32,
+        "running": 112
+      },
+      "workspace_max_bytes": {
+        "minmax_f32": 1048576,
+        "minmax_f64": 2097152,
+        "moving_f32": 262144,
+        "moving_f64": 524288
+      }
+    },
+    "FL03": {
+      "fir_workspace_max_bytes": {
+        "f32": 8192,
+        "f64": 16384
+      },
+      "state_bytes": {
+        "biquad": {
+          "f32": 32,
+          "f64": 64
+        },
+        "cascade": {
+          "f32": 520,
+          "f64": 1032
+        },
+        "diff": {
+          "f32": 20,
+          "f64": 40
+        },
+        "fir": {
+          "f32": 24,
+          "f64": 24
+        },
+        "highpass": {
+          "f32": 16,
+          "f64": 32
+        },
+        "integrator": {
+          "f32": 24,
+          "f64": 40
+        },
+        "leaky": {
+          "f32": 16,
+          "f64": 32
+        },
+        "rate": {
+          "f32": 16,
+          "f64": 32
+        },
+        "smooth": {
+          "f32": 12,
+          "f64": 24
+        }
+      }
+    },
+    "FL04": {
+      "input_bytes": {
+        "f32": 40,
+        "f64": 56
+      },
+      "output_bytes": {
+        "f32": 48,
+        "f64": 80
+      },
+      "prepared_bytes": {
+        "f32": 76,
+        "f64": 144
+      },
+      "state_bytes": {
+        "f32": 128,
+        "f64": 224
+      },
+      "workspace_bytes": 0
+    },
+    "FL05": {
+      "alpha_beta_state_bytes": {
+        "f32": 32,
+        "f64": 56
+      },
+      "diagnostics_bytes": {
+        "f32": 232,
+        "f64": 440
+      },
+      "scratch_bytes": 4064,
+      "state_bytes": {
+        "f32": 304,
+        "f64": 592
+      }
+    },
+    "FL06": {
+      "state_bytes": {
+        "battery": 144,
+        "integral": 48
+      }
+    },
+    "FL07": {
+      "sizes": [
+        {
+          "fallback_bytes": 272,
+          "lookup_bytes": 40,
+          "monitor_bytes": 192,
+          "observation_bytes": 48,
+          "operation": "sizes",
+          "profile": "f32",
+          "selection_bytes": 192
+        },
+        {
+          "fallback_bytes": 272,
+          "lookup_bytes": 40,
+          "monitor_bytes": 216,
+          "observation_bytes": 48,
+          "operation": "sizes",
+          "profile": "f64",
+          "selection_bytes": 192
+        }
+      ]
+    }
+  },
+  "host_measurements": {
+    "gcc-14.2.0-release": {
+      "archive_bytes": 277870,
+      "text_bytes": 180813,
+      "max_stack_frame_by_translation_unit": {
+        "conditioning.c": 656,
+        "control.c": 416,
+        "engineering.c": 224,
+        "estimation.c": 1512,
+        "events.c": 8,
+        "filters.c": 448,
+        "functions.c": 32,
+        "statistics.c": 336
+      },
+      "external_imports": [
+        "atan2",
+        "exp",
+        "expm1",
+        "fmod",
+        "fmodf",
+        "hypot",
+        "ilogb",
+        "memcpy",
+        "memset",
+        "scalbn",
+        "sin",
+        "sincos",
+        "sqrt",
+        "tan"
+      ],
+      "benchmark_summary": {
+        "FL01": {
+          "benchmark_cases": 26,
+          "min_median_ns": 3.2488,
+          "max_median_ns": 12.94965
+        },
+        "FL02": {
+          "benchmark_cases": 40,
+          "min_median_ns": 3.2493,
+          "max_median_ns": 437.94455
+        },
+        "FL03": {
+          "benchmark_cases": 88,
+          "min_median_ns": 3.2488,
+          "max_median_ns": 4297.7645
+        },
+        "FL04": {
+          "benchmark_cases": 12,
+          "min_median_ns": 14.16895,
+          "max_median_ns": 50.6225
+        },
+        "FL05": {
+          "benchmark_cases": 42,
+          "min_median_ns": 58.436523,
+          "max_median_ns": 6221.879883
+        },
+        "FL06": {
+          "benchmark_cases": 18,
+          "min_median_ns": 1.62445,
+          "max_median_ns": 55.1016
+        },
+        "FL07": {
+          "benchmark_cases": 12,
+          "min_median_ns": 14.3522,
+          "max_median_ns": 2576.5488
+        }
+      },
+      "full_resource_report_sha256": "4b32788cc06574ce59917ac77161308c7b4c2c83f3605e8e8a38bd6c7a9b2240"
+    },
+    "clang-17.0.0-release": {
+      "archive_bytes": 266214,
+      "text_bytes": 155297,
+      "max_stack_frame_by_translation_unit": {
+        "conditioning.c": 600,
+        "control.c": 248,
+        "engineering.c": 232,
+        "estimation.c": 1608,
+        "events.c": 0,
+        "filters.c": 392,
+        "functions.c": 24,
+        "statistics.c": 280
+      },
+      "external_imports": [
+        "atan2",
+        "cos",
+        "exp",
+        "expm1",
+        "fmod",
+        "fmodf",
+        "hypot",
+        "ilogb",
+        "memcpy",
+        "memmove",
+        "memset",
+        "scalbn",
+        "sin",
+        "sqrt",
+        "tan"
+      ],
+      "benchmark_summary": {
+        "FL01": {
+          "benchmark_cases": 26,
+          "min_median_ns": 3.2488,
+          "max_median_ns": 16.33065
+        },
+        "FL02": {
+          "benchmark_cases": 40,
+          "min_median_ns": 4.8737,
+          "max_median_ns": 515.9906
+        },
+        "FL03": {
+          "benchmark_cases": 88,
+          "min_median_ns": 3.24885,
+          "max_median_ns": 4284.2865
+        },
+        "FL04": {
+          "benchmark_cases": 12,
+          "min_median_ns": 15.4529,
+          "max_median_ns": 90.15835
+        },
+        "FL05": {
+          "benchmark_cases": 42,
+          "min_median_ns": 39.443359,
+          "max_median_ns": 6412.765625
+        },
+        "FL06": {
+          "benchmark_cases": 18,
+          "min_median_ns": 2.5548,
+          "max_median_ns": 87.51345
+        },
+        "FL07": {
+          "benchmark_cases": 12,
+          "min_median_ns": 15.515,
+          "max_median_ns": 6024.0584
+        }
+      },
+      "full_resource_report_sha256": "bdf373d43ea964682676591ce4414a98c2056dde7a8cc3e70d7d3e5393f27e6f"
+    }
+  },
+  "linked_probes": {
+    "scope": "GCC isolated parent CMake probe, complete executable sections; not incremental library-only size",
+    "c_gain_offset": {
+      "text_bytes": 8778,
+      "rodata_bytes": 216,
+      "library_symbols": 26
+    },
+    "cpp_engineering": {
+      "text_bytes": 34490,
+      "rodata_bytes": 416,
+      "library_symbols": 110
+    },
+    "native_capture": {
+      "text_bytes": 73538,
+      "rodata_bytes": 1240,
+      "library_symbols": 53
+    }
+  },
+  "target": {
+    "wcet_ns": null,
+    "stack_bytes": null,
+    "code_bytes": null,
+    "physical_wcet_verified": false,
+    "scheduling_interference": null
+  },
+  "admission": {
+    "existing_evaluator": "VCLP/core/admission/resources.py",
+    "host_example": "VCLP/ci/check_function_library_admission.py",
+    "mapping": {
+      "state_bytes": "sum persistent instances, diagnostics and retained configuration; measure target ABI before admission",
+      "workspace_bytes": "sum concurrent workspaces; share only proven non-overlapping lifetimes; caller tables counted separately",
+      "stack_bytes": "explicit application stack budget, not maximum individual compiler frame",
+      "execution_budget_ns": "explicit task declaration; never populated by host timing"
+    },
+    "physical_timing": "UNKNOWN"
+  },
+  "notes": [
+    "Benchmark ranges are minima/maxima of per-case median batch means across heterogeneous operations; not per-call WCET.",
+    "Full individual benchmark rows, stack frame records, imports and source hashes are in the FL08 host evidence archive.",
+    "C and C++ probes link archive members on demand, not individual function sections. No application links the library implicitly.",
+    "All seven design contracts are copied unchanged from the reviewed source revision."
+  ]
+}

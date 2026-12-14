@@ -17,6 +17,7 @@ extern "C" const vclp_app_desc_v1_t* reference_energy();
 
 namespace {
 using namespace vclp;
+constexpr std::uint32_t sensor_generation = 1;
 
 bool read_hex(std::string_view text, std::span<std::uint8_t> bytes) {
     if (text.size() != bytes.size() * 2) return false;
@@ -49,6 +50,7 @@ struct App {
     std::uint64_t next_ns = 0;
     unsigned deadline_misses = 0;
     unsigned generation = 1, variant = 0, retired_tx = 0;
+    std::uint32_t peer_generation = 1, peer_epoch = 0;
     bool bus_off = false;
     std::uint64_t gain_bits = std::bit_cast<std::uint64_t>(1.0), pending_gain = gain_bits;
 
@@ -59,7 +61,7 @@ struct App {
         : plan(reference_apps[index]), store(store), identity{boot, 10, std::uint8_t(plan.node),
           std::uint8_t(plan.core), plan.task}, route{plan.tx, std::uint8_t(plan.core), 6},
           tx(std::make_unique<can::TxPort>(1, 4, std::span{&route, 1})),
-          rx(store, 1, 1, plan.core, plan.rx, false, {}, {{static_cast<std::uint16_t>(plan.input),
+          rx(store, 1, sensor_generation, plan.core, plan.rx, false, {}, {{static_cast<std::uint16_t>(plan.input),
              plan.field, plan.factor, plan.offset, {}}}) {
         if (!store.configure(plan.input, 1, 10) || !store.configure(plan.output, 2, 10) ||
             (plan.peer != 65536 && !store.configure(plan.peer, 3, 10)))
@@ -132,7 +134,8 @@ struct Replacement {
         tx->controller(app.plan.core, app.bus_off);
         return loader.load_initialized({generation, tag}, descriptor, bindings, app.store, app.ring,
             {.inputs=2, .outputs=1, .can_requests=1}, app.identity,
-            *app.loader.parameter_revision(), std::span{&gain, 1}) == VCLP_OK && loader.attach_can(*tx);
+            *app.loader.parameter_revision(), std::span{&gain, 1}) == VCLP_OK &&
+            loader.bind_input_generation(app.plan.input, sensor_generation) && loader.attach_can(*tx);
     }
 
     bool activate(App& app, std::uint64_t now) {
@@ -290,12 +293,29 @@ int main() {
             if (!(std::cin >> now >> deadline_met) || deadline_met > 1 || now < last_step ||
                 !app.step(now, deadline_met != 0)) return 1;
             last_step = now;
+        } else if (command == "peer-bind") {
+            vclp::signal_store::Value reset{.quality=vclp::signal_store::kQualitySourceReset, .type=10};
+            if (app.plan.peer == 65536 || !(std::cin >> reset.generation >> reset.epoch >> reset.source_ns))
+                return 1;
+            if (reset.generation < app.peer_generation || reset.epoch <= app.peer_epoch) {
+                std::cout << "stale\n" << std::flush;
+                continue;
+            }
+            if (!app.loader.bind_input_generation(app.plan.peer, reset.generation) ||
+                !app.store.publish(app.plan.peer, 3, reset)) return 1;
+            app.peer_generation = reset.generation;
+            app.peer_epoch = reset.epoch;
+            std::cout << "mirrored\n";
         } else if (command == "peer") {
             vclp::signal_store::Value value{.type = 10};
             unsigned quality;
             if (app.plan.peer == 65536 ||
                 !(std::cin >> value.source_seq >> value.epoch >> value.source_ns >> quality >> value.bits >> value.generation) ||
                 quality > 127 || !std::isfinite(std::bit_cast<double>(value.bits))) return 1;
+            if (value.generation != app.peer_generation || value.epoch != app.peer_epoch) {
+                std::cout << "stale\n" << std::flush;
+                continue;
+            }
             value.quality = quality;
             if (!app.store.publish(app.plan.peer, 3, value)) return 1;
             std::cout << "mirrored\n";

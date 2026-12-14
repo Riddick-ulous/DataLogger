@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "work_package": "WP1.12",
+  "increment": "FL01",
+  "library_version": "0.1.0",
+  "status": "PASS",
+  "target": "host",
+  "backend": "Linux x86_64",
+  "base_commit": "34a1aa38b6cd65e0a67ab29e337abe5612e3c367",
+  "tested_repository_commit": null,
+  "hw_revision": null,
+  "catalog_hash": null,
+  "deployment_hash": null,
+  "seed": 42,
+  "load_profile": "standalone FL01",
+  "provenance": "Summary of previously executed standalone tests in VCLP_FL01_0.1.0.zip, not a new test execution on a Git checkout. Every original payload file transferred to GitHub matches its local Git blob SHA. Full original reports remain in the downloadable development package.",
+  "source_git_blob_sha1": {
+    "CMakeLists.txt": "eb52d855fbb39cb11b8914c04b060b9b3597ae39",
+    "README.md": "cfd3b63c359482e7586a8c916a7d8e56d731d9de",
+    "include/vclp/functions/functions.h": "e7eca1783fecde95eb4d6a7c711b331bb0376005",
+    "include/vclp/functions/math.h": "36989f3de4faae6a3b228bd3ba332c7fa75ea11b",
+    "include/vclp/functions/signal.h": "8e095dd3c0bd63c646fbe704c8b04a22a0f8d6e6",
+    "include/vclp/functions/types.h": "013537bf7cd3744ecb5a96bb06a9fb0cc956c308",
+    "resources.json": "6549f8508fc43c82ac4dc575b8d4ef49f4561345",
+    "src/functions.c": "b0b2b94bc4296b0455eb10dec0f6aa84dcbb2c66",
+    "src/functions_impl.inc": "077cf08000cb33a703ff7e7212505d21ffc4362f",
+    "tests/benchmark.cpp": "436a1f498176ad6870954f123d3ceaedb0ee3e2a",
+    "tests/golden_vectors.h": "f87f186eee85ec323f7915520ba747d0ea9f27bd",
+    "tests/test_cpp.cpp": "be9a91407fc48ef1eb60b18c1e965c9ab522eb53",
+    "tests/test_unit.c": "03451b3297258dc2c3ea63e44f8efac39b0f7d23",
+    "tests/test_vectors.c": "4da323c2697bf9c78ef83f64639e5e2535d713b6",
+    "tests/unit_impl.inc": "672ec204ef6e88947000ec9f7889d76f48efbd4b",
+    "tools/generate_vectors.py": "4b6efe34c254a789d218616e56b8f5438b162d26",
+    "tools/run_tests.py": "93a5d45ae62e9281ab893a93559333a52811bf7a"
+  },
+  "toolchain_common": {
+    "cmake": "3.31.6",
+    "generator": "Ninja"
+  },
+  "runs": [
+    {
+      "configuration": "gcc-release",
+      "compiler": "GNU 14.2.0",
+      "config": "Release",
+      "sanitizers": false,
+      "duration_seconds": 7.369168332999948,
+      "tests": [
+        {
+          "id": "FL01.unit.math",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.errors",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.hysteresis",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.extremes",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.reproducibility",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.standalone.cpp",
+          "status": "PASS"
+        }
+      ],
+      "test_counts": {
+        "PASS": 8,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "original_report_sha256": "ea165ed64230a6ce3c56ed1835f128391af9094b9ec92c285d8b058dad0b11b9",
+      "original_resource_report_sha256": "ed067aff16b7f843737e5f1c064b14fc6a125ddb566ee6f205bf8ed85c2a01b9",
+      "archive_bytes": 16814,
+      "text_bytes": 8442,
+      "data_bytes": 0,
+      "bss_bytes": 0,
+      "benchmark_status": "PASS",
+      "symbol_audit": {
+        "status": "PASS",
+        "undefined_symbols": [
+          "fmod",
+          "fmodf"
+        ],
+        "mutable_symbols": [],
+        "unexpected_imports": []
+      },
+      "state_bytes": {
+        "hysteresis_f32": 16,
+        "hysteresis_f64": 24
+      }
+    },
+    {
+      "configuration": "clang-release",
+      "compiler": "Clang 17.0.0",
+      "config": "Release",
+      "sanitizers": false,
+      "duration_seconds": 9.032288584999947,
+      "tests": [
+        {
+          "id": "FL01.unit.math",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.errors",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.hysteresis",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.extremes",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.reproducibility",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.standalone.cpp",
+          "status": "PASS"
+        }
+      ],
+      "test_counts": {
+        "PASS": 8,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "original_report_sha256": "d8748c0d193ad3cc8a61723de4e437dd064a51773afdddeb4c92321083a79c65",
+      "original_resource_report_sha256": "bdf40730465fdc586e7a82df1c2ea93c0f35affc68e4022860e806e6b71df869",
+      "archive_bytes": 15918,
+      "text_bytes": 6730,
+      "benchmark_status": "PASS",
+      "symbol_audit": {
+        "status": "PASS",
+        "undefined_symbols": [
+          "fmod",
+          "fmodf"
+        ],
+        "mutable_symbols": [],
+        "unexpected_imports": []
+      },
+      "state_bytes": {
+        "hysteresis_f32": 16,
+        "hysteresis_f64": 24
+      }
+    },
+    {
+      "configuration": "clang-sanitized",
+      "compiler": "Clang 17.0.0",
+      "config": "Debug",
+      "sanitizers": true,
+      "duration_seconds": 6.955698681000058,
+      "tests": [
+        {
+          "id": "FL01.unit.math",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.errors",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.hysteresis",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.unit.extremes",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f32",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.f64",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.reference.reproducibility",
+          "status": "PASS"
+        },
+        {
+          "id": "FL01.standalone.cpp",
+          "status": "PASS"
+        }
+      ],
+      "test_counts": {
+        "PASS": 8,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "original_report_sha256": "7f4c107c3e2ecce1412c254736ac432769354be30704a04f557a291d02cefb95",
+      "original_resource_report_sha256": "ba7ecc99ca7a6917eed7814f1e0d00442c5d46e023dae0674fc825b35b060447",
+      "archive_bytes": 61006,
+      "benchmark_status": "SKIP",
+      "symbol_audit": {
+        "status": "SKIP",
+        "reason": "sanitizer-instrumented build"
+      }
+    }
+  ],
+  "golden_vectors": {
+    "f32": 1280,
+    "f64": 1280,
+    "seed": 42,
+    "status": "PASS"
+  },
+  "target_wcet_ns": null,
+  "target_stack_bytes": null,
+  "target_code_bytes": null,
+  "physical_wcet_verified": false,
+  "acceptance": {
+    "AC-1.12-01": "PARTIAL_NOT_CLOSED",
+    "REG-16": "NOT_RUN",
+    "G4_physical": "NOT_RUN"
+  },
+  "full_repository_validation": "NOT_RUN",
+  "windows": "NOT_RUN",
+  "arm": "NOT_RUN"
+}

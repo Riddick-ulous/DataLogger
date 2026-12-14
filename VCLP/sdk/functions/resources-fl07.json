@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "work_package": "WP1.12",
+  "increment": "FL07",
+  "library_version": "0.7.0",
+  "profiles": ["binary32", "binary64"],
+  "internal_arithmetic": "native profile for lookup and range/tolerance checks; binary64 rate after exact integer elapsed time",
+  "timestamp_storage_bits": 64,
+  "sequence_storage_bits": 32,
+  "quality_storage_bits": 8,
+  "workspace_bytes": 0,
+  "heap_allocation_calls": 0,
+  "library_lock_calls": 0,
+  "mutable_library_globals": 0,
+  "os_api_calls_in_library_source": 0,
+  "application_abi_changes": false,
+  "max_lookup_axis": 64,
+  "max_lookup_cells": 4096,
+  "max_vote_sensors": 5,
+  "max_vote_subsets": 31,
+  "families": {
+    "lookup": {"state_bytes": 0, "complexity": "O(nx*ny+nx+ny) full validation plus O(log nx+log ny) search", "max_axis_bisections": 6, "caller_table_payload_bytes_max_f32": 16896, "caller_table_payload_bytes_max_f64": 33792},
+    "quality": {"state_bytes": 0, "complexity": "O(1)"},
+    "fallback": {"state": "sizeof(vclp_fn_fallback_{profile}_t)", "complexity": "O(1)", "staging": "one state and one result"},
+    "monitor": {"state": "sizeof(vclp_fn_monitor_{profile}_t)", "complexity": "O(1)", "staging": "one state and one result"},
+    "vote": {"state_bytes": 0, "complexity": "O(2^n*n+n^2), n<=5", "staging": "five views, five masks and one result"}
+  },
+  "target_wcet_ns": null,
+  "target_stack_bytes": null,
+  "target_code_bytes": null,
+  "physical_wcet_verified": false,
+  "notes": ["C caller supplies valid aligned objects and table extents; no native dependency beyond C standard library and FL01.", "Measured host structure sizes, code, stack frames and block timings are evidence, not target qualification."]
+}

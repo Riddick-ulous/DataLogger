@@ -41,3 +41,35 @@ libraries are absent.
 If the pinned libraries are missing, the MDF runner exits nonzero and still
 records per-case import errors, diagnostics and `null` dependency versions.
 
+## FL08 integration qualification
+
+Use the pinned central host toolchain on Linux. Provision the interpreters
+separately because the FL03–FL07 oracles and MDF use different NumPy pins.
+Install `sdk/functions/requirements-fl03.txt` in the Function Library
+environment. Install `ci/mdf-poc-requirements.txt` and
+`engineering/ui/requirements.txt` in the MDF environment.
+
+```sh
+python ci/run_fl08.py --out /path/outside/repository/fl08 \
+  --fl-python /path/to/fl-env/bin/python --mdf-python /path/to/mdf-env/bin/python \
+  --xcplite /path/to/pinned/XCPlite --cdf-dtd /path/to/cdf_v2.0.0.sl.dtd
+```
+
+The runner operates on the committed HEAD in a disposable checkout. It
+invokes the published FL01–FL07 Evidence Runner and executes two clean central
+host builds. One explicitly disables the optional Function Library. The other
+enables REG-16 and the link probes and must also run every test from the
+disabled build. The runner retains the disabled build's report and JUnit results
+separately. It also executes the existing unittest suites, resource admission
+check and selective REG-14. Keep its JSON, command logs and verified sessions
+together. The functional checks compare exact
+observations and identities. The writer queue peak is a per-run measurement
+that can change with host scheduling.
+
+The runner admits the qualified Linux x86-64 XCPlite profile documented in
+[`third_party/xcplite/README.md`](../third_party/xcplite/README.md) and checks
+the rebuilt shared library against the reference SHA-256 before any test
+uses it. A hash mismatch fails qualification. A different toolchain or
+configuration is reported separately as `UNQUALIFIED` with the observed
+build profile and binary hash.
+

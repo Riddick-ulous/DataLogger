@@ -127,6 +127,9 @@ public:
     bool select_input(std::uint16_t slot, const std::optional<signal_store::Replacement>& replacement) noexcept {
         return snapshot_.select(slot, replacement);
     }
+    bool bind_input_generation(std::uint16_t slot, std::uint32_t generation) noexcept {
+        return snapshot_.bind_generation(slot, generation);
+    }
     std::optional<signal_store::Value> captured_input(std::uint16_t slot) const noexcept {
         return snapshot_.captured(slot);
     }
