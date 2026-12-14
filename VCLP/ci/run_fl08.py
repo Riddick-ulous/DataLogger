@@ -5,6 +5,7 @@ from hashlib import file_digest
 import json
 import os
 from pathlib import Path
+import platform
 import shutil
 import subprocess
 
@@ -15,6 +16,24 @@ SUITES = ("app_state", "calibration", "catalog", "deployment", "engineering",
           "sil", "standards", "virtual_ecu", "wire")
 REG16 = {"REG16.native_prefix", "REG16.authorized_capture", "REG16.connected_mdf"}
 LINK = {"function_library_link_c", "function_library_link_cpp"}
+XCPLITE_SHA256 = "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183"
+XCPLITE_QUALIFIED_PROFILE = {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cmake": "cmake version 4.5.1",
+    "c_compiler": "(Debian 14.2.0-19) 14.2.0",
+    "cxx_compiler": "(Debian 14.2.0-19) 14.2.0",
+    "linker": "GNU ld (GNU Binutils for Debian) 2.44",
+    "CMAKE_GENERATOR": "Unix Makefiles",
+    "CMAKE_BUILD_TYPE": "Release",
+    "BUILD_SHARED_LIBS": "ON",
+    "XCPLITE_CONFIGURATION": "default",
+    "XCPLITE_CFG_OVERRIDE": "",
+    "CMAKE_C_FLAGS": "",
+    "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG",
+    "CMAKE_SHARED_LINKER_FLAGS": "",
+    "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "",
+}
 
 
 def hashes(root, paths):
@@ -39,6 +58,33 @@ def pins(python, paths):
     if actual != expected:
         raise ValueError(f"{python}: dependency versions differ from pins: {actual}")
     return actual
+
+
+def xcplite_profile(build):
+    def version(executable):
+        return subprocess.check_output([executable, "--version"], text=True).splitlines()[0]
+
+    cache = {}
+    for line in (build / "CMakeCache.txt").read_text().splitlines():
+        if line and not line.startswith(("#", "//")):
+            key_type, _, value = line.partition("=")
+            cache[key_type.partition(":")[0]] = value
+    observed = {name: " ".join(cache[name].split()) for name in XCPLITE_QUALIFIED_PROFILE if name in cache}
+    observed.update(system=platform.system(), machine=platform.machine(), cmake=version("cmake"),
+                    c_compiler=version(cache["CMAKE_C_COMPILER"]).partition(" ")[2],
+                    cxx_compiler=version(cache["CMAKE_CXX_COMPILER"]).partition(" ")[2],
+                    linker=version(cache["CMAKE_LINKER"]))
+    return observed
+
+
+def xcplite_verification(profile, sha256):
+    unmatched = [name for name, value in XCPLITE_QUALIFIED_PROFILE.items() if profile.get(name) != value]
+    if unmatched:
+        status = "UNQUALIFIED"
+    else:
+        status = "PASS" if sha256 == XCPLITE_SHA256 else "FAIL"
+    return {"status": status, "profile": profile, "profile_differences": unmatched,
+            "observed_sha256": sha256, "qualified_sha256": XCPLITE_SHA256}
 
 
 def main():
@@ -93,10 +139,20 @@ def main():
             item["version"] for item in json.loads((source / "third_party/inventory.json").read_bytes())["components"]
             if item["name"] == "XCPlite")
         run("xcplite-export", mdf, "third_party/xcplite/prepare_readonly.py", args.xcplite.resolve(), out / "xcp")
-        run("xcplite-configure", "cmake", "-S", out / "xcp", "-B", out / "xcp-build",
-            "-DBUILD_SHARED_LIBS=ON", "-DCMAKE_BUILD_TYPE=Release")
-        run("xcplite-build", "cmake", "--build", out / "xcp-build")
-        env["VCLP_SCOPED_XCPLITE"] = str(out / "xcp-build/libxcplite.so")
+        xcp_build = out / "xcp-build"
+        run("xcplite-configure", "cmake", "-G", "Unix Makefiles", "-S", out / "xcp", "-B", xcp_build,
+            "-DBUILD_SHARED_LIBS=ON", "-DCMAKE_BUILD_TYPE=Release", "-DXCPLITE_CONFIGURATION=default")
+        run("xcplite-build", "cmake", "--build", xcp_build)
+        xcp_library = xcp_build / "libxcplite.so"
+        with xcp_library.open("rb") as artifact:
+            xcp = report["xcplite_binary"] = xcplite_verification(
+                xcplite_profile(xcp_build), file_digest(artifact, "sha256").hexdigest())
+        if xcp["status"] == "UNQUALIFIED":
+            report["status"] = "UNQUALIFIED"
+            raise ValueError(f"XCPlite environment outside the qualified profile: {xcp['profile_differences']}")
+        if xcp["status"] != "PASS":
+            raise ValueError("XCPlite binary differs from the qualified SHA-256 for this build profile")
+        env["VCLP_SCOPED_XCPLITE"] = str(xcp_library)
 
         host_report = source / "out/host/report.json"
         build = source / "build/host"
@@ -134,7 +190,7 @@ def main():
                                        out / "library/report.json",
                                        out / "library/resource-report.json", out / "reg16-authorized.json",
                                        out / "reg16-mdf.json", out / "selective-reg14.log", out / "admission.log",
-                                       out / "xcp-build/libxcplite.so", args.cdf_dtd,
+                                       xcp_library, args.cdf_dtd,
                                        build / "vclp_reference_vehicle", build / "vclp_fn_reg16_authorized"])
         report["status"] = "PASS"
     except (OSError, ValueError, subprocess.CalledProcessError) as error:

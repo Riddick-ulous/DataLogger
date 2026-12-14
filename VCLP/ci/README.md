@@ -66,3 +66,10 @@ together. The functional checks compare exact
 observations and identities. The writer queue peak is a per-run measurement
 that can change with host scheduling.
 
+The runner admits the qualified Linux x86-64 XCPlite profile documented in
+[`third_party/xcplite/README.md`](../third_party/xcplite/README.md) and checks
+the rebuilt shared library against the reference SHA-256 before any test
+uses it. A hash mismatch fails qualification. A different toolchain or
+configuration is reported separately as `UNQUALIFIED` with the observed
+build profile and binary hash.
+
