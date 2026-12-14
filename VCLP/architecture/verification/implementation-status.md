@@ -1,5 +1,37 @@
 # Implementation status — Run 001
 
+## Selective Dynamics deployment and recovery · 2026-12-14
+
+Tested source revision `a4642390c7088186b11d4b6304e7d32b69019ecc`.
+The branch includes parallel RK3506 bring-up through `486b0e4`.
+
+| Scope | Status and evidence | Remaining gates |
+|---|---|---|
+| WP1.03 / WP3.12 | **CONNECTED HOST PASS** for the prelinked Dynamics slot. The existing Deployment Service admits the exact bundle and one staged context, revokes the old handle and TX ownership, and verifies the native app generation. A stale generation and incompatible state schema were rejected. Dynamics reached generation 7. Traction, Thermal and Energy stayed at generation 1 and committed at every scheduled release across the measured boundaries. The host CAN regression verifies revocation of queued requests and completion of an already handed-off frame. | Other replaceable slots, target ELF and physical CAN/AMP qualification remain open. |
+| WP3.12 recovery | **CONNECTED HOST PASS** for failed-start previous-good recovery and a withheld post-start verification. Native readback resolved the surviving owner's uncertain transaction before rollback. A separate native process kill before verification retained `IN_DOUBT`; a new owner remained fenced even with the same SIL boot labels. Older uncertain records without an owner identity also remain unresolved. | Native owner loss remains **PARTIAL**. Authoritative target restart and physical recovery are open. |
+| WP1.09 | **CONNECTED HOST PASS** for the 80-byte Dynamics checkpoint payload. It binds the release sequence to the app artifact, schema, owner incarnation, generation and logical time. The existing checkpoint store verifies persistence. The cyclic path only handles native RAM. The previous-good app restored release sequence 4,500 after a failed candidate start. The active calibration revision carried across cutovers. | Cross-owner warm restore, coordinated multi-app checkpoints and target storage qualification remain open. |
+| WP5.06 / REG-14 | **PARTIAL**, with a connected host pass for the extended Engineering workflow. An independent MDF reader reconstructed all 483 sampled user rows with their generations and dataset revisions. A missing Dynamics publication at the failed-start boundary and the corresponding native invalid Energy row were verified. Deployment events matched their downloaded manifest hashes. The 60 s pre-trigger and 60 s post-trigger windows remained available. Capture reported zero dropped windows, observations, raw frames or Core rows. | The logical-time run uses a sparse logging profile. Sustained throughput, physical CAN timing, complete REG-14 acceptance and target qualification remain open. |
+| WP3.05 / WP3.09 / WP4.09 | **CONNECTED HOST PASS** for same-snapshot download resume after two complete segments and rejection of an advanced snapshot in the existing destination. The host retention test also rejected reads after lease expiry and rejected re-admission of an evicted artifact. **HOST PASS** for read-only interrupted recording recovery after SIGKILL. It preserved the verified segment, reported the last verified end and left the tail's duration and loss count unknown. | WP3.09 remains **PARTIAL**. Continuing a closed or interrupted historical session would require an approved owner and continuation contract. |
+| Calibration recovery | **HOST PASS** for owner loss after a rebased patch was prepared and after native activation before verified journal commit. The recovered journal preserved the authenticated request fingerprint and effective Dataset identity. It distinguished `PREPARED` from `IN_DOUBT`. | Cross-boot reconciliation requires authoritative native evidence. |
+
+The selective run retained 271 MDF segments and 11,904,992 MDF bytes. The
+reader resumed at the same snapshot at logical 61 seconds, and all four apps
+and the writer advanced through logical 62 seconds while the transfer
+was open. The measured capture queue peak was three windows.
+See the [run evidence](WP5.06-selective-deployment-linux.json).
+
+The central host regression passed 21/21. The separate suites passed SIL 19,
+Logging 15, MDF/XCP 31, Engineering 34 with pinned Qt, Catalog/CDF 17,
+Deployment 7, Virtual ECU 15, Calibration 5, Measurement 3, Application
+State 2, Loader 2, Infrastructure 4, Runner 3, Wire 4 and Standards 2.
+Plan structure, policy and the structured calibration specification passed.
+The SHA-256 verified XCPlite library was reproduced byte-for-byte from pinned
+source and the documented mixed-EOL patch. The clean checkout normalizes
+that patch's line endings and could not apply it directly.
+
+The released Application ABI and wire formats are unchanged. Python remains
+the standard MDF recorder and R05 remains closed.
+
 ## Connected Reference Vehicle Deployment and REG-14 · 2026-12-13
 
 Verified code through `135b1c1`. Parallel RK3506 bring-up through `c6d71f6`
@@ -15,7 +47,9 @@ is in the branch history. R05 is closed and Python is the default recorder.
 | WP3.07, CAL-C | Two connected clients stage edits against one revision. After one native activation, Prepare safely rebases a disjoint admitted patch, preserving both values. An overlapping staged patch is rejected. The journal recovers the applied rebased target from the original authenticated intent. | Recovery of in-flight sessions and requests across native owner or boot loss remains conservative. Full Reference Vehicle application-state integration and resumed recording discontinuities remain open under WP1.09/WP3.09. |
 
 Seed 42 produced **39,603 native commits**, 256 retained MDF segments and
-11,910,448 MDF bytes. The recording queue peaked at four windows. The
+11,910,448 MDF bytes. The published JSON recorded a queue peak of three
+windows. Three controlled repeats at source revision `135b1c1` observed
+peaks of 3, 4 and 2, with identical MDF size and zero capture loss. The
 active snapshot occupied 6,143,194 bytes including metadata and recorded
 through logical 61 seconds. All four origins advanced and the writer published
 through 62 seconds while the transfer was open. The accelerated run took
