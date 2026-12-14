@@ -157,6 +157,11 @@ class FourAppReference(unittest.TestCase):
                     reloaded.session.reconcile_deployment(target)
                 with self.assertRaisesRegex(RuntimeError, 'incarnation changed'):
                     reloaded.session.recover_deployment(package.raw)
+                legacy = {key: value for key, value in status.items() if key != 'target_incarnation'}
+                (root / 'state.json').write_text(json.dumps(legacy))
+                with self.assertRaisesRegex(RuntimeError, 'incarnation unrecorded'):
+                    reloaded.session.reconcile_deployment(target)
+                self.assertEqual(reloaded.session.deployment()['state'], 'IN_DOUBT')
                 restarted.stdin.close()
 
     def test_60_second_trigger_windows_and_active_download_verify_all_native_rows(self):

@@ -110,7 +110,10 @@ class LocalDeployment:
         if self.read_incarnation is None:
             return None
         current = self.read_incarnation()
-        if not current or state.get(field, current) != current:
+        expected = state.get(field)
+        if expected is None and state.get(field.removesuffix("_incarnation")) is not None:
+            raise RuntimeError("deployment owner incarnation unrecorded; outcome unverified")
+        if not current or expected is not None and expected != current:
             raise RuntimeError("deployment owner incarnation changed; outcome unverified")
         return current
 
