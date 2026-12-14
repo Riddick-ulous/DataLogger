@@ -111,7 +111,7 @@ class Peer:
         self.disconnected = not up
         self.epoch += 1
         self.reset = True
-        self.native.expect(f"peer {self.destination['user_core']} 0 {self.epoch} {now} 16 0 {self.generation}",
+        self.native.expect(f"peer-bind {self.destination['user_core']} {self.generation} {self.epoch} {now}",
                            'mirrored')
 
 

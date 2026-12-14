@@ -10,18 +10,29 @@
 
 namespace vclp::scheduler {
 
-// Host-local task input view. Deployment supplies the subscribed slot list
-// and generation. Each slot is coherent by itself.
+// Host-local task input view. Each slot is coherent and fenced by its admitted
+// producer generation, which defaults to the task's deployment generation.
 class TaskSnapshot {
 public:
     TaskSnapshot(const signal_store::Store& store, std::uint32_t generation,
                  std::vector<std::uint16_t> slots)
-        : store_(store), generation_(generation), slots_(std::move(slots)),
+        : store_(store), slots_(std::move(slots)), generations_(slots_.size(), generation),
           values_(slots_.size()) {
         std::sort(slots_.begin(), slots_.end());
         if ((!slots_.empty() && slots_.back() >= store_.size()) ||
             std::adjacent_find(slots_.begin(), slots_.end()) != slots_.end())
             throw std::invalid_argument("invalid snapshot subscription");
+    }
+
+    // The control owner rebinds a subscribed source at a quiescent boundary.
+    bool bind_generation(std::uint16_t slot, std::uint32_t generation) noexcept {
+        if (active_) return false;
+        const auto position = std::lower_bound(slots_.begin(), slots_.end(), slot);
+        if (position == slots_.end() || *position != slot) return false;
+        const auto index = position - slots_.begin();
+        generations_[index] = generation;
+        values_[index].reset();
+        return true;
     }
 
     bool select(std::uint16_t slot, const std::optional<signal_store::Replacement>& replacement) noexcept {
@@ -34,7 +45,7 @@ public:
     void begin(std::uint64_t now_ns = 0) noexcept {
         for (std::size_t i = 0; i < slots_.size(); ++i) {
             signal_store::Value value;
-            if (store_.read(slots_[i], value) && value.generation == generation_) {
+            if (store_.read(slots_[i], value) && value.generation == generations_[i]) {
                 if (replacement_ && slots_[i] == selected_slot_) {
                     auto candidate = *replacement_;
                     candidate.value.generation = value.generation;
@@ -67,8 +78,8 @@ public:
 
 private:
     const signal_store::Store& store_;
-    std::uint32_t generation_;
     std::vector<std::uint16_t> slots_;
+    std::vector<std::uint32_t> generations_;
     std::vector<std::optional<signal_store::Value>> values_;
     std::optional<signal_store::Replacement> replacement_;
     std::uint16_t selected_slot_ = 0;
