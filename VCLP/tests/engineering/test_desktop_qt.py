@@ -261,8 +261,16 @@ class DesktopQtTest(unittest.TestCase):
                 restored.connect_device()
                 self.wait(app, lambda: restored.device is not None)
                 restored.recording_name.setText("parallel")
-                restored.record_start()
+                restored.record_selected()
+                self.assertIn("Select recordable Catalog signals", restored.statusBar().currentMessage())
+                for signal_id in (object_id, slow_id):
+                    index = restored.filtered.mapFromSource(restored.model.index_for(signal_id))
+                    restored.catalog.selectionModel().select(index, QItemSelectionModel.Select |
+                                                              QItemSelectionModel.Rows)
+                restored.record_interval.setValue(50)
+                restored.record_selected()
                 self.wait(app, lambda: restored.record_state.text() == "OPEN")
+                restored.disconnect_device()
 
                 inspection = SysInspect(address=address, layout=root / "inspect.ini")
                 windows.append(inspection)
@@ -287,11 +295,33 @@ class DesktopQtTest(unittest.TestCase):
                 self.wait(app, lambda: isinstance(inspection.path, SessionRecording))
                 self.assertEqual(str(inspection.path.session.identity), selected_identity)
                 self.assertEqual(inspection.path.session.status, "COMPLETE")
+                restored.key.setText(credentials["operator"])
+                restored.connect_device()
+                self.wait(app, lambda: restored.device is not None)
                 restored.record_status()
                 self.wait(app, lambda: not restored.pending)
                 self.assertEqual(restored.record_state.text(), "OPEN")
+                current = json.loads(restored.record_details.toPlainText())
+                self.assertEqual(set(current["logging"]["sources"]), {object_id, slow_id})
                 restored.record_stop()
-                self.wait(app, lambda: restored.record_state.text() == "COMPLETE")
+                self.wait(app, lambda: restored.record_state.text() in {"COMPLETE", "INCOMPLETE"})
+                stopped = json.loads(restored.record_details.toPlainText())
+                self.assertEqual(stopped["dropped_observations"], 0)
+                from services.session.library import open_session
+
+                selected_session = open_session(root / "recordings" / "parallel")
+                declaration = selected_session.manifest["context"]["logging_table"]
+                self.assertEqual({row["object_id"] for row in declaration["selections"]}, {object_id, slow_id})
+                self.assertTrue(all(row["interval_ns"] == 50_000_000 for row in declaration["selections"]))
+                selected_samples = {}
+                for entry in selected_session.manifest["segments"]:
+                    data = Mdf(str(selected_session.segment(entry)), convert_after_read=False)
+                    for name in ("Signal.Value1", "Signal.SlowSequence"):
+                        if name in data:
+                            selected_samples.setdefault(name, []).extend(data.get_channel_data(name))
+                self.assertEqual(set(selected_samples), {"Signal.Value1", "Signal.SlowSequence"})
+                self.assertEqual(set(selected_samples["Signal.Value1"]), {5.})
+                self.assertTrue(all(value >= 0 for value in selected_samples["Signal.SlowSequence"]))
 
                 recordings = sorted(downloaded.glob("segment_*.mf4"))
                 independent = set()

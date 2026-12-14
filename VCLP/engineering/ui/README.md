@@ -50,6 +50,14 @@ properties set the title, delivery interval and gauge bounds. Hiding or
 stopping a display closes that display's session. Recording is a separate
 backend operation and uses the existing Python recorder.
 
+In the **Recording** dock, use **Start default recording** for the demo
+profile. To create a periodic Logging Table, select recordable signals in
+the Catalog, set their storage interval and use **Start recording selected
+signals**. The device admits the table and keeps it across client reconnects.
+Later display selections leave the active table intact. **Read recording
+status** shows available device counters, including missed intervals per
+configured source. **Stop recording** shows the final writer loss counters.
+
 Use the **Workspace** menu to save and load named JSON profiles or launch
 with `--profile FILE`. Docking, floating, tabbing and splitting use Qt dock
 controls. Restored displays start inactive. **Import legacy dock layout**

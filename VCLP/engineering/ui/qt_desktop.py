@@ -7,7 +7,7 @@ import sys
 from PySide6.QtCore import QProcess, QSortFilterProxyModel, Qt, QTimer
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QHBoxLayout,
                                QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy,
-                               QTableWidget, QTableWidgetItem, QTreeView, QVBoxLayout, QWidget)
+                               QSpinBox, QTableWidget, QTableWidgetItem, QTreeView, QVBoxLayout, QWidget)
 
 from engineering.sysadmin.can_routes import preview_route
 from engineering.ui.calibration_workbench import Workbench
@@ -173,11 +173,19 @@ class SysAdmin(Shell):
         self.dock('Diagnostics', panel(button('Read System Core', self.read_diagnostics), self.diagnostic)).hide()
         self.recording_name = QLineEdit("engineering-session")
         self.record_state = QLabel("Recording status unavailable")
+        self.record_interval = QSpinBox()
+        self.record_interval.setRange(1, 2_147_483_647)
+        self.record_interval.setValue(20)
+        self.record_interval.setSuffix(" ms")
+        self.record_details = details()
         self.record_dock = self.dock("Recording", panel(self.recording_name,
-                                                       button("Start recording", self.record_start),
+                                                       button("Start default recording", self.record_start),
+                                                       QLabel("Selected Catalog signals · storage interval"),
+                                                       self.record_interval,
+                                                       button("Start recording selected signals", self.record_selected),
                                                        button("Stop recording", self.record_stop),
                                                        button("Read recording status", self.record_status),
-                                                       self.record_state))
+                                                       self.record_state, self.record_details))
         self.workbench = Workbench(self)
         self.workbench_dock = self.dock('Calibration Workbench', self.workbench)
         self.workbench_dock.hide()
@@ -257,6 +265,7 @@ class SysAdmin(Shell):
         self.summary.setText("No connected device")
         self.properties.clear()
         self.record_state.setText('Recording status unavailable')
+        self.record_details.clear()
         self.deployment.clear()
         self.parameter.clear()
 
@@ -306,9 +315,7 @@ class SysAdmin(Shell):
                 raise ValueError(f'No compatible Catalog signal for {identity}')
 
     def add_selected_display(self):
-        rows = [self.model.descriptor(self.filtered.mapToSource(index))
-                for index in self.catalog.selectionModel().selectedRows()]
-        rows = [row for row in rows if row is not None]
+        rows = self.selected_catalog_rows()
         if not rows:
             self.report(ValueError('Select compatible Catalog signals first'))
             return
@@ -406,6 +413,23 @@ class SysAdmin(Shell):
     def record_start(self):
         self.request("record-start", self.set_recording, name=self.recording_name.text())
 
+    def selected_catalog_rows(self):
+        return [row for index in self.catalog.selectionModel().selectedRows()
+                if (row := self.model.descriptor(self.filtered.mapToSource(index))) is not None]
+
+    def record_selected(self):
+        # Snapshot the selection once. Workspace edits and display leases are
+        # independent of the installed device-owned Logging Table.
+        rows = self.selected_catalog_rows()
+        if not rows or any(row['kind'] != 'signal' or 'loggable' not in row['capabilities'] for row in rows):
+            self.report(ValueError("Select recordable Catalog signals first"))
+            return
+        interval = self.record_interval.value() * 1_000_000
+        table = {'schema': 1, 'generation': 1, 'selections': [
+            {'object_id': row['object_id'], 'mode': 'periodic', 'interval_ns': interval}
+            for row in rows]}
+        self.request("record-start", self.set_recording, name=self.recording_name.text(), logging_table=table)
+
     def record_stop(self):
         self.request("record-stop", self.set_recording)
 
@@ -414,6 +438,7 @@ class SysAdmin(Shell):
 
     def set_recording(self, result):
         self.record_state.setText(result["status"])
+        show_json(self.record_details, {key: value for key, value in result.items() if key != "status"})
 
     def make_dbc_manager(self):
         self.dbc_path = QLineEdit()
