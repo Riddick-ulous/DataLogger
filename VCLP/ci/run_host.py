@@ -37,8 +37,11 @@ def summarize_junit(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--function-library-integration", action="store_true",
-                        help="include the FL08 link probes and connected REG-16 tests")
+    library = parser.add_mutually_exclusive_group()
+    library.add_argument("--function-library-integration", action="store_true",
+                         help="include the FL08 link probes and connected REG-16 tests")
+    library.add_argument("--without-function-library", action="store_true",
+                         help="configure the central build with the optional library disabled")
     args = parser.parse_args()
     if BUILD.exists():
         shutil.rmtree(BUILD)
@@ -62,6 +65,8 @@ def main():
     if args.function_library_integration:
         configure.extend(("-DVCLP_FN_LINK_PROBES=ON", "-DVCLP_FN_REG16_NATIVE_PREFIX=ON",
                           "-DVCLP_FN_REG16_MDF=ON"))
+    elif args.without_function_library:
+        configure.append("-DVCLP_ENABLE_FUNCTION_LIBRARY=OFF")
     commands = [
         configure,
         ["cmake", "--build", "--preset", "host"],

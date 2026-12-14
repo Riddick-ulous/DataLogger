@@ -98,14 +98,24 @@ def main():
         run("xcplite-build", "cmake", "--build", out / "xcp-build")
         env["VCLP_SCOPED_XCPLITE"] = str(out / "xcp-build/libxcplite.so")
 
-        run("central", mdf, "ci/run_host.py", "--function-library-integration")
         host_report = source / "out/host/report.json"
+        build = source / "build/host"
+        run("central-without-library", mdf, "ci/run_host.py", "--without-function-library")
+        disabled = report["host_without_library"] = json.loads(host_report.read_bytes())
+        disabled_cases = {case["name"] for case in disabled["ctest"]["cases"]}
+        if (disabled["ctest"]["counts"]["skip"] or (REG16 | LINK) & disabled_cases
+                or (build / "sdk/functions").exists()):
+            raise ValueError("library-disabled central build did not execute only the non-library suites")
+        disabled_report = out / "host-without-library.json"
+        shutil.copyfile(host_report, disabled_report)
+        shutil.copyfile(host_report.with_name("ctest.xml"), out / "host-without-library-ctest.xml")
+
+        run("central", mdf, "ci/run_host.py", "--function-library-integration")
         report["host"] = json.loads(host_report.read_bytes())
         passed = {case["name"] for case in report["host"]["ctest"]["cases"] if case["status"] == "pass"}
-        if not (REG16 | LINK) <= passed or report["host"]["ctest"]["counts"]["skip"]:
+        if not (disabled_cases | REG16 | LINK) <= passed or report["host"]["ctest"]["counts"]["skip"]:
             raise ValueError("central qualification did not execute all required CTest cases")
 
-        build = source / "build/host"
         env["VCLP_DEPLOYMENT_OWNER"] = str(build / "vclp_native_deployment_owner")
         env["VCLP_REFERENCE_BUILD"] = str(build)
         for suite in SUITES:
@@ -120,7 +130,8 @@ def main():
             shutil.copyfile(build / file, out / file)
         mdf_report = json.loads((out / "reg16-mdf.json").read_bytes())
         shutil.copytree(mdf_report["recording"], out / "reg16-session")
-        report["hashes"] = hashes(out, [host_report, out / "library/report.json",
+        report["hashes"] = hashes(out, [host_report, disabled_report, out / "host-without-library-ctest.xml",
+                                       out / "library/report.json",
                                        out / "library/resource-report.json", out / "reg16-authorized.json",
                                        out / "reg16-mdf.json", out / "selective-reg14.log", out / "admission.log",
                                        out / "xcp-build/libxcplite.so", args.cdf_dtd,
