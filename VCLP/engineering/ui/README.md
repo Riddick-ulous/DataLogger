@@ -135,9 +135,15 @@ checksum-verified historical dataset references. The reader groups committed
 tracks by recorded provenance, and keeps unknown or incompatible clocks
 separate. A single MDF file can still be opened directly.
 
-For the host live profile, run the loopback Virtual ECU described above.
-Provide the following fields in a local JSON file. The credentials file has
-the same format as the host's credential file.
+For live viewing, use **Choose live channels…** under **Device recordings**.
+Enter the endpoint and credential, then filter and select channels from the
+live Catalog. SysInspect connects using that device incarnation and attempts
+one admitted telemetry profile. To replace a running stream, switch to
+**Local** and release any pinned Live displays first.
+
+The host GUI uses loopback multicast group `239.42.10.13` and port `7501`
+by default. Use a local JSON file when another relay configuration is needed.
+The credentials file has the same format as the host's credential file.
 
 ```json
 {

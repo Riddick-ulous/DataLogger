@@ -8,15 +8,17 @@ from engineering.sysinspect.session_recording import SessionRecording, clock_ide
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QShortcut
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDockWidget, QFileDialog, QInputDialog, QLabel, QLineEdit,
-                               QListWidget, QPlainTextEdit, QScrollArea)
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QFileDialog,
+                               QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QScrollArea,
+                               QVBoxLayout)
 
 from engineering.sysinspect.export import export_csv
 from engineering.sysinspect.download import download
 from engineering.sysinspect.offline import analyse_range, channels, display_series, inspect_cursor
 from engineering.sysinspect.sources import LiveRecording
+from engineering.ui.catalog_browser import signal_compatible
 from engineering.ui.chart_format import Axis
-from engineering.ui.desktop_services import DesktopServices, endpoint
+from engineering.ui.desktop_services import DesktopServices, endpoint, identity
 from engineering.ui.qt_desktop import button, panel
 from engineering.ui.qt_shell import Shell, Trace, heading
 from engineering.ui.time_window import TimeWindow, format_number
@@ -27,6 +29,39 @@ TRACE_LIMIT = 16
 
 def channel_label(channel):
     return f'{channel.name}  ·  {channel.group}:{channel.index}'
+
+
+class LiveChannelPicker(QDialog):
+    def __init__(self, rows, parent):
+        super().__init__(parent)
+        self.setWindowTitle('Choose live Catalog channels')
+        self.channels = QListWidget()
+        self.channels.setSelectionMode(QAbstractItemView.SelectionMode.MultiSelection)
+        for row in sorted(filter(signal_compatible, rows), key=lambda row: row['name'].casefold()):
+            item = QListWidgetItem(f"{row['name']} · {row['unit']}", self.channels)
+            item.setData(Qt.ItemDataRole.UserRole, row['object_id'])
+        search = QLineEdit()
+        search.setPlaceholderText('Filter live channels')
+        search.textChanged.connect(self.filter_channels)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        start = buttons.button(QDialogButtonBox.StandardButton.Ok)
+        start.setText('Start live stream')
+        start.setEnabled(False)
+        self.channels.itemSelectionChanged.connect(
+            lambda: start.setEnabled(bool(self.channels.selectedItems())))
+        layout = QVBoxLayout(self)
+        for widget in (search, self.channels, buttons):
+            layout.addWidget(widget)
+
+    def filter_channels(self, text):
+        for index in range(self.channels.count()):
+            item = self.channels.item(index)
+            item.setHidden(text.casefold() not in item.text().casefold())
+
+    def selected_ids(self):
+        return [item.data(Qt.ItemDataRole.UserRole) for item in self.channels.selectedItems()]
 
 
 class SysInspect(Shell):
@@ -101,12 +136,14 @@ class SysInspect(Shell):
         self.remote_list = QListWidget()
         self.remote_refresh = button('Refresh sessions', self.refresh_remote)
         self.remote_download = button('Download and open…', self.download_remote)
+        self.remote_live = button('Choose live channels…', self.choose_live_channels)
         self.remote_download.setEnabled(False)
         self.remote_address.textChanged.connect(self.invalidate_remote)
         self.remote_key.textChanged.connect(self.invalidate_remote)
         self.remote_list.currentRowChanged.connect(self.update_remote_action)
         self.dock('Device recordings', panel(self.remote_address, self.remote_key,
-                                             self.remote_refresh, self.remote_list, self.remote_download))
+                                             self.remote_live, self.remote_refresh,
+                                             self.remote_list, self.remote_download))
 
     def invalidate_remote(self):
         self.remote_epoch += 1
@@ -125,6 +162,7 @@ class SysInspect(Shell):
 
     def update_remote_action(self):
         self.remote_refresh.setEnabled(not self.remote_busy)
+        self.remote_live.setEnabled(not self.remote_busy)
         self.remote_download.setEnabled(not self.remote_busy and self.remote_selection() is not None)
 
     def remote_request(self, work, show):
@@ -159,6 +197,40 @@ class SysInspect(Shell):
             self.update_remote_action()
 
         self.remote_request(list_sessions, listed)
+
+    def choose_live_channels(self):
+        if self.remote_busy or self.closing:
+            return
+        if self.live is not None:
+            self.report(ValueError('Switch to Local and release pinned Live displays before replacing the stream'))
+            return
+        address, key = self.remote_address.text(), self.remote_key.text()
+        source_generation = self.open_generation
+
+        def catalog():
+            device = self.remote_service.identify(endpoint(address))
+            return device, self.remote_service.request(device, key, 'catalog')
+
+        def choose(result):
+            device, rows = result
+            picker = LiveChannelPicker(rows, self)
+            try:
+                if picker.exec() != QDialog.DialogCode.Accepted:
+                    return
+                objects = picker.selected_ids()
+            finally:
+                picker.deleteLater()
+            if self.closing or source_generation != self.open_generation:
+                return
+            options = (self.live_config[3] if self.live_config else
+                       {'group': '239.42.10.13', 'interface': '127.0.0.1', 'port': 7501})
+            self.configure_live(device.endpoint, key, objects, **(options | {'expected': identity(device)}))
+            if self.mode == 'Live':
+                self.load_source(None)
+            else:
+                self.source_mode.setCurrentText('Live')
+
+        self.remote_request(catalog, choose)
 
     def download_remote(self):
         if self.remote_busy or self.closing or (session := self.remote_selection()) is None:

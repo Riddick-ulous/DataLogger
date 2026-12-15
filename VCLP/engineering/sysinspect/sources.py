@@ -11,10 +11,9 @@ from engineering.ui.time_window import Point, finite
 
 
 class LiveRecording:
-    def __init__(self, address, key, objects, **config):
+    def __init__(self, address, key, objects, *, expected=None, **config):
         with Client(address) as client:
-            device = client.call('identify')
-            client.hello(device, key)
+            device = client.hello(expected if expected is not None else client.call('identify'), key)
             catalog = {row['object_id']: row for row in client.call('catalog')}
         self.name = f"Live · {device['identity']}"
         self.parts = {Channel(catalog[identity]['name'], 0, index): identity

@@ -37,14 +37,14 @@ class DesktopQtTest(unittest.TestCase):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtCore import QItemSelectionModel, Qt
         from PySide6.QtTest import QTest
-        from PySide6.QtWidgets import QApplication, QMessageBox
+        from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
         from asammdf import MDF
         from mdfreader import Mdf
         from engineering.sysinspect.offline import channels, display_series
         from engineering.sysinspect.session_recording import SessionRecording
         from engineering.ui.desktop_services import identity
         from engineering.ui.qt_desktop import FindSys, SysAdmin
-        from engineering.ui.qt_inspect import SysInspect
+        from engineering.ui.qt_inspect import LiveChannelPicker, SysInspect
         from engineering.ui.time_window import format_number
         from engineering.ui.workspace import DisplayConfig, save_workspace
         from test_network import NetworkEngineering
@@ -425,10 +425,24 @@ class DesktopQtTest(unittest.TestCase):
                     port = probe.getsockname()[1]
                 inspection.configure_live(tuple(device['endpoint']), credentials['reader'], [object_id],
                                           group='239.42.10.14', port=port, interface='127.0.0.1')
-                inspection.source_mode.setCurrentText('Live')
-                self.wait(app, lambda: isinstance(inspection.path, LiveRecording))
-                self.wait(app, lambda: len(inspection.path.rows[object_id]) >= 2)
+
+                def choose_live(picker):
+                    available = {picker.channels.item(i).data(Qt.ItemDataRole.UserRole): picker.channels.item(i)
+                                 for i in range(picker.channels.count())}
+                    for signal_id in (object_id, slow_id):
+                        available[signal_id].setSelected(True)
+                    return QDialog.DialogCode.Accepted
+
+                with patch.object(LiveChannelPicker, 'exec', choose_live):
+                    inspection.remote_live.click()
+                    self.wait(app, lambda: isinstance(inspection.path, LiveRecording))
+                self.assertEqual(set(inspection.path.relay.descriptor['objects']), {object_id, slow_id})
+                self.wait(app, lambda: all(len(inspection.path.rows[signal_id]) >= 2
+                                           for signal_id in (object_id, slow_id)))
                 live_points = inspection.path.rows[object_id]
+                inspection.selector.setCurrentRow(next(i for i, channel in enumerate(inspection.channels)
+                                                       if channel.name == 'Signal.Value1'),
+                                                   QItemSelectionModel.ClearAndSelect)
                 inspection.start.setText(format_number(live_points[0].stamp))
                 inspection.end.setText(format_number(live_points[-1].stamp + Fraction(1, 4)))
                 inspection.plot()
