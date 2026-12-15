@@ -22,16 +22,60 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def source_identity(root, base):
+def source_identity(root, base=None):
+    root = Path(root).resolve()
+
+    def git(*args):
+        return subprocess.check_output(['git', '-c', 'core.fsmonitor=false', *args],
+                                       cwd=root, stderr=subprocess.DEVNULL)
+
     try:
-        def git(*args):
-            return subprocess.check_output(['git', *args], cwd=root, text=True,
-                                           stderr=subprocess.DEVNULL).strip()
-        head = git('rev-parse', 'HEAD')
-        changes = git('status', '--porcelain', '--untracked-files=all', '--', '.').splitlines()
-        return {'commit': head, 'working_tree_changes': changes, 'mode': 'git'}
+        top = Path(git('rev-parse', '--show-toplevel').decode().strip()).resolve()
+        head = git('rev-parse', 'HEAD').decode().strip()
     except (OSError, subprocess.CalledProcessError):
         return {'commit': None, 'declared_base': base, 'mode': 'materialized_files'}
+
+    reasons = []
+    try:
+        if root != top / 'VCLP':
+            reasons.append('not_repository_VCLP_root')
+        changes = git('status', '--porcelain=v1', '-z', '--untracked-files=all',
+                      '--ignore-submodules=none', '--', ':/').decode(errors='replace').split('\0')
+        changes = [item for item in changes if item]
+        if changes:
+            reasons.append('working_tree_changes')
+        config = git('config', '--local', '--list').decode(errors='replace').lower().splitlines()
+        # Worktree-specific sparse settings and index flags are checked separately.
+        try:
+            sparse = git('config', '--bool', 'core.sparseCheckout').strip() == b'true'
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 1:
+                raise
+            sparse = False
+        if sparse:
+            reasons.append('sparse_checkout')
+        if any('partialclone' in line or '.promisor=true' in line for line in config):
+            reasons.append('partial_clone')
+        if git('rev-parse', '--is-shallow-repository').strip() != b'false':
+            reasons.append('shallow_history')
+        entries = git('ls-files', '--full-name', '-v', '-z', '--', ':/').split(b'\0')
+        if any(entry and entry[:1] != b'H' for entry in entries):
+            reasons.append('nonordinary_index_flags')
+        if not any(entry.startswith(b'H VCLP/') for entry in entries):
+            reasons.append('missing_tracked_VCLP')
+        # Reject absent indexed files even if status was suppressed by index flags.
+        for entry in entries:
+            if entry:
+                path = top / entry[2:].decode(errors='surrogateescape')
+                if not path.exists() and not path.is_symlink():
+                    reasons.append('missing_tracked_path')
+                    break
+        if base is not None and head != base:
+            reasons.append('declared_commit_mismatch')
+        return {'commit': head, 'working_tree_changes': changes,
+                'mode': 'git' if not reasons else 'git_unqualified', 'reasons': reasons}
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        return {'commit': head, 'mode': 'git_unqualified', 'reasons': [str(error)]}
 
 
 def worker(directory, pattern, result_path):
@@ -100,8 +144,10 @@ def run(root, out, base=None, timeout=180):
     statuses = {step['status'] for step in report['steps']}
     status = next((state for state in ('FAIL', 'BLOCKED', 'NOT_RUN', 'SKIP') if state in statuses), 'PASS')
     report['observed_suite_status'] = status
-    if identity['mode'] != 'git' and status == 'PASS':
-        status = 'BLOCKED'  # A partial tree cannot establish complete support coverage.
+    report['source_after'] = source_identity(root, base)
+    if status == 'PASS' and (identity['mode'] != 'git' or report['source_after']['mode'] != 'git'
+                             or identity['commit'] != report['source_after']['commit']):
+        status = 'BLOCKED'  # Incomplete, dirty or changed source cannot qualify.
     report['pinned_python_regression'] = status if platform.python_version() == PIN else 'NOT_RUN'
     report.update(status=status, counts=total, exit_code=0 if status == 'PASS' else 1 if status == 'FAIL' else 2)
     (out / 'report.json').write_text(json.dumps(report, indent=2) + '\n')

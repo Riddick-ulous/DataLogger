@@ -260,3 +260,7 @@ support is 14 ahead / 0 behind, 24 changed paths all under VCLP. Only existing f
 ci/run_fl08.py. Function Library integration and development have no ahead files; vehicle engineering
 54 ahead-side changed files, zero path overlap. No merge, active CI workflow, secrets, runner billing
 or permissions changes. FL01–FL07 frozen, FL08 HOST INTEGRATION COMPLETE, R05 closed, Python default recorder unchanged.
+
+## Sprint 03 — checkout identity hardening
+
+Central advanced to 6670e9d25f6623b119ba65f317c050899108ff37 (4 commits ahead of common base; 18 paths, no overlap with existing support changes). Support starts at c51676e077c7bcc282e74ad272b1b84fa41914fe. No integration merge performed. Source identity now checks repository root, repository-wide dirtiness, sparse/partial/shallow checkout indicators, nonordinary index flags, missing indexed paths and declared revision. Rechecks commit and clean state after test execution. Does not establish remote provenance on its own. Local Python 3.13.5 / Git 2.47.3: `python -B -m unittest discover -s tests/support -p test_support_source.py -v`: six passed, zero fail/skip, exit 0 (0.397 s). Real temporary Git repositories exercised; initial test revealed relative ls-files paths, corrected with --full-name. Full support regression and pinned interpreter NOT_RUN; local checkout still blocked by GitHub DNS. Root workflow and runner usage not authorized yet.
