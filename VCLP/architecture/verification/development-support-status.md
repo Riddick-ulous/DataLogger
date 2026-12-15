@@ -156,3 +156,14 @@ Report SHA-256 a6765cef9899374f0aba8120427d81cecd3bd8745a7143bba2ebd815b75971b3.
 Evidence log SHA-256 dbdfac5663b8f4a24d40870534bc511bdf4510b99dcff00a318566bed5885a26 (0.973251 s);
 support log SHA-256 c5ca4a3458a1b4bdac9b49bdb9efbe679839b89c4f84b297da5ac90631e9ed15 (3.093020 s).
 DS-R01 central integration remains next. Full plan/host regression NOT_RUN.
+
+## DS08a — DS-R01 central runner integration
+
+Register tests/support in ci/run_fl08.py's existing SUITES; preserve infrastructure discovery.
+Reject zero-test/missing outer summaries and skipped outer suites without mistaking nested
+test-runner fixture logs for the qualification result. No frozen FL or acceptance changes.
+Original runner materialized at blob b5734db6a8ed509e8b9a021ab4b0e45513c542f4.
+Local Python 3.13.5: python -m py_compile ci/run_fl08.py (exit 0);
+python -m unittest discover -s tests/support -p test_fl08_support.py -v:
+2 passed, 0 failed/skipped, exit 0 (0.003 s).
+DS-R01 source-level fix implemented and tested; full pinned FL08 entry-point execution NOT_RUN.

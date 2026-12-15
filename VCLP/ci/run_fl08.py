@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FROZEN = "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493"
 SUITES = ("app_state", "calibration", "catalog", "deployment", "engineering",
           "infrastructure", "loader", "logging", "mdf", "measurement", "runner",
-          "sil", "standards", "virtual_ecu", "wire")
+          "sil", "standards", "support", "virtual_ecu", "wire")
 REG16 = {"REG16.native_prefix", "REG16.authorized_capture", "REG16.connected_mdf"}
 LINK = {"function_library_link_c", "function_library_link_cpp"}
 XCPLITE_SHA256 = "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183"
@@ -85,6 +85,15 @@ def xcplite_verification(profile, sha256):
         status = "PASS" if sha256 == XCPLITE_SHA256 else "FAIL"
     return {"status": status, "profile": profile, "profile_differences": unmatched,
             "observed_sha256": sha256, "qualified_sha256": XCPLITE_SHA256}
+
+
+def require_suite_execution(log, suite):
+    # The outer unittest summary is last; nested runner tests may log failures or zero tests.
+    lines = log.read_text(errors="replace").splitlines()
+    summary = next((line for line in reversed(lines) if line.startswith("Ran ") and " test" in line), "")
+    if not summary or summary.startswith("Ran 0 ") or any(
+            line.startswith("OK (skipped") for line in lines[-2:]):
+        raise ValueError(f"{suite}: qualification requires all applicable tests to execute")
 
 
 def main():
@@ -176,8 +185,7 @@ def main():
         env["VCLP_REFERENCE_BUILD"] = str(build)
         for suite in SUITES:
             log = run(suite, mdf, "-m", "unittest", "discover", "-s", f"tests/{suite}", "-v")
-            if "OK (skipped" in log.read_text(errors="replace"):
-                raise ValueError(f"{suite}: qualification requires all applicable tests to execute")
+            require_suite_execution(log, suite)
         run("admission", mdf, "ci/check_function_library_admission.py")
         run("selective-reg14", mdf, "-m", "simulation.virtual_ecu.reference_sil", "--build", build,
             "--root", out / "reg14-session", "--network", "--full-window", "--selective", "--multicast")
