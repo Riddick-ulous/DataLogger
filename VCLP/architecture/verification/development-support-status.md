@@ -225,3 +225,38 @@ Five isolated tests PASS (Python 3.13.5, exit 0, 0.009 s): `python -m unittest d
 ### CI preparation
 
 Inactive proposal `ci/support-regression.workflow.yml`: manual dispatch, contents read, no persisted checkout credentials, 10-minute job timeout, pinned Python 3.12.14, stdlib-only support scope, report/log retention even on failure. YAML parsed with available PyYAML and policy assertions passed. Actual workflow execution NOT_RUN; review action version pins and hosted runner availability before authorization. No root workflow, secrets, billing or permission changes.
+
+## Sprint 02 consolidated support regression — 2026-12-15
+
+Tested code revision: e76d844b1a28fe8bce705dfa730678023fa10228. Recursive GitHub tree (839 entries, not truncated)
+verified all 38 materialized Python/DBC source blobs, zero mismatches; all 13 test modules
+selected by the standalone runner's discovery patterns were included. This is the complete
+selected support/evidence suite at that revision, not a complete repository checkout.
+Python 3.13.5, Linux x86_64/glibc 2.41. Actual command from materialized VCLP:
+
+`python -B ci/run_support.py --out /tmp/vclp2/consolidated3 --declared-base e76d844b1a28fe8bce705dfa730678023fa10228`
+
+- Evidence: 24 PASS, 0 FAIL, 0 SKIP; worker exit 0; 27.651657 s.
+  Log SHA-256 `2b4f5ae1dd1c2d45fe1cb18ca8d7558c4a52ca9090f20fd5d91000c41e2c2760`.
+- Support: 63 PASS, 0 FAIL, 0 SKIP; worker exit 0; 5.491566 s.
+  Log SHA-256 `29e8a9d8aa76448bacc7aac22fc1f4ee3ebc7a81bbe41be6309049853ee147d2`.
+- Total: 87 PASS (41 new Sprint 02 tests, 44 prior support/evidence tests, 2 original evidence tests).
+  Observed suite status PASS; overall runner BLOCKED, exit 2, because source identity is partial materialization.
+  Report SHA-256 `43609b890007059b8d6bd0f7154c0aa7b8d8c6e12f1cd568c73db1c269088699`.
+  Report and log hashes verified locally; report and both logs retained in downloadable evidence archive.
+
+An earlier consolidated invocation completed both workers but the outer container command timed out
+before report creation; rerun produced the report above and printed exit 2. Pinned Python 3.12.14,
+full FL08 and plan validator remain NOT_RUN; Qt integration BLOCKED (PySide6 unavailable).
+Physical SN01 bench NOT_RUN. DS-R01 source-level fix implemented and unit-tested; central review
+closure awaits pinned regression. No hardware drivers, CAN transmission, physical WCET/G2/G4
+qualification or new admission authority. DS07 external capture adapter still needs actual hardware
+export and validated clock provenance. Frame comparison reports multiset differences, not proof
+of physical loss cause; source files must be immutable during analysis. Actual Qt widget admission
+and real diagnostics profile integration remain pending. DS04 remains blocked on MDF dependencies.
+
+Central HEAD unchanged at 732e1794c3ba795148841adc1a26a1762ca47123; before this status-only commit
+support is 14 ahead / 0 behind, 24 changed paths all under VCLP. Only existing file modified is
+ci/run_fl08.py. Function Library integration and development have no ahead files; vehicle engineering
+54 ahead-side changed files, zero path overlap. No merge, active CI workflow, secrets, runner billing
+or permissions changes. FL01–FL07 frozen, FL08 HOST INTEGRATION COMPLETE, R05 closed, Python default recorder unchanged.
