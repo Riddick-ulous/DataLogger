@@ -284,3 +284,18 @@ Added ci/inspect_session.py using authoritative open_session, scan_probe_session
 ### Multimedia timing fixtures
 
 Reviewed ICD-06/08/10 and VPE AR06/system architecture. Added only synthetic timing vectors against existing ClockMapping/TimeStatus: GNSS 20 Hz with independent UTC validity, IMU 1 kHz, video 60 Hz with fixture-only 90 kHz PTS, exact integer ns beyond 2^53, explicit sequence holes, holdover/epoch transition, quality/uncertainty preservation and separate clock domains. Four tests PASS (Python 3.13.5, 0.001 s): `python -B -m unittest discover -s tests/support -p test_media_time_fixtures.py -v`. No media serialization, sensor or plant model, driver, actual camera synchronization or G7 qualification.
+
+
+## Sprint 03 consolidated evidence and review boundary
+
+Code revision 25d22bb9b1ad212e1d7aa1bb3730257d4c7210e5; final status-only commit follows.
+Command: `python -B ci/run_support.py --out /tmp/s3-evidence --declared-base 25d22bb9b1ad212e1d7aa1bb3730257d4c7210e5` from materialized VCLP.
+Python 3.13.5 Linux x86_64/glibc 2.41. Evidence worker 2 PASS, 0 FAIL/SKIP, exit 0, 1.323733 s. Support worker 36 PASS, 0 FAIL/SKIP, exit 0, 3.850765 s. Total 38 PASS, including 25 new and 13 prior tests. Only 8 of 18 selected test modules locally present; not a rerun of all Sprint 02 tests.
+All 22 locally materialized source/test/CI files matched the non-truncated remote Git tree; zero mismatches. Report lists 20 Python source hashes.
+Report SHA-256 7107340f55bd95d7e38c112dc6d13f7eb931bac79fa3b3dd0473d919c41745d3.
+Evidence log SHA-256 dbdfac5663b8f4a24d40870534bc511bdf4510b99dcff00a318566bed5885a26.
+Support log SHA-256 4c9811600d95a3b6e306d6ff42a4d345303de76491bef554672f26da690eb0a2.
+Runner observed_suite_status PASS; source and source_after materialized_files; overall BLOCKED exit 2. Pinned Python 3.12.14, complete repository plan/policy, FL08, physical target NOT_RUN. Local Git HTTPS checkout blocked by DNS resolution. No qualification decision.
+Inactive workflow reviewed structurally; actual runner availability and connector workflow-write permission unverified because explicit root-level workflow and runner authorization is pending. No root workflow, no Actions usage/settings/secrets changes. Full host provisioning is a runbook, not evidence of installed pinned toolchain or DTD. DS-R01/DS-R02 open until pinned full regression.
+Device snapshot uses fixture client/profile; real host service and hardware export integration not run. Session metadata and reference checking exercised with opaque synthetic bytes; real MDF readback and native calibration resolver not run. Multimedia timing fixtures only; no G7 or sensor verification. No changes to frozen library, FL08 completion, R05, ABI or recorder selection.
+Central advanced independently to 6670e9d25f6623b119ba65f317c050899108ff37; no merge or rebase. Review integration must include the current central revision before final qualification. Draft PR remains conditional.
