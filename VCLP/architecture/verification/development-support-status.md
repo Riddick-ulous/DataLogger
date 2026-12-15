@@ -67,3 +67,25 @@ dbc_tx.py 20d942e4c78039e41c5e1675e9d4919c55686ed1 and frame.py 835cc5da54369075
 Fixture SHA-256 fee6196f2deb44c8cdb3102138fe35c02a2a033a9dc67118500e5a39883022f2;
 test SHA-256 aa1b083630c005eea3d56050da640ef0e475b46df4040dc96550eb90923e3d2a.
 Native C++ RX execution, scheduler and target CAN admission NOT_RUN. AC-1.11-01 not closed.
+
+## DS05a — deployment admission negative tests
+
+Tests existing ICD-09 manifest parser and local ComponentStaging; duplicate nested
+JSON keys, invalid ABI types/ranges, missing/noncanonical Catalog references,
+invalid groups, input bounds, incomplete/corrupt staging, restart from rejected bytes,
+idempotent chunks, conflicting chunks, corrupted verified file and unadmitted paths.
+Actual POSIX filesystem sync, byte writes, and readback. Authentication and resource
+providers intentionally supplied as permissive test hooks; no security policy qualification.
+
+Test: python -m unittest discover -s tests/support -p test_deployment_negative.py -v
+Python 3.13.5 Linux x86_64/glibc 2.41; exit 0; 8 passed, 0 failed, 0 skipped (0.014 s).
+Pinned dependencies matched Git blobs manifest.py a37e816e1238229ee2d324220f98e8a226068a88,
+staging.py ffce9080340f56106872c0a11a04e0bf3a2b310e.
+Test SHA-256 0270850c699656fd656a3b086945fc6ac425ed5f9e3ad10b514fad2f3bf1c502.
+No deployment production or Project Builder changes. Not a complete REG-09/10, SC-B01
+or AC-3.12-01 qualification. Target deployment and active generation readback NOT_RUN.
+
+DS04 inspector assessment: services/session/library.py open_session and scan_probe_session
+already own manifest/hash/gap/retention semantics. Both import the MDF PoC transitively;
+asammdf and mdfreader are absent in the execution container. Defer real MDF-dependent
+tests rather than substituting a fake reader or changing the production import graph.
