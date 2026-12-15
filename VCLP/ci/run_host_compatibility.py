@@ -125,12 +125,22 @@ def run_stage(report, out, env, name, command, timeout):
     return rc
 
 
-def record_toolchain(report, out, env):
-    cache = {}
-    for line in (BUILD / "CMakeCache.txt").read_text().splitlines():
-        if line and not line.startswith(("#", "//")) and "=" in line:
-            key, _, value = line.partition("=")
-            cache[key.split(":", 1)[0]] = value
+def record_toolchain(report, out, env, configured=False):
+    if configured:
+        cache = {}
+        for line in (BUILD / "CMakeCache.txt").read_text().splitlines():
+            if line and not line.startswith(("#", "//")) and "=" in line:
+                key, _, value = line.partition("=")
+                cache[key.split(":", 1)[0]] = value
+        key = "toolchain"
+        prefix = "version-"
+    else:
+        cache = {"CMAKE_C_COMPILER": env.get("CC", "cc"),
+                 "CMAKE_CXX_COMPILER": env.get("CXX", "c++"),
+                 "CMAKE_LINKER": "ld", "CMAKE_MAKE_PROGRAM": "ninja"}
+        key = "toolchain_preflight"
+        prefix = "preflight-version-"
+    versions = report[key] = {}
     for name, command in (
         ("c", [cache["CMAKE_C_COMPILER"], "--version"]),
         ("cxx", [cache["CMAKE_CXX_COMPILER"], "--version"]),
@@ -142,9 +152,9 @@ def record_toolchain(report, out, env):
         ("project-c", ["cc", "--version"]),
         ("project-cxx", ["c++", "--version"]),
     ):
-        require(run_stage(report, out, env, "version-" + name, command, 20) == 0,
+        require(run_stage(report, out, env, prefix + name, command, 20) == 0,
                 f"cannot identify {name} toolchain")
-        report["toolchain"][name] = (out / ("version-" + name + ".log")).read_text().strip()
+        versions[name] = (out / (prefix + name + ".log")).read_text().strip()
 
 
 def engineering_tests(report, out, env):
@@ -202,13 +212,14 @@ def main():
         if args.profile == "engineering":
             paths += [ROOT / "ci/mdf-poc-requirements.txt", ROOT / "engineering/ui/requirements.txt"]
         report["dependencies"] = pins(sys.executable, paths)
+        record_toolchain(report, out, env)
         report["status"] = "FAIL"
         attempted_host = True
         flag = "--native-library-integration" if args.profile == "native" else "--function-library-integration"
         rc = run_stage(report, out, env, "host", [sys.executable, "-B", "ci/run_host.py",
                        "--compatibility", flag], 420 if args.profile == "native" else 540)
         require(rc == 0, "native configure/build/CTest failed")
-        record_toolchain(report, out, env)
+        record_toolchain(report, out, env, configured=True)
         require(run_stage(report, out, env, "ctest-registration",
                           ["ctest", "--preset", "host", "--show-only=json-v1"], 30) == 0,
                 "cannot enumerate configured CTests")
