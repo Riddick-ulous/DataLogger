@@ -200,3 +200,16 @@ Report SHA-256 7ef88462317d0dfd70bd00fdd4be2ec8bcda8df42f9a412d259bb8d10a8cd8d9.
 No CAN transmission, actual scheduler measurements, remote clocks, physical
 User Store data, WCET or gate qualification performed. Memory scales with distinct
 frame keys in analysis; generation remains streaming.
+
+## DS09a — read-only prepared bundle inspector
+
+Use existing engineering.common.deployment_review.read_manifest and authoritative
+DeploymentManifest.references; inspect digest-named immutable files without staging,
+activation or an alternative parser. Report manifest, project, variant, deployment,
+hardware, ABI, component and Catalog/Dataset/Logging/Resource references; detect
+missing, corrupt and unsafe files. Catalog is reference-only if not transferred
+by the profile; --require-catalog additionally requires its local bytes.
+Resource availability means verified bytes only, not resource admission.
+Pinned manifest.py and deployment_review.py blobs matched.
+Local Python 3.13.5: python -m unittest discover -s tests/support -p test_bundle_inspection.py -v:
+5 passed, 0 failed/skipped, exit 0 (0.022 s). No writes during inspection.
