@@ -107,3 +107,33 @@ DS01a helper already published. Source SHA-256 12f47e1a0b376c7dd94ba7372d8142a2c
 test SHA-256 9f2ab097dd0e95b998cc98ac89dc3471f0ab7f4d8b03d43ed015b619dea9e062.
 Synthetic reports and real XML/hash checks, no actual host CMake/CTest execution.
 Historical SN01/FL08 summary format adapters and independent commit existence verification pending.
+
+## Consolidated support regression — 2026-12-15
+
+Tested code revision: c6f0555110453b0f79c6e27da0454bde5d4a0914. Materialized partial tree with verified
+Git blob identities for pinned dependencies and all nine added code/fixture/test files.
+Python 3.13.5, Linux x86_64/glibc 2.41. From VCLP:
+
+- python -m unittest discover -s tests/infrastructure -p 'test_*evidence*.py' -v
+  Exit 0; 22 passed, 0 failed, 0 skipped; 21.980 s.
+  Output SHA-256 afae6eb36e4a9aaac571cd9d1007a44c5ad6e0adb661376958af2bdde0c66b7e.
+- python -m unittest discover -s tests/support -p 'test_*.py' -v
+  Exit 0; 22 passed, 0 failed, 0 skipped; 1.655 s.
+  Output SHA-256 4a846bc091f95fb0e0806bbf7204f3050914a626f51c04706ba2a1f645f339c0.
+
+44 distinct new tests passed. These are isolated support tests, not the full
+VCLP regression, pinned host build, acceptance matrix, or target qualification.
+Full checkout blocked by GitHub DNS from the local execution container; plan validator
+NOT_RUN. MDF and dashboard integration NOT_RUN (asammdf, mdfreader, PySide6 unavailable).
+Physical bench NOT_RUN. No historical qualification upgraded.
+
+GitHub compare at code revision: central HEAD unchanged at 732e1794c3ba795148841adc1a26a1762ca47123;
+5 ahead, 0 behind, ten added files only, no deletions. Function Library development and integration
+branches had no ahead changes relative to central; vehicle engineering had 54 changed files
+on its ahead side and no overlap with this worker's paths. No merge performed.
+
+Next: DS04 use authoritative session inspector with pinned MDF dependencies; DS06 layout
+fixtures against existing widgets; DS07 bench report preparation without hardware claims;
+DS01c historical summary adapters and commit existence checks; DS08 support regression CI
+entry point/definition for review. Actual GitHub workflow activation requires root scope
+authorization; do not enable paid runners, change permissions or secrets.
