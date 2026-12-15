@@ -52,3 +52,10 @@ oder eine Fortsetzung gegen die freigegebenen Grenzen verstoßen würde.
 Vor Abschluss finalen HEAD, vollständige und teilweise WPs, tatsächlich
 ausgeführte Tests, offene Hardware-Nachweise und nächste Tranche im
 persistentem Statusbericht festhalten.
+
+## Coding Standard
+
+Für neuen und geänderten First-Party-Code gilt [CODING_STANDARD.md](CODING_STANDARD.md).
+Korrektheit, Verständlichkeit, überprüfbare Grenzen und Wartbarkeit haben Vorrang vor spekulativer Optimierung. Freigegebene RT-, Speicher- und Performanceanforderungen bleiben verbindlich. Legacy nur lesen und im bestätigten Architekturrahmen wiederverwenden. Abweichungen nicht eigenmächtig genehmigen.
+
+Für den automatisierten AutoWorker gelten dessen engeren Controller-Policies zusätzlich: genau ein Implementierungskontext pro Arbeitspaket, keine direkten Commits oder Pushes nach vclp-development, getrennte Hybrid- und Local-Only-Branches, bestätigte Architekturentscheidungen als Voraussetzung, neue Entscheidungen als pfadbezogene Holds. Die obigen Anweisungen zu direkten Commits/Pushes gelten weiterhin für den bisherigen manuell gesteuerten Entwicklungsprozess, nicht für den AutoWorker.
