@@ -89,3 +89,21 @@ DS04 inspector assessment: services/session/library.py open_session and scan_pro
 already own manifest/hash/gap/retention semantics. Both import the MDF PoC transitively;
 asammdf and mdfreader are absent in the execution container. Defer real MDF-dependent
 tests rather than substituting a fake reader or changing the production import graph.
+
+## DS01b — host build/JUnit evidence validator
+
+Read-only adapter for ci/run_host.py reports. Recomputes the archived JUnit
+summary using the existing summarize_junit, verifies actual SHA-256 artifacts,
+commit reference, target, toolchain presence, command order, exit codes and outcome.
+Rejects a host-pass claim with zero passing tests, even if the producer allowed all skipped.
+Preserves dirty-tree information and fail/skip results. No target qualification is inferred.
+From VCLP: python ci/validate_host_evidence.py REPORT --artifact-root VCLP_ROOT --expected-commit SHA
+The artifact root must preserve the relative paths in the report.
+
+Test: python -m unittest discover -s tests/infrastructure -p test_host_evidence_validation.py -v
+Python 3.13.5 Linux x86_64/glibc 2.41; exit 0; 9 passed, 0 failed, 0 skipped (0.013 s).
+Pinned ci/run_host.py Git blob 3fb92c4e8385ef3f9d9387616e57e33f665f9b45 matched;
+DS01a helper already published. Source SHA-256 12f47e1a0b376c7dd94ba7372d8142a2c7e62a4cc129f71dbd7c43ba996fc311;
+test SHA-256 9f2ab097dd0e95b998cc98ac89dc3471f0ab7f4d8b03d43ed015b619dea9e062.
+Synthetic reports and real XML/hash checks, no actual host CMake/CTest execution.
+Historical SN01/FL08 summary format adapters and independent commit existence verification pending.
