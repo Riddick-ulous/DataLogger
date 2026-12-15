@@ -1,0 +1,89 @@
+# REVIEW ONLY: not discovered by Actions in VCLP/ci.
+# Root publication and the two additional jobs require explicit owner approval.
+name: VCLP host compatibility
+on:
+  push:
+    branches: [vclp-development-support]
+    paths:
+      - 'VCLP/**'
+      - '!VCLP/architecture/verification/development-support-status.md'
+      - '.github/workflows/vclp-host-compatibility.yml'
+concurrency:
+  group: vclp-host-compatibility-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    if: github.ref == 'refs/heads/vclp-development-support'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: native
+            timeout: 10
+          - profile: engineering
+            timeout: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.timeout }}
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: '2'
+      QT_QPA_PLATFORM: offscreen
+      CC: gcc
+      CXX: g++
+    steps:
+      - name: Initialize evidence location
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/compatibility"
+          printf '{"commit":"%s","scope":"%s","status":"NOT_RUN","fl08_qualification":"NOT_RUN"}\n' \
+            "$GITHUB_SHA" "${{ matrix.profile }}" > "$RUNNER_TEMP/compatibility/initial.json"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.14'
+      - name: Provision existing host pins
+        working-directory: VCLP
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            python -B -c 'import sys; assert sys.version_info[:3] == (3, 12, 14)'
+            python -m pip install --disable-pip-version-check --timeout 20 --retries 2 -r ci/requirements.txt
+            rustup toolchain install 1.85.1 --profile minimal
+            echo "RUSTUP_TOOLCHAIN=1.85.1" >> "$GITHUB_ENV"
+          } 2>&1 | tee "$RUNNER_TEMP/compatibility/host-provision.log"
+      - name: Provision pinned MDF and Qt
+        if: matrix.profile == 'engineering'
+        working-directory: VCLP
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0
+            dpkg-query -W libegl1 libgl1 libxkbcommon0
+            python -m pip install --disable-pip-version-check --timeout 20 --retries 2 -r ci/mdf-poc-requirements.txt -r engineering/ui/requirements.txt
+            python -m pip check
+          } 2>&1 | tee "$RUNNER_TEMP/compatibility/engineering-provision.log"
+      - name: Execute host compatibility profile
+        working-directory: VCLP
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip freeze --all > "$RUNNER_TEMP/compatibility/installed-python.txt"
+          python -B ci/run_host_compatibility.py --profile "${{ matrix.profile }}" \
+            --expected-commit "$GITHUB_SHA" --out "$RUNNER_TEMP/compatibility/run" \
+            2>&1 | tee "$RUNNER_TEMP/compatibility/execute.log"
+      - name: Retain compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vclp-compatibility-${{ matrix.profile }}-${{ github.sha }}
+          path: ${{ runner.temp }}/compatibility/
+          if-no-files-found: error
+          retention-days: 14

@@ -23,6 +23,7 @@ set(actual_c_compiler "${CMAKE_C_COMPILER_ID}-${CMAKE_C_COMPILER_VERSION}")
 # An explicit, unqualified Linux compiler profile for development CI only.
 # Keep the original compiler admission and all other pins on the default path.
 option(VCLP_HOST_COMPATIBILITY "Opt into unqualified Linux GNU host compatibility" OFF)
+set(toolchain_profile_suffix "")
 if(VCLP_HOST_COMPATIBILITY)
   if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR
      NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64" OR
