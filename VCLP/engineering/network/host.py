@@ -111,15 +111,17 @@ class HostService:
         return core_samples({}, self.host.tick)
 
     async def tick(self):
+        project_interval = getattr(self.host, "tick_interval", None)
+        interval = project_interval if project_interval is not None else .025
         while self.fault is None:
             try:
                 now = monotonic_ns() - self.origin
-                if self.host.can_observer is None:
+                if project_interval is not None or self.host.can_observer is None:
                     self.host.call("frame", {}, now=now)
                 else:
                     self.host.receive_can(0, _PASSIVE_CLASSICAL, now, now)
                     self.host.receive_can(1, _PASSIVE_FD, now, now, esi=True)
-                self.host.acquire(now)
+                self.host.acquire(self.host.tick if project_interval is not None else now)
                 self.frames += 1
                 if self.peer and self.peer_fault is None:
                     try:
@@ -129,7 +131,7 @@ class HostService:
                         self.peer.measured.acknowledge(self.peer.bridge, "5", "fault", self.host.tick)
             except (OSError, RuntimeError, ValueError) as error:
                 self.fault = str(error)
-            await asyncio.sleep(.025)
+            await asyncio.sleep(interval)
 
     async def client(self, reader, writer):
         if self.clients >= 8:
@@ -394,10 +396,19 @@ async def run(args, credentials):
     stop = asyncio.Event()
     asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stop.set)
     with ExitStack() as owners:
-        host = owners.enter_context(open_host(args.build, args.root / "calibration.journal", model.nodes[1].boot_id,
-                   "operator", authorize=lambda role, action, _: role == "operator" or
-                   (role == "reader" and action in {"read", "open", "subscribe", "status"}),
-                   extra_sources=(PEER_SOURCE,) if args.peer_demo else (), stimulation=args.enable_stimulation))
+        def authorize(role, action, _):
+            return role == "operator" or (role == "reader" and action in {"read", "open", "subscribe", "status"})
+
+        if args.trusted_local_project:
+            from engineering.network.project_host import open_project_device
+
+            host = owners.enter_context(open_project_device(args.trusted_local_project, args.root / "calibration.journal",
+                                                            authorize, bytes.fromhex(args.project_rx_payload)))
+            model.nodes[1].boot_id = host.boot
+        else:
+            host = owners.enter_context(open_host(args.build, args.root / "calibration.journal", model.nodes[1].boot_id,
+                       "operator", authorize=authorize,
+                       extra_sources=(PEER_SOURCE,) if args.peer_demo else (), stimulation=args.enable_stimulation))
         deployment = owners.enter_context(open_deployment(args)) if args.deployment_profile else None
         peer = None
         if args.peer_demo:
@@ -406,16 +417,18 @@ async def run(args, credentials):
                 stdout=subprocess.PIPE, text=True, bufsize=1))
             peer = PeerDomain(peer_process, host.acquisition, host.bank.catalog.sha256, args.seed)
             owners.callback(peer.close)
-        service = HostService(host, args.root, credentials, deployment, peer)
+        service = HostService(host, args.root, credentials, deployment, peer,
+                              command_clock=(lambda: host.tick) if args.trusted_local_project else None)
         capabilities = {"measurement", "calibration", "recording", "diagnostics"}
-        if args.passive_can_demo:
-            host.can_observer = CanObserver()
+        if args.passive_can_demo or args.trusted_local_project:
+            if host.can_observer is None:
+                host.can_observer = CanObserver()
             capabilities.add("passive-can-observation")
         if peer:
             capabilities.add("sil-peer-group")
         if deployment is not None:
             capabilities.add("prelinked-deployment")
-        async with listen_loopback(service, model, firmware="VCLP-SIL/1", generation=3,
+        async with listen_loopback(service, model, firmware="VCLP-SIL/1", generation=host.acquisition.incarnation[1],
                                    catalog_hash=host.bank.catalog.sha256, capabilities=capabilities, port=args.port):
             print(json.dumps(identify(service.device)), flush=True)
             ticker = asyncio.create_task(service.tick())
@@ -438,7 +451,15 @@ def main():
     parser.add_argument("--passive-can-demo", action="store_true",
                         help="observe simulated RX traffic only, with no CAN transmit commands")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--trusted-local-project", type=Path,
+                        help="boot an explicitly trusted local Host manifest")
+    parser.add_argument("--project-rx-payload", help="eight hexadecimal stimulus bytes for the authored RX route")
     args = parser.parse_args()
+    if args.trusted_local_project:
+        if not args.project_rx_payload or args.deployment_profile or args.peer_demo or args.passive_can_demo or args.enable_stimulation:
+            parser.error("Choose a project RX payload and use the local project owner on its own")
+    elif args.project_rx_payload:
+        parser.error("--project-rx-payload requires --trusted-local-project")
     credentials = json.loads(args.credentials.read_bytes())
     if (not isinstance(credentials, dict) or set(credentials) != {"operator", "reader"}
             or any(not isinstance(key, str) or len(key) < 24 for key in credentials.values())

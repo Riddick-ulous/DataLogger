@@ -218,6 +218,13 @@ public:
 
     const std::vector<Release>& releases() const noexcept { return releases_; }
 
+    // The control owner has consumed the reported releases. Retain the
+    // scheduler cursor and admission state for the next advance.
+    void clear_release_history() {
+        if (running_) throw std::logic_error("scheduler is dispatching");
+        releases_.clear();
+    }
+
 private:
     struct EventSource {
         std::vector<std::uint64_t> pending, history;

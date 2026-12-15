@@ -1,5 +1,48 @@
 # Implementation status — Run 001
 
+## SN01 MVP Sprint 03
+
+**CONNECTED HOST PASS** for the trusted local authored-project profile. A
+new project compiled actual C code with an edited formula, a 20 ms task
+period and a 40 ms storage interval. The device served the built Catalog and
+committed native output. An authorized Gain change from 2 to 4 changed the
+live result from 7 to 11 without a rebuild. A separate reader received live
+telemetry. The recording continued through disconnect and reconnect.
+Independent MDF reconstruction confirmed both output values and the raw CAN
+payload `0204000000000000`.
+
+The pinned Qt check discovered the authored device in FindSys, displayed
+the native result in SysAdmin and opened the downloaded session in
+SysInspect. The test drove the Gain transaction and recording lifecycle
+through the same Engineering client service. The existing Qt authoring
+test covers the editor and build commands separately.
+
+The pinned qualification passed on `53773db8b803a2626a082129c0282e3a24a31505`.
+It ran 26 CTests with the Function Library, 21 without it, 168 Python
+regressions including 39 Engineering tests, and all 53 frozen Function
+Library tests. Plan, policy, structured Calibration, XCPlite artifact
+verification and resource admission checks passed. The three REG-16 paths
+and selective REG-14 passed in their existing host scopes.
+
+The local owner verified the bundle artifacts and initial native revision.
+Tests rejected modified executable bytes, a stale Catalog generation, a
+reader's calibration write and staging through the authored profile.
+Separate local probes rejected an over-budget stack declaration and a
+compiled application returning `VCLP_FAULT` before HELLO. The
+network activation, failed-candidate recovery and previous-good rollback of
+newly authored projects remain **BLOCKED**. The prelinked owner admits
+configured digests and selectors. The authored Host process currently
+requires explicit local trust and runs with the owner's account privileges.
+The host did not permit a user namespace for prospective process isolation.
+
+The admitted profile has one passive CAN RX route, one task, one scalar
+Gain and one live output. Target loader, provisioning, standalone startup,
+physical timing and storage remain **TARGET QUALIFICATION OPEN**. REG-14
+remains partial. FL01–FL07 remain frozen, FL08 remains host-complete and R05
+remains closed. Python remains the default recorder.
+[Readiness matrix](sn01-mvp-readiness.md) ·
+[Machine-readable evidence](sn01-mvp-sprint03-linux.json)
+
 ## SN01 MVP Sprint 02
 
 **HOST PASS** on code through `49f13b88925e8f83451a6fa4a6204520325246b3`.

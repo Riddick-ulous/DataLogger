@@ -64,7 +64,7 @@ def build(project):
         {'object_id': ids[key], 'name': name, 'owner': owner, 'unit': '1', 'dimension': 'scalar',
          'type': scalar, 'kind': kind, 'source_key': source_key, 'capabilities': capabilities}
         for key, name, owner, kind, source_key, capabilities in (
-            ('INPUT', 'CAN.Input', 'CAN', 'signal', route['source_key'], ['measurable', 'loggable']),
+            ('INPUT', 'CAN.Input', 'CAN', 'signal', route['source_key'], []),
             ('OUTPUT', 'App.Output', 'App', 'signal', f'{namespace}:output', ['measurable', 'loggable']),
             ('GAIN', 'App.Gain', 'App', 'parameter', f'{namespace}:gain', ['calibratable']),
         )], {'1': 'scalar'}, 1)
@@ -115,8 +115,10 @@ def build(project):
         (directory / digest).write_bytes(data)
         return 'sha256:' + digest
 
-    (directory / 'project-config.json').write_bytes(canonical_bytes(
-        {'can_tx': False, 'rx_route': route, 'bindings': json.loads(bindings)}))
+    firmware = artifact((directory / 'project-host').read_bytes())
+    configuration = canonical_bytes({'schema': 1, 'firmware': firmware, 'can_tx': False,
+                                     'rx_route': route, 'bindings': json.loads(bindings)})
+    (directory / 'project-config.json').write_bytes(configuration)
     demand = dict.fromkeys(RESOURCES, 0)
     demand.update(stack_bytes=4096, signal_store_bytes=3 * 64, recording_queue_bytes=8192,
                   measurement_slots=1, telemetry_slots=1, calibration_bank_bytes=64)
@@ -127,8 +129,7 @@ def build(project):
                   'catalog_hash': artifact(catalog.export()), 'dataset': artifact(dataset.serialized),
                   'logging': artifact(canonical_bytes(logging)), 'resources': artifact(canonical_bytes(resources)),
                   'components': {'RT_A' if spec['core'] < 2 else 'RT_B': {
-                      'firmware': artifact((directory / 'project-host').read_bytes()),
-                      'apps': [artifact((directory / 'app.o').read_bytes())]}}}
+                      'firmware': firmware, 'apps': [artifact(configuration)]}}}
     identity = sha256(canonical_bytes(definition)).hexdigest()
     raw = canonical_bytes(dict(definition, deployment_id='sha256:' + identity))
     manifest = DeploymentManifest.parse(raw)
