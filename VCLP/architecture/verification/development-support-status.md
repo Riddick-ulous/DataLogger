@@ -167,3 +167,16 @@ Local Python 3.13.5: python -m py_compile ci/run_fl08.py (exit 0);
 python -m unittest discover -s tests/support -p test_fl08_support.py -v:
 2 passed, 0 failed/skipped, exit 0 (0.003 s).
 DS-R01 source-level fix implemented and tested; full pinned FL08 entry-point execution NOT_RUN.
+
+## DS02b — offline streaming CAN profiles
+
+Profiles basic, four-bus (146 modes per bus), burst-gap, FD boundary, scalable long.
+Reuse original DS02a CanFrame/ROW and CLI/RAW FIFO adapters. Expected JSONL and
+per-bus count/hash summary; timestamps, gaps and payloads are synthetic. CLI adapter
+cannot inject sequence/time; no hardware transmission or physical bus load claim.
+Pinned dependencies matched Git blob IDs 835cc5da543690757d1bf9c65417b30f5fc4e4c9
+(core/can/frame.py), 50244b162dc38991dd39f6fa1f694c08eb488a0d (can_fixture.py).
+Local Python 3.13.5: python -m unittest discover -s tests/support -p test_can_profiles.py -v:
+7 passed, 0 failed/skipped, exit 0 (0.027 s).
+python tests/support/can_profiles.py long --count 100000 --format summary: 100000 rows,
+25000 per bus, SHA-256 b3a06d857fb8d63539cfd6635bc02d40c17f42a6c4cc90e91ea3df930a876516.
