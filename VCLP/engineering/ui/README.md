@@ -206,9 +206,8 @@ same loopback endpoint and a reader or operator credential, then select
 directory for the same snapshot to resume. The transfer uses the existing
 manifest and checksum checks before opening the local session. An open session
 appears in the list and is unavailable for download from this panel. The device
-can continue recording another session during the transfer. The window uses one
-background worker, so live display refreshes in that window can wait while a
-download is running.
+can continue recording another session during the transfer. The transfer uses a dedicated bounded background worker, so the live view can
+continue to refresh during a download.
 
 In the Deployment dock, select the JSON manifest for a project and variant.
 **Compare with device** reports declared components, the active manifest
@@ -259,3 +258,42 @@ available.
 QT_QPA_PLATFORM=offscreen VCLP_DESKTOP_SCREENSHOTS=architecture/verification/desktop \
   python -m unittest discover -s tests/engineering
 ```
+
+## SN01 project authoring and passive CAN host review
+
+Open **Project** from the SysAdmin Displays menu. Create a project in an
+empty directory. This writes `project.json` and a native SDK C source
+template. Choose a DBC, edit the message and signal names in the project
+editor, and set the bus, User Core, period, declared execution budget,
+scalar gain and periodic logging interval. A trusted project can use a
+C or C++ source in its directory. Save the project, then build the Host
+bundle. The existing Catalog, binding, Dataset and Logging Table compilers
+validate their respective inputs. Compile and link errors appear in the
+project report.
+
+**Run local Host smoke…** executes that project's compiled application with
+eight hexadecimal CAN payload bytes. The local process uses the selected
+native DBC RX route, native Store, static application lifecycle and native
+commit receiver. The example DBC `tests/runtime/dbc/bus0.dbc`, message
+`Intel`, signal `Value`, payload `0204000000000000` and gain 2 produce
+output 4. Only run local project code you trust.
+
+A Host build produces a digest-verified ICD-09 manifest, content-addressed
+components and a project configuration sidecar. The existing connected
+Deployment pane accepts separately admitted prepared bundles. Its prelinked
+owner only accepts configured manifest hashes and selector identities.
+Deploying a newly authored arbitrary project therefore remains open. The
+Host project build has one task, one RX signal, one output, one scalar gain
+and one periodic logging selection. Target compilation and structured
+calibration authoring remain open.
+
+Start the experimental loopback host with `--passive-can-demo` to admit
+the **Raw CAN monitor**. Connect in SysAdmin, open the dock and start
+observation. Bus and identifier filters apply on retrieval. The dock
+displays RX/TX direction, identifier flags, full payload, exact nanosecond
+timestamps, counters and frequency observed between samples. A 256-frame
+tap retains independent cursors and reports overwrites before filtering.
+The monitor requests at most 64 frames per update. Bus load remains
+unavailable in this fixture. The demo supplies Classical and CAN FD RX
+frames to the existing native acquisition path and offers no transmission
+control. It does not configure a physical CAN controller.

@@ -1,5 +1,31 @@
 # Implementation status — Run 001
 
+## SN01 MVP Sprint 02
+
+**HOST PASS** on code through `49f13b88925e8f83451a6fa4a6204520325246b3`.
+SysAdmin now creates and edits a one-task passive Host project, builds its
+actual SDK application and verifies the linked native output through the DBC
+RX route and Store. C project tests observed output 4 and 8 after changing the
+gain from 2 to 4. A separate C++ smoke observed output 6 with gain 3. The
+prepared files carry a digest-verified ICD-09 manifest. The loopback device
+still admits only configured manifest hashes and prelinked selectors, so
+arbitrary connected project activation remains open.
+
+The passive loopback profile publishes a bounded read-only raw CAN tap. The
+network test checks authorization, full CAN FD payloads and recording
+continuity after the observer disconnects. Independent MDF readback confirmed
+the 64-byte payload. The separate SysInspect transfer worker let live commits
+advance while the connected test held a historical download open.
+
+The pinned run passed 21 CTests and 64 Python tests across Engineering,
+Logging, Calibration and Deployment, including the connected Qt workflow.
+Structured parameter authoring, broader project and dashboard profiles,
+physical passive CAN and target startup, admission and storage remain open.
+FL01–FL07 remain frozen, FL08 remains host-complete, R05 remains closed, and
+Python remains the default recorder. REG-14 remains partial.
+[Readiness matrix](sn01-mvp-readiness.md) ·
+[Machine-readable evidence](sn01-mvp-sprint02-linux.json)
+
 ## SN01 MVP acceleration · 2026-12-15
 
 **CONNECTED HOST PASS** on `9fc0f4f82ec3da97a00b27761a291b8fee050717`. The current

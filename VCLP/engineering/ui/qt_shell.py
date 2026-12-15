@@ -146,7 +146,7 @@ class Shell(QMainWindow):
         code = getattr(error, "code", "UNAVAILABLE" if isinstance(error, OSError) else "REQUEST_FAILED")
         self.statusBar().showMessage(f"{code} · {error}")
 
-    def submit(self, work, success=lambda _: None, failure=None):
+    def submit(self, work, success=lambda _: None, failure=None, *, pool=None):
         result = _Result(self)
         self.pending.add(result)
 
@@ -159,10 +159,13 @@ class Shell(QMainWindow):
                 success(value)
 
         result.done.connect(finished, Qt.ConnectionType.QueuedConnection)
-        self.pool.start(_Work(work, result))
+        (self.pool if pool is None else pool).start(_Work(work, result))
 
     def cleanup(self):
         pass
+
+    def shutdown(self):
+        self.cleanup()
 
     def closeEvent(self, event):
         if self.closed:
@@ -179,7 +182,7 @@ class Shell(QMainWindow):
             self.closed = True
             self.close()
 
-        self.submit(self.cleanup, finish, finish)
+        self.submit(self.shutdown, finish, finish)
 
 
 def heading(text):

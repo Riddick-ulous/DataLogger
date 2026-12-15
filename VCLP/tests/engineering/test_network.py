@@ -21,7 +21,7 @@ KEYS = {"operator": "operator-test-key-00000000", "reader": "readonly-test-key-0
 
 @unittest.skipUnless((BUILD / "vclp_virtual_runtime").is_file(), "native Virtual ECU build required")
 class NetworkEngineering(unittest.TestCase):
-    def start(self, root, *, seed=42, profile=None, peer=False, stimulation=False):
+    def start(self, root, *, seed=42, profile=None, peer=False, stimulation=False, passive_can=False):
         credentials = root / "keys.json"
         root.mkdir(exist_ok=True)
         credentials.write_text(json.dumps(KEYS))
@@ -31,6 +31,8 @@ class NetworkEngineering(unittest.TestCase):
             command.append("--peer-demo")
         if stimulation:
             command.append("--enable-stimulation")
+        if passive_can:
+            command.append("--passive-can-demo")
         if profile:
             command += ["--deployment-profile", str(profile)]
         process = subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
@@ -48,6 +50,42 @@ class NetworkEngineering(unittest.TestCase):
                 process.kill()
                 process.wait()
         process.stdout.close()
+
+    def test_passive_can_observation_does_not_consume_recording_frames(self):
+        from mdfreader import Mdf
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            _, device = self.start(root, passive_can=True)
+            with Client(device["endpoint"]) as recorder:
+                with self.assertRaises(RemoteError):
+                    recorder.call("can-observe")
+                recorder.hello(device, KEYS["operator"])
+                before = recorder.call("can-observe")["observed_bus_counts"][1]
+                recorder.call("record-start", name="passive")
+                with Client(device["endpoint"]) as reader:
+                    reader.hello(device, KEYS["reader"])
+                    until = monotonic() + 5
+                    while monotonic() < until:
+                        result = reader.call("can-observe", bus=1, identifier=0x18DAF110)
+                        if result["frames"] and result["observed_bus_counts"][1] >= before + 2:
+                            break
+                        sleep(.025)
+                    frame = result["frames"][0]
+                    self.assertEqual(frame["payload"], bytes(range(64)).hex())
+                    self.assertEqual((frame["direction"], frame["dlc"], frame["length"]), ("RX", 15, 64))
+                    self.assertTrue(all(frame[key] for key in ("fd", "brs", "esi", "ide")))
+                    self.assertLessEqual(frame["source_ns"], frame["rx_ns"])
+                    self.assertIsNone(result["bus_load"])
+                    with self.assertRaises(RemoteError):
+                        reader.call("can-frame")
+                self.assertEqual(recorder.call("record-status")["status"], "OPEN")
+                closed = recorder.call("record-stop")
+                self.assertEqual(closed["dropped_raw"], 0)
+                data = [Mdf(str(file)) for file in (root / "recordings/passive").glob("*.mf4")]
+                payloads = [bytes(payload) for part in data if "CAN_DataFrame.DataBytes" in part
+                            for payload in part.get_channel_data("CAN_DataFrame.DataBytes")]
+                self.assertIn(bytes(range(64)), payloads)
 
     def test_operator_stimulation_is_owned_by_the_connection(self):
         from struct import unpack

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "baseline": "732e1794c3ba795148841adc1a26a1762ca47123",
+  "tested_source_tree": "49f13b88925e8f83451a6fa4a6204520325246b3",
+  "method": "Pinned host build, CTest and offscreen Qt in an isolated worktree containing the final code changes",
+  "status": "HOST PASS",
+  "ctest": {
+    "pass": 21,
+    "fail": 0
+  },
+  "python": {
+    "engineering": {
+      "pass": 37,
+      "skip": 0
+    },
+    "logging": {
+      "pass": 15,
+      "skip": 0
+    },
+    "calibration": {
+      "pass": 5,
+      "skip": 0
+    },
+    "deployment": {
+      "pass": 7,
+      "skip": 0
+    }
+  },
+  "project": {
+    "scope": "local Host only",
+    "rx_payload": "0204000000000000",
+    "gain_outputs": {
+      "2": 4,
+      "4": 8
+    },
+    "cpp_smoke": {
+      "gain": 3,
+      "output": 6
+    },
+    "arbitrary_device_activation": "BLOCKED_PRELINKED_ADMISSION"
+  },
+  "can": {
+    "scope": "passive native loopback",
+    "ring_frames": 256,
+    "max_batch_frames": 64,
+    "fd_payload_bytes": 64,
+    "non_consuming_mdf_readback": "PASS",
+    "physical_bus_load": "UNAVAILABLE"
+  },
+  "download": {
+    "bounded_transfer_worker": true,
+    "live_commit_progress_while_download_delayed": "PASS"
+  },
+  "target_qualification": "OPEN",
+  "log_sha256": {
+    "build.log": "1de19896c6255ea0df6c655911cb3473b0f9a0af9c9ef70062f2226bb06e5edd",
+    "calibration.log": "3ed6e573074d24aa63c56f6f065af55fdc9003aaa3477a32391fdbd9d2cb10d0",
+    "configure.log": "74a8ffec318081fad569810035b4b3aeceb67904443d4b74869a81d68a199ac3",
+    "ctest.log": "ec983402e151ca99ae48de752738a90b423940bb20b332ab1f362c370bf3aa27",
+    "deployment.log": "6863458b326ca29a3533a336139363b08375545904566bf8ee3f9755c5c0e454",
+    "engineering.log": "380177585b9f40ce4ddaacc32fa92ba2a35e43c5e311e4dadbf1cc24b4220fbd",
+    "logging.log": "e82377908113c398319f14d7ed3bb276fcda476262ee4bc10edad23ae6c809eb",
+    "qt.log": "6ab3900076d6f2886e40a8a563c67a67745868f90361bad5e7310d78b2df903d"
+  }
+}

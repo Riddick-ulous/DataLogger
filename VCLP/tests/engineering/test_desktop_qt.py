@@ -84,6 +84,26 @@ class DesktopQtTest(unittest.TestCase):
                 admin.connect_device()
                 self.wait(app, lambda: admin.device is not None and admin.filtered.rowCount() > 0)
 
+                project_root = root / 'authoring'
+                project_root.mkdir()
+                with patch("engineering.ui.qt_desktop.QFileDialog.getExistingDirectory",
+                           return_value=str(project_root)):
+                    admin.new_project()
+                self.wait(app, lambda: admin.project_path is not None)
+                project_spec = json.loads(admin.project_editor.toPlainText())
+                project_spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                                    message='Intel', signal='Value')
+                admin.project_editor.setPlainText(json.dumps(project_spec))
+                admin.save_project()
+                self.wait(app, lambda: not admin.pending)
+                admin.build_project()
+                self.wait(app, lambda: admin.project_result is not None)
+                with patch("engineering.ui.qt_desktop.QInputDialog.getText",
+                           return_value=('0204000000000000', True)):
+                    admin.smoke_project()
+                self.wait(app, lambda: 'native_output' in admin.project_report.toPlainText())
+                self.assertEqual(json.loads(admin.project_report.toPlainText())['native_output'], 2)
+
                 def choose(name):
                     row = next(node.descriptor for node in admin.model.nodes.values() if node.descriptor['name'] == name)
                     index = admin.filtered.mapFromSource(admin.model.index_for(row['object_id']))
@@ -451,8 +471,28 @@ class DesktopQtTest(unittest.TestCase):
                 inspection.pin_selected()
                 pinned, = inspection.pins
                 self.wait(app, lambda: bool(pinned.points))
-                inspection.source_mode.setCurrentText('Local')
-                self.wait(app, lambda: isinstance(inspection.path, SessionRecording))
+                from threading import Event
+                from engineering.sysinspect.download import download
+
+                allowed = Event()
+
+                def delayed_download(*args):
+                    if not allowed.wait(5):
+                        raise RuntimeError("Test download did not resume")
+                    return download(*args)
+
+                inspection.remote_list.setCurrentRow(sessions['desktop'])
+                previous = inspection.path.rows[object_id][-1].record
+                with patch("engineering.ui.qt_inspect.download", delayed_download), \
+                        patch("engineering.ui.qt_inspect.QFileDialog.getExistingDirectory",
+                              return_value=str(root / 'live-download')):
+                    try:
+                        inspection.remote_download.click()
+                        self.assertTrue(inspection.remote_busy)
+                        self.wait(app, lambda: inspection.live.rows[object_id][-1].record > previous)
+                    finally:
+                        allowed.set()
+                    self.wait(app, lambda: isinstance(inspection.path, SessionRecording))
                 self.assertIsNotNone(inspection.live)
                 inspection.release_pin(pinned)
                 self.wait(app, lambda: inspection.live is None)

@@ -6,7 +6,7 @@ from pathlib import Path
 from services.session.library import discover
 from engineering.sysinspect.session_recording import SessionRecording, clock_identity
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QThreadPool, QTimer
 from PySide6.QtGui import QShortcut
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QFileDialog,
                                QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QScrollArea,
@@ -128,6 +128,8 @@ class SysInspect(Shell):
         self.remote_rows = []
         self.remote_epoch = 0
         self.remote_busy = False
+        self.transfer_pool = QThreadPool(self)
+        self.transfer_pool.setMaxThreadCount(1)
         self.remote_address = QLineEdit(address)
         self.remote_address.setPlaceholderText('Engineering endpoint')
         self.remote_key = QLineEdit()
@@ -165,7 +167,7 @@ class SysInspect(Shell):
         self.remote_live.setEnabled(not self.remote_busy)
         self.remote_download.setEnabled(not self.remote_busy and self.remote_selection() is not None)
 
-    def remote_request(self, work, show):
+    def remote_request(self, work, show, *, pool=None):
         epoch = self.remote_epoch
         self.remote_busy = True
         self.update_remote_action()
@@ -176,7 +178,7 @@ class SysInspect(Shell):
             if not self.closing and epoch == self.remote_epoch:
                 callback(result)
 
-        self.submit(work, lambda result: finish(show, result), lambda error: finish(self.report, error))
+        self.submit(work, lambda result: finish(show, result), lambda error: finish(self.report, error), pool=pool)
 
     def refresh_remote(self):
         if self.remote_busy or self.closing:
@@ -251,7 +253,7 @@ class SysInspect(Shell):
             self.statusBar().showMessage(f'Verified download · {path}')
 
         self.statusBar().showMessage(f"Downloading {session['name']}…")
-        self.remote_request(fetch, downloaded)
+        self.remote_request(fetch, downloaded, pool=self.transfer_pool)
 
     def choose(self):
         path, _ = QFileDialog.getOpenFileName(self, 'Open MDF recording', filter='MDF4 (*.mf4)')
@@ -284,6 +286,10 @@ class SysInspect(Shell):
         if not self.remote_key.text():
             self.remote_address.setText(':'.join(map(str, address)))
             self.remote_key.setText(key)
+
+    def shutdown(self):
+        self.transfer_pool.waitForDone()
+        self.cleanup()
 
     def cleanup(self):
         if self.live is not None:

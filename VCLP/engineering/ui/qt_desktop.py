@@ -5,12 +5,14 @@ from pathlib import Path
 import sys
 
 from PySide6.QtCore import QProcess, QSortFilterProxyModel, Qt, QTimer
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QHBoxLayout,
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QHBoxLayout, QInputDialog,
                                QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy,
                                QSpinBox, QTableWidget, QTableWidgetItem, QTreeView, QVBoxLayout, QWidget)
 
 from engineering.sysadmin.can_routes import preview_route
+from engineering.sysadmin import project
 from engineering.ui.calibration_workbench import Workbench
+from engineering.ui.can_monitor import CanMonitor
 from engineering.ui.catalog_browser import CatalogModel, signal_compatible
 from engineering.ui.desktop_services import DesktopServices, endpoint, identity
 from engineering.ui.legacy_layout import migrate_live_layout, read_layout_file
@@ -193,6 +195,19 @@ class SysAdmin(Shell):
         self.calibration_dock = self.make_calibration()
         self.deployment_dock = self.make_deployment()
         self.dbc_dock = self.make_dbc_manager()
+        self.project_path = None
+        self.project_editor = QPlainTextEdit()
+        self.project_report = details()
+        self.project_result = None
+        self.dock("Project", panel(button("Create project…", self.new_project),
+                                   button("Open project…", self.open_project),
+                                   self.project_editor, button("Select DBC…", self.choose_project_dbc),
+                                   button("Save project", self.save_project),
+                                   button("Build Host bundle", self.build_project),
+                                   button("Run local Host smoke…", self.smoke_project),
+                                   self.project_report)).hide()
+        self.can_monitor = CanMonitor(self)
+        self.dock("Raw CAN monitor", self.can_monitor).hide()
         self.tabifyDockWidget(self.record_dock, self.calibration_dock)
         self.tabifyDockWidget(self.record_dock, self.deployment_dock)
         self.tabifyDockWidget(self.record_dock, self.dbc_dock)
@@ -212,6 +227,7 @@ class SysAdmin(Shell):
         self.stop_displays()
         self.connection_version += 1
         self.connecting = True
+        self.can_monitor.reset()
         self.device = None
         self.model.reset([])
         self.workbench.reset()
@@ -257,6 +273,7 @@ class SysAdmin(Shell):
         self.connection_version += 1
         self.device = None
         self.credential = ""
+        self.can_monitor.reset()
         self.model.reset([])
         self.workbench.reset()
         for view in self.registry.views.values():
@@ -520,6 +537,75 @@ class SysAdmin(Shell):
 
     def calibration_outcome(self, result):
         self.calibration_result.setText(f"{result[0]} · Revision {result[1]}")
+
+    def new_project(self):
+        directory = QFileDialog.getExistingDirectory(self, "Choose an empty project directory")
+        if directory:
+            self.submit(lambda: project.create(directory), self.load_project)
+
+    def open_project(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Choose project.json", filter="JSON (*.json)")
+        if path:
+            self.load_project(Path(path))
+
+    def load_project(self, path):
+        def loaded(text):
+            self.project_path = path
+            self.project_result = None
+            self.project_editor.setPlainText(text)
+            self.statusBar().showMessage(str(path))
+
+        self.submit(path.read_text, loaded)
+
+    def choose_project_dbc(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Select a DBC source", filter="DBC (*.dbc)")
+        if path:
+            try:
+                spec = json.loads(self.project_editor.toPlainText())
+                spec['dbc'] = path
+                self.project_editor.setPlainText(json.dumps(spec, indent=2) + "\n")
+            except (TypeError, ValueError) as error:
+                self.report(error)
+
+    def save_project(self):
+        path, text = self.project_path, self.project_editor.toPlainText()
+        if path is None:
+            self.report(ValueError("Open or create a project first"))
+            return
+
+        def save():
+            json.loads(text)
+            path.write_text(text)
+
+        self.submit(save, lambda _: self.statusBar().showMessage("Project saved"))
+
+    def build_project(self):
+        if self.project_path is None:
+            self.report(ValueError("Open or create a project first"))
+            return
+        path, text = self.project_path, self.project_editor.toPlainText()
+
+        def run():
+            if path.read_text() != text:
+                raise ValueError("Save the project before building")
+            return project.build(path)
+
+        def built(result):
+            if self.project_path == path:
+                self.project_result = result
+                show_json(self.project_report, result)
+
+        self.submit(run, built, lambda error: self.project_report.setPlainText(str(error)))
+
+    def smoke_project(self):
+        if not self.project_result:
+            self.report(ValueError("Build a Host bundle first"))
+            return
+        value, accepted = QInputDialog.getText(self, "Run trusted local application", "Eight CAN payload bytes in hexadecimal")
+        if accepted:
+            executable = self.project_result["executable"]
+            self.submit(lambda: project.smoke(executable, value),
+                        lambda output: show_json(self.project_report, {"payload": value, "native_output": output}))
 
     def make_deployment(self):
         self.manifest = QLineEdit()
