@@ -20,11 +20,25 @@ else()
 endif()
 set(actual_compiler "${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}")
 set(actual_c_compiler "${CMAKE_C_COMPILER_ID}-${CMAKE_C_COMPILER_VERSION}")
-if(NOT actual_compiler STREQUAL expected_compiler OR NOT actual_c_compiler STREQUAL expected_compiler)
+# An explicit, unqualified Linux compiler profile for development CI only.
+# Keep the original compiler admission and all other pins on the default path.
+option(VCLP_HOST_COMPATIBILITY "Opt into unqualified Linux GNU host compatibility" OFF)
+if(VCLP_HOST_COMPATIBILITY)
+  if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR
+     NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64" OR
+     NOT CMAKE_C_COMPILER_ID STREQUAL "GNU" OR
+     NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR
+     NOT actual_c_compiler STREQUAL actual_compiler OR
+     CMAKE_CXX_COMPILER_VERSION VERSION_LESS "13")
+    message(FATAL_ERROR "Compatibility requires matching GNU C/C++ >= 13 on Linux x86_64")
+  endif()
+  message(STATUS "LINUX_HOST_COMPATIBILITY: not the qualified FL08 profile")
+  set(toolchain_profile_suffix ",\"profile\":\"LINUX_HOST_COMPATIBILITY\"")
+elseif(NOT actual_compiler STREQUAL expected_compiler OR NOT actual_c_compiler STREQUAL expected_compiler)
   message(FATAL_ERROR "Expected ${expected_compiler}, got C=${actual_c_compiler} C++=${actual_compiler}")
 endif()
 file(WRITE "${CMAKE_BINARY_DIR}/toolchain.json"
-  "{\"compiler\":\"${actual_compiler}\",\"cmake\":\"${CMAKE_VERSION}\",\"ninja\":\"${ninja_version}\",\"python\":\"${Python3_VERSION}\"}\n")
+  "{\"compiler\":\"${actual_compiler}\",\"cmake\":\"${CMAKE_VERSION}\",\"ninja\":\"${ninja_version}\",\"python\":\"${Python3_VERSION}\"${toolchain_profile_suffix}}\n")
 
 enable_testing()
 include(cmake/FunctionLibrary.cmake)
