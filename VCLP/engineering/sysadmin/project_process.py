@@ -8,6 +8,7 @@ from struct import pack
 import subprocess
 from uuid import uuid4
 
+from core.admission.resources import RESOURCES, evaluate
 from core.catalog.catalog import Catalog
 from core.datasets.revision import Dataset
 from engineering.common.deployment_review import read_manifest
@@ -89,11 +90,18 @@ def open_local_project(manifest_path):
     configuration = json.loads((directory / descriptor).read_bytes())
     logging = json.loads((directory / manifest.logging).read_bytes())
     resources = json.loads((directory / manifest.resources).read_bytes())
+    capacities = dict.fromkeys(RESOURCES, 0)
+    capacities.update(stack_bytes=4096, signal_store_bytes=192, recording_queue_bytes=8192,
+                      measurement_slots=1, telemetry_slots=1, calibration_bank_bytes=64)
+    admission = evaluate({'capacity': capacities, 'mandatory_system': dict.fromkeys(RESOURCES, 0),
+                          'core_budget_ppm': dict.fromkeys(map(str, range(4)), 1_000_000)}, resources)
+    if not admission['admitted']:
+        raise ValueError(f'Host project resource admission failed: {admission["rejections"]}')
     task, = resources['tasks']
     period = task['period_ns']
     if (configuration['firmware'] != 'sha256:' + firmware or configuration['can_tx'] is not False
             or configuration['bindings']['catalog_sha256'] != catalog.sha256
-            or not 1_000 <= period <= 10_000_000_000):
+            or manifest.abi != (1, 1) or not 1_000 <= period <= 10_000_000_000):
         raise ValueError('Host project descriptor does not match the admitted profile')
     boot = uuid4().hex
     with subprocess.Popen([executable, '--stream', boot], cwd=directory, text=True,

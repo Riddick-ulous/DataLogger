@@ -38,7 +38,9 @@ from simulation.virtual_ecu.native_bank import NativeBank
 
 
 class HostClient:
-    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None, native_can_writer=None, tick_step_ns=1, authorize=None, extra_sources=(), stimulation=False):
+    def __init__(self, bank, dataset, boot, journal, principal, *, editable, native_writer=None, native_can_writer=None, tick_step_ns=1, authorize=None, extra_sources=(), stimulation=False,
+                 primary_slot=1, generation=3):
+        self.primary_slot = primary_slot
         self.bank, self.boot = bank, boot
         self.seq = 0
         self.stimulation = Selection() if stimulation else None
@@ -80,7 +82,7 @@ class HostClient:
             entry = bank.catalog.resolve(bank.catalog.handle(obj))
             if "measurable" not in entry["capabilities"]:
                 continue
-            if slot == 1:
+            if slot == self.primary_slot:
                 self.measurement_ids[obj] = self.observation
             else:
                 self.measurement_routes[slot] = ("native-measurement", slot)
@@ -94,7 +96,7 @@ class HostClient:
         self.operating_point = ("D3", 1)
         self.trace_losses = 0
         self.latest_lookups = {}
-        self.acquisition = AcquisitionManager((boot, 3), [self.source, self.observation, self.record_source, self.diagnostic,
+        self.acquisition = AcquisitionManager((boot, generation), [self.source, self.observation, self.record_source, self.diagnostic,
                                                           self.operating_point, *self.native_sources.values(),
                                                           *self.measurement_routes.values(), *extra_sources], self.authorize, max_slots=4099, max_queue_cells=8192)
         self.subscription = self.acquisition.open(principal, expires_ns=(1 << 64) - 1, now_ns=0)
@@ -270,7 +272,7 @@ class HostClient:
         if 'trigger_rules' in args and retention is None:
             raise ValueError('Automatic triggers require hybrid retention')
         rules = compile_rules(args.get('trigger_rules', []), self.bank.catalog, self.bank.record_outputs)
-        names, logging = {1: "Derived"}, None
+        names, logging = {self.primary_slot: "Derived"}, None
         context = {'boot': self.boot, 'catalog_generation': self.acquisition.incarnation[1], 'started_ns': self.tick}
         if self.sil_transport is not None:
             context['virtual_can_seed'] = self.sil_transport.seed
@@ -283,7 +285,7 @@ class HostClient:
             except KeyError as error:
                 raise ValueError('Logging Table source is not exported by the native runtime') from error
             export_slots = (self.measurement_routes.keys() | logging.output_slots |
-                            {rule.slot for rule in rules}) - {1}
+                            {rule.slot for rule in rules}) - {self.primary_slot}
             if len(export_slots) > 128:
                 raise ValueError('Combined native export selectors exceed admission')
             names = {self.bank.record_outputs[item.object_id]:
@@ -317,7 +319,7 @@ class HostClient:
         self.last_burst_trigger = -1
         self.next_core_ns, self.missed_core = self.tick, 0
         self.encoder = CalibrationEvents(UUID(hex=self.boot), UUID(int=4), UUID(int=5),
-                                         generation=3, domain=10, node=1, core=0)
+                                         generation=self.acquisition.incarnation[1], domain=10, node=1, core=0)
         if not self.writer.submit(Window(events=(self.encoder.checkpoint(self.tick, active.identity),),
                                         end_ns=self.tick)):
             raise RuntimeError("initial recording checkpoint rejected")
@@ -509,21 +511,12 @@ class HostClient:
             raise RuntimeError('Native original-input evidence unavailable')
         return 0, self._drain_committed(InputOrigin(*map(int, evidence[1:])))
 
-    def _drain_committed(self, origin=None):
-        self.bank.send("2")
-        tag, _, raw = self.bank.reply().partition(" ")
-        if tag != "data":
-            raise RuntimeError("expected native observation")
-        row = Observation.from_native_line(raw)
-        if origin is not None:
-            row = replace(row, input_origin=origin)
-        if self.bank.reply() != "drained":
-            raise RuntimeError("native drain failed")
+    def _publish_committed(self, row, extra=()):
         self.acquisition.publish((row.boot.hex(), row.generation), self.source, row.source_ns,
                                  row.bits, now_ns=self.tick)
         self.acquisition.publish((row.boot.hex(), row.generation), self.observation, row.source_ns,
                                  row, now_ns=self.tick)
-        extra = tuple(self.publish_measurement_exports())
+        extra = tuple(extra)
         if self.logging_capture is not None:
             observed = (row, *extra)
             self._record_samples(self.logging_capture.observe(observed, self.tick))
@@ -545,6 +538,18 @@ class HostClient:
             self.record_rows.extend(sample for _, sample in pending)
             if len(self.record_rows) >= 8:
                 self.flush_recording()
+
+    def _drain_committed(self, origin=None):
+        self.bank.send("2")
+        tag, _, raw = self.bank.reply().partition(" ")
+        if tag != "data":
+            raise RuntimeError("expected native observation")
+        row = Observation.from_native_line(raw)
+        if origin is not None:
+            row = replace(row, input_origin=origin)
+        if self.bank.reply() != "drained":
+            raise RuntimeError("native drain failed")
+        self._publish_committed(row, self.publish_measurement_exports())
         self.bank.send("11")
         while True:
             fields = self.bank.reply().split()
