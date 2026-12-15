@@ -50,3 +50,20 @@ test SHA-256 bd38dd88010a9691cfea4cc74a25a30a859fe859089abf84562928df3dc32cc0.
 Native FIFO layout checked against pinned host_raw_can.hpp / raw_can.cpp byte offsets.
 Generator subprocesses executed; actual engineering CLI ingress, native MDF writer, independent
 MDF readback, physical timing/loads and hardware transmission NOT_RUN. R05 remains closed.
+
+## DS03a — DBC fixture and compiler regression vectors
+
+Independent mixed Intel/signed and Motorola/unsigned mux branches plus shared
+scaled field; extended 64-byte FD TX fixture exercises the last two payload bytes.
+Checks literal expected bytes at signed/unsigned bounds and offsets, RX route metadata,
+and explicit rejection of unsupported FD RX, noncanonical DLC, invalid mux,
+overlap, crossing payload boundary, noninvertible factor, inverted range and invalid values.
+No parser, compiler, RX route or GUI production changes.
+
+Test: python -m unittest discover -s tests/support -p test_dbc_fixture.py -v
+Python 3.13.5 Linux x86_64/glibc 2.41; exit 0; 7 passed, 0 failed, 0 skipped (0.002 s).
+Pinned dependencies matched Git blobs dbc_rx.py 703daa0623d173b78eb875665392e2347a5ae0c8,
+dbc_tx.py 20d942e4c78039e41c5e1675e9d4919c55686ed1 and frame.py 835cc5da543690757d1bf9c65417b30f5fc4e4c9.
+Fixture SHA-256 fee6196f2deb44c8cdb3102138fe35c02a2a033a9dc67118500e5a39883022f2;
+test SHA-256 aa1b083630c005eea3d56050da640ef0e475b46df4040dc96550eb90923e3d2a.
+Native C++ RX execution, scheduler and target CAN admission NOT_RUN. AC-1.11-01 not closed.
