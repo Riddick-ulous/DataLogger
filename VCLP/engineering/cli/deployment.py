@@ -34,12 +34,17 @@ def dispatch(service, request):
     if command == "resource-admission":
         return service.describe_resources(raw)
     if command == "stage":
+        if "sizes" in request:
+            return service.transfer_status(raw, sizes=request["sizes"])
         return service.transfer_status(raw)
     if command == "upload":
         return {"received": service.upload(raw, request["digest"], request["offset"],
                                            bytes.fromhex(request["hex"]))}
     if command == "validate":
-        return {"identity": session.validate_deployment(raw)}
+        result = {"identity": session.validate_deployment(raw)}
+        if scope := getattr(service, "validation_scope", None):
+            result.update(validation_scope=scope, activation_available=False)
+        return result
     operations = {"activate": session.activate_deployment, "verify": session.reconcile_deployment,
                   "rollback": session.rollback_deployment, "recover": session.recover_deployment}
     operation = operations[command]

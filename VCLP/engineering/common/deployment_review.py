@@ -31,13 +31,21 @@ def upload_component(client, raw, digest, source, progress):
         offset = received
 
 
-def stage_bundle(client, manifest_path):
+def stage_bundle(client, manifest_path, *, declare_sizes=False):
     """Resume a digest-named bundle, then ask the device to validate it."""
     manifest_path = Path(manifest_path)
     raw, manifest = read_manifest(manifest_path)
     raw = raw.decode('utf-8')
-    progress = client.call('deploy-stage', manifest=raw)
     required = set(manifest.references())
+    if declare_sizes:
+        sizes = {}
+        for digest in required | {manifest.catalog}:
+            path = manifest_path.parent / digest
+            if path.is_symlink() or not path.is_file():
+                raise ValueError(f'Missing bundle component: {digest}')
+            sizes[digest] = path.stat().st_size
+        client.call('deploy-stage', manifest=raw, sizes=sizes)
+    progress = client.call('deploy-stage', manifest=raw)
     if not required <= progress.keys() or progress.keys() - (required | {manifest.catalog}):
         raise ValueError('Device component list does not match the manifest')
     pending = {}
@@ -53,7 +61,7 @@ def stage_bundle(client, manifest_path):
                 raise ValueError(f'Bundle component hash mismatch: {digest}')
             upload_component(client, raw, digest, source, progress[digest])
     validated = client.call('deploy-validate', manifest=raw)
-    return {'manifest': str(manifest_path), 'identity': validated['identity'],
+    return {'manifest': str(manifest_path), **validated,
             'components': client.call('deploy-stage', manifest=raw)}
 
 

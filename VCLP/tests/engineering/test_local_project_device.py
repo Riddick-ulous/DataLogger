@@ -1,4 +1,5 @@
 """Exercise the same Engineering endpoints on a locally authorized authored bundle."""
+from contextlib import contextmanager
 import importlib.util
 import json
 import os
@@ -10,11 +11,13 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 import unittest
 from uuid import uuid4
+from unittest.mock import patch
 
 from mdfreader import Mdf
 
 from engineering.network.client import Client, RemoteError
 from engineering.network.discovery import probe
+from engineering.common.deployment_review import read_manifest, stage_bundle
 from engineering.sysadmin.project import build, create
 from engineering.sysinspect.download import download
 from engineering.sysinspect.relay import Relay
@@ -38,22 +41,35 @@ class LocalProjectDeviceTest(unittest.TestCase):
             keys = {'operator': 'local-project-operator-key', 'reader': 'local-project-reader-key-01'}
             credentials = root / 'keys.json'
             credentials.write_text(json.dumps(keys))
-            with subprocess.Popen([sys.executable, '-m', 'engineering.network.host', '--root',
-                                   str(root / 'device'), '--credentials', str(credentials),
-                                   '--trusted-local-project', bundle['manifest'],
-                                   '--project-rx-payload', '0204000000000000'],
-                                  stdout=subprocess.PIPE, text=True) as host:
-                try:
-                    self.assertTrue(select.select([host.stdout], [], [], 5)[0])
-                    device = json.loads(host.stdout.readline())
-                    self.assertEqual(probe(device['endpoint']), device)
-                    self.exercise(root, device, keys, bundle)
-                finally:
-                    host.terminate()
-                    host.wait(timeout=10)
-                self.assertEqual(host.returncode, 0)
+            with self.owner(root, credentials, bundle) as device:
+                candidate = self.exercise(root, device, keys)
+            with self.owner(root, credentials, bundle) as restarted:
+                with Client(restarted['endpoint']) as client:
+                    with self.assertRaises(RemoteError):
+                        client.hello(device, keys['operator'])
+                    client.hello(restarted, keys['operator'])
+                    status = client.call('deploy-stage', manifest=candidate.read_text())
+                    self.assertTrue(all(row['state'] == 'VERIFIED' for row in status.values()))
+                    self.assertEqual(client.call('deploy-status')['state'], 'IDLE')
 
-    def exercise(self, root, device, keys, bundle):
+    @contextmanager
+    def owner(self, root, credentials, bundle):
+        with subprocess.Popen([sys.executable, '-m', 'engineering.network.host', '--root',
+                               str(root / 'device'), '--credentials', str(credentials),
+                               '--authored-project-staging', '--trusted-local-project', bundle['manifest'],
+                               '--project-rx-payload', '0204000000000000'],
+                              stdout=subprocess.PIPE, text=True) as host:
+            try:
+                self.assertTrue(select.select([host.stdout], [], [], 5)[0])
+                device = json.loads(host.stdout.readline())
+                self.assertEqual(probe(device['endpoint']), device)
+                yield device
+            finally:
+                host.terminate()
+                host.wait(timeout=10)
+            self.assertEqual(host.returncode, 0)
+
+    def exercise(self, root, device, keys):
         from struct import unpack
 
         def value(row):
@@ -70,6 +86,7 @@ class LocalProjectDeviceTest(unittest.TestCase):
 
         desktop = DesktopServices()
         discovered = device_record(device)
+        candidate = self.stage_interrupted_candidate(root, device, keys)
         with desktop.connect(discovered, keys['operator']) as operator:
             objects = {row['name']: row['object_id'] for row in operator.call('catalog')}
             self.assertEqual(set(objects), {'App.Output', 'App.Gain', 'CAN.Input'})
@@ -97,9 +114,18 @@ class LocalProjectDeviceTest(unittest.TestCase):
             with desktop.connect(discovered, keys['reader']) as reader:
                 with self.assertRaises(RemoteError):
                     reader.call('scalar', tx=str(uuid4()), base=base, object=objects['App.Gain'], value=4)
-            # The trusted local owner is the only execution entry point.
-            with self.assertRaises(RemoteError):
-                operator.call('deploy-stage', manifest=Path(bundle['manifest']).read_text())
+            result = stage_bundle(operator, candidate, declare_sizes=True)
+            self.assertEqual(result['validation_scope'], 'HOST_METADATA_ONLY')
+            self.assertFalse(result['activation_available'])
+            raw, manifest = read_manifest(candidate)
+            _, firmware, _ = manifest.components[0]
+            with self.assertRaisesRegex(RemoteError, 'conflicts with verified component'):
+                operator.call('deploy-upload', manifest=raw.decode(), digest=firmware, offset=0, hex='00')
+            self.assertFalse((root / 'candidate-started').exists())
+            with self.assertRaisesRegex(RemoteError, 'execution admission'):
+                operator.call('deploy-activate', manifest=candidate.read_text(), expected_generation=0)
+            self.assertEqual(operator.call('deploy-status')['state'], 'IDLE')
+            self.assertEqual(operator.call('record-status')['status'], 'OPEN')
             tx = str(uuid4())
             operator.call('scalar', tx=tx, base=base, object=objects['App.Gain'], value=4)
             operator.call('prepare', tx=tx)
@@ -136,6 +162,47 @@ class LocalProjectDeviceTest(unittest.TestCase):
         self.assertEqual(set(raw), {bytes.fromhex('0204000000000000')})
         if importlib.util.find_spec('PySide6') is not None:
             self.exercise_desktop(root, device, keys, output)
+        return candidate
+
+    def stage_interrupted_candidate(self, root, device, keys):
+        project_dir = root / 'candidate'
+        project_dir.mkdir()
+        project = create(project_dir)
+        config = json.loads(project.read_bytes())
+        config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()), message='Intel', signal='Value')
+        project.write_text(json.dumps(config))
+        source = project_dir / 'app.c'
+        marker = json.dumps(str(root / 'candidate-started'))
+        source.write_text('#include <stdio.h>\n' + source.read_text().replace(
+            '    return vclp_get_api_v1(ctx)', f'    FILE* marker = fopen({marker}, "w");\n'
+            '    if (marker) fclose(marker);\n    return vclp_get_api_v1(ctx)'))
+        candidate = Path(build(project)['manifest'])
+        raw, manifest = read_manifest(candidate)
+        text = raw.decode()
+        sizes = {digest: (candidate.parent / digest).stat().st_size
+                 for digest in {*manifest.references(), manifest.catalog}}
+        firmware = manifest.components[0][1]
+        with Client(device['endpoint']) as client:
+            client.hello(device, keys['reader'])
+            with self.assertRaises(RemoteError):
+                client.call('deploy-stage', manifest=text, sizes=sizes)
+        with Client(device['endpoint']) as client:
+            client.hello(device, keys['operator'])
+            incompatible = json.loads(raw) | {'abi': {'major': 2, 'minor': 0}}
+            with self.assertRaisesRegex(RemoteError, 'Host project bundle'):
+                client.call('deploy-stage', manifest=json.dumps(incompatible), sizes=sizes)
+            with self.assertRaisesRegex(RemoteError, 'admission'):
+                client.call('deploy-stage', manifest=text, sizes=sizes | {firmware: 9 * 1024 * 1024})
+            client.call('deploy-stage', manifest=text, sizes=sizes)
+            with self.assertRaisesRegex(RemoteError, 'Incomplete component'):
+                client.call('deploy-validate', manifest=text)
+            with (candidate.parent / firmware).open('rb') as binary:
+                prefix = binary.read(128).hex()
+            client.call('deploy-upload', manifest=text, digest=firmware, offset=0, hex=prefix)
+        with Client(device['endpoint']) as client:
+            client.hello(device, keys['operator'])
+            self.assertEqual(client.call('deploy-stage', manifest=text)[firmware]['received'], 128)
+        return candidate
 
     def exercise_desktop(self, root, device, keys, output):
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
@@ -167,9 +234,24 @@ class LocalProjectDeviceTest(unittest.TestCase):
         admin = SysAdmin(address=address, expected=identity(finder.rows[0][1]), layout=root / 'admin.ini')
         self.addCleanup(admin.close)
         admin.show()
-        admin.key.setText(keys['reader'])
+        admin.key.setText(keys['operator'])
         admin.connect_device()
         wait(lambda: output in admin.model.nodes)
+        project_dir = root / 'gui-candidate'
+        project_dir.mkdir()
+        with patch('engineering.ui.qt_desktop.QFileDialog.getExistingDirectory', return_value=str(project_dir)):
+            admin.new_project()
+        wait(lambda: admin.project_path is not None)
+        config = json.loads(admin.project_editor.toPlainText())
+        config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()), message='Intel', signal='Value')
+        admin.project_editor.setPlainText(json.dumps(config))
+        admin.save_project()
+        wait(lambda: not admin.pending)
+        admin.build_project()
+        wait(lambda: admin.project_result is not None)
+        admin.manifest.setText(admin.project_result['manifest'])
+        admin.stage_project_bundle()
+        wait(lambda: 'HOST_METADATA_ONLY' in admin.deployment.toPlainText())
         display = admin.create_display(DisplayConfig.create('Numeric', 'Authored output', [output]))
         display.dock.show()
         display.start()

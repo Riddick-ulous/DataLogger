@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import fcntl
 from contextlib import ExitStack, asynccontextmanager, contextmanager
 from dataclasses import asdict, is_dataclass
 from hmac import compare_digest
@@ -60,6 +61,8 @@ class HostService:
     def __init__(self, host, root, credentials, deployment=None, peer=None, *, command_clock=None, catalog=None):
         self.host, self.root, self.credentials = host, root, credentials
         self.deployment = deployment
+        self.authored_staging = getattr(deployment, "validation_scope", None) is not None
+        self.deployment_requests = asyncio.Lock()
         self.peer = peer
         self.peer_fault = None
         self.clients = 0
@@ -165,6 +168,9 @@ class HostService:
                             session._check('read', 'recording')
                             result = await asyncio.to_thread(transfer, self.root / 'recordings', command, request,
                                                              download_snapshot, active_writer=host.writer)
+                        elif self.authored_staging and command.startswith('deploy-'):
+                            async with self.deployment_requests:
+                                result = await asyncio.to_thread(self.dispatch, session, token, command, request)
                         elif command in {'deploy-active-bundle', 'deploy-artifact-read'}:
                             session._check('read', 'deployment')
                             if self.deployment is None:
@@ -285,7 +291,10 @@ class HostService:
             if self.deployment is None:
                 raise RuntimeError("deployment owner unavailable")
             operation = command.removeprefix("deploy-")
-            session._check("read" if operation in {"status", "readback", "resource-admission"} else "deploy", "deployment")
+            reads = {"status", "readback", "resource-admission", "active-bundle", "artifact-read"}
+            session._check("read" if operation in reads else "deploy", "deployment")
+            if self.authored_staging and operation not in {"stage", "upload", "validate", "status"}:
+                raise RuntimeError("Authored execution admission is unavailable")
             return deploy_dispatch(self.deployment, request | {"command": operation})
         if command == "can-observe":
             session._check("read", "measurement")
@@ -410,6 +419,14 @@ async def run(args, credentials):
                        "operator", authorize=authorize,
                        extra_sources=(PEER_SOURCE,) if args.peer_demo else (), stimulation=args.enable_stimulation))
         deployment = owners.enter_context(open_deployment(args)) if args.deployment_profile else None
+        if args.authored_project_staging:
+            from engineering.network.project_staging import ProjectStaging
+
+            project_root = args.root / 'authored-staging'
+            project_root.mkdir(mode=0o700, exist_ok=True)
+            lock = owners.enter_context((project_root / 'owner.lock').open('a'))
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            deployment = ProjectStaging(project_root, authorize)
         peer = None
         if args.peer_demo:
             peer_process = owners.enter_context(subprocess.Popen(
@@ -426,7 +443,9 @@ async def run(args, credentials):
             capabilities.add("passive-can-observation")
         if peer:
             capabilities.add("sil-peer-group")
-        if deployment is not None:
+        if args.authored_project_staging:
+            capabilities.add("authored-project-staging")
+        elif deployment is not None:
             capabilities.add("prelinked-deployment")
         async with listen_loopback(service, model, firmware="VCLP-SIL/1", generation=host.acquisition.incarnation[1],
                                    catalog_hash=host.bank.catalog.sha256, capabilities=capabilities, port=args.port):
@@ -445,6 +464,8 @@ def main():
     parser.add_argument("--credentials", type=Path, required=True)
     parser.add_argument("--build", type=Path, default=Path("build/host"))
     parser.add_argument("--deployment-profile", type=Path)
+    parser.add_argument("--authored-project-staging", action="store_true",
+                        help="admit bounded authored Host uploads for metadata validation only")
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--enable-stimulation", action="store_true")
     parser.add_argument("--peer-demo", action="store_true")
@@ -455,6 +476,8 @@ def main():
                         help="boot an explicitly trusted local Host manifest")
     parser.add_argument("--project-rx-payload", help="eight hexadecimal stimulus bytes for the authored RX route")
     args = parser.parse_args()
+    if args.authored_project_staging and args.deployment_profile:
+        parser.error("Choose either authored project staging or prelinked deployment")
     if args.trusted_local_project:
         if not args.project_rx_payload or args.deployment_profile or args.peer_demo or args.passive_can_demo or args.enable_stimulation:
             parser.error("Choose a project RX payload and use the local project owner on its own")

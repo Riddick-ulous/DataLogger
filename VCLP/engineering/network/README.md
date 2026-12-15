@@ -79,6 +79,25 @@ outside the current prelinked owner. The profile admits one task, one
 standard DLC8 receive route, one scalar gain and one output. CAN TX is
 disabled and input is a Host stimulus.
 
+## Staging an authored project on a running owner
+
+Start the loopback owner with `--authored-project-staging`. This option
+works with the reference owner or the trusted local authored owner described
+above. In SysAdmin, build a Host project, select its manifest and choose
+**Stage and validate bundle**. Use an operator credential. SysAdmin declares
+the component sizes, then resumes the digest-addressed transfers where they
+left off. The receiving owner accepts up to four bundles of 8 MiB each,
+with a 256 KiB limit on each metadata component. Staging files live under
+`<root>/authored-staging` and remain available after an owner restart.
+
+`HOST_METADATA_ONLY` means the file hashes and declared Host compatibility,
+passive route, Catalog, typed bindings, Dataset, Logging Table and resource
+budget passed validation. It carries `activation_available: false`.
+The active runtime and its recording continue on the same Catalog. The
+staging profile provides no executable admission or previous-good action.
+The existing prelinked deployment profile has a separate allowlist and is
+selected separately.
+
 ## Historical session download
 
 An authorized Engineering client can list recordings with `session-list`,

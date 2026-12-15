@@ -201,4 +201,5 @@ class DesktopServices:
         from engineering.common.deployment_review import stage_bundle
 
         with self.connect(device, key) as client:
-            return stage_bundle(client, manifest_path)
+            return stage_bundle(client, manifest_path,
+                                declare_sizes='authored-project-staging' in device.capabilities)

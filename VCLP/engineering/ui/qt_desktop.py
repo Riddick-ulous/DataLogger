@@ -648,7 +648,8 @@ class SysAdmin(Shell):
 
     def stage_project_bundle(self):
         device, key, manifest = self.device, self.credential, self.manifest.text()
-        if not device or not manifest or "prelinked-deployment" not in device.capabilities:
+        if not device or not manifest or not {"prelinked-deployment", "authored-project-staging"}.intersection(
+                device.capabilities):
             self.report(ValueError("Connect to a deployment owner and choose a manifest"))
             return
         self.submit_connected(lambda: self.service.stage_project_bundle(device, key, manifest),
