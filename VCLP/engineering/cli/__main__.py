@@ -58,6 +58,7 @@ class HostClient:
         self.native_can_writer = native_can_writer
         self.record_rows = []
         self.record_raw = []
+        self.can_observer = None
         self.logging_capture = None
         self.next_core_ns = self.missed_core = 0
         self.trigger_rules = ()
@@ -474,7 +475,7 @@ class HostClient:
                 raise RuntimeError('Native input selection failed')
             self.selected_stimulation = selected
 
-    def receive_can(self, bus, frame, source_ns, time_ns, *, tx=False):
+    def receive_can(self, bus, frame, source_ns, time_ns, *, tx=False, esi=None):
         """Pass a completed SIL transfer through the fixture's existing DBC route."""
         if (not isinstance(frame, CanFrame) or type(bus) is not int or not 0 <= bus < 4 or frame.remote
                 or not 0 <= source_ns <= time_ns < 2**64 or time_ns < self.tick):
@@ -484,16 +485,19 @@ class HostClient:
             self._select_stimulation()
             self.select_measurement_exports()
         self.seq += 1
-        flags = int(frame.extended) | (2 if tx else 0) | (4 if frame.fd else 0) | (8 if frame.brs else 0)
+        flags = int(frame.extended) | (2 if tx else 0) | (4 if frame.fd else 0) | (8 if frame.brs else 0) | (16 if esi else 0)
         self.bank.send(f"{37 if tx else 36} {bus} {self.seq} 0 {source_ns} {time_ns} 1 {self.boot} "
                        f"{frame.payload.hex() or '-'} {frame.identifier} {frame.dlc} {len(frame.payload)} {flags}")
         answer = self.bank.reply().split()
         if len(answer) != 2 or answer[0] != 'rx':
             raise RuntimeError('Native SIL CAN result unavailable')
+        if self.writer or self.can_observer:
+            raw = RawFrame(self.boot, bus, self.seq, 0, source_ns, time_ns, 1, frame.payload,
+                           frame.fd, frame.brs, frame.identifier, frame.dlc, frame.extended, tx)
+            if self.can_observer:
+                self.can_observer.observe(raw, esi)
         if self.writer:
-            self.record_raw.append(RawFrame(
-                self.boot, bus, self.seq, 0, source_ns, time_ns, 1, frame.payload, frame.fd, frame.brs,
-                frame.identifier, frame.dlc, frame.extended, tx))
+            self.record_raw.append(raw)
             if len(self.record_raw) >= 128:
                 self.flush_recording()
         if tx:

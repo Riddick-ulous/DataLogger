@@ -13,6 +13,7 @@ import subprocess
 from time import monotonic_ns
 from uuid import UUID, uuid4
 
+from core.can.frame import CanFrame
 from core.diagnostics.core_samples import core_samples
 from engineering.cli.__main__ import open_host
 from engineering.cli.deployment import dispatch as deploy_dispatch, StaleGeneration
@@ -20,6 +21,7 @@ from engineering.common.native_deployment import EngineeringDeployment, NativeOw
 from engineering.common.session import EngineeringSession
 from engineering.common.system_status import view
 from engineering.findsys.registry import virtual_device
+from engineering.network.can_observer import CanObserver
 from engineering.network.discovery import DiscoveryEndpoint
 from engineering.network.peer_domain import PEER_SOURCE, PeerDomain
 from simulation.virtual_ecu.model import VirtualECU
@@ -48,6 +50,10 @@ def identify(device):
             "firmware": device.firmware, "generation": device.generation,
             "catalog_hash": device.catalog_hash, "capabilities": sorted(device.capabilities),
             "endpoint": list(device.endpoint)}
+
+
+_PASSIVE_CLASSICAL = CanFrame(0x321, bytes.fromhex('0204000000000000'), 8)
+_PASSIVE_FD = CanFrame(0x18DAF110, bytes(range(64)), 15, extended=True, fd=True, brs=True)
 
 
 class HostService:
@@ -108,7 +114,11 @@ class HostService:
         while self.fault is None:
             try:
                 now = monotonic_ns() - self.origin
-                self.host.call("frame", {}, now=now)
+                if self.host.can_observer is None:
+                    self.host.call("frame", {}, now=now)
+                else:
+                    self.host.receive_can(0, _PASSIVE_CLASSICAL, now, now)
+                    self.host.receive_can(1, _PASSIVE_FD, now, now, esi=True)
                 self.host.acquire(now)
                 self.frames += 1
                 if self.peer and self.peer_fault is None:
@@ -275,6 +285,11 @@ class HostService:
             operation = command.removeprefix("deploy-")
             session._check("read" if operation in {"status", "readback", "resource-admission"} else "deploy", "deployment")
             return deploy_dispatch(self.deployment, request | {"command": operation})
+        if command == "can-observe":
+            session._check("read", "measurement")
+            if getattr(host, "can_observer", None) is None:
+                raise RuntimeError("Raw CAN observation unavailable for this profile")
+            return host.can_observer.read(request.get("after", 0), request.get("bus"), request.get("identifier"))
         if command == "diagnostics":
             return self.diagnostics(session)
         if command == "peer-fault":
@@ -393,6 +408,9 @@ async def run(args, credentials):
             owners.callback(peer.close)
         service = HostService(host, args.root, credentials, deployment, peer)
         capabilities = {"measurement", "calibration", "recording", "diagnostics"}
+        if args.passive_can_demo:
+            host.can_observer = CanObserver()
+            capabilities.add("passive-can-observation")
         if peer:
             capabilities.add("sil-peer-group")
         if deployment is not None:
@@ -417,6 +435,8 @@ def main():
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--enable-stimulation", action="store_true")
     parser.add_argument("--peer-demo", action="store_true")
+    parser.add_argument("--passive-can-demo", action="store_true",
+                        help="observe simulated RX traffic only, with no CAN transmit commands")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     credentials = json.loads(args.credentials.read_bytes())
