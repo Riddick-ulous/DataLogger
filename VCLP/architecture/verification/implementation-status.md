@@ -1,5 +1,40 @@
 # Implementation status — Run 001
 
+## SN01 MVP acceleration · 2026-12-15
+
+**CONNECTED HOST PASS** on `9fc0f4f82ec3da97a00b27761a291b8fee050717`. The current
+native Virtual ECU supplies discovery, Engineering sessions, Catalog, live
+measurement, calibration and device-owned recording. The admitted prelinked
+deployment owner runs in its existing separate failure domain.
+[MVP readiness and legacy reuse](sn01-mvp-readiness.md)
+
+- **WP4.07**. SysAdmin stages a prepared ICD-09 bundle, verifies and resumes
+  components, and displays the authoritative validation result. The connected
+  test rejected an incomplete local bundle, resumed a partial upload, activated
+  the admitted prelinked variants and verified previous-good rollback.
+- **WP3.03, WP4.05 and WP4.09**. SysAdmin builds a periodic Logging Table from
+  Catalog selection and shows device status and loss counters. The test recorded
+  two native signals across Engineering disconnect and reconnect. A reader
+  downloaded an earlier closed recording without stopping the current run.
+  SysInspect opened the verified local session, and an independent MDF reader
+  confirmed the recorded values.
+- **WP4.08 and WP4.10**. SysInspect queries the live Catalog and selects
+  channels for one admitted telemetry profile. The connected test received two
+  native origins and retained existing Local/Live and analysis behavior.
+- **Regression**. Both central builds passed (26 CTests with the optional
+  Function Library and 21 with it disabled). All 163 Python regressions and 53
+  frozen Function Library tests passed. Plan, policy, structured Calibration,
+  resource admission and the existing REG-16 and selective REG-14 checks
+  passed in their respective host scopes. [Machine-readable evidence](sn01-mvp-linux.json)
+
+Open product blockers include the project authoring and native build-to-bundle
+workflow, a bounded live raw CAN tap and monitor, and target identity, Ethernet,
+CAN FD, timing, scheduler, ABI, standalone storage and recovery qualification.
+Synchronized GNSS, IMU and video remain a later product increment. The full
+REG-14 remains **PARTIAL**. FL01–FL07 remain frozen, FL08 remains **HOST
+INTEGRATION COMPLETE**, R05 remains closed and Python remains the default
+recorder.
+
 ## WP1.12 / FL08 host integration closure · 2026-12-15
 
 **HOST INTEGRATION COMPLETE.** Development Review approved the host integration

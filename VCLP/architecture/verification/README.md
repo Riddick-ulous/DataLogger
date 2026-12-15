@@ -5,6 +5,9 @@ The initial documentation import is commit `1f6bc3c`. From VCLP,
 DAG, 24 GA-002 references, 56 AR index entries and 14 initial-tranche
 references. It does not execute product tests.
 
+The [SN01 MVP readiness matrix](sn01-mvp-readiness.md) maps the connected
+Engineering workflow and legacy reuse to the existing acceptance criteria.
+
 Linux clean-checkout evidence is in [host-linux.json](host-linux.json)
 and [host-linux.xml](host-linux.xml). The earlier, infrastructure-only run
 is in [WP5.01-linux.json](WP5.01-linux.json) and

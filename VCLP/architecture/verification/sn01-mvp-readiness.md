@@ -18,10 +18,15 @@ existing loopback/native SIL profile.
 The remote advertised six branches and no tags at the audit. The frozen
 Function Library and its integration branch contain the current VCLP stack.
 The prior audit records the pinned ClusterManager workspace and analysis
-sources, recovered screenshots, and first-party reuse authorization. Historical
-tests and demonstrations below are evidence in the source revisions. This
-audit did not rerun their old runtimes. Effort is an estimate in focused
-engineering days for usable host migration and excludes physical qualification.
+sources and first-party reuse authorization. Legacy manuals describe the
+network and CLI demonstrations. No screenshot or video artifacts were found
+under the accessible legacy SoftwareV2 paths. Current linked screenshots are
+from the VCLP connected Qt checks. The earlier audit executed 37 MCU_Sim tests
+with its built-in DBC parser and 53 ClusterManager component tests. It also
+observed an optional cantools 40.7.1 failure on the legacy FD test's
+`VFrameFormat`. This sprint used those historical results and ran the current
+VCLP workflow. Effort is an estimate in focused engineering days for usable
+host migration and excludes physical qualification.
 [Detailed Engineering reuse audit](engineering-reuse-assessment.md)
 
 A = reuse directly, B = reuse with an adapter, C = port selected components,
@@ -30,7 +35,7 @@ F = no previous implementation found in the accessible sources.
 
 | Capability | Legacy source, behavior and historical evidence | Compatibility, limits and migration |
 | --- | --- | --- |
-| Discovery, connect and status | L/S `SoftwareV2/findsys/service.py`, `sysadmin/scripts/{findsys_monitor,discover_devices,device_control}.py`, `sysadmin/tests/test_session_state.py`. Multicast device/slot discovery, selection and session leases. Older `Software/raspi/src/datalogger/discovery.py` and `tests/test_discovery.py`. | **B** for selection, freshness and status presentation using VCLP incarnation-bound HELLO. Legacy TOML registry and custom slot/heartbeat protocol are incompatible with ICD-12. Host reuse exists. Estimate 1–2 days for target profile UX after transport is ready. |
+| Discovery, connect and status | L/S `SoftwareV2/findsys/service.py`, `sysadmin/scripts/{findsys,findsys_helpers,discover_devices,device_control}.py`, `sysadmin/tests/test_session_state.py`. Multicast device/slot discovery, selection and session leases. Older `Software/raspi/src/datalogger/discovery.py` and `tests/test_discovery.py`. | **B** for selection, freshness and status presentation using VCLP incarnation-bound HELLO. Legacy TOML registry and custom slot/heartbeat protocol are incompatible with ICD-12. Host reuse exists. Estimate 1–2 days for target profile UX after transport is ready. |
 | Create/open project and configure apps | S `SoftwareV2/sysadmin/scripts/{new_project,gen_config,gen_log_layout,build_artifacts,deploy_project,push_artifacts,run_example}.py` and `core/project_artifacts.py`. TOML project picker, component generation, staged grouping and simulated build/deploy/counter demonstration in `docs/IMPLEMENTATION_STATUS.md`. | **B/C** for picker, configure/build/review sequence and evidence. Legacy Python modules/STM artefacts, direct copies and simulation roots do not compile or admit VCLP applications. Use ICD-09 bundles, typed Catalog bindings and real native build/readback. Estimate 3–6 days for a narrow supported host project builder. |
 | DBC import, configuration and raw CAN monitor | S `SoftwareV2/sysadmin/core/dbc_can_workspace.py`, `scripts/{import_dbc,can_monitor,channel_browser}.py`, `sysadmin/tests/{test_import_dbc,test_dbc_can_workspace}.py`, `projects/PICU_A100/firmware/runtime/tests/test_can_phase5_e2e.py`. Scoped names, role assignment, build artefacts and non-consuming bounded event tap. | **C** for editor/view behavior and non-consuming monitor. Optional cantools/fallback parser and STM SPI/TOML protocol differ from ICD-05. Current VCLP DBC preview is standard DLC8 RX. Distinguish preview, build, activation and TX admission. Estimate 2–4 days for an admitted RX editor/monitor once a device tap is exposed. |
 | Live parameter measurement and tuning | L/S `SoftwareV2/sysadmin/live/live_gui.py` and device `projects/PICU_A100/firmware/runtime/live_stream.py`; S `spi_comm/telemetry_bridge.py`, `can_processing/parameter_store.py`, `tests/test_can_parameter_store.py`. Instrument display, freshness and capability-gated controls. | **B/C** for UI and stale/invalid behavior. Separate slot JSON, persisted CAN state file and Python polling cannot be the authoritative RT data path. Reuse VCLP acquisition, Catalog and authorization. Existing host workflow. |
@@ -48,15 +53,50 @@ automatic legacy-project import, legacy device transports or a second RT path.
 
 ## Readiness matrix
 
-| Product slice | Actual VCLP backend | Usable UI and connected evidence at baseline | Missing path or hardware dependency | Blocking status and existing criteria |
+| Product slice | Actual VCLP backend | Usable UI and connected host evidence | Missing path or hardware dependency | Blocking status and existing criteria |
 | --- | --- | --- | --- | --- |
 | MVP-01 Device discovery, connect, status/config | `engineering/network/{host,discovery,client}.py`, shared FindSys registry and Boot/Catalog fenced sessions. Continuous Virtual ECU process steps native apps independently of clients. | FindSys discovery or manual endpoint, SysAdmin connect, capabilities and diagnostics. Actual TCP/UDP and native host in `test_desktop_qt.py` and `test_network.py`. | Physical provisioned identity, production WP3.01 transport, WP2.07 Ethernet and target status providers. | Host usable, physical blocker. WP4.01/4.03, AC-4.03-01, REG-18, WP5.03 SIL-001. |
-| MVP-02 Project, DBC, build, deploy/activate | ICD-05 route preview, WP3.12 verified staging/activation/rollback, native prelinked apps, generated Catalog and bindings. | Direct DBC preview and authorized compatible manifest deploy/compare/pull. Offscreen UI regression exercises native deployment owner. Selective REG-14 verifies actual Reference Vehicle outputs. | Cohesive new/open project UX, app/task authoring and compile-to-admitted-bundle link. Loopback desktop owner uses prelinked deployment in a separate failure domain. Physical ELF loader, ABI/profile, WP2.09/2.10. | Blocking for programmable product. WP1.03/1.11, WP3.12, WP4.07 AC-4.07-01 and REG-17, WP5.06 REG-14. |
+| MVP-02 Project, DBC, build, deploy/activate | ICD-05 route preview, WP3.12 verified staging/activation/rollback, native prelinked apps, generated Catalog and bindings. | SysAdmin previews DBC RX and stages a complete prepared ICD-09 bundle, resumes admitted components, validates hashes and leaves activation as a separate confirmed action. The Qt test covers rejection for a missing component, one-byte resume, activated generation readback and rollback. Selective REG-14 verifies actual Reference Vehicle outputs. | Cohesive new/open project UX, app/task authoring and compile-to-admitted-bundle link. Loopback desktop owner uses prelinked deployment in a separate failure domain. Physical ELF loader, ABI/profile, WP2.09/2.10. | Blocking for programmable product. WP1.03/1.11, WP3.12, WP4.07 AC-4.07-01 and REG-17, WP5.06 REG-14. |
 | MVP-03 Measurement, parameters/datasets/live tuning | Catalog, native calibration bank, revision-bound stage/verify/activate, datasets and Acquisition Manager. | SysAdmin Catalog displays and Calibration Workbench scalar, curve, map, dataset comparison/restore and Native Active Cell. Existing connected test shows 5 → 7 and reader denial. | Target timing, complete CAL01–27 and long-running concurrent engineers under real load. | Host usable, physical acceptance open. WP3.06/3.07/3.08, WP4.05/4.06 AC-4.06-01 and SC-D07. |
-| MVP-04 Live telemetry, dashboard and CAN monitor | Admitted independent Engineering measurement and one vehicle stream/LAN relay, native counters; virtual CAN/CAN FD. | SysAdmin Catalog browsers, numerical/table/gauge/graphs and JSON layouts; SysInspect admitted live profile and Local/Live controls. Real streams in `test_desktop_qt.py` and `test_session_network.py`. | SysInspect in-app live Catalog and dashboard binding UX, authorized bounded raw CAN tap and monitor, physical CAN/transport and broader profiles. | Partial. Raw monitor needed for operator setup, separate from passive capture. WP3.10/3.11, WP4.04/4.05/4.08, REG-08/21/22. |
-| MVP-05 Recording config/control/download/analysis | Existing Logging Table, Capture, Python MDF writer, held sample/quality, manifest transfer and verification. | SysAdmin default recording buttons, SysInspect local test browse/plots; connected backend tests verify download and continued capture across reconnect. GUI lacks remote session handoff and explicit channel selection at baseline. | First implementation increment bridges verified downloads to SysInspect and Catalog-selected logging to SysAdmin. Physical storage throughput, trigger/power and sustained gates remain. | Host UI gap at baseline, physical blocker. WP3.02–3.05/3.09, WP4.08/4.09/4.10, REG-14/19/20, MDF-001–004. |
+| MVP-04 Live telemetry, dashboard and CAN monitor | Admitted independent Engineering measurement and one vehicle stream/LAN relay, native counters and virtual CAN/CAN FD. | SysAdmin Catalog browsers, numerical/table/gauge/graphs and JSON layouts. SysInspect queries the live Catalog, admits selected UUIDs in one profile, and supports Local/Live controls. The Qt test observes two native origins and `test_session_network.py` exercises the bounded relay. | SysInspect dashboard binding and persistence, authorized bounded raw CAN tap and monitor, physical CAN/transport and broader profiles. | Partial. Raw monitor needed for operator setup, separate from passive capture. WP3.10/3.11, WP4.04/4.05/4.08, REG-08/21/22. |
+| MVP-05 Recording config/control/download/analysis | Existing Logging Table, Capture, Python MDF writer, held sample/quality, manifest transfer and verification. | SysAdmin starts the default recording or a periodic Logging Table from Catalog selection and reads backend state and counters. SysInspect browses recordings, resumes and verifies a closed download, then opens and analyses the local MDF. The connected Qt test records two selected signals across disconnect/reconnect, downloads an earlier session as a reader while recording continues, and verifies both recordings through an independent MDF reader. | GUI scope is periodic selection and closed downloads. Active snapshot transfer remains available through the existing client. Physical storage throughput, trigger/power and sustained gates remain. | Narrow host workflow usable, physical blocker. WP3.02–3.05/3.09, WP4.08/4.09/4.10, REG-14/19/20, MDF-001–004. |
 | MVP-06 Physical standalone SN01 | RT-A scoped Triple-RTOS boot, scheduler/AMP diagnostics and SPSC/SGI evidence. Host RT/native acquisition and Python MDF ownership provide executable reference. | No physical SN01 connected product workflow established here. | Physical CAN FD/passive transceiver and timestamp, combined Ethernet/IRQ/DMA, RT-B and failure isolation, target loader/ABI, persistent storage, safe shutdown and startup binding. | Physical blocker. WP2.01–2.12 and WP2.14 as applicable, HW-001–007, AMP-001–003, G3/G4 and relevant G8/G9. [Hardware blockers](../../hardware/p1/BLOCKERS.md) |
 | MVP-07 GNSS, IMU and synchronized video | ICD-06 local counter and time mapping, ICD-08 session/media model, ICD-10 sensor/media contracts. | No connected synchronized capture/playback path verified. | Physical GNSS/PPS and IMU source/clock/calibration, CSI/encoder throughput, frame timestamp/PTS mapping, independently verified drops and sync. | Subsequent product increment. WP2.08/2.12/2.13, WP3.09, WP4.08/4.10, G7. |
+
+## Reproduce the connected host workflow
+
+Use the pinned desktop dependencies and existing host build. Start the
+Virtual ECU as its own process from `VCLP/` with an operator and reader
+credential file as described in the host documentation. The owner continues
+acquisition and recording after Engineering clients disconnect.
+[Host setup and credentials](../../engineering/network/README.md)
+
+```sh
+python ci/run_host.py
+python -m engineering.network.host --root /tmp/vclp-sn01 --credentials /path/to/keys.json --port 7500
+```
+
+In separate terminals, start FindSys, SysAdmin and SysInspect with the same
+endpoint. Use FindSys to inspect the device and open a connection. In SysAdmin,
+select `Signal.Value1` and `Signal.SlowSequence`, set a storage interval such
+as 50 ms, and start the selected signals. Disconnect and reconnect SysAdmin.
+Check that recording is still open, then stop it. In SysInspect, connect with
+the reader credential, refresh Device recordings, and download and open the
+closed session. Choose live channels from the same device to review telemetry.
+Use an explicitly admitted `--deployment-profile` and its prepared ICD-09
+bundle to reproduce the staging and activation steps.
+[Desktop commands and controls](../../engineering/ui/README.md)
+
+```sh
+QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests/engineering -p test_desktop_qt.py -v
+```
+
+The connected regression uses the real persistent loopback service, native
+applications, the admitted prelinked deployment owner, the Python MDF writer
+and independent MDF verification. The pinned run passed 26 CTests with the
+optional Function Library, 21 without it, 163 Python regressions and 53
+frozen Function Library tests. The physical SN01 setup remains gated by its
+target contracts. [Machine-readable Linux evidence](sn01-mvp-linux.json)
 
 ## Physical handoff and next vertical work
 
@@ -72,10 +112,15 @@ timestamp provenance, observe known RX frames, record with no connected
 client, reconnect and download a closed session, then independently compare
 MDF values, gaps and manifest hashes. Add storage interruption and recovery
 tests before field claims. Existing hardware instructions retain authority
-over flash and startup operations. [Hardware blockers](../../hardware/p1/BLOCKERS.md)
+over flash and startup operations. The target gate retains four native CAN FD
+ports, the specified load at 1/4 Mbit/s, zero dropped DLC8 frames and the
+500 µs path to local or remote User Store. Target evidence must correlate CAN
+timestamps with scheduler time through restart and wraparound. Storage
+qualification retains the 60-second pre-trigger, post-trigger and power-off
+requirements. [Hardware blockers](../../hardware/p1/BLOCKERS.md)
 
 The next implementation steps are the admitted project-builder handoff,
-raw CAN observation without claiming a receive frame, physical session
+a bounded raw CAN tap separate from the receive queue, physical session
 discovery/startup admission and target standalone storage evidence. Later
 multimedia must keep common session identity, source clocks and timestamp
 validity. VPE model and SysInspect analysis work continue through their
