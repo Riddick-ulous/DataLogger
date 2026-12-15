@@ -30,3 +30,23 @@ DS01b host-build JUnit consistency; DS02 deterministic typed CAN fixtures; DS03 
 vectors; DS04 existing session integrity negative tests; DS05 deployment negative tests;
 DS06 layout fixtures; DS07 offline bench preparation; DS08 existing CI entry points.
 Root GitHub Actions workflow changes outside VCLP scope; no runner activation or permissions changes.
+
+## DS02a — deterministic CAN fixture generator
+
+Existing typed CanFrame/DLC table and host CLI can-frame / 117-byte native FIFO contracts.
+146 synthetic rows: classic DLC0–8 and FD DLC0–15, both IDE values, all FD BRS/ESI
+combinations, four buses, ID boundaries, deterministic payloads and raw FIFO receive/source
+timestamps with four-bus bursts and a three-row gap. CLI assigns its own sequence and time.
+From VCLP: python tests/support/can_fixture.py --format cli-jsonl > frames.jsonl
+or python tests/support/can_fixture.py --format raw-fifo > frames.bin (binary-safe shell).
+Seed 42: raw FIFO SHA-256 830e6525068e1e17fa2ea8bce22bc3cbbad1fa801ff40716984cf47b5333593f;
+CLI JSONL SHA-256 5184853a34c98c42ba8dc5accefbb3a38d796d42d285036f29faba3f7bfdf15e.
+
+Test: python -m unittest discover -s tests/support -p test_can_fixture.py -v
+Python 3.13.5 Linux x86_64/glibc 2.41; exit 0; 7 passed, 0 failed, 0 skipped (1.812 s).
+Pinned core/can/frame.py blob 835cc5da543690757d1bf9c65417b30f5fc4e4c9 materialized and matched.
+Tested new source SHA-256 f0687549e72f193747596c03dea81f0f61a1e012fb56c096402f30c7f45cd0b4;
+test SHA-256 bd38dd88010a9691cfea4cc74a25a30a859fe859089abf84562928df3dc32cc0.
+Native FIFO layout checked against pinned host_raw_can.hpp / raw_can.cpp byte offsets.
+Generator subprocesses executed; actual engineering CLI ingress, native MDF writer, independent
+MDF readback, physical timing/loads and hardware transmission NOT_RUN. R05 remains closed.
