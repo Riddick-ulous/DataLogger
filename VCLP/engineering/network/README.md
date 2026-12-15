@@ -47,6 +47,38 @@ Production LAN discovery, identity provisioning and transport security
 remain separate. Target state region capture and hardware storage
 durability are outside the host checkpoint proof.
 
+## Running a trusted local authored project
+
+Build a passive Host project in SysAdmin. Use the resulting manifest and its
+adjacent artifact files to start a separate owner. The payload below selects
+the eight bytes injected on each scheduled release of the authored DBC route
+in the demonstration. Choose the bytes for your project's selected signal.
+
+```sh
+python -m engineering.network.host --root /tmp/sn01-authored \
+  --credentials /path/to/keys.json --port 7500 \
+  --trusted-local-project /path/to/project/host-build-XXXXXX/manifest.json \
+  --project-rx-payload 0204000000000000
+python -m engineering.network --port 7500 --discover
+```
+
+Use the usual FindSys, SysAdmin and SysInspect clients on that endpoint.
+Browse `CAN.Input`, `App.Output` and `App.Gain`. Observe the CAN input in the
+raw monitor and subscribe to the authored output. Use the operator session for Gain changes and recording and a
+reader for measurement and download. The bundle's Logging Table supplies
+the default storage rate. Calibration and recording state is in this owner
+incarnation. Use a fresh recording root or distinct recording names for a
+new run.
+
+The supervisor explicitly trusts the application bytes in the selected local
+build. The adapter verifies its digest-bound files, declared resource
+profile, ABI and initial readback. This is native code running with the
+local owner's account privileges. Keep untrusted binaries outside this
+profile. Network staging and activation of such authored programs remains
+outside the current prelinked owner. The profile admits one task, one
+standard DLC8 receive route, one scalar gain and one output. CAN TX is
+disabled and input is a Host stimulus.
+
 ## Historical session download
 
 An authorized Engineering client can list recordings with `session-list`,
