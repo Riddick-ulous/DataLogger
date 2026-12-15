@@ -56,7 +56,7 @@ automatic legacy-project import, legacy device transports or a second RT path.
 | Product slice | Actual VCLP backend | Usable UI and connected host evidence | Missing path or hardware dependency | Blocking status and existing criteria |
 | --- | --- | --- | --- | --- |
 | MVP-01 Device discovery, connect, status/config | `engineering/network/{host,discovery,client}.py`, shared FindSys registry and Boot/Catalog fenced sessions. Continuous Virtual ECU process steps native apps independently of clients. | FindSys discovery or manual endpoint, SysAdmin connect, capabilities and diagnostics. Actual TCP/UDP and native host in `test_desktop_qt.py` and `test_network.py`. | Physical provisioned identity, production WP3.01 transport, WP2.07 Ethernet and target status providers. | Host usable, physical blocker. WP4.01/4.03, AC-4.03-01, REG-18, WP5.03 SIL-001. |
-| MVP-02 Project, DBC, build, deploy/activate | ICD-05 route preview, WP3.12 verified staging/activation/rollback, native prelinked apps, generated Catalog and bindings. | SysAdmin previews DBC RX and stages a complete prepared ICD-09 bundle, resumes admitted components, validates hashes and leaves activation as a separate confirmed action. The Qt test covers rejection for a missing component, one-byte resume, activated generation readback and rollback. Selective REG-14 verifies actual Reference Vehicle outputs. SysAdmin can also create, edit and compile a one-task passive Host project from source. | Freshly built authored bundles can boot the loopback owner using explicit local trust. Network activation and previous-good recovery for newly linked applications remain open, as do target ABI, admission and ELF loading under WP2.09/2.10. | Blocking for programmable product. WP1.03/1.11, WP3.12, WP4.07 AC-4.07-01 and REG-17, WP5.06 REG-14. |
+| MVP-02 Project, DBC, build, deploy/activate | ICD-05 route preview, WP3.12 verified staging/activation/rollback, native prelinked apps, generated Catalog and bindings. | SysAdmin previews DBC RX and stages a complete prepared ICD-09 bundle, resumes admitted components, validates hashes and leaves activation as a separate confirmed action. The Qt test covers rejection for a missing component, one-byte resume, activated generation readback and rollback. Selective REG-14 verifies actual Reference Vehicle outputs. SysAdmin can also create, edit and compile a one-task passive Host project from source. | Newly built authored bundles can be staged and checked over Engineering in the opt-in loopback profile. Booting an authored application still requires explicit local trust. Remote activation and previous-good recovery for newly linked applications remain open, as do target ABI, admission and ELF loading under WP2.09/2.10. | Blocking for programmable product. WP1.03/1.11, WP3.12, WP4.07 AC-4.07-01 and REG-17, WP5.06 REG-14. |
 | MVP-03 Measurement, parameters/datasets/live tuning | Catalog, native calibration bank, revision-bound stage/verify/activate, datasets and Acquisition Manager. | SysAdmin Catalog displays and Calibration Workbench scalar, curve, map, dataset comparison/restore and Native Active Cell. The reference test shows 5 → 7 and reader denial. The authored project test shows 7 → 11 with no rebuild. | Target timing, complete CAL01–27 and long-running concurrent engineers under real load. | Host usable, physical acceptance open. WP3.06/3.07/3.08, WP4.05/4.06 AC-4.06-01 and SC-D07. |
 | MVP-04 Live telemetry, dashboard and CAN monitor | Admitted independent Engineering measurement and one vehicle stream/LAN relay, native counters and virtual CAN/CAN FD. | SysAdmin Catalog browsers, numerical/table/gauge/graphs and JSON layouts. SysInspect queries the live Catalog, admits selected UUIDs in one profile, and supports Local/Live controls. The Qt test observes two native origins and `test_session_network.py` exercises the bounded relay. The authored project serves live telemetry and a separate authorized raw CAN monitor. | SysInspect dashboard binding and persistence, physical CAN/transport and broader profiles. | Host monitor usable, full workflow partial. WP3.10/3.11, WP4.04/4.05/4.08, REG-08/21/22. |
 | MVP-05 Recording config/control/download/analysis | Existing Logging Table, Capture, Python MDF writer, held sample/quality, manifest transfer and verification. | SysAdmin starts the default recording or a periodic Logging Table from Catalog selection and reads backend state and counters. SysInspect browses recordings, resumes and verifies a closed download, then opens and analyses the local MDF. The connected Qt test records two selected signals across disconnect/reconnect, downloads an earlier session as a reader while recording continues, and verifies both recordings through an independent MDF reader. | GUI scope is periodic selection and closed downloads. Active snapshot transfer remains available through the existing client. Physical storage throughput, trigger/power and sustained gates remain. | Narrow host workflow usable, physical blocker. WP3.02–3.05/3.09, WP4.08/4.09/4.10, REG-14/19/20, MDF-001–004. |
@@ -125,6 +125,38 @@ See the [SysAdmin project and monitor instructions](../../engineering/ui/README.
 
 [Trusted Host launch instructions](../../engineering/network/README.md) ·
 [Sprint 03 evidence](sn01-mvp-sprint03-linux.json)
+
+## Sprint 04 connected staging and execution gate
+
+| Area | Usable Host workflow | Remaining MVP gate |
+| --- | --- | --- |
+| MVP-02 | SysAdmin can create and compile a new project while a Virtual Device is already running. On the opt-in authored staging profile, an operator uploads, resumes and verifies its ICD-09 components. Validation checks declared Host compatibility, passive DBC route and Catalog bindings, Dataset and logging compatibility, and resource limits. The active Catalog and the running project remain available through transfer and client reconnect. | Authored execution and active deployment readback remain blocked. `HOST_METADATA_ONLY` confirms data and manifest checks. It does not qualify the executable or allow activation, previous-good restoration or recovery after a failed candidate start. |
+| MVP-05 | The active project's Gain transaction, telemetry, recording across reconnect, download and independent MDF readback remain usable while authored staging is enabled. | A real project change still needs to finalize the old recording and create a distinct boot/Catalog/session boundary. Cross-project recording continuity is outside this increment. |
+| MVP-06 | The profile uses the existing Host bundle and WP3.12 staging path. | Physical SN01 continues to require the target toolchain, admitted target ELF path and the existing passive CAN, scheduler, provisioning and verified startup gates in WP2.06–2.10. The Linux Host executable is specific to the development owner. |
+
+### Execution decision required
+
+Approve an executable trust policy and an isolation profile for remotely
+supplied Host programs before connecting staged bytes to `ProjectProcess`.
+The profile needs an independently supervised execution identity with
+explicit filesystem and network access, CPU and memory limits, process
+tree cleanup and a bounded control pipe. The trust provider must bind the
+allow decision to the exact verified executable and manifest. Owner
+credentials, calibration journals, recordings and staging state need to
+stay outside the candidate's write authority. A dedicated supervisor or a
+qualified OS sandbox are candidates for review.
+
+On the Cloud Host, `unshare` and `bwrap` failed at `uid_map`. There was no
+systemd user bus and no systemd PID 1, the owner had no effective
+capabilities, and the Landlock ABI probe returned `ENOSYS`. These results
+provide no evidence for usable execution isolation on this Host. A resource
+limit or `no_new_privs` alone would still leave the uploaded program with
+the owner's existing filesystem access. The opt-in profile therefore
+stages only. The existing prelinked digest and selector policy remains
+separate.
+
+[Authored staging instructions](../../engineering/network/README.md) ·
+[Sprint 04 evidence](sn01-mvp-sprint04-linux.json)
 
 ## Physical handoff and next vertical work
 

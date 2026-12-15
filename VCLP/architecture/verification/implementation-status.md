@@ -1,5 +1,42 @@
 # Implementation status — Run 001
 
+## SN01 MVP Sprint 04
+
+**CONNECTED HOST PASS** for authored bundle staging and metadata validation
+on `d36c254309d99c49244cb2ba3d16f290c688fad7`. The running Virtual Device
+accepts an operator's bounded, resumable transfer through the opt-in
+loopback profile. SysAdmin created, compiled, uploaded and validated a new
+native C project using the real service. Reconnect resumed a partial
+128-byte transfer, and verified component status survived owner restart.
+The tests rejected reader staging, an incompatible ABI, oversize admission,
+early validation, conflicting bytes and a stale HELLO after restart.
+
+The existing application kept publishing. A Gain change from 2 to 4
+changed the output from 7 to 11, and recording remained open across a
+client reconnect. The downloaded MDF contained both values and the passive
+CAN payload `0204000000000000`. SysInspect opened the verified session.
+
+**BLOCKED** for remote authored activation and previous-good recovery.
+Validation reports `HOST_METADATA_ONLY` and `activation_available: false`.
+The candidate was never started. The cloud probes found no usable user
+namespace, systemd execution scope or Landlock backend. Connecting staged
+bytes to the existing native process requires approval and verification of
+an executable trust provider and OS execution profile. Previous-good
+recovery must be verified against actual candidate and restored runtime
+publications once that path is available. The approved target loader,
+physical timing and storage gates remain open.
+
+The pinned qualification passed 26 CTests with the Function Library, 21
+without it, 168 Python tests including 39 Engineering tests, and all 53
+frozen Function Library tests. Plan, policy, structured Calibration,
+XCPlite artifact, resource admission, the three REG-16 paths and
+selective REG-14 passed in their respective Host scopes.
+
+REG-14 remains partial. FL01–FL07 remain frozen, FL08 remains host-complete
+and R05 remains closed. Python remains the default recorder.
+[Readiness matrix](sn01-mvp-readiness.md) ·
+[Machine-readable evidence](sn01-mvp-sprint04-linux.json)
+
 ## SN01 MVP Sprint 03
 
 **CONNECTED HOST PASS** for the trusted local authored-project profile. A

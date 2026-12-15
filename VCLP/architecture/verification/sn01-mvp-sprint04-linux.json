@@ -1,0 +1,288 @@
+{
+  "sprint": "SN01 MVP Sprint 04",
+  "baseline": "5bde1406b69bfc6dc6144ffb2e40b8bef6bbef45",
+  "tested_source_revision": "d36c254309d99c49244cb2ba3d16f290c688fad7",
+  "scope": "Connected Linux Host loopback authored bundle staging and metadata-only validation",
+  "connected_project_test": {
+    "command": "QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests/engineering -p 'test_*project*.py' -v",
+    "status": "PASS",
+    "tests": 3,
+    "qt": "6.8.3",
+    "scenario": [
+      "Start the trusted local owner with authored staging enabled and discover it via FindSys.",
+      "Build a separate native C project while the device is running.",
+      "Stage with declared sizes, disconnect after a 128-byte upload, reconnect and resume.",
+      "Validate the bundle while the running project's recording is open.",
+      "Reject activation and confirm that the candidate did not create its startup marker.",
+      "Create and compile another new C project in SysAdmin and upload and validate it through the GUI.",
+      "Confirm Gain 2 to 4 changes actual native output 7 to 11, and preserve recording through reconnect.",
+      "Download and independently verify both values and CAN payload 0204000000000000 with mdfreader 4.8.1.",
+      "Open that downloaded recording in SysInspect.",
+      "Restart the owner, reject stale HELLO and read the earlier candidate's verified component status."
+    ],
+    "rejections": [
+      "reader staging",
+      "incompatible ABI",
+      "oversize declared executable",
+      "validation before transfer completes",
+      "different bytes for an already verified artifact",
+      "authored executable activation"
+    ],
+    "scope_returned": "HOST_METADATA_ONLY",
+    "active_deployment_changed": false,
+    "validation_limits": {
+      "candidate_bundles": 4,
+      "bytes_per_bundle": 8388608,
+      "bytes_per_metadata_component": 262144,
+      "bytes_per_chunk": 16384
+    }
+  },
+  "execution_isolation_probes": {
+    "user_namespace": "unshare and bubblewrap failed opening or setting up uid_map on a read-only filesystem",
+    "systemd": "no user service-manager bus and no systemd PID 1",
+    "effective_capabilities": "0000000000000000",
+    "landlock_abi": "ENOSYS (38)"
+  },
+  "blocked": {
+    "remote_activation": "Requires an approved artifact trust provider and an independently verified unprivileged execution profile with confined filesystem and network access, resource limits and process tree lifecycle.",
+    "authored_previous_good_recovery": "Requires admitted startup and authoritative runtime publication readback. The rejected activation leaves the verified running project alone; no recovery transition was exercised.",
+    "post_activation_capabilities": "Variable CAN stimulus, multiple RX routes, recorded typed inputs, multiple tasks or applications, structured calibration and persistent recording settings await the connected activation path.",
+    "physical_sn01": "WP2.06–2.10 target build and ELF admission, device provisioning/startup, passive physical CAN and timestamp validation; existing target and physical qualification gates stay open."
+  },
+  "parallel_pr_2": {
+    "head": "958c481e08328e20d929a1cbfe6428794f0c319f",
+    "state": "OPEN"
+  },
+  "reg14": "PARTIAL",
+  "criterion_evidence": {
+    "REG-09": "Host subcase passed: incomplete authored staging remained inactive, resumed at the recorded offset, and the active recording continued.",
+    "REG-10": "Existing central regression only. Authored staging derives paths from checked SHA-256 digests and keeps the declared artifact set.",
+    "SC-B01": "Host subcases: resume, permission, ABI and component integrity. Candidate preparation and activation remain blocked.",
+    "AC-3.12-01": "Partial. Authored upload and validation demonstrated. Previous-good recovery and partial activation remain open.",
+    "REG-14": "Partial. The selective reference and authored staging regressions do not establish deployment and recovery of newly linked code."
+  },
+  "manual_quota_probe": "Four distinct declarations accepted. Fifth denied at capacity. The first bundle remained resumable.",
+  "central_regression": {
+    "runner": "ci/run_fl08.py",
+    "status": "PASS",
+    "toolchain": {
+      "gcc": "14.2.0",
+      "cmake": "4.5.1",
+      "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+      "rustc": "1.85.1",
+      "python": "3.12.14"
+    },
+    "pins": {
+      "function_library": {
+        "numpy": "2.3.5",
+        "scipy": "1.17.0"
+      },
+      "mdf_and_qt": {
+        "asammdf": "8.8.35",
+        "attrs": "26.1.0",
+        "canmatrix": "1.2",
+        "chardet": "7.7.0",
+        "click": "8.5.1",
+        "deflate": "0.9.0",
+        "isal": "1.9.1",
+        "lxml": "6.2.1",
+        "lz4": "4.4.5",
+        "mdfreader": "4.8.1",
+        "mpmath": "1.3.0",
+        "numexpr": "2.14.2",
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "python-dateutil": "4.0.0",
+        "sympy": "1.14.0",
+        "typing_extensions": "4.16.0",
+        "tzdata": "2026.6",
+        "zstd": "1.5.7.2",
+        "PySide6-Essentials": "6.8.3",
+        "shiboken6": "6.8.3"
+      }
+    },
+    "steps": {
+      "checkout": {
+        "exit_code": 0,
+        "sha256": "7824b90cc7ef42010d64bf64074e012b2e35b9c4a6c8fb023b29e8a296aad6d6"
+      },
+      "frozen-library": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "plan": {
+        "exit_code": 0,
+        "sha256": "afde0017ad28e244235b1988697d015bc52c1d4a2e86d7b57c6c4d722c62ed3e"
+      },
+      "policy": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "structured": {
+        "exit_code": 0,
+        "sha256": "52d1dde9be043b5ec6dcdc65eb1cfc96aeecb9120777eff19815bd9f84f6fbe3"
+      },
+      "fl01-fl07": {
+        "exit_code": 0,
+        "sha256": "1f49757aa84487d58d261aa45f5bfe7e79be29c311a8916e1bad26a1ebb25506"
+      },
+      "xcplite-export": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "xcplite-configure": {
+        "exit_code": 0,
+        "sha256": "eb17667ab6b6d49144ad7d7b277c9599fd9b8812543a279454ae24611cf9d6ae"
+      },
+      "xcplite-build": {
+        "exit_code": 0,
+        "sha256": "b390f08ef31d3ec41efe142e10790ff20e09627726cbed3867ebd57020f7e925"
+      },
+      "central-without-library": {
+        "exit_code": 0,
+        "sha256": "06a4359f85879967dd41043c33fa7e7b556f9f123dca7a2cecdab50b6da87bb5"
+      },
+      "central": {
+        "exit_code": 0,
+        "sha256": "3f89311b6c3658406df9723596ff095c7c70c8a5702556b06c159fb07006c2ec"
+      },
+      "app_state": {
+        "exit_code": 0,
+        "sha256": "12400a4827fa6dd985e8c94aaa2010548123f527eb5f689c2a1a8a8d092dcb88",
+        "executed_test_count": 2
+      },
+      "calibration": {
+        "exit_code": 0,
+        "sha256": "3ed6e573074d24aa63c56f6f065af55fdc9003aaa3477a32391fdbd9d2cb10d0",
+        "executed_test_count": 5
+      },
+      "catalog": {
+        "exit_code": 0,
+        "sha256": "6c2d32d033ce3290dab727bb9c2b989756477adf2eb9de92788885c0e3cb6dbf",
+        "executed_test_count": 17
+      },
+      "deployment": {
+        "exit_code": 0,
+        "sha256": "a543306dd04dee1aa48b004d1573f72d1f7e87deb0f16bd3c3669bfc300e6c55",
+        "executed_test_count": 7
+      },
+      "engineering": {
+        "exit_code": 0,
+        "sha256": "46fadc7834be25d7359943f8edbff8498c641b5ec827600ee974c208544010cf",
+        "executed_test_count": 39
+      },
+      "infrastructure": {
+        "exit_code": 0,
+        "sha256": "72898040743362b40c38fa097eeda11aa78c00becace3a9a46880b305df104bf",
+        "executed_test_count": 4
+      },
+      "loader": {
+        "exit_code": 0,
+        "sha256": "e3601b1b1827254d65b3d5c64bc16e474c2e435877385ecedb81ad34481a427c",
+        "executed_test_count": 2
+      },
+      "logging": {
+        "exit_code": 0,
+        "sha256": "0ece4c170a83113f84335cfa592d6630c15a94f15bf9fb928579cf9f3b4bbc5d",
+        "executed_test_count": 15
+      },
+      "mdf": {
+        "exit_code": 0,
+        "sha256": "264fac2a4edaf8d3c78719cf72dd7b5d0afd37d8fc91c5fb291f67b5c8844279",
+        "executed_test_count": 31
+      },
+      "measurement": {
+        "exit_code": 0,
+        "sha256": "0816e174b97df3109a695f5d42ea3d80bc71d2eab24aba4c15eed15c91c12170",
+        "executed_test_count": 3
+      },
+      "runner": {
+        "exit_code": 0,
+        "sha256": "e6679a4b73ef21bbd7aa8945f7fcd5eaecc2e05075b140e9dea0db28c9d2b331",
+        "executed_test_count": 3
+      },
+      "sil": {
+        "exit_code": 0,
+        "sha256": "05f5cf9a38346309098bf5d5b315438de0cbd96ae275595dc7cea1bfef588984",
+        "executed_test_count": 19
+      },
+      "standards": {
+        "exit_code": 0,
+        "sha256": "7c9479e95a115d23a4f24accd027f92bc6cfc6504cfe168365b1c4cb877e7eee",
+        "executed_test_count": 2
+      },
+      "virtual_ecu": {
+        "exit_code": 0,
+        "sha256": "1593a68a2afee7aee3657f6065695a7a3db93c820c25896e6fd86280ece849ae",
+        "executed_test_count": 15
+      },
+      "wire": {
+        "exit_code": 0,
+        "sha256": "022c1d632f375ff0b7c595b9969576b180d10462f9cd454ca9a09e3a23871498",
+        "executed_test_count": 4
+      },
+      "admission": {
+        "exit_code": 0,
+        "sha256": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16"
+      },
+      "selective-reg14": {
+        "exit_code": 0,
+        "sha256": "a6db89bb7ecdf0a0e8e598e724ac52335d4c60b997ac57134f4184a15a354dc0"
+      }
+    },
+    "host_ctest": {
+      "pass": 26,
+      "fail": 0,
+      "skip": 0
+    },
+    "host_ctest_without_function_library": {
+      "pass": 21,
+      "fail": 0,
+      "skip": 0
+    },
+    "xcplite_source": "52c3d13f96a64a144e66cdb567e86cfa95dbfb32",
+    "xcplite_binary": {
+      "status": "PASS",
+      "profile": {
+        "CMAKE_GENERATOR": "Unix Makefiles",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON",
+        "XCPLITE_CONFIGURATION": "default",
+        "XCPLITE_CFG_OVERRIDE": "",
+        "CMAKE_C_FLAGS": "",
+        "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG",
+        "CMAKE_SHARED_LINKER_FLAGS": "",
+        "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "",
+        "system": "Linux",
+        "machine": "x86_64",
+        "cmake": "cmake version 4.5.1",
+        "c_compiler": "(Debian 14.2.0-19) 14.2.0",
+        "cxx_compiler": "(Debian 14.2.0-19) 14.2.0",
+        "linker": "GNU ld (GNU Binutils for Debian) 2.44"
+      },
+      "profile_differences": [],
+      "observed_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+      "qualified_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183"
+    },
+    "qualified_artifacts": {
+      "checkout/VCLP/out/host/report.json": "aeb1719cb1011b26c27e1858a75724ac71ec1ff85aa11165db80da456e45c33c",
+      "host-without-library.json": "32aac302d52ab6c43849a4cf4788296a6c4ee3f8210170a5054c4f0ceb933463",
+      "host-without-library-ctest.xml": "efbbbd7fcc5d510bca080c41c70a827e7e2b3ecd84ccda2817b5ab8182dc5a46",
+      "library/report.json": "5bc5fe9b28f4dc32ce2603ab789f524d7292e1126f223343d457cdccf094c93a",
+      "library/resource-report.json": "ed441359fffd4dc3b82b025acf90db542c5743d93499bd08a87b5114ac2029f6",
+      "reg16-authorized.json": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+      "reg16-mdf.json": "d259d3d8863ce04809fd814433fd6636eda3b075881840bec0b4fa9bd1192e4a",
+      "selective-reg14.log": "a6db89bb7ecdf0a0e8e598e724ac52335d4c60b997ac57134f4184a15a354dc0",
+      "admission.log": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16",
+      "xcp-build/libxcplite.so": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+      "cdf_v2.0.0.sl.dtd": "06f9e28e00540e1c86e2a5dec5ade6f1e39bb77d3149938205ed869b45af88c2",
+      "checkout/VCLP/build/host/vclp_reference_vehicle": "96ced8b68efa8daf30c5834390d9d309e2d0c2da9cd865c7c9480c0a6064049f",
+      "checkout/VCLP/build/host/vclp_fn_reg16_authorized": "d0e181f282a28bd1b99a0685653acd34e550f538d152b6e59f43b9a7833d22e9"
+    },
+    "frozen_function_library": {
+      "FAIL": 0,
+      "PASS": 53,
+      "SKIP": 0
+    }
+  }
+}

@@ -83,7 +83,14 @@ disabled and input is a Host stimulus.
 
 Start the loopback owner with `--authored-project-staging`. This option
 works with the reference owner or the trusted local authored owner described
-above. In SysAdmin, build a Host project, select its manifest and choose
+above.
+
+```sh
+python -m engineering.network.host --root /tmp/sn01-staging \
+  --credentials /path/to/keys.json --port 7500 --authored-project-staging
+```
+
+In SysAdmin, build a Host project, select its manifest and choose
 **Stage and validate bundle**. Use an operator credential. SysAdmin declares
 the component sizes, then resumes the digest-addressed transfers where they
 left off. The receiving owner accepts up to four bundles of 8 MiB each,
