@@ -180,3 +180,23 @@ Local Python 3.13.5: python -m unittest discover -s tests/support -p test_can_pr
 7 passed, 0 failed/skipped, exit 0 (0.027 s).
 python tests/support/can_profiles.py long --count 100000 --format summary: 100000 rows,
 25000 per bus, SHA-256 b3a06d857fb8d63539cfd6635bc02d40c17f42a6c4cc90e91ea3df930a876516.
+
+## DS07a — offline SN01 bench analysis, synthetic qualification only
+
+Compare exact frame multisets by bus/ID/DLC/flags/payload; report unmatched expected
+and observed counts separately (not a proof of physical drops vs corruption).
+Track explicit sequence scope, boot, epoch, gaps, wrap, duplicate/backward events.
+Raw counter wraps are candidates under half-range assumption. Scheduler period/error
+stats are separated by task and boot/epoch/domain context. RX-end-to-local/remote
+availability stats require explicitly compatible clock evidence; 500000 ns reference
+threshold only, no G2/G4 or WCET claim. JSONL external adapter requires explicit
+stream and compatible-clock declaration; actual hardware export binding pending.
+Native 117-byte FIFO adapter admitted only for synthetic input.
+Local Python 3.13.5: python -m unittest discover -s tests/support -p test_bench_analysis.py -v:
+9 passed, 0 failed/skipped, exit 0 (0.008 s).
+CLI synthetic burst-gap roundtrip: expected=64, observed=64, 16 per bus,
+3 intentional sequence gaps and 3 reported lost_before; exact multiset match.
+Report SHA-256 7ef88462317d0dfd70bd00fdd4be2ec8bcda8df42f9a412d259bb8d10a8cd8d9.
+No CAN transmission, actual scheduler measurements, remote clocks, physical
+User Store data, WCET or gate qualification performed. Memory scales with distinct
+frame keys in analysis; generation remains streaming.
