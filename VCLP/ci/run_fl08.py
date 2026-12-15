@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 
@@ -90,10 +91,14 @@ def xcplite_verification(profile, sha256):
 def require_suite_execution(log, suite):
     # The outer unittest summary is last; nested runner tests may log failures or zero tests.
     lines = log.read_text(errors="replace").splitlines()
-    summary = next((line for line in reversed(lines) if line.startswith("Ran ") and " test" in line), "")
-    if not summary or summary.startswith("Ran 0 ") or any(
-            line.startswith("OK (skipped") for line in lines[-2:]):
-        raise ValueError(f"{suite}: qualification requires all applicable tests to execute")
+    summaries = [i for i, line in enumerate(lines) if re.fullmatch(r"Ran [0-9]+ tests? in .+", line)]
+    summary_index = summaries[-1] if summaries else None
+    if summary_index is not None:
+        count = int(lines[summary_index].split()[1])
+        outcome = next((line.strip() for line in lines[summary_index + 1:] if line.strip()), "")
+        if count > 0 and outcome == "OK":
+            return
+    raise ValueError(f"{suite}: qualification requires all applicable tests to execute and pass")
 
 
 def main():
