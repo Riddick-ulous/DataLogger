@@ -1,0 +1,29 @@
+# Review proposal only. This file is intentionally outside .github/workflows.
+# Support regression is stdlib-only; no native build or hardware qualification.
+name: VCLP support regression
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  support:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.14'
+      - name: Run support regression
+        working-directory: VCLP
+        run: python -B ci/run_support.py --out "${{ runner.temp }}/vclp-support"
+      - name: Retain evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vclp-support-evidence
+          path: ${{ runner.temp }}/vclp-support/
+          if-no-files-found: error
+          retention-days: 14

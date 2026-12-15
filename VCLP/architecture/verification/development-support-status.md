@@ -221,3 +221,7 @@ Seven isolated tests PASS (Python 3.13.5, Linux, exit 0, 0.024 s): `python -m un
 ### DS06a — dashboard fixtures
 
 Five isolated tests PASS (Python 3.13.5, exit 0, 0.009 s): `python -m unittest discover -s tests/support -p test_dashboard_fixtures.py -v`. Existing Workspace/DisplayConfig schema and Catalog exercised: five SysAdmin display kinds, fixed UUIDs, deterministic file roundtrip, invalid UUID/cardinality, missing channel, incompatible candidates, corrupted layouts. SysInspect remains UI-only according to current schema. No Qt geometry or actual widget admission tested; Qt integration BLOCKED. No dashboard production changes.
+
+### CI preparation
+
+Inactive proposal `ci/support-regression.workflow.yml`: manual dispatch, contents read, no persisted checkout credentials, 10-minute job timeout, pinned Python 3.12.14, stdlib-only support scope, report/log retention even on failure. YAML parsed with available PyYAML and policy assertions passed. Actual workflow execution NOT_RUN; review action version pins and hosted runner availability before authorization. No root workflow, secrets, billing or permission changes.
