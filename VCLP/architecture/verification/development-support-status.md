@@ -217,3 +217,7 @@ Local Python 3.13.5: python -m unittest discover -s tests/support -p test_bundle
 ### DS05b — configuration negative tests
 
 Seven isolated tests PASS (Python 3.13.5, Linux, exit 0, 0.024 s): `python -m unittest discover -s tests/support -p test_configuration_negative.py -v`. Existing Catalog, LoggingTable, resource admission and LocalDeployment APIs exercised; duplicate identity/source, invalid types/rates, stale handles/generations, missing/invalid selections, rate/channel/CPU/resource rejection, corrupt JSON. Logging diagnostics profile is a minimal explicitly patched synthetic fixture; native deployment runtime is mocked; physical timing UNKNOWN. No Project Builder production changes. Tested blob `09be6f892dc18166d5ad9ab15974772574a78825`.
+
+### DS06a — dashboard fixtures
+
+Five isolated tests PASS (Python 3.13.5, exit 0, 0.009 s): `python -m unittest discover -s tests/support -p test_dashboard_fixtures.py -v`. Existing Workspace/DisplayConfig schema and Catalog exercised: five SysAdmin display kinds, fixed UUIDs, deterministic file roundtrip, invalid UUID/cardinality, missing channel, incompatible candidates, corrupted layouts. SysInspect remains UI-only according to current schema. No Qt geometry or actual widget admission tested; Qt integration BLOCKED. No dashboard production changes.
