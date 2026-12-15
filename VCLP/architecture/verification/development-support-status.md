@@ -299,3 +299,148 @@ Runner observed_suite_status PASS; source and source_after materialized_files; o
 Inactive workflow reviewed structurally; actual runner availability and connector workflow-write permission unverified because explicit root-level workflow and runner authorization is pending. No root workflow, no Actions usage/settings/secrets changes. Full host provisioning is a runbook, not evidence of installed pinned toolchain or DTD. DS-R01/DS-R02 open until pinned full regression.
 Device snapshot uses fixture client/profile; real host service and hardware export integration not run. Session metadata and reference checking exercised with opaque synthetic bytes; real MDF readback and native calibration resolver not run. Multimedia timing fixtures only; no G7 or sensor verification. No changes to frozen library, FL08 completion, R05, ABI or recorder selection.
 Central advanced independently to 6670e9d25f6623b119ba65f317c050899108ff37; no merge or rebase. Review integration must include the current central revision before final qualification. Draft PR remains conditional.
+
+
+## Sprint 04 — actual pinned support CI and integration review (2026-12-15)
+
+Scope freeze observed: no additional support features. Owner explicitly authorized
+only the support-branch root workflow, available hosted Ubuntu capacity (10-minute
+job limit), support regression, plan/policy and evidence retrieval. No main/central
+writes, repository settings, extra secrets, paid runner purchases or PR merge.
+
+### History-preserving synchronization
+
+- Prior support: e551c64d7c0747910ca7d082da6442e754c8c28e.
+- Integrated central: 6670e9d25f6623b119ba65f317c050899108ff37.
+- Common ancestor: 732e1794c3ba795148841adc1a26a1762ca47123.
+- Merge commit: 02578c9d088c52f717df54a64b8250b27de2f9d9, parents in the above
+  support/central order. Tree 38a86bc40dbfd8182991c94b969e474647a4d8ed.
+  Three-way comparison of complete nontruncated Git trees: 18 central-only
+  paths, zero conflicts, 740 expected leaves, zero actual/expected differences.
+  Both histories preserved; no rebase or force update.
+- Parallel coding-standard branch bea9346db1068041b77512342fffe4eb8e532235
+  changes only AGENTS.md and CODING_STANDARD.md (2 commits ahead of central);
+  not integrated independently. VPE/FL branches not modified.
+- Current central did not modify deployment/manifest.py or session_probe.py.
+  Reversing only the extracted compatibility helper / moved writer import
+  reproduces each central file byte-for-byte. The existing Project Builder
+  continues using DeploymentManifest.parse and references, unchanged.
+  No newer central deployment behavior overwritten.
+- All 88 frozen Function Library blobs match frozen a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493;
+  hardware (4 leaves), firmware (2), contracts (5), SDK (92) match current
+  central exactly. FL01–FL07 frozen, FL08 HOST INTEGRATION COMPLETE, R05 closed,
+  Python recorder default unchanged.
+
+### Active CI and independently inspected results
+
+Authorized root .github/workflows/vclp-support.yml published in
+ab4da93c02a956f099e02eb2e9c54cbfdce19df1 (blob 468c3b74b6ee78c8e0288ab5aa32b861b693c78c).
+Push branch and job condition restrict to vclp-development-support; VCLP and
+workflow path filters exclude status-only updates; concurrency cancels obsolete
+runs. Immutable actions, full history, exact event SHA, read-only token,
+persist-credentials false, 10-minute limit and 14-day evidence retention.
+The initial proposal's runner-availability uncertainty is superseded by actual
+CI execution. The connector successfully published and triggered the workflow.
+
+| Run | Tested code | Job | Artifact ID | Result |
+| --- | --- | --- | --- | --- |
+| 49627869454 | ab4da93c02a956f099e02eb2e9c54cbfdce19df1 | 152840578671 | 16921316878 | success; 112 PASS, plan/policy exit 0 |
+| 49628391561 | cd6d0094d12ca5c598e6ed88ed2a46b8d94bfaee | 152842426128 | 16922007395 | success; 112 PASS, plan/policy exit 0 |
+
+Both runs on workflow ID 455561679, Ubuntu 24.04 hosted runner image
+20261129.29.1, CPython 3.12.14, Git 2.56.1, Linux x86_64/glibc 2.39.
+Job logs show full fetch, sparse checkout disabled, exact detached HEAD,
+checkout auth removed, successfully installed Python, all qualification
+steps and artifact upload successful. Node 20 actions were executed by
+runner's Node 24 compatibility runtime, with deprecation warnings;
+retain current immutable action pins, review upgrades separately.
+No test failures required corrective changes. Review found that the FL08
+outer unittest gate could accept expected failures or combined skips;
+cd6d0094d12ca5c598e6ed88ed2a46b8d94bfaee rejects all non-plain-OK outcomes
+and zero/missing summaries. Added negative subcases to an existing test,
+not new top-level test cases. Verified by run 2.
+
+Consolidated support baseline is exactly 112 = 24 evidence (3 modules) + 88
+support (15 modules). Published source enumeration at run 1 found 112
+test methods across these 18 modules. Both downloaded logs contain the same
+module coverage and unique test method counts, 0 FAIL, 0 SKIP, 0 BLOCKED,
+0 NOT_RUN. Run 2 worker durations 0.715745 s and 0.915877 s, exit 0 each.
+Report source and source_after: exact tested SHA, mode git, empty working
+tree changes/reasons. 272 Python/DBC source hashes; compared between the
+two runs, the only changed source hashes are ci/run_fl08.py and
+tests/support/test_fl08_support.py. Final code revision is cd6d0094d12ca5c598e6ed88ed2a46b8d94bfaee;
+subsequent status-only commit is not a new tested revision.
+
+Artifact ZIPs downloaded and SHA-256 verified against GitHub metadata/job logs:
+- Run 1 ZIP 18287 bytes: 51c99fd7c746faa5ce89b6a5c1d064054f114bd3670796fae73ed4ce925ef5c5.
+  support report b9bd986eaee613bf8e1f5bbf8313661a53e6c6cd39c457c00805657ffaf6a5e0.
+- Run 2 ZIP 18284 bytes: 5cf6a7ab86043a2e67c9ca4f5ebe780bd67b10807d21904ab8b256ccff5f5718.
+  support report 8dea650ab32b783f78e4c23e1b8ed52fb28fdd811367b7818a2dfe18aadaaa2b.
+  evidence.log 3743bacf1439b0e53119bef43ef7598ac35b362726a7c961321b570aed1a991b.
+  support.log 9747a5056d2c9c46be54bd63466e31dc5e38d454a80448c8b751488456079621.
+  validation report 75e507713a283edca1fa60d67c115ab83c7abd5e5ee295e366640d57427b21ce.
+  plan.log afde0017ad28e244235b1988697d015bc52c1d4a2e86d7b57c6c4d722c62ed3e.
+  policy.log e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.
+Both archives' worker JSON and log hashes and validation SHA256SUMS matched.
+Run 2 artifact expires 2026-12-29T19:32:33Z. Plan validation verifies DAG,
+24 GA-002 specifications, 56 AR index entries and 14 initial-tranche
+references, not implementation acceptance. Policy validator exit 0.
+
+### Full central host regression — separate gate
+
+Actual hosted image manifest, obtained at actions/runner-images ref
+ubuntu24/20261129.29, images/ubuntu/Ubuntu2404-Readme.md blob
+d8d8a04be2bed68f5856f7dcf4fe59bdb8a174bb, matches runner image version.
+The default packages differ from the qualified profile:
+- gcc and g++ default 4:13.2.0-7ubuntu1, not Debian 14.2.0-19;
+- binutils 2.42-4ubuntu2.11, not Debian GNU ld 2.44;
+- CMake 3.31.6 (image manifest), not 4.5.1;
+- Rust 1.100.1, not 1.85.1;
+- Ninja 1.13.2 listed (exact build suffix not checked);
+- CPython 3.12.14 successfully provisioned by support CI.
+These are observed image-manifest defaults, not a claim that the pins
+cannot be installed in any GitHub-hosted environment. Full native
+toolchain, dependency/wheel availability, Qt system libraries, XCPlite
+source checkout and original ASAM CDF 2.0 DTD have not been provisioned.
+No full host CI job was authorized/activated in this sprint.
+
+Recommended reproducible alternative: a separately approved Linux x86-64
+Debian qualification container/VM (including on a hosted Ubuntu runner)
+with base-image digest and Debian package snapshot pinned; install exact
+gcc-14/g++-14 14.2.0-19 and Debian binutils providing GNU ld 2.44; record
+dpkg package versions and first-line compiler/linker output, use those
+compilers explicitly (CC/CXX). Provision CPython 3.12.14 and Rust 1.85.1
+from verified distributions, then use ci/support-host-preparation.md's
+separate FL and MDF/Qt venv setup and ci/requirements.txt (CMake 4.5.1,
+Ninja 1.13.2). Record complete image/dependency provenance and DTD SHA-256;
+do not guess a base image digest or DTD source. Clone pinned XCPlite
+52c3d13f96a64a144e66cdb567e86cfa95dbfb32 and use existing ci/run_fl08.py
+with its exact profile and binary SHA-256
+6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183.
+Execute from complete clean checkout, out-of-tree evidence, offscreen Qt,
+both central CTest configurations, frozen FL runner, all unittest suites,
+admission and selective REG-14. Preserve logs, actual exit codes and
+artifact hashes; separate provisioning and execution from 10-minute
+support workflow. Container/VM alternative proposed, not built or tested.
+
+DS-R01/DS-R02 remain OPEN: isolated pinned support regression is now PASS,
+but their required full pinned integrated FL08 regression is NOT_RUN.
+Full host and physical qualification remain NOT_RUN; no blanket product
+release or real hardware, native MDF readback, connected device support,
+actual media synchronization evidence is implied.
+
+### Integration review disposition
+
+Current 35-file PR diff consists of the authorized root workflow, support
+docs, isolated CI/inspection utilities and fixtures/tests, and exactly three
+modified pre-existing implementation files: ci/run_fl08.py (support suite
+and nonpassing summary gate), deployment/manifest.py (same compatibility
+predicate, auth/staging/resource logic retained), mdf/session_probe.py
+(writer-only import made lazy; commit/scan algorithms retained).
+No Project Builder, Raw CAN Monitor, SysInspect engine, hardware, FL or ABI
+ownership overlap. New CI has no trigger on central or main.
+Recommend keep active workflow branch-local and separately approve how to
+exclude it from a future central integration or explicitly adopt an adapted
+central CI workflow; do not silently merge the root file into central.
+Support PR ready for conditional Development Review of scoped code/evidence;
+not final full-host qualification or merge approval. Keep draft and do not merge.
