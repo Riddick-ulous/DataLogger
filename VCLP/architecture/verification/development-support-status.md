@@ -137,3 +137,22 @@ fixtures against existing widgets; DS07 bench report preparation without hardwar
 DS01c historical summary adapters and commit existence checks; DS08 support regression CI
 entry point/definition for review. Actual GitHub workflow activation requires root scope
 authorization; do not enable paid runners, change permissions or secrets.
+
+## Sprint 02 — DS08a standalone regression (first increment)
+
+Base 9b920326a1199b357c16c9465017394dbe6492b5; central still 732e1794c3ba795148841adc1a26a1762ca47123.
+Run from VCLP: python ci/run_support.py --out /new/evidence/directory
+The runner discovers evidence and support suites with unittest result objects, detects zero
+tests, records exact argv, durations, exit codes, test counts, source hashes and hashed logs.
+A partial materialization cannot return overall PASS. No complete VCLP qualification.
+Local Python 3.13.5 Linux x86_64/glibc 2.41:
+python -m unittest discover -s tests/support -p test_support_runner.py -v:
+6 passed, 0 failed/skipped, exit 0 (2.275 s).
+python ci/run_support.py --out /tmp/vclp2/second --declared-base 9b920326a1199b357c16c9465017394dbe6492b5:
+8 observed PASS (6 new plus 2 existing evidence parsing), 0 fail/skip; overall BLOCKED,
+exit 2 due to incomplete checkout; pinned Python 3.12.14 regression NOT_RUN.
+Pinned run_host.py and test_evidence.py blobs matched.
+Report SHA-256 a6765cef9899374f0aba8120427d81cecd3bd8745a7143bba2ebd815b75971b3.
+Evidence log SHA-256 dbdfac5663b8f4a24d40870534bc511bdf4510b99dcff00a318566bed5885a26 (0.973251 s);
+support log SHA-256 c5ca4a3458a1b4bdac9b49bdb9efbe679839b89c4f84b297da5ac90631e9ed15 (3.093020 s).
+DS-R01 central integration remains next. Full plan/host regression NOT_RUN.
