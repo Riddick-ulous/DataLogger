@@ -444,3 +444,45 @@ exclude it from a future central integration or explicitly adopt an adapted
 central CI workflow; do not silently merge the root file into central.
 Support PR ready for conditional Development Review of scoped code/evidence;
 not final full-host qualification or merge approval. Keep draft and do not merge.
+
+
+## Sprint 05 — native/Engineering compatibility preparation; integrated support PASS (2026-12-15)
+
+### Scope and implementation
+
+- Reviewed support base f82a21d8e27a4b5d54f8461700cf7cdb2db1a3ee.
+- 311fa5d3bc392c68aabbb1d24ba980cc4015a17a: explicit opt-in Linux x86_64 GNU host compatibility; matching C/C++ >= 13; default qualified compiler guard retained. Native-only FL integration option. CMake/Python/Ninja/Rust pins unchanged. Distinct compatibility report target/profile, rejected by qualified evidence validator.
+- 77a685708af0ea9399e8c5ed925363689183f9f7: compatibility runner and **inactive** ci/host-compatibility.workflow.yml proposal. Existing host preset/CTest, native and FL links, REG16 native prefix and authorized capture; Engineering profile also REG16 connected MDF, existing Engineering/Calibration/Deployment/Logging/Virtual ECU suites, actual independent MDF reader, offscreen Qt. Explicit exclusions for external CDF and scoped XCPlite. Reject failed/empty/unexpected skipped suites; retain toolchain, logs, JUnit, report, binary and recording evidence. Native 10-minute and Engineering 15-minute proposed job limits, immutable actions, read-only permissions, exact checkout, support-only path filters and cancellation, 14-day retention. Actual provisioning/build/CTest/Engineering execution pending explicit extra-job authorization.
+- bff762e613c3e14c639fbdb3d2205570946de9bc: record preflight and configured toolchain versions; test evidence separation and completeness, reject unexpected MDF skips; exact historical pins and Codex handoff in ci/support-host-preparation.md. New standalone compatibility command tests remain unexecuted as a standalone suite; equivalent command checks and evidence-validation subcases executed in existing pinned support CI. Existing ci/run_fl08.py unchanged from Sprint 04 (blob 69508bf368799e492bcf8cb494cc75e9859bfc34).
+- Local static checks: seven compiler-guard cases using extracted CMake condition with injected fixture variables, plus workflow YAML structure and four bash syntax checks passed. Not an actual CMake configure or hosted job. Static archive SHA-256 29c4c70996d0f22cf2230da775175cb4cb4b7c4b831af5ec4ac401054ef1d75c.
+
+### Central synchronization and integration review
+
+History-preserving merge bcb5948de0fdad13121ea911e40b0a3291b9eec3, parents bff762e613c3e14c639fbdb3d2205570946de9bc and 5bde1406b69bfc6dc6144ffb2e40b8bef6bbef45. Complete three-way tree verification: 13 central-only paths, zero conflicts, 748 leaf entries, no mismatches. Central advanced five commits during this sprint. Includes central scheduler clear_release_history, project-device host/process/runner, CLI and network integration and connected-project tests. All 88 frozen FL blobs and central core, SDK function, hardware, firmware, contracts and Engineering blobs match central; no support production/runtime changes in this sprint. Central deployment manifest and session changes did not overlap support; existing Sprint 03 support deployment and lazy-import session changes retained. Separate coding-standard branch reviewed (bea9346db1068041b77512342fffe4eb8e532235); not merged independently. Central AGENTS unchanged; user-specified support branch isolation retained.
+
+Central's recorded SN01 Sprint 03 pinned qualification at 53773db8b803a2626a082129c0282e3a24a31505 is historical central evidence (26 CTests with FL, 21 without, 168 Python including 39 Engineering, 53 frozen FL tests). Not a new support-branch execution or qualification transfer. New connected tests included by proposed discovery; no support claim that they passed.
+
+### Actual authorized support CI
+
+Workflow 455561679 unchanged (root blob 468c3b74b6ee78c8e0288ab5aa32b861b693c78c); CPython 3.12.14, 112/112 PASS on every run, no FAIL/SKIP/BLOCKED/NOT_RUN in isolated suites, plan/policy exit 0. Durations are approximate elapsed job-log timestamps, not billed runner minutes.
+
+| Run ID | Exact tested revision | Job ID | Artifact ID | Duration |
+| --- | --- | --- | --- | --- |
+| 49648928872 | 311fa5d3bc392c68aabbb1d24ba980cc4015a17a | 152916018026 | 16929603546 | 18.57 s |
+| 49649271595 | 77a685708af0ea9399e8c5ed925363689183f9f7 | 152917233359 | 16931680465 | 19.23 s |
+| 49649848566 | bff762e613c3e14c639fbdb3d2205570946de9bc | 152919323907 | 16929249958 | 14.98 s |
+| 49650663590 | bcb5948de0fdad13121ea911e40b0a3291b9eec3 | 152922234915 | 16932410505 | 18.72 s |
+
+Final integrated artifact downloaded and independently verified: 18513 bytes, SHA-256 c95fecc3dcbbfc522f6c2ec23bbd3e2904a3afa47641dd8b813a8e171d284bb8; report cbf25e265c9c6b1e8ebfd4553fc81c4683986b773aa1b0be12156472ed66a0af. Evidence log ca9e87845be18eb2025f96ffa1e0533e5dc3c4c6f6cdbb657f8b302b78d49bf7; support log 7c324e73549daee925d4dd3d30625c44e91eefc422bb6f2e2ab3c36d36b8870e. Worker results and validation hashes match, 277 source hashes, clean exact git revision before/after, Linux x86_64 glibc 2.39. 24 evidence tests 0.665504 s, 88 support tests 0.716472 s. Artifact expiry 2026-12-29T21:23:01Z. No extra hosted job activated. Node20 action deprecation warning remains.
+
+### Actual local native subset (separate from hosted compatibility)
+
+Initial six existing direct C/C++ test executables passed at reviewed support base. Re-materialized central scheduler header at merge revision; all 13 native source/header blobs checked against remote tree and local Git blob hashes. Recompiled/reran six unchanged test executables on bcb5948de0fdad13121ea911e40b0a3291b9eec3: host_smoke, abi_c_cpp_reference, scheduler_host_reference, signal_store_reference, lifecycle_host_reference, native_host_app_run. Seven compilation commands, six execution commands, exit 0 each; 6 PASS, 0 FAIL, 0 COMPILE_FAIL, aggregate measured 5.813730 s. gcc/g++ -O3 -DNDEBUG, GNU C11/C++20, pthread. Signal Store output: 4194304 reserved slot bytes, 10000 publish/read pairs 849648 ns, allocation_delta=0. Local measurement, not WCET/physical qualification. Debian 13.3 x86_64 gcc/g++ Debian 14.2.0-19, GNU ld Debian 2.44 (binutils 2.44-3), CMake 3.31.6, Ninja 1.12.1, CPython 3.13.5, rustc unavailable. Partial blob-verified checkout, not complete CMake/CTest, Rust ABI, FL integration or Engineering execution. Archive vclp-sprint05-integrated-native-evidence.zip SHA-256 d29d385dcc73fa2f6fa87e176da62ce886217d70cce185ac3700e6692915be80; report 6adc96fa2d956e3a2674aadcc26226a72af4be5d4668a4f400813eca25bd8b52, logs/commands/source and binary hashes retained in downloadable session artifact.
+
+### Exact qualification environment
+
+Local Debian already has exact compiler/linker packages. No Docker/Podman, full clone blocked by GitHub DNS, no local pinned Python/CMake/Ninja/Rust, MDF/Qt packages, XCPlite checkout or original CDF DTD. Existing NumPy 2.3.5/SciPy 1.17.0 available; separate MDF NumPy 2.5.5 environment not available. No complete container provisioned or immutable base digest/snapshot verified. Recovered original DTD SHA-256 06f9e28e00540e1c86e2a5dec5ade6f1e39bb77d3149938205ed869b45af88c2 from three prior qualification reports, not the DTD bytes. Exact XCPlite commit 52c3d13f96a64a144e66cdb567e86cfa95dbfb32 and qualified binary SHA-256 6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183 preserved; rebuild identity NOT_RUN. Existing Codex paths, preflight and exact run_fl08.py execution handoff documented in ci/support-host-preparation.md; paths historical, verify before use.
+
+### Decision
+
+Pinned support PASS; local native subset PASS; hosted native compatibility NOT_RUN; hosted Engineering compatibility NOT_RUN; exact integrated FL08 NOT_RUN; physical NOT_RUN. DS-R01/DS-R02 OPEN. PR #2 draft, 40-file scoped diff, central ancestor, no conflicts. Conditional review only, not final integration or merge approval. Authorization required before publishing .github/workflows/vclp-host-compatibility.yml on support (native 10 min + Engineering 15 min maximum per qualifying push, up to 25 additional runner-minutes; existing support job unchanged). No central workflow authorization inferred. No repository settings, secrets, paid runners or main changes. No merge. This final status-only commit is intentionally excluded from CI; tested code revision is the merge above.
