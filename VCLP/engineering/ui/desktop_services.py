@@ -140,12 +140,9 @@ class DesktopServices:
         from dataclasses import asdict
         from hashlib import sha256
         from engineering.network.client import RemoteError
-        from engineering.common.deployment_review import checked_bundle, differences
-        from services.deployment.manifest import DeploymentManifest
+        from engineering.common.deployment_review import checked_bundle, differences, read_manifest
 
-        with Path(manifest_path).open('rb') as stream:
-            raw = stream.read(1024 * 1024 + 1)
-        local = DeploymentManifest.parse(raw)
+        raw, local = read_manifest(manifest_path)
         digest = sha256(raw).hexdigest()
         with self.connect(device, key) as client:
             active = client.call('deploy-status')
@@ -188,13 +185,20 @@ class DesktopServices:
             return client.call("deploy-" + operation, **params)
 
     def upload(self, device, key, manifest_path, artifact):
-        raw = Path(manifest_path).read_bytes().decode("utf-8")
+        from engineering.common.deployment_review import read_manifest, upload_component
+
+        raw, _ = read_manifest(manifest_path)
+        raw = raw.decode("utf-8")
         with self.connect(device, key) as client, Path(artifact).open("rb") as source:
             digest = file_digest(source, "sha256").hexdigest()
-            progress = client.call("deploy-stage", manifest=raw)[digest]
-            offset = progress["received"]
-            source.seek(offset)
-            while chunk := source.read(16 * 1024):
-                offset = client.call("deploy-upload", manifest=raw, digest=digest,
-                                     offset=offset, hex=chunk.hex())["received"]
+            components = client.call("deploy-stage", manifest=raw)
+            if digest not in components:
+                raise ValueError("Selected file is not a component of this manifest")
+            upload_component(client, raw, digest, source, components[digest])
             return client.call("deploy-stage", manifest=raw)[digest]
+
+    def stage_project_bundle(self, device, key, manifest_path):
+        from engineering.common.deployment_review import stage_bundle
+
+        with self.connect(device, key) as client:
+            return stage_bundle(client, manifest_path)

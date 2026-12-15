@@ -532,6 +532,7 @@ class SysAdmin(Shell):
         commands.setLayout(actions)
         return self.dock("Deployment", panel(self.manifest, button("Select project/variant manifest…", self.choose_manifest),
                                              button("Compare with device", self.review_deployment), commands,
+                                             button("Stage and validate bundle", self.stage_project_bundle),
                                              button("Pull active bundle…", self.pull_deployment),
                                              button("Upload component…", self.upload), self.deployment))
 
@@ -558,6 +559,14 @@ class SysAdmin(Shell):
         if directory:
             self.submit_connected(lambda: self.service.pull_deployment(device, key, directory),
                                   lambda result: show_json(self.deployment, result))
+
+    def stage_project_bundle(self):
+        device, key, manifest = self.device, self.credential, self.manifest.text()
+        if not device or not manifest or "prelinked-deployment" not in device.capabilities:
+            self.report(ValueError("Connect to a deployment owner and choose a manifest"))
+            return
+        self.submit_connected(lambda: self.service.stage_project_bundle(device, key, manifest),
+                              lambda result: show_json(self.deployment, result))
 
     def deploy(self, operation):
         device, key, manifest = self.device, self.credential, self.manifest.text()

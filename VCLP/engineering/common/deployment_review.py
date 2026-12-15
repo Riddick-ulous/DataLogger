@@ -1,11 +1,60 @@
-"""Compare and pull a verified deployment without changing a project."""
-from hashlib import sha256
+"""Transfer and compare prepared ICD-09 deployment bundles."""
+from hashlib import file_digest, sha256
 from pathlib import Path
 import re
 from shutil import rmtree
 from tempfile import mkdtemp
 
 from services.deployment.manifest import DeploymentManifest
+
+
+def read_manifest(path):
+    with Path(path).open('rb') as stream:
+        raw = stream.read(1024 * 1024 + 1)
+    return raw, DeploymentManifest.parse(raw)
+
+
+def upload_component(client, raw, digest, source, progress):
+    offset, expected = progress['received'], progress['expected']
+    if not 0 <= offset <= expected or source.seek(0, 2) != expected:
+        raise ValueError(f'Component size or resume offset changed: {digest}')
+    while offset < expected:
+        source.seek(offset)
+        amount = min(16 * 1024, expected - offset)
+        chunk = source.read(amount)
+        if len(chunk) != amount:
+            raise ValueError(f'Component changed during upload: {digest}')
+        received = client.call('deploy-upload', manifest=raw, digest=digest,
+                               offset=offset, hex=chunk.hex())['received']
+        if type(received) is not int or not offset + amount <= received <= expected:
+            raise ValueError(f'Invalid device upload progress: {digest}')
+        offset = received
+
+
+def stage_bundle(client, manifest_path):
+    """Resume a digest-named bundle, then ask the device to validate it."""
+    manifest_path = Path(manifest_path)
+    raw, manifest = read_manifest(manifest_path)
+    raw = raw.decode('utf-8')
+    progress = client.call('deploy-stage', manifest=raw)
+    required = set(manifest.references())
+    if not required <= progress.keys() or progress.keys() - (required | {manifest.catalog}):
+        raise ValueError('Device component list does not match the manifest')
+    pending = {}
+    for digest, state in progress.items():
+        if state['received'] < state['expected']:
+            path = manifest_path.parent / digest
+            if path.is_symlink() or not path.is_file() or path.stat().st_size != state['expected']:
+                raise ValueError(f'Missing or incomplete bundle component: {digest}')
+            pending[digest] = path
+    for digest, path in pending.items():
+        with path.open('rb') as source:
+            if file_digest(source, 'sha256').hexdigest() != digest:
+                raise ValueError(f'Bundle component hash mismatch: {digest}')
+            upload_component(client, raw, digest, source, progress[digest])
+    validated = client.call('deploy-validate', manifest=raw)
+    return {'manifest': str(manifest_path), 'identity': validated['identity'],
+            'components': client.call('deploy-stage', manifest=raw)}
 
 
 def checked_bundle(bundle, expected):

@@ -224,17 +224,38 @@ class DesktopQtTest(unittest.TestCase):
                 for manifest, artifacts, generation in (
                         (first, fixed + [b"A"], 3), (second, [b"BB"], 4)):
                     admin.manifest.setText(str(manifest))
-                    self.assertTrue(deploy("stage"))
-                    for index, artifact in enumerate(artifacts):
-                        local = root / f"component-{index}"
-                        local.write_bytes(artifact)
-                        with patch("engineering.ui.qt_desktop.QFileDialog.getOpenFileName",
-                                   return_value=(str(local), "")):
-                            admin.upload()
+                    if manifest == first:
+                        baseline = deploy("status")
+                        admin.stage_project_bundle()
                         self.wait(app, lambda: not admin.pending)
-                        progress = json.loads(admin.deployment.toPlainText())
-                        self.assertEqual(progress["received"], len(artifact))
-                    self.assertIn("identity", deploy("validate"))
+                        self.assertIn("Missing or incomplete bundle component", admin.statusBar().currentMessage())
+                        self.assertTrue(all(not row['received'] for row in deploy("stage").values()))
+                        for artifact in artifacts:
+                            (root / sha256(artifact).hexdigest()).write_bytes(artifact)
+                        prefix = next(artifact for artifact in artifacts if len(artifact) > 1)
+                        prefix_digest = sha256(prefix).hexdigest()
+                        with admin.service.connect(admin.device, admin.credential) as client:
+                            transferred = client.call("deploy-upload", manifest=manifest.read_text(),
+                                                      digest=prefix_digest, offset=0, hex=prefix[:1].hex())
+                        self.assertEqual(transferred['received'], 1)
+                        admin.stage_project_bundle()
+                        self.wait(app, lambda: not admin.pending)
+                        staged = json.loads(admin.deployment.toPlainText())
+                        self.assertIn("identity", staged)
+                        self.assertTrue(all(row["state"] == "VERIFIED" for row in staged["components"].values()))
+                        self.assertEqual(deploy("status"), baseline)
+                    else:
+                        self.assertTrue(deploy("stage"))
+                        for index, artifact in enumerate(artifacts):
+                            local = root / f"component-{index}"
+                            local.write_bytes(artifact)
+                            with patch("engineering.ui.qt_desktop.QFileDialog.getOpenFileName",
+                                       return_value=(str(local), "")):
+                                admin.upload()
+                            self.wait(app, lambda: not admin.pending)
+                            progress = json.loads(admin.deployment.toPlainText())
+                            self.assertEqual(progress["received"], len(artifact))
+                        self.assertIn("identity", deploy("validate"))
                     self.assertEqual(deploy("activate")["status"]["active_generation"], generation)
                 admin.manifest.setText(str(first))
                 self.assertEqual(deploy("rollback")["status"]["active_generation"], 5)

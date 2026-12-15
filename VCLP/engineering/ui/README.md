@@ -81,7 +81,13 @@ The calibration dock reads values through the Catalog-backed service. Scalar,
 curve-cell, map-cell and previous-revision restore use authorized
 transactions. The deployment dock stages, uploads, validates, activates and
 restores previous-good when the host was started with an admitted
-`--deployment-profile`. The separate **DBC Manager** accepts a local DBC,
+`--deployment-profile`. For a prepared ICD-09 bundle, choose its manifest and
+put components beside it using their SHA-256 digests as filenames. **Stage and
+validate bundle** resumes the device's stored offsets, verifies the component
+hashes against the admitted manifest and displays the validation result.
+**Activate** remains a separate confirmed action. The component layout also
+matches **Pull active bundle…**. Building a new application bundle from project
+source is a separate step. The **DBC Manager** accepts a local DBC,
 bus, direction, message and signal for draft validation. It uses the current
 standard CAN DLC8 RX compiler. A validated draft includes its source digest,
 scoped identity and route digest. Deploying a route still requires the
