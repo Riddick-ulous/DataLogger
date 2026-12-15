@@ -1,5 +1,7 @@
 """Exercise the same Engineering endpoints on a locally authorized authored bundle."""
+import importlib.util
 import json
+import os
 from pathlib import Path
 import select
 import subprocess
@@ -72,6 +74,8 @@ class LocalProjectDeviceTest(unittest.TestCase):
             objects = {row['name']: row['object_id'] for row in operator.call('catalog')}
             self.assertEqual(set(objects), {'App.Output', 'App.Gain', 'CAN.Input'})
             output = objects['App.Output']
+            with self.assertRaises(RemoteError):
+                operator.call('subscribe', object_id=objects['CAN.Input'])
             base = operator.call('status')['active_revision']
             monitor = operator.call('can-observe', bus=0, identifier=801)
             self.assertTrue(monitor['frames'])
@@ -130,3 +134,51 @@ class LocalProjectDeviceTest(unittest.TestCase):
         self.assertEqual(values, {7, 11})
         self.assertTrue(raw)
         self.assertEqual(set(raw), {bytes.fromhex('0204000000000000')})
+        if importlib.util.find_spec('PySide6') is not None:
+            self.exercise_desktop(root, device, keys, output)
+
+    def exercise_desktop(self, root, device, keys, output):
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        from PySide6.QtWidgets import QApplication
+
+        from engineering.sysinspect.session_recording import SessionRecording
+        from engineering.ui.desktop_services import identity
+        from engineering.ui.qt_desktop import FindSys, SysAdmin
+        from engineering.ui.qt_inspect import SysInspect
+        from engineering.ui.workspace import DisplayConfig
+
+        app = QApplication.instance() or QApplication([])
+        app.setQuitOnLastWindowClosed(False)
+        address = ':'.join(map(str, device['endpoint']))
+
+        def wait(predicate):
+            deadline = monotonic() + 8
+            while monotonic() < deadline:
+                app.processEvents()
+                if predicate():
+                    return
+                sleep(.01)
+            self.fail('Authored project desktop request did not complete')
+
+        finder = FindSys(address=address, layout=root / 'find.ini')
+        self.addCleanup(finder.close)
+        finder.refresh()
+        wait(lambda: len(finder.rows) == 1)
+        admin = SysAdmin(address=address, expected=identity(finder.rows[0][1]), layout=root / 'admin.ini')
+        self.addCleanup(admin.close)
+        admin.show()
+        admin.key.setText(keys['reader'])
+        admin.connect_device()
+        wait(lambda: output in admin.model.nodes)
+        display = admin.create_display(DisplayConfig.create('Numeric', 'Authored output', [output]))
+        display.dock.show()
+        display.start()
+        wait(lambda: display.active and display.last.get(output, (None,))[0] == 11)
+        inspector = SysInspect(address=address, layout=root / 'inspect.ini')
+        self.addCleanup(inspector.close)
+        inspector.open_recording(root / 'download')
+        wait(lambda: isinstance(inspector.path, SessionRecording))
+        self.assertIn('App.Output', {channel.name for channel in inspector.channels})
+        for window in (inspector, admin, finder):
+            window.close()
+            wait(lambda: window.closed)

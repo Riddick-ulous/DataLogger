@@ -64,7 +64,7 @@ def build(project):
         {'object_id': ids[key], 'name': name, 'owner': owner, 'unit': '1', 'dimension': 'scalar',
          'type': scalar, 'kind': kind, 'source_key': source_key, 'capabilities': capabilities}
         for key, name, owner, kind, source_key, capabilities in (
-            ('INPUT', 'CAN.Input', 'CAN', 'signal', route['source_key'], ['measurable', 'loggable']),
+            ('INPUT', 'CAN.Input', 'CAN', 'signal', route['source_key'], []),
             ('OUTPUT', 'App.Output', 'App', 'signal', f'{namespace}:output', ['measurable', 'loggable']),
             ('GAIN', 'App.Gain', 'App', 'parameter', f'{namespace}:gain', ['calibratable']),
         )], {'1': 'scalar'}, 1)
