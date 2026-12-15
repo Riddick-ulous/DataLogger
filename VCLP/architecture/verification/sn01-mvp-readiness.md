@@ -98,6 +98,22 @@ optional Function Library, 21 without it, 163 Python regressions and 53
 frozen Function Library tests. The physical SN01 setup remains gated by its
 target contracts. [Machine-readable Linux evidence](sn01-mvp-linux.json)
 
+## Sprint 02 implementation and limits
+
+| Area | Usable Host workflow | Remaining blocker |
+| --- | --- | --- |
+| MVP-02 | SysAdmin creates, opens, edits and saves a narrow passive project. The DBC RX compiler, typed Catalog bindings, scalar Dataset and Logging Table feed a fresh C/C++ compile and link. The local native process decodes a CAN stimulus, runs the authored task and verifies its committed output. The build emits a digest-verified ICD-09 bundle. | Arbitrary activation on the device is unavailable. The current deployment service only admits configured manifest digests and prelinked selectors. Structured parameter authoring, additional task/channel profiles and target build/admission remain open. |
+| MVP-04 | SysAdmin observes authorized, bounded raw CAN copies on the passive native loopback profile. Classical and FD observations expose the original identifier, payload, DLC, direction, timestamp and supported flags. | Physical RX tap, admitted physical CAN configuration, authoritative bus load and broader dashboard persistence remain open. |
+| MVP-05 | SysInspect uses a separate bounded worker for verified downloads, so live refresh can continue during file transfer. The host test also verifies that closing a CAN monitor session leaves recording open and independently reads the CAN FD payload from MDF. | Physical standalone recording, restart and storage qualification remain open. |
+
+The device integration boundary stays with WP2.06, WP2.07, WP2.08, WP2.09
+and WP2.10. Bring-up owns controller passive mode, timestamp and Ethernet
+startup, and the admitted target loader. Use the existing deployment and
+recovery contracts for immutable last-known-good state before connecting
+the authoring workflow to the target. [Hardware blockers](../../hardware/p1/BLOCKERS.md)
+
+See the [SysAdmin project and monitor instructions](../../engineering/ui/README.md).
+
 ## Physical handoff and next vertical work
 
 The service boundary is the admitted Catalog, authenticated Engineering
