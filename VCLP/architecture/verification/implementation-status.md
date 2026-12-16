@@ -1,5 +1,40 @@
 # Implementation status — Run 001
 
+## SN01 MVP Sprint 06
+
+**CONNECTED HOST PASS** for the expanded authored CAN logger on
+`60a372a76bd69345a1ec77745b2088d87f7a9f2e`. A compiled native project
+decoded six signals from multiple DBC files over all four logical buses.
+The test covers Classic and FD, Standard and Extended identifiers, Intel
+multiplexing, signed Motorola data, and 2, 8, 12 and 64 byte payloads.
+Independent MDF readback confirmed decoded values, native output and raw
+frame metadata and payloads.
+
+The configurable RX budget is bounded by the current Host recorder
+admission. The project controls how old input observations are marked stale
+or invalid in Measurement and Capture. A configured startup recording
+ran with no Engineering session, finished on SIGTERM and passed independent
+MDF readback. A separate overflow case finished INCOMPLETE with one
+terminal Capture loss. The project persisted its routes, generated
+bindings and Logging Table.
+
+The execution ADR remains under review. The added inert fixtures specify
+review checks for byte identity and supervisor outcomes. No trust
+provider or execution supervisor was enabled. Multiple native tasks and
+inter-task exchange, structured authored calibration and named Dataset
+workflows, persistent measurement and layouts, and authored trigger and
+retention remain open. REG-14 remains partial and physical requirements
+remain in force.
+
+The pinned qualification passed 26 CTests with the Function Library, 21
+without it, 169 Python tests including 40 Engineering tests, and all 53
+frozen Function Library tests. Plan, policy, structured Calibration,
+XCPlite, resource admission, the three REG-16 paths and selective REG-14
+passed in their respective Host scopes.
+
+[Readiness matrix](sn01-mvp-readiness.md) ·
+[Machine-readable evidence](sn01-mvp-sprint06-linux.json)
+
 ## SN01 MVP Sprint 05
 
 **CONNECTED HOST PASS** for the trusted local authored CAN profile on

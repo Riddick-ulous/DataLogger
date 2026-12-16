@@ -80,3 +80,22 @@ dedicated execution user, systemd and cgroup v2, the reviewed service profile,
 local test build keys and an isolated device network. No such device was
 provided for this sprint. The published Sprint 04 Cloud assessment still
 applies. No additional Cloud isolation probes were run.
+
+## Preparation interface for review
+
+The staging boundary supplies the exact verified manifest and executable
+digests and an immutable component map. A separate trust provider would
+evaluate these identities, the proposed profile identifier and build
+evidence. The provider result would be scoped to that candidate and the
+requested action. Keep this boundary separate from the metadata receipt.
+
+The execution supervisor boundary would accept an admitted candidate and
+return process state and an owner incarnation. Independent startup
+verification needs the observed boot, Dataset revision and publication
+identity in addition to the supervisor state. Reap an entire execution
+unit before confirming it stopped. Record unknown state as IN_DOUBT when
+the current incarnation cannot be independently established.
+
+The inert fixture covers exact byte identities, changed inputs, a
+ready-only reply, stale incarnation and interrupted recovery. Its expected
+outcomes describe later qualification checks. [Supervisor review vectors](sn01-authored-supervision-vectors.json)

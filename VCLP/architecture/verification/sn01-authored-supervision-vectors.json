@@ -1,0 +1,45 @@
+{
+  "scope": "Proposal fixtures. Byte strings are inert and do not form launchable ICD-09 bundles.",
+  "encoding": "Hash the UTF-8 bytes of each decoded JSON string exactly.",
+  "identity": {
+    "manifest_bytes_utf8": "SN01 benign manifest identity fixture\n",
+    "executable_bytes_utf8": "SN01 benign non-executable identity fixture\n",
+    "manifest_sha256": "4667fcf3c236cecfae7083887482f1a99bb989d25dfc2d2c88a76d40b3100d5d",
+    "executable_sha256": "121fba33bbb4549641c37a5710e81a52abe7bce10a7380d8f932585bfd8706ba",
+    "manifest_with_space_sha256": "0d7fc244a2f44b98965e35a29c6ed1deec4c8cc683998d952e284ad5b00b6777",
+    "executable_with_space_sha256": "0f4240b21a518069904adf7c726c08a5b913bf04c17d39cbc3f46e6667dc0786"
+  },
+  "cases": [
+    {
+      "id": "exact-bytes",
+      "input": "Use both unmodified byte strings.",
+      "expected": "Identity digests match. No execution decision follows."
+    },
+    {
+      "id": "changed-manifest",
+      "input": "Append one space to manifest bytes only.",
+      "expected": "Manifest identity differs."
+    },
+    {
+      "id": "changed-artifact",
+      "input": "Append one space to executable bytes only.",
+      "expected": "Executable identity differs."
+    },
+    {
+      "id": "ready-only",
+      "input": "Supervisor reports ready without independently observed native publication.",
+      "expected": "Startup verification incomplete."
+    },
+    {
+      "id": "prior-incarnation",
+      "input": "Supervisor reports a publication from an earlier boot.",
+      "expected": "Startup verification rejects the observation."
+    },
+    {
+      "id": "recovery-uncertain",
+      "input": "Supervisor is interrupted after the requested switch and before verified publication.",
+      "expected": "IN_DOUBT pending authoritative readback."
+    }
+  ],
+  "trust_policy": "Under review. No signer, wire format, trust anchor, launch command or isolation settings are provisioned by this fixture."
+}

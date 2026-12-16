@@ -81,14 +81,20 @@ disabled and input is a Host stimulus.
 
 ### Variable CAN RX and decoded channels
 
-Rebuild the local project with Sprint 05's builder. Add up to three
-`extra_rx` entries to the project JSON. Each entry supplies `dbc`, `bus`,
-`message` and `signal` just as the primary route does. The builder admits
-standard DLC8 RX on logical buses 0–3. The application can use the generated
+Rebuild the local project with the current builder. Each `extra_rx` entry in
+the project JSON supplies `dbc`, `bus`, `message` and `signal` just as the
+primary route does. The builder admits standard and Extended IDs on logical
+buses 0–3 and derives DLC from the DBC length. Set `fd: true` on a selection
+for an FD frame with eight or fewer bytes. Longer valid FD lengths infer FD.
+One frame can update multiple selected signals in the same DBC layout.
+The application can use the generated
 `PROJECT_INPUT`, `PROJECT_INPUT_2` and subsequent binding tokens. The Catalog
 exposes these as `CAN.Input`, `CAN.Input2` and subsequent signal names.
 `log_channels` can select generated token names without the `PROJECT_`
-prefix. It defaults to `OUTPUT` and all generated inputs.
+prefix. It defaults to `OUTPUT` and all generated inputs. For larger projects,
+set `rx_profile.signal_limit` to an admitted budget of up to 15 signals, plus
+the native output. The default budget is four. The existing Logging Table
+channel and rate admission also apply.
 
 Start the trusted owner with the primary `--project-rx-payload` and
 `--project-variable-rx`. The startup payload is used once for startup
@@ -104,11 +110,20 @@ The owner processes one frame per release from a 16-frame queue.
 `status.project_rx` reports received, queued and rejected-at-capacity counts.
 Subscribe to the generated Catalog signals for decoded value, quality and
 timestamps. An input without a decoded frame is invalid. An older sample
-retains its source timestamp and carries the stale bit. The generated
+retains its source timestamp. `rx_profile.max_age_ns` sets the age threshold
+for the Measurement and Capture snapshots. The default is zero nanoseconds
+in the logical acquisition clock. Set `rx_profile.invalidate_stale` to also
+clear the valid bit after the threshold. The generated
 application uses an independent publication sequence and propagates stale
 input to its output. Author-supplied tasks can implement a different
 quality policy using the existing ABI. Scope remains one native task and
 one scalar Gain. The injected input is loopback evidence for passive RX.
+
+For unattended capture, add `--project-recording NAME` and choose an unused
+name in the recording root. The owner uses the project's Logging Table
+before accepting connections. Normal SIGTERM shutdown finalizes the
+session. Queue rejects during capture and RX frames still queued at shutdown
+are reported as terminal capture loss.
 
 ## Staging an authored project on a running owner
 

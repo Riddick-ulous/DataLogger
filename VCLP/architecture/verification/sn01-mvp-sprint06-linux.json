@@ -1,0 +1,329 @@
+{
+  "sprint": "SN01 MVP Sprint 06",
+  "baseline": "f7cdbb59959df33c863a649f711267f9dee0ed1c",
+  "tested_source_revision": "60a372a76bd69345a1ec77745b2088d87f7a9f2e",
+  "scope": "Trusted local authored application on a Linux loopback Virtual Device with logical-time scheduler",
+  "authored_can": {
+    "status": "CONNECTED HOST PASS",
+    "admission": "Default four, configurable up to fifteen RX signals under the sixteen-channel Host Logging Table envelope",
+    "logical_buses": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "verified_measurement": {
+      "CAN.Input": 6,
+      "CAN.Input2": -2,
+      "CAN.Input3": 42,
+      "CAN.Input4": 77,
+      "CAN.Input5": 4660,
+      "CAN.Input6": 63,
+      "App.Output": 6
+    },
+    "frame_layouts": [
+      {
+        "bus": 0,
+        "identifier": 801,
+        "extended": false,
+        "fd": false,
+        "brs": false,
+        "dlc": 8,
+        "payload_bytes": 8
+      },
+      {
+        "bus": 1,
+        "identifier": 801,
+        "extended": false,
+        "fd": false,
+        "brs": false,
+        "dlc": 8,
+        "payload_bytes": 8
+      },
+      {
+        "bus": 2,
+        "identifier": 417001744,
+        "extended": true,
+        "fd": true,
+        "brs": true,
+        "dlc": 9,
+        "payload_bytes": 12
+      },
+      {
+        "bus": 3,
+        "identifier": 802,
+        "extended": false,
+        "fd": false,
+        "brs": false,
+        "dlc": 2,
+        "payload_bytes": 2
+      },
+      {
+        "bus": 2,
+        "identifier": 803,
+        "extended": false,
+        "fd": true,
+        "brs": false,
+        "dlc": 15,
+        "payload_bytes": 64
+      }
+    ],
+    "readback": "mdfreader 4.8.1 independently confirmed decoded values, native output, complete raw layout and payloads",
+    "freshness": "40 ms age threshold. Never-received quality 0. First decoded quality 1. Expired quality 2 retains the original source timestamp.",
+    "standalone": "Automatic recording used the authored Logging Table without opening an Engineering session. SIGTERM resulted in COMPLETE, with native output 2 confirmed independently.",
+    "loss": "Sixteen queued frames admitted. The seventeenth was rejected; the resulting capture finalized INCOMPLETE with one terminal capture loss.",
+    "negative_cases": [
+      "reader RX denied",
+      "unadmitted frame layout denied"
+    ],
+    "manual_budget_probe": "One compiled native task decoded 15 distinct fields in a 64-byte FD frame at startup. The 16th configured RX signal was rejected before build."
+  },
+  "qualified_targeted_tests": {
+    "command": "QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests/engineering -p 'test_*project*.py' -v",
+    "result": "PASS",
+    "executed": 4,
+    "qt": "6.8.3"
+  },
+  "supervisor_review": {
+    "policy": "PROPOSED",
+    "fixtures": "sn01-authored-supervision-vectors.json",
+    "executed": "Recomputed the SHA-256 digests of the inert original and changed byte strings.",
+    "activation": "BLOCKED pending approved trust and independently qualified isolation. No supervisor or executable activation was exercised."
+  },
+  "remaining": [
+    "Multiple native tasks/applications and inter-task exchange in authored projects",
+    "Structured authored calibration and named Dataset authoring/activation",
+    "Persistent Measurement selections and SysAdmin layouts",
+    "Authored trigger and retention",
+    "Remote executable admission and isolation qualification",
+    "Physical CAN, timing, storage and SN01 qualification"
+  ],
+  "parallel_pr_2": {
+    "head": "958c481e08328e20d929a1cbfe6428794f0c319f",
+    "state": "OPEN"
+  },
+  "reg14": "PARTIAL",
+  "central_regression": {
+    "runner": "ci/run_fl08.py",
+    "status": "PASS",
+    "toolchain": {
+      "gcc": "14.2.0",
+      "cmake": "4.5.1",
+      "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+      "rustc": "1.85.1",
+      "python": "3.12.14"
+    },
+    "pins": {
+      "function_library": {
+        "numpy": "2.3.5",
+        "scipy": "1.17.0"
+      },
+      "mdf_and_qt": {
+        "asammdf": "8.8.35",
+        "attrs": "26.1.0",
+        "canmatrix": "1.2",
+        "chardet": "7.7.0",
+        "click": "8.5.1",
+        "deflate": "0.9.0",
+        "isal": "1.9.1",
+        "lxml": "6.2.1",
+        "lz4": "4.4.5",
+        "mdfreader": "4.8.1",
+        "mpmath": "1.3.0",
+        "numexpr": "2.14.2",
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "python-dateutil": "4.0.0",
+        "sympy": "1.14.0",
+        "typing_extensions": "4.16.0",
+        "tzdata": "2026.6",
+        "zstd": "1.5.7.2",
+        "PySide6-Essentials": "6.8.3",
+        "shiboken6": "6.8.3"
+      }
+    },
+    "steps": {
+      "checkout": {
+        "exit_code": 0,
+        "sha256": "35097061f1cf2c6db6ccae7edde9abffecf63a10e9bffe82c248d1eef2edcdb6"
+      },
+      "frozen-library": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "plan": {
+        "exit_code": 0,
+        "sha256": "afde0017ad28e244235b1988697d015bc52c1d4a2e86d7b57c6c4d722c62ed3e"
+      },
+      "policy": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "structured": {
+        "exit_code": 0,
+        "sha256": "52d1dde9be043b5ec6dcdc65eb1cfc96aeecb9120777eff19815bd9f84f6fbe3"
+      },
+      "fl01-fl07": {
+        "exit_code": 0,
+        "sha256": "7ffd3be2637acf5bbdbd4b258828d2b2dc6366049a43e01d4317c3d098509e6d"
+      },
+      "xcplite-export": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "xcplite-configure": {
+        "exit_code": 0,
+        "sha256": "b0501cd66c80dc0807edf68a74854b9ed2953443cdf8651e281f759081f211eb"
+      },
+      "xcplite-build": {
+        "exit_code": 0,
+        "sha256": "88de18789b4dc1c9888044800bff057e16d3ef78c01c01546d4b759df542a89a"
+      },
+      "central-without-library": {
+        "exit_code": 0,
+        "sha256": "3f77cbffff7b206ec2e1d6c3ba3952698b12efd18c4916f574e44eedf136844d"
+      },
+      "central": {
+        "exit_code": 0,
+        "sha256": "f395152ecd78649187c88690fc77d388380cba4a59cbf9e4e74d5e1c00f27a52"
+      },
+      "app_state": {
+        "exit_code": 0,
+        "sha256": "65bf11fc973c0bc3eb58ce2e726c5f0ce6318b02fc7f18540b2dcbee88d90485",
+        "executed_test_count": 2
+      },
+      "calibration": {
+        "exit_code": 0,
+        "sha256": "3ed6e573074d24aa63c56f6f065af55fdc9003aaa3477a32391fdbd9d2cb10d0",
+        "executed_test_count": 5
+      },
+      "catalog": {
+        "exit_code": 0,
+        "sha256": "1598ef06a1e942ee24541401e8ee2e549621fe6802ddbd487d857eb9f242a4e1",
+        "executed_test_count": 17
+      },
+      "deployment": {
+        "exit_code": 0,
+        "sha256": "3162253e1a822cfebc3b9618f4d822ad99ee438ec0ed799d43b632484c3add23",
+        "executed_test_count": 7
+      },
+      "engineering": {
+        "exit_code": 0,
+        "sha256": "fb4d4c4c0236c8544e1409b92d726f212ccd3a50ded0566374beb4ae4769831c",
+        "executed_test_count": 40
+      },
+      "infrastructure": {
+        "exit_code": 0,
+        "sha256": "3fcac22f95f0bf20937505d134892bbfafb0af4d0824b91c183f9e4678fd6d81",
+        "executed_test_count": 4
+      },
+      "loader": {
+        "exit_code": 0,
+        "sha256": "e3601b1b1827254d65b3d5c64bc16e474c2e435877385ecedb81ad34481a427c",
+        "executed_test_count": 2
+      },
+      "logging": {
+        "exit_code": 0,
+        "sha256": "154013bb1fb8b35ee31c3033c6a2494ce2d72c2f39d60777110ec478e64ca4cf",
+        "executed_test_count": 15
+      },
+      "mdf": {
+        "exit_code": 0,
+        "sha256": "cd893b940e0798614f59b64a70e4df8f11b75b3ec5accbbff47ade3bfcb7934a",
+        "executed_test_count": 31
+      },
+      "measurement": {
+        "exit_code": 0,
+        "sha256": "0816e174b97df3109a695f5d42ea3d80bc71d2eab24aba4c15eed15c91c12170",
+        "executed_test_count": 3
+      },
+      "runner": {
+        "exit_code": 0,
+        "sha256": "721fe313d56d2c84b1cdb9de1eef38518917f41b7055ed99658c164a9f67b5af",
+        "executed_test_count": 3
+      },
+      "sil": {
+        "exit_code": 0,
+        "sha256": "03b5f30fdd44ff749a96ef70a1f838ed063064736084b115d2a59c9591fbd14f",
+        "executed_test_count": 19
+      },
+      "standards": {
+        "exit_code": 0,
+        "sha256": "7c9479e95a115d23a4f24accd027f92bc6cfc6504cfe168365b1c4cb877e7eee",
+        "executed_test_count": 2
+      },
+      "virtual_ecu": {
+        "exit_code": 0,
+        "sha256": "8d6869aa6774b788ab1fdcbf4b58caa90e4fd9ecc6d01644f1f59d2ffb311b00",
+        "executed_test_count": 15
+      },
+      "wire": {
+        "exit_code": 0,
+        "sha256": "022c1d632f375ff0b7c595b9969576b180d10462f9cd454ca9a09e3a23871498",
+        "executed_test_count": 4
+      },
+      "admission": {
+        "exit_code": 0,
+        "sha256": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16"
+      },
+      "selective-reg14": {
+        "exit_code": 0,
+        "sha256": "add5c19cccbd82d2052c0b522838ff7b48e68eb6333daaf810828e5fc1082774"
+      }
+    },
+    "host_ctest": {
+      "pass": 26,
+      "fail": 0,
+      "skip": 0
+    },
+    "host_ctest_without_function_library": {
+      "pass": 21,
+      "fail": 0,
+      "skip": 0
+    },
+    "xcplite_source": "52c3d13f96a64a144e66cdb567e86cfa95dbfb32",
+    "xcplite_binary": {
+      "status": "PASS",
+      "profile": {
+        "CMAKE_GENERATOR": "Unix Makefiles",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON",
+        "XCPLITE_CONFIGURATION": "default",
+        "XCPLITE_CFG_OVERRIDE": "",
+        "CMAKE_C_FLAGS": "",
+        "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG",
+        "CMAKE_SHARED_LINKER_FLAGS": "",
+        "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "",
+        "system": "Linux",
+        "machine": "x86_64",
+        "cmake": "cmake version 4.5.1",
+        "c_compiler": "(Debian 14.2.0-19) 14.2.0",
+        "cxx_compiler": "(Debian 14.2.0-19) 14.2.0",
+        "linker": "GNU ld (GNU Binutils for Debian) 2.44"
+      },
+      "profile_differences": [],
+      "observed_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+      "qualified_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183"
+    },
+    "qualified_artifacts": {
+      "checkout/VCLP/out/host/report.json": "946773c3e21d9313bcd4480af0ec1d09f042b509a1d7d3f13436b5b5c38ec848",
+      "host-without-library.json": "089e06fc9770a6cf924ab81653a943e77efb492dbc9be5fc90d842c77e697e9f",
+      "host-without-library-ctest.xml": "7d7259480122fe29841655bc60f6784846e6dad5a32d5a4d01280689f2aee3e7",
+      "library/report.json": "7fb8bc0d4bfa54af5d465b1a50f2ffa527d9028f4d710300c5255074db9141f9",
+      "library/resource-report.json": "850daca57e28c39bd2f084077b756e00587db699a6d7114d79cdc058c9dd4233",
+      "reg16-authorized.json": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+      "reg16-mdf.json": "33acd6a8e797edbccf98ee5607c5499a7e2b35b22401f989b8621a02978e001d",
+      "selective-reg14.log": "add5c19cccbd82d2052c0b522838ff7b48e68eb6333daaf810828e5fc1082774",
+      "admission.log": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16",
+      "xcp-build/libxcplite.so": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+      "cdf_v2.0.0.sl.dtd": "06f9e28e00540e1c86e2a5dec5ade6f1e39bb77d3149938205ed869b45af88c2",
+      "checkout/VCLP/build/host/vclp_reference_vehicle": "96ced8b68efa8daf30c5834390d9d309e2d0c2da9cd865c7c9480c0a6064049f",
+      "checkout/VCLP/build/host/vclp_fn_reg16_authorized": "d0e181f282a28bd1b99a0685653acd34e550f538d152b6e59f43b9a7833d22e9"
+    },
+    "frozen_function_library": {
+      "FAIL": 0,
+      "PASS": 53,
+      "SKIP": 0
+    }
+  }
+}

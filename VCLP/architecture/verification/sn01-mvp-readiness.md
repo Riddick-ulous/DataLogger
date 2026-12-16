@@ -188,6 +188,43 @@ measurement/dashboard profiles and physical SN01 qualification remain open.
 [Loopback launch and project configuration](../../engineering/network/README.md) ·
 [Sprint 05 evidence](sn01-mvp-sprint05-linux.json)
 
+## Sprint 06 expanded Host RX and unattended capture
+
+The authored Host profile accepts multiple DBC files and messages across
+all four logical bus numbers. The builder admits up to 15 selected RX
+signals under the existing 16-channel Host Logging Table envelope, reserving
+one channel for the native application output. The default budget is four.
+Standard and Extended IDs, Classic and FD framing, Intel and Motorola
+fields, and single-level multiplexing use the existing DBC compiler and
+native RX decoder. The owner checks bus, ID, IDE, FD and DLC before queuing.
+Measurement and Capture snapshot freshness uses the project's age threshold
+and optionally clears valid on stale data. Application ABI and the
+application's input and output quality decisions remain independent of
+that snapshot policy.
+
+The connected native test uses six decoded signals on four buses, including
+two signals from one 12-byte Extended FD frame and a signal at the end of a
+64-byte Standard FD frame. Independent MDF readback confirms values, bus,
+identifier, framing flags, DLC, length and payload. The same test records
+without opening an Engineering session and verifies normal shutdown and
+MDF output. Deliberate RX overflow is reported as terminal capture loss
+through the existing recorder.
+
+The authored builder still generates one task and one application, with a
+configurable period, core and declared budget. A multi-application increment
+needs separate generated task bindings and publication identities, plus
+per-app lifecycle, receivers and explicit dependency ordering. The current
+runner's single StaticLoader and per-tick single-commit check are the code
+boundaries to extend. Structured authored curves/maps and named Dataset
+workflows, persistent measurement and layouts, and authored trigger and
+retention qualification remain open. The proposed trust policy remains
+under review. The added supervisor vectors are inert review fixtures.
+Remote activation and physical qualification remain open.
+
+[Loopback launch and project configuration](../../engineering/network/README.md) ·
+[Supervisor review vectors](sn01-authored-supervision-vectors.json) ·
+[Sprint 06 evidence](sn01-mvp-sprint06-linux.json)
+
 ## Physical handoff and next vertical work
 
 The service boundary is the admitted Catalog, authenticated Engineering
