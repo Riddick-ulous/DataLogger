@@ -7,6 +7,7 @@ static vclp_status_t lifecycle(vclp_ctx_t* ctx) {
 }
 
 static vclp_status_t step(vclp_ctx_t* ctx) {
+    static uint32_t output_sequence;
     const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
     vclp_value_t input = {0}, output = {0};
     double value, gain;
@@ -16,10 +17,10 @@ static vclp_status_t step(vclp_ctx_t* ctx) {
     value *= gain;
     memcpy(&output.bits, &value, sizeof(value));
     output.source_ns = api->now_ns(ctx);
-    output.source_seq = input.source_seq;
+    output.source_seq = ++output_sequence;
     output.generation = 1;
     output.type = 10;
-    output.quality = input.quality;
+    output.quality = input.quality | (input.source_ns < output.source_ns ? 2u : 0u);
     return api->publish(ctx, PROJECT_OUTPUT, &output);
 }
 

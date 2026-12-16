@@ -22,13 +22,17 @@ class ProjectProcess:
         self.process, self.catalog, self.gain = process, catalog, gain
         self.boot, self.configuration, self.logging, self.period = boot, configuration, logging, period
         self.bindings = []
+        self.input_slots = {row['object_id']: row['token'] & 0xFFFF
+                            for row in configuration['bindings']['bindings'] if row['readable']}
         self.record_outputs = {row['object_id']: row['token'] & 0xFFFF
                                for row in configuration['bindings']['bindings'] if row['writable']}
+        if 'extra_rx' in configuration:
+            self.record_outputs.update(self.input_slots)
 
     def reply(self):
         if not select([self.process.stdout], [], [], 5)[0]:
             raise RuntimeError('Native project reply timed out')
-        reply = self.process.stdout.readline(1024)
+        reply = self.process.stdout.readline(4096)
         if not reply.endswith('\n'):
             raise RuntimeError('Native project reply incomplete')
         return reply.rstrip()
@@ -45,6 +49,15 @@ class ProjectProcess:
         if not result.startswith('data '):
             raise ValueError(result)
         return Observation.from_native_line(result[5:])
+
+    def sample(self, bus, identifier, payload):
+        result = self.request(f'sample {bus} {identifier} {payload.hex() if payload is not None else "-"}')
+        if not result.startswith('data '):
+            raise RuntimeError('Native project sampling rejected')
+        output, *inputs = map(Observation.from_native_line, result[5:].split('|'))
+        if sorted(row.slot for row in inputs) != sorted(self.input_slots.values()):
+            raise RuntimeError('Native project input snapshot differs from admitted bindings')
+        return output, inputs
 
     def revision(self):
         result = self.request('revision')
@@ -91,41 +104,50 @@ def inspect_project_bundle(manifest, directory):
     catalog = Catalog.load((directory / manifest.catalog).read_bytes(), 1)
     dataset = Dataset.load(catalog, (directory / manifest.dataset).read_bytes(), manifest.dataset)
     descriptors = {row['name']: row for row in json.loads(catalog.export())['objects']}
-    if set(descriptors) != {'CAN.Input', 'App.Output', 'App.Gain'} or any(
+    configuration = json.loads((directory / descriptor).read_bytes())
+    extra = configuration.get('extra_rx', [])
+    if not isinstance(extra, list) or len(extra) > 3:
+        raise ValueError('Too many Host RX routes')
+    routes = [configuration['rx_route'], *extra]
+    input_names = ['CAN.Input', *(f'CAN.Input{index}' for index in range(2, len(routes) + 1))]
+    if set(descriptors) != {*input_names, 'App.Output', 'App.Gain'} or any(
             row['type']['kind'] != 'f64' for row in descriptors.values()):
-        raise ValueError('Host project requires a CAN input, output and scalar gain')
+        raise ValueError('Host project requires the admitted CAN inputs, output and scalar gain')
     objects = {name: row['object_id'] for name, row in descriptors.items()}
     gain = objects['App.Gain']
-    configuration = json.loads((directory / descriptor).read_bytes())
     logging = json.loads((directory / manifest.logging).read_bytes())
     resources = json.loads((directory / manifest.resources).read_bytes())
     capacities = dict.fromkeys(RESOURCES, 0)
-    capacities.update(stack_bytes=4096, signal_store_bytes=192, recording_queue_bytes=8192,
-                      measurement_slots=1, telemetry_slots=1, calibration_bank_bytes=64)
+    capacities.update(stack_bytes=4096, signal_store_bytes=384, recording_queue_bytes=8192,
+                      measurement_slots=5, telemetry_slots=5, calibration_bank_bytes=64)
     admission = evaluate({'capacity': capacities, 'mandatory_system': dict.fromkeys(RESOURCES, 0),
                           'core_budget_ppm': dict.fromkeys(map(str, range(4)), 1_000_000)}, resources)
     if not admission['admitted']:
         raise ValueError(f'Host project resource admission failed: {admission["rejections"]}')
     task, = resources['tasks']
     period = task['period_ns']
-    route = configuration['rx_route']
-    definition = {key: value for key, value in route.items() if key not in {'status', 'draft_sha256'}}
-    bindings = compile_task_bindings(catalog, 1, 1, 'App', inputs=[objects['CAN.Input']],
+    bindings = compile_task_bindings(catalog, 1, 1, 'App', inputs=[objects[name] for name in input_names],
                                      outputs=[objects['App.Output']], parameters=[gain])
     if (configuration['schema'] != 1 or configuration['firmware'] != 'sha256:' + firmware
             or configuration['can_tx'] is not False or canonical_bytes(configuration['bindings']) != bindings
             or task['id'] != 'App' or target != ('RT_A' if int(task['core']) < 2 else 'RT_B')
-            or not 1_000 <= period <= 10_000_000_000 or route['role'] != 'RX'
-            or type(route['bus']) is not int or not 0 <= route['bus'] < 4
-            or type(route['identifier']) is not int or not 0 <= route['identifier'] <= 0x7FF
-            or route['draft_sha256'] != sha256(canonical_bytes(definition)).hexdigest()):
+            or not 1_000 <= period <= 10_000_000_000):
         raise ValueError('Host project descriptor does not match the admitted profile')
-    mux_role = route['field']['role']
-    mux = int(mux_role[1:]) if mux_role else None
-    expected_source = dbc_source_key(str(route['bus']), False, route['identifier'],
-                                     route['message'], route['signal'], mux)
-    if route['source_key'] != expected_source or descriptors['CAN.Input']['source_key'] != expected_source:
-        raise ValueError('Host project CAN route differs from its Catalog source')
+    sources = set()
+    for name, route in zip(input_names, routes):
+        definition = {key: value for key, value in route.items() if key not in {'status', 'draft_sha256'}}
+        if (route['role'] != 'RX' or type(route['bus']) is not int or not 0 <= route['bus'] < 4
+                or type(route['identifier']) is not int or not 0 <= route['identifier'] <= 0x7FF
+                or route['draft_sha256'] != sha256(canonical_bytes(definition)).hexdigest()):
+            raise ValueError('Host project CAN route is outside its admitted profile')
+        mux_role = route['field']['role']
+        mux = int(mux_role[1:]) if mux_role else None
+        expected_source = dbc_source_key(str(route['bus']), False, route['identifier'],
+                                         route['message'], route['signal'], mux)
+        if (route['source_key'] != expected_source or descriptors[name]['source_key'] != expected_source
+                or expected_source in sources):
+            raise ValueError('Host project CAN route differs from its Catalog source')
+        sources.add(expected_source)
     return ProjectConfiguration(catalog, dataset, gain, configuration, logging, period)
 
 

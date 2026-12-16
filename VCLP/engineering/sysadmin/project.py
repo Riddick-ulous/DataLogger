@@ -55,24 +55,40 @@ def build(project):
     source = (project.parent / spec['source']).resolve()
     if not source.is_relative_to(project.parent) or source.suffix not in {'.c', '.cpp', '.cc'}:
         raise ValueError('Choose a C or C++ source inside the project directory')
-    route = preview_route(project.parent / spec['dbc'], spec['bus'], spec['message'], spec['signal'], 'RX')
+    primary = {key: spec[key] for key in ('dbc', 'bus', 'message', 'signal')}
+    extra = spec.get('extra_rx', [])
+    if not isinstance(extra, list) or len(extra) > 3 or any(
+            not isinstance(item, dict) or set(item) != set(primary) for item in extra):
+        raise ValueError('Admit at most three additional DBC RX selections')
+    routes = [preview_route(project.parent / item['dbc'], item['bus'], item['message'], item['signal'], 'RX')
+              for item in [primary, *extra]]
+    if len({route['source_key'] for route in routes}) != len(routes):
+        raise ValueError('Duplicate DBC RX selection')
     namespace = UUID(spec['project'])
+    inputs = ['INPUT', *(f'INPUT_{index}' for index in range(2, len(routes) + 1))]
     ids = {key: str(uuid5(namespace, name)) for key, name in
-           (('INPUT', route['source_key']), ('OUTPUT', 'output'), ('GAIN', 'gain'))}
+           (*zip(inputs, (route['source_key'] for route in routes)), ('OUTPUT', 'output'), ('GAIN', 'gain'))}
     scalar = {'kind': 'f64', 'allow_nan': False, 'allow_inf': False}
+    selected = [('INPUT', 'CAN.Input', 'CAN', 'signal', routes[0]['source_key'], ['measurable', 'loggable'])]
+    selected.extend((key, f'CAN.Input{index}', 'CAN', 'signal', route['source_key'], ['measurable', 'loggable'])
+                    for index, (key, route) in enumerate(zip(inputs[1:], routes[1:]), 2))
+    selected.extend((('OUTPUT', 'App.Output', 'App', 'signal', f'{namespace}:output', ['measurable', 'loggable']),
+                     ('GAIN', 'App.Gain', 'App', 'parameter', f'{namespace}:gain', ['calibratable'])))
     catalog = Catalog([
         {'object_id': ids[key], 'name': name, 'owner': owner, 'unit': '1', 'dimension': 'scalar',
          'type': scalar, 'kind': kind, 'source_key': source_key, 'capabilities': capabilities}
-        for key, name, owner, kind, source_key, capabilities in (
-            ('INPUT', 'CAN.Input', 'CAN', 'signal', route['source_key'], []),
-            ('OUTPUT', 'App.Output', 'App', 'signal', f'{namespace}:output', ['measurable', 'loggable']),
-            ('GAIN', 'App.Gain', 'App', 'parameter', f'{namespace}:gain', ['calibratable']),
-        )], {'1': 'scalar'}, 1)
+        for key, name, owner, kind, source_key, capabilities in selected
+    ], {'1': 'scalar'}, 1)
     dataset = Dataset.create(catalog, {ids['GAIN']: spec['gain']})
-    bindings = compile_task_bindings(catalog, 1, 1, 'App', inputs=[ids['INPUT']],
+    bindings = compile_task_bindings(catalog, 1, 1, 'App', inputs=[ids[key] for key in inputs],
                                      outputs=[ids['OUTPUT']], parameters=[ids['GAIN']])
+    log_channels = spec.get('log_channels', ['OUTPUT', *inputs])
+    if not isinstance(log_channels, list) or any(
+            not isinstance(key, str) or key not in ('OUTPUT', *inputs) for key in log_channels):
+        raise ValueError('Logging selection requires OUTPUT or generated INPUT tokens')
     logging = {'schema': 1, 'generation': 1, 'selections': [
-        {'object_id': ids['OUTPUT'], 'mode': 'periodic', 'interval_ns': spec['log_interval_ns']}]}
+        {'object_id': ids[key], 'mode': 'periodic', 'interval_ns': spec['log_interval_ns']}
+        for key in log_channels]}
     LoggingTable.compile(logging, catalog)
     directory = Path(mkdtemp(prefix='host-build-', dir=project.parent))
     tokens = {name: 65536 | catalog.handle(identity).index for name, identity in ids.items()}
@@ -84,22 +100,29 @@ def build(project):
         return 'vclp::can::Field{' + ','.join(str(field[key]).lower()
                                              for key in ('start', 'width', 'motorola', 'signed')) + '}'
 
-    field = route['field']
-    selector = cpp_field(route['selector']) if route['selector'] else 'std::nullopt'
-    mux = int(field['role'][1:]) if field['role'] else 'std::nullopt'
+    def cpp_route(key, route):
+        field = route['field']
+        selector = cpp_field(route['selector']) if route['selector'] else 'std::nullopt'
+        mux = int(field['role'][1:]) if field['role'] else 'std::nullopt'
+        signal = (f'vclp::can::Signal{{{tokens[key] & 65535},{cpp_field(field)},'
+                  f'{field["factor"]!r},{field["offset"]!r},{mux}}}')
+        return (f'routes.emplace_back(store,1,1,{route["bus"]},{route["identifier"]},false,'
+                f'{selector},std::vector<vclp::can::Signal>{{{signal}}});\n')
+
     (directory / 'project_bindings.hpp').write_text(
         'using vclp::runtime::Binding;\ninline constexpr Binding project_bindings[]{\n' +
         ',\n'.join('{' + ','.join(str(row[key]).lower() for key in
                         ('token', 'type', 'readable', 'writable', 'allow_nan', 'allow_inf', 'parameter')) + '}'
                    for row in rows) + '};\n' +
-        f'inline constexpr unsigned input_slot={tokens["INPUT"] & 65535}, output_slot={tokens["OUTPUT"] & 65535},'
+        'inline constexpr unsigned project_input_slots[]{' +
+        ','.join(str(tokens[key] & 65535) for key in inputs) + '};\n' +
+        f'inline constexpr unsigned output_slot={tokens["OUTPUT"] & 65535},'
         f' gain_token={tokens["GAIN"]}, project_core={spec["core"]};\n' +
         f'inline constexpr uint64_t project_period_ns={period}ULL;\n' +
-        f'inline constexpr unsigned project_rx_id={route["identifier"]}, project_bus={route["bus"]};\n' +
-        f'inline constexpr std::optional<vclp::can::Field> project_selector={selector};\n' +
-        f'inline constexpr vclp::can::Signal project_signal{{input_slot,{cpp_field(field)},'
-        f'{field["factor"]},{field["offset"]},{mux}}};\n' +
-        f'inline constexpr double project_gain={float(spec["gain"])};\n' +
+        f'inline constexpr unsigned project_rx_id={routes[0]["identifier"]}, project_bus={routes[0]["bus"]};\n' +
+        'inline void bind_project_routes(vclp::signal_store::Store& store, std::vector<vclp::can::RxRoute>& routes) {\n' +
+        ''.join(cpp_route(key, route) for key, route in zip(inputs, routes)) + '}\n' +
+        f'inline constexpr double project_gain={float(spec["gain"])!r};\n' +
         'inline constexpr vclp::runtime::ParameterRevision project_revision{' +
         ','.join(map(str, bytes.fromhex(dataset.identity))) + '};\n')
     includes = ['-I', str(ROOT), '-I', str(ROOT / 'contracts/abi'), '-I', str(directory)]
@@ -117,11 +140,11 @@ def build(project):
 
     firmware = artifact((directory / 'project-host').read_bytes())
     configuration = canonical_bytes({'schema': 1, 'firmware': firmware, 'can_tx': False,
-                                     'rx_route': route, 'bindings': json.loads(bindings)})
+                                     'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
     (directory / 'project-config.json').write_bytes(configuration)
     demand = dict.fromkeys(RESOURCES, 0)
-    demand.update(stack_bytes=4096, signal_store_bytes=3 * 64, recording_queue_bytes=8192,
-                  measurement_slots=1, telemetry_slots=1, calibration_bank_bytes=64)
+    demand.update(stack_bytes=4096, signal_store_bytes=len(ids) * 64, recording_queue_bytes=8192,
+                  measurement_slots=len(inputs) + 1, telemetry_slots=len(inputs) + 1, calibration_bank_bytes=64)
     resources = {'resources': demand, 'tasks': [{'id': 'App', 'core': str(spec['core']),
                   'period_ns': period, 'execution_budget_ns': budget}]}
     definition = {'project_id': str(namespace), 'variant_id': str(uuid5(namespace, 'host-passive')),

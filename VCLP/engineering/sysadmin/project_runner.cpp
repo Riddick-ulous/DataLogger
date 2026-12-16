@@ -30,7 +30,10 @@ public:
     explicit ProjectRuntime(const SourceIdentity& identity) : source(identity) {}
     bool start() {
         const ParameterValue parameter{gain_token, 10, std::bit_cast<std::uint64_t>(project_gain)};
-        if (!store.configure(input_slot, 1, 10) || !store.configure(output_slot, 2, 10) ||
+        for (auto slot : project_input_slots)
+            if (!store.configure(slot, 1, 10)) return false;
+        bind_project_routes(store, routes);
+        if (!store.configure(output_slot, 2, 10) ||
             loader.load_initialized({1, 1}, vclp_get_app_v1(), project_bindings, store, ring,
                                     {.outputs = 1}, source, project_revision, {&parameter, 1}) != VCLP_OK ||
             loader.app().init() != VCLP_OK || loader.app().start() != VCLP_OK) return false;
@@ -44,15 +47,23 @@ public:
         return true;
     }
 
-    bool frame(std::string_view payload, bool status_line) {
+    bool frame(std::string_view payload, bool status_line, bool snapshot = false,
+               unsigned bus = project_bus, unsigned id = project_rx_id) {
         const auto next = time + project_period_ns;
-        vclp::can::Frame frame{.id = project_rx_id, .sequence = sequence + 1,
-                              .source_ns = next, .rx_ns = next, .bus = project_bus,
-                              .length = 8, .quality = 1};
-        if (!hex_bytes(payload, std::span(frame.payload).first(frame.length)) ||
-            route.decode(frame) != vclp::can::Result::decoded) return false;
+        if (payload != "-") {
+            vclp::can::Frame frame{.id = id, .sequence = sequence + 1,
+                                  .source_ns = next, .rx_ns = next,
+                                  .bus = static_cast<std::uint8_t>(bus), .length = 8, .quality = 1};
+            if (!hex_bytes(payload, std::span(frame.payload).first(frame.length))) return false;
+            bool decoded = false;
+            for (auto& route : routes) {
+                const auto outcome = route.decode(frame);
+                decoded |= outcome == vclp::can::Result::decoded;
+            }
+            if (!snapshot && !decoded) return false;
+            ++sequence;
+        }
         time = next;
-        ++sequence;
         const auto& releases = scheduler.run_until(time);
         bool scheduled = releases.size() == 1 && releases.front().status == VCLP_OK;
         scheduler.clear_release_history();
@@ -67,16 +78,21 @@ public:
         if (!std::isfinite(value)) return false;
         if (status_line) {
             std::printf("data ");
-            for (auto byte : source.boot) std::printf("%02x", unsigned(byte));
-            std::printf(",%u,%u,%u,%u,%llu,%llu,%llu,%u,0,%u,%llu,%llu,%u,%u,%u,%u;",
-                        unsigned(source.node), unsigned(source.core), source.task, unsigned(source.time_domain),
-                        static_cast<unsigned long long>(report->release_sequence),
-                        static_cast<unsigned long long>(report->commit_sequence),
-                        static_cast<unsigned long long>(report->dispatch_ns), report->generation, output_slot,
-                        static_cast<unsigned long long>(output.bits), static_cast<unsigned long long>(output.source_ns),
-                        output.source_seq, output.epoch, unsigned(output.quality), unsigned(output.type));
-            if (report->parameter_revision) print_revision(*report->parameter_revision);
-            else std::putchar('\n');
+            print_row(*report, source.task, output_slot, output, report->parameter_revision);
+            if (snapshot) {
+                for (auto slot : project_input_slots) {
+                    vclp::signal_store::Value input;
+                    if (!store.read(slot, input) || input.generation != 1) {
+                        input = {};
+                        input.type = 10;
+                    } else if (input.source_ns < time) {
+                        input.quality |= vclp::signal_store::kQualityStale;
+                    }
+                    std::putchar('|');
+                    print_row(*report, 0, slot, input, std::nullopt);
+                }
+            }
+            std::putchar('\n');
         } else {
             std::printf("%.17g\n", value);
         }
@@ -118,14 +134,27 @@ public:
     }
 
 private:
+    void print_row(const CommitIdentity& report, unsigned task, unsigned slot,
+                   const vclp::signal_store::Value& value, const std::optional<ParameterRevision>& parameter) {
+        for (auto byte : source.boot) std::printf("%02x", unsigned(byte));
+        std::printf(",%u,%u,%u,%u,%llu,%llu,%llu,%u,0,%u,%llu,%llu,%u,%u,%u,%u;",
+                    unsigned(source.node), unsigned(source.core), task, unsigned(source.time_domain),
+                    static_cast<unsigned long long>(report.release_sequence),
+                    static_cast<unsigned long long>(report.commit_sequence),
+                    static_cast<unsigned long long>(report.dispatch_ns), report.generation, slot,
+                    static_cast<unsigned long long>(value.bits), static_cast<unsigned long long>(value.source_ns),
+                    value.source_seq, value.epoch, unsigned(value.quality), unsigned(value.type));
+        if (parameter)
+            for (auto byte : *parameter) std::printf("%02x", unsigned(byte));
+    }
+
     static void print_revision(const ParameterRevision& digest) {
         for (const auto byte : digest) std::printf("%02x", unsigned(byte));
         std::putchar('\n');
     }
 
     vclp::signal_store::Store store{std::size(project_bindings)};
-    vclp::can::RxRoute route{store, 1, 1, project_bus, project_rx_id, false, project_selector,
-                             {project_signal}};
+    std::vector<vclp::can::RxRoute> routes;
     BatchRing ring{2, 1};
     SourceIdentity source;
     StaticLoader loader;
@@ -147,10 +176,13 @@ int serve(ProjectRuntime& project) {
         std::istringstream request{std::string(input)};
         std::string command, base, target, extra;
         std::uint64_t bits;
+        unsigned bus, id;
         request >> command;
         if (command == "quit" && !(request >> extra)) break;
         if (command == "frame" && request >> base && !(request >> extra)) {
             if (!project.frame(base, true)) std::puts("frame rejected");
+        } else if (command == "sample" && request >> bus >> id >> base && !(request >> extra)) {
+            if (bus >= 4 || id > 0x7ff || !project.frame(base, true, true, bus, id)) std::puts("frame rejected");
         } else if (command == "prepare" && request >> base >> target >> bits && !(request >> extra)) {
             std::puts(project.prepare(base, target, bits) ? "cal 0" : "cal rejected");
         } else if (command == "activate" && !(request >> extra)) {

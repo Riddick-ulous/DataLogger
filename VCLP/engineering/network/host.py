@@ -340,7 +340,8 @@ class HostService:
             session._check("read", "measurement")
             rows, drops = host.acquisition.drain(token, source, now_ns=host.tick)
             return {"samples": [row for _, row in rows], "dropped": drops}
-        if command not in READS | WRITES:
+        authored_rx = command == 'can-frame' and getattr(host, 'variable_rx', False)
+        if command not in READS | WRITES and not authored_rx:
             raise ValueError("unsupported Engineering command")
         if "time_ns" in request:
             raise ValueError("remote commands use the owner clock")
@@ -412,7 +413,8 @@ async def run(args, credentials):
             from engineering.network.project_host import open_project_device
 
             host = owners.enter_context(open_project_device(args.trusted_local_project, args.root / "calibration.journal",
-                                                            authorize, bytes.fromhex(args.project_rx_payload)))
+                                                            authorize, bytes.fromhex(args.project_rx_payload),
+                                                            args.project_variable_rx))
             model.nodes[1].boot_id = host.boot
         else:
             host = owners.enter_context(open_host(args.build, args.root / "calibration.journal", model.nodes[1].boot_id,
@@ -441,6 +443,8 @@ async def run(args, credentials):
             if host.can_observer is None:
                 host.can_observer = CanObserver()
             capabilities.add("passive-can-observation")
+        if args.project_variable_rx:
+            capabilities.add("authored-variable-can-rx")
         if peer:
             capabilities.add("sil-peer-group")
         if args.authored_project_staging:
@@ -475,13 +479,15 @@ def main():
     parser.add_argument("--trusted-local-project", type=Path,
                         help="boot an explicitly trusted local Host manifest")
     parser.add_argument("--project-rx-payload", help="eight hexadecimal stimulus bytes for the authored RX route")
+    parser.add_argument("--project-variable-rx", action="store_true",
+                        help="use startup payload once and accept admitted loopback CAN RX frames")
     args = parser.parse_args()
     if args.authored_project_staging and args.deployment_profile:
         parser.error("Choose either authored project staging or prelinked deployment")
     if args.trusted_local_project:
         if not args.project_rx_payload or args.deployment_profile or args.peer_demo or args.passive_can_demo or args.enable_stimulation:
             parser.error("Choose a project RX payload and use the local project owner on its own")
-    elif args.project_rx_payload:
+    elif args.project_rx_payload or args.project_variable_rx:
         parser.error("--project-rx-payload requires --trusted-local-project")
     credentials = json.loads(args.credentials.read_bytes())
     if (not isinstance(credentials, dict) or set(credentials) != {"operator", "reader"}

@@ -1,5 +1,6 @@
 """Exercise the same Engineering endpoints on a locally authorized authored bundle."""
 from contextlib import contextmanager
+from hashlib import sha256
 import importlib.util
 import json
 import os
@@ -50,14 +51,100 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     client.hello(restarted, keys['operator'])
                     status = client.call('deploy-stage', manifest=candidate.read_text())
                     self.assertTrue(all(row['state'] == 'VERIFIED' for row in status.values()))
+                    evidence = client.call('deploy-validate', manifest=candidate.read_text())['validation']
+                    self.assertEqual(evidence['manifest_sha256'], sha256(candidate.read_bytes()).hexdigest())
                     self.assertEqual(client.call('deploy-status')['state'], 'IDLE')
 
+    def test_variable_can_two_buses_decoded_measurement_and_mdf(self):
+        from struct import unpack
+        from engineering.network.project_host import open_project_device
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'source'
+            source.mkdir()
+            project = create(source)
+            spec = json.loads(project.read_bytes())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()), message='Intel', signal='Value',
+                        period_ns=40_000_000, log_interval_ns=40_000_000,
+                        extra_rx=[{'dbc': str(Path('tests/runtime/dbc/bus1.dbc').resolve()),
+                                   'bus': 1, 'message': 'Motorola', 'signal': 'Value'}])
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            keys = {'operator': 'local-project-operator-key', 'reader': 'local-project-reader-test'}
+            credentials = root / 'keys.json'
+            credentials.write_text(json.dumps(keys))
+            rx = {'id': 801, 'dlc': 8, 'flags': 0}
+            with open_project_device(bundle['manifest'], root / 'queue.journal',
+                                     lambda actor, *_: actor == 'operator',
+                                     bytes.fromhex('0204000000000000'), variable_rx=True) as host:
+                for _ in range(16):
+                    self.assertTrue(host.call('can-frame', rx | {'bus': 0, 'payload': '0214000000000000'},
+                                              engineering=host.engineering)['queued'])
+                self.assertEqual(host.call('can-frame', rx | {'bus': 0, 'payload': '0218000000000000'},
+                                           engineering=host.engineering), {'queued': False, 'dropped': 1})
+                host.call('frame', {})
+                self.assertEqual(host.call('status', {})['project_rx'], {'received': 2, 'queued': 15, 'dropped': 1})
+            with self.owner(root, credentials, bundle, variable_rx=True) as device:
+                with Client(device['endpoint']) as client:
+                    client.hello(device, keys['operator'])
+                    objects = {row['name']: row['object_id'] for row in client.call('catalog')}
+
+                    def sample(name, predicate):
+                        until = monotonic() + 4
+                        while monotonic() < until:
+                            for result in client.call('measure', object_id=objects[name])['samples']:
+                                number = unpack('<d', result['bits'].to_bytes(8, 'little'))[0]
+                                if predicate(result, number):
+                                    return result
+                            sleep(.01)
+                        self.fail(f'No matching native observation for {name}')
+
+                    for name in ('CAN.Input', 'CAN.Input2', 'App.Output'):
+                        client.call('subscribe', object_id=objects[name])
+                    with Client(device['endpoint']) as reader:
+                        reader.hello(device, keys['reader'])
+                        with self.assertRaises(RemoteError):
+                            reader.call('can-frame', bus=0, payload='0214000000000000', **rx)
+                    with self.assertRaisesRegex(RemoteError, 'outside'):
+                        client.call('can-frame', bus=2, payload='0214000000000000', **rx)
+                    sample('CAN.Input2', lambda row, _: row['quality'] == 0)
+                    client.call('record-start', name='variable')
+                    self.assertTrue(client.call('can-frame', bus=1, payload='0000fff000000000', **rx)['queued'])
+                    fresh = sample('CAN.Input2', lambda row, value: row['quality'] == 1 and value == -2)
+                    stale = sample('CAN.Input2', lambda row, value: row['quality'] == 3 and value == -2)
+                    self.assertEqual(stale['source_ns'], fresh['source_ns'])
+                    self.assertGreater(stale['dispatch_ns'], stale['source_ns'])
+                    self.assertTrue(client.call('can-frame', bus=0, payload='0214000000000000', **rx)['queued'])
+                    sample('CAN.Input', lambda row, value: row['quality'] & 1 and value == 6)
+                    sample('App.Output', lambda row, value: row['quality'] & 1 and value == 6)
+                    sample('App.Output', lambda row, value: row['quality'] & 1 and value == 6)
+                    stop = client.call('record-stop')
+                    self.assertEqual(stop['status'], 'COMPLETE', stop)
+                    session, = client.call('session-list')
+                    download(client, session, root / 'download')
+
+            observed = {}
+            payloads = set()
+            for segment in (root / 'download').glob('*.mf4'):
+                data = Mdf(str(segment), convert_after_read=False)
+                for name in ('CAN.Input', 'CAN.Input2', 'App.Output'):
+                    if name in data:
+                        observed.setdefault(name, set()).update(data.get_channel_data(name))
+                if 'CAN_DataFrame.DataBytes' in data:
+                    payloads.update(bytes(item)[:8] for item in data.get_channel_data('CAN_DataFrame.DataBytes'))
+            self.assertIn(6, observed['CAN.Input'])
+            self.assertIn(-2, observed['CAN.Input2'])
+            self.assertIn(6, observed['App.Output'])
+            self.assertEqual(payloads, {bytes.fromhex('0214000000000000'), bytes.fromhex('0000fff000000000')})
+
     @contextmanager
-    def owner(self, root, credentials, bundle):
+    def owner(self, root, credentials, bundle, *, variable_rx=False):
         with subprocess.Popen([sys.executable, '-m', 'engineering.network.host', '--root',
                                str(root / 'device'), '--credentials', str(credentials),
                                '--authored-project-staging', '--trusted-local-project', bundle['manifest'],
-                               '--project-rx-payload', '0204000000000000'],
+                               '--project-rx-payload', '0204000000000000',
+                               *(['--project-variable-rx'] if variable_rx else [])],
                               stdout=subprocess.PIPE, text=True) as host:
             try:
                 self.assertTrue(select.select([host.stdout], [], [], 5)[0])
@@ -91,8 +178,7 @@ class LocalProjectDeviceTest(unittest.TestCase):
             objects = {row['name']: row['object_id'] for row in operator.call('catalog')}
             self.assertEqual(set(objects), {'App.Output', 'App.Gain', 'CAN.Input'})
             output = objects['App.Output']
-            with self.assertRaises(RemoteError):
-                operator.call('subscribe', object_id=objects['CAN.Input'])
+            operator.call('subscribe', object_id=objects['CAN.Input'])
             base = operator.call('status')['active_revision']
             monitor = operator.call('can-observe', bus=0, identifier=801)
             self.assertTrue(monitor['frames'])
@@ -119,6 +205,8 @@ class LocalProjectDeviceTest(unittest.TestCase):
             self.assertFalse(result['activation_available'])
             raw, manifest = read_manifest(candidate)
             _, firmware, _ = manifest.components[0]
+            self.assertEqual(result['validation']['executable_sha256'], firmware)
+            self.assertEqual(result['validation']['manifest_sha256'], sha256(raw).hexdigest())
             with self.assertRaisesRegex(RemoteError, 'conflicts with verified component'):
                 operator.call('deploy-upload', manifest=raw.decode(), digest=firmware, offset=0, hex='00')
             self.assertFalse((root / 'candidate-started').exists())
