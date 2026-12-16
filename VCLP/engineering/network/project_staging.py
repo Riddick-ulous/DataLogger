@@ -85,11 +85,27 @@ class ProjectStaging:
                 raise ValueError(f'Incomplete component: {digest}')
             staging.verify_component(digest)
         project = inspect_project_bundle(manifest, staging.root)
-        table = LoggingTable.compile(project.logging, project.catalog, channel_limit=1, rate_limit=256)
+        table = LoggingTable.compile(project.logging, project.catalog, channel_limit=5, rate_limit=256)
         if not 1_000_000 <= project.period <= 1_000_000_000 or any(
                 selection.interval_ns < project.period for selection in table.selections):
             raise ValueError('Logging or release rate exceeds the authored loopback profile')
+        receipt = staging.root / 'validation.json'
+        evidence = canonical_bytes({
+            'scope': self.validation_scope,
+            'manifest_sha256': sha256(raw).hexdigest(),
+            'executable_sha256': manifest.components[0][1],
+            'components': staging.components,
+        })
+        if receipt.is_file():
+            if receipt.read_bytes() != evidence:
+                raise RuntimeError('Stored authored validation evidence differs')
+        else:
+            receipt.with_suffix('.tmp').unlink(missing_ok=True)
+            persist(receipt, evidence)
         return manifest
+
+    def validation_evidence(self, raw):
+        return json.loads((self.root / sha256(raw).hexdigest() / 'validation.json').read_bytes())
 
     def system_status(self):
         return view(deployment="STAGING_ONLY")

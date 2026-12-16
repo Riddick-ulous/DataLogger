@@ -43,7 +43,8 @@ def dispatch(service, request):
     if command == "validate":
         result = {"identity": session.validate_deployment(raw)}
         if scope := getattr(service, "validation_scope", None):
-            result.update(validation_scope=scope, activation_available=False)
+            result.update(validation_scope=scope, activation_available=False,
+                          validation=service.validation_evidence(raw))
         return result
     operations = {"activate": session.activate_deployment, "verify": session.reconcile_deployment,
                   "rollback": session.rollback_deployment, "recover": session.recover_deployment}
