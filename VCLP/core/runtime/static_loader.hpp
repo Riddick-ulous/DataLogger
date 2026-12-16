@@ -89,8 +89,8 @@ public:
     bool bind_input_generation(std::uint16_t slot, std::uint32_t generation) noexcept {
         return context_ && context_->bind_input_generation(slot, generation);
     }
-    bool set_input_freshness(scheduler::InputFreshness policy) noexcept {
-        return context_ && context_->set_input_freshness(policy);
+    bool set_input_freshness(std::uint16_t slot, scheduler::InputFreshness policy) noexcept {
+        return context_ && context_->set_input_freshness(slot, policy);
     }
 
     vclp_status_t activate_parameters() noexcept {

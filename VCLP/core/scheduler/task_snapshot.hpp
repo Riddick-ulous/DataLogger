@@ -22,7 +22,7 @@ public:
     TaskSnapshot(const signal_store::Store& store, std::uint32_t generation,
                  std::vector<std::uint16_t> slots)
         : store_(store), slots_(std::move(slots)), generations_(slots_.size(), generation),
-          values_(slots_.size()) {
+          values_(slots_.size()), freshness_(slots_.size()) {
         std::sort(slots_.begin(), slots_.end());
         if ((!slots_.empty() && slots_.back() >= store_.size()) ||
             std::adjacent_find(slots_.begin(), slots_.end()) != slots_.end())
@@ -47,9 +47,11 @@ public:
         return true;
     }
 
-    bool set_freshness(InputFreshness policy) noexcept {
+    bool set_freshness(std::uint16_t slot, InputFreshness policy) noexcept {
         if (active_) return false;
-        freshness_ = policy;
+        const auto position = std::lower_bound(slots_.begin(), slots_.end(), slot);
+        if (position == slots_.end() || *position != slot) return false;
+        freshness_[position - slots_.begin()] = policy;
         return true;
     }
 
@@ -67,10 +69,11 @@ public:
                     values_[i] = value;
                 }
                 auto& effective = *values_[i];
-                if (freshness_ && now_ns >= effective.source_ns &&
-                    now_ns - effective.source_ns > freshness_->max_age_ns) {
+                const auto& policy = freshness_[i];
+                if (policy && now_ns >= effective.source_ns &&
+                    now_ns - effective.source_ns > policy->max_age_ns) {
                     effective.quality |= signal_store::kQualityStale;
-                    if (freshness_->invalidate_stale)
+                    if (policy->invalidate_stale)
                         effective.quality &= ~signal_store::kQualityValid;
                 }
             }
@@ -100,7 +103,7 @@ private:
     std::vector<std::uint32_t> generations_;
     std::vector<std::optional<signal_store::Value>> values_;
     std::optional<signal_store::Replacement> replacement_;
-    std::optional<InputFreshness> freshness_;
+    std::vector<std::optional<InputFreshness>> freshness_;
     std::uint16_t selected_slot_ = 0;
     bool active_ = false;
 };

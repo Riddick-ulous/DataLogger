@@ -9,12 +9,12 @@ from struct import pack
 import subprocess
 from uuid import uuid4
 
-from core.admission.resources import RESOURCES, evaluate
 from core.catalog.catalog import Catalog, canonical_bytes, dbc_source_key
 from core.config_compiler.runtime_bindings import compile_task_bindings
 from core.datasets.revision import Dataset
 from engineering.common.deployment_review import read_manifest
-from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, MAX_RX_SIGNALS, route_frame, validate_rx_profile
+from engineering.sysadmin.application_profile import admit_resources, task_profiles, validate_applications
+from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, validate_rx_profile
 from services.mdf.committed import Observation
 
 
@@ -27,6 +27,13 @@ class ProjectProcess:
                             for row in configuration['bindings']['bindings'] if row['readable']}
         self.record_outputs = {row['object_id']: row['token'] & 0xFFFF
                                for row in configuration['bindings']['bindings'] if row['writable']}
+        self.primary_slot, = self.record_outputs.values()
+        self.application_slots = {
+            row['token'] & 0xFFFF: (row['object_id'], 9 + index, app['core'])
+            for index, app in enumerate(configuration.get('applications', []), 1)
+            for row in app['bindings']['bindings'] if row['writable']
+        }
+        self.record_outputs.update({identity: slot for slot, (identity, _, _) in self.application_slots.items()})
         if 'extra_rx' in configuration:
             self.record_outputs.update(self.input_slots)
 
@@ -57,7 +64,17 @@ class ProjectProcess:
         if not result.startswith('data '):
             raise RuntimeError('Native project sampling rejected')
         output, *inputs = map(Observation.from_native_line, result[5:].split('|'))
-        if sorted(row.slot for row in inputs) != sorted(self.input_slots.values()):
+        inputs_seen = set()
+        for row in inputs:
+            if row.slot in inputs_seen or row.boot.hex() != self.boot or row.generation != 1:
+                raise RuntimeError('Native observation differs from the admitted owner')
+            inputs_seen.add(row.slot)
+            if row.slot in self.application_slots:
+                _, task, core = self.application_slots[row.slot]
+                if (row.task, row.core) != (task, core):
+                    raise RuntimeError('Native application output differs from admitted task')
+        expected = set(self.input_slots.values())
+        if not expected <= inputs_seen <= expected | self.application_slots.keys():
             raise RuntimeError('Native project input snapshot differs from admitted bindings')
         return output, inputs
 
@@ -118,22 +135,35 @@ def inspect_project_bundle(manifest, directory):
         raise ValueError('Too many Host RX routes')
     routes = [configuration['rx_route'], *extra]
     input_names = ['CAN.Input', *(f'CAN.Input{index}' for index in range(2, len(routes) + 1))]
-    if set(descriptors) != {*input_names, 'App.Output', 'App.Gain'} or any(
-            row['type']['kind'] != 'f64' for row in descriptors.values()):
-        raise ValueError('Host project requires the admitted CAN inputs, output and scalar gain')
-    objects = {name: row['object_id'] for name, row in descriptors.items()}
-    gain = objects['App.Gain']
+    artifacts = configuration.get('applications', [])
+    if not isinstance(artifacts, list) or any(
+            not isinstance(app, dict) or 'bindings' not in app for app in artifacts):
+        raise ValueError('Invalid application binding artifacts')
+    applications = [{key: value for key, value in app.items() if key != 'bindings'} for app in artifacts]
     logging = json.loads((directory / manifest.logging).read_bytes())
     resources = json.loads((directory / manifest.resources).read_bytes())
-    capacities = dict.fromkeys(RESOURCES, 0)
-    capacities.update(stack_bytes=4096, signal_store_bytes=(MAX_RX_SIGNALS + 2) * 64, recording_queue_bytes=8192,
-                      measurement_slots=MAX_RX_SIGNALS + 1, telemetry_slots=MAX_RX_SIGNALS + 1, calibration_bank_bytes=64)
-    admission = evaluate({'capacity': capacities, 'mandatory_system': dict.fromkeys(RESOURCES, 0),
-                          'core_budget_ppm': dict.fromkeys(map(str, range(4)), 1_000_000)}, resources)
-    if not admission['admitted']:
-        raise ValueError(f'Host project resource admission failed: {admission["rejections"]}')
-    task, = resources['tasks']
-    period = task['period_ns']
+    admit_resources(resources)
+    if not resources['tasks']:
+        raise ValueError('Primary application task resource declaration required')
+    task = resources['tasks'][0]
+    period, core, budget = task['period_ns'], int(task['core']), task['execution_budget_ns']
+    tokens = ['INPUT', *(f'INPUT_{index}' for index in range(2, len(routes) + 1))]
+    validate_applications(applications, period, core, tokens)
+    if resources['tasks'] != task_profiles(core, period, budget, applications):
+        raise ValueError('Application resources differ from the admitted profile')
+    if set(descriptors) != {*input_names, 'App.Output', 'App.Gain', *(app['output'] for app in applications)} or any(
+            row['type']['kind'] != 'f64' for row in descriptors.values()):
+        raise ValueError('Host project requires the admitted CAN inputs, outputs and scalar gain')
+    objects = {name: row['object_id'] for name, row in descriptors.items()}
+    gain = objects['App.Gain']
+    bound = dict(zip(tokens, (objects[name] for name in input_names))) | {'OUTPUT': objects['App.Output']}
+    for index, app in enumerate(artifacts, 1):
+        output = objects[app['output']]
+        expected = compile_task_bindings(catalog, 1, index + 1, f'App{index}',
+                                         inputs=[bound[key] for key in app['inputs']], outputs=[output])
+        if canonical_bytes(app['bindings']) != expected:
+            raise ValueError('Application bindings differ from the admitted Catalog')
+        bound[f'AUX_{index}'] = output
     bindings = compile_task_bindings(catalog, 1, 1, 'App', inputs=[objects[name] for name in input_names],
                                      outputs=[objects['App.Output']], parameters=[gain])
     if (configuration['schema'] != 1 or configuration['firmware'] != 'sha256:' + firmware

@@ -1,0 +1,57 @@
+"""Admission for the in-process multi-application Host scheduler profile."""
+from core.admission.resources import RESOURCES, evaluate
+from engineering.sysadmin.rx_profile import MAX_RX_SIGNALS
+
+MAX_APPLICATIONS = 4
+APPLICATION_FIELDS = {'core', 'period_ns', 'execution_budget_ns', 'inputs', 'output'}
+
+
+def validate_applications(applications, period, core, input_names):
+    if not isinstance(applications, list) or len(applications) >= MAX_APPLICATIONS:
+        raise ValueError('Host application count exceeds the admitted profile')
+    # Dependency order agrees with HostScheduler ordering for coincident releases.
+    producers = {name: 0 for name in input_names} | {'OUTPUT': core}
+    outputs = {'App.Output', 'App.Gain', 'CAN.Input', *(
+        f'CAN.Input{index}' for index in range(2, len(input_names) + 1))}
+    for index, app in enumerate(applications, 1):
+        if not isinstance(app, dict) or set(app) != APPLICATION_FIELDS:
+            raise ValueError('Invalid authored application profile')
+        app_core, interval, budget = (app[key] for key in ('core', 'period_ns', 'execution_budget_ns'))
+        if (type(app_core) is not int or not 0 <= app_core < 4
+                or type(interval) is not int or not period <= interval <= 1_000_000_000 or interval % period
+                or type(budget) is not int or not 1 <= budget <= interval):
+            raise ValueError('Application period must be an admitted multiple of the primary period')
+        inputs, output = app['inputs'], app['output']
+        if (not isinstance(inputs, list) or not inputs
+                or any(not isinstance(key, str) or key not in producers or producers[key] > app_core for key in inputs)
+                or len(inputs) != len(set(inputs))):
+            raise ValueError('Application input or coincident-release dependency is not admitted')
+        if not isinstance(output, str) or not output.strip() or len(output) > 64 or output in outputs:
+            raise ValueError('Application output needs a distinct Catalog name')
+        outputs.add(output)
+        producers[f'AUX_{index}'] = app_core
+
+
+def source_file(root, source):
+    path = (root / source).resolve()
+    if not path.is_relative_to(root) or path.suffix not in {'.c', '.cpp', '.cc'}:
+        raise ValueError('Choose a C or C++ source inside the project directory')
+    return path
+
+
+def task_profiles(core, period, budget, applications):
+    return [{'id': 'App', 'core': str(core), 'period_ns': period, 'execution_budget_ns': budget},
+            *({'id': f'App{index}', 'core': str(app['core']), 'period_ns': app['period_ns'],
+               'execution_budget_ns': app['execution_budget_ns']}
+              for index, app in enumerate(applications, 1))]
+
+def admit_resources(resources):
+    capacities = dict.fromkeys(RESOURCES, 0)
+    capacities.update(stack_bytes=4096 * MAX_APPLICATIONS,
+                      signal_store_bytes=(MAX_RX_SIGNALS + MAX_APPLICATIONS + 1) * 64,
+                      recording_queue_bytes=8192, measurement_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS,
+                      telemetry_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS, calibration_bank_bytes=64)
+    admission = evaluate({'capacity': capacities, 'mandatory_system': dict.fromkeys(RESOURCES, 0),
+                          'core_budget_ppm': dict.fromkeys(map(str, range(4)), 1_000_000)}, resources)
+    if not admission['admitted']:
+        raise ValueError(f'Host project resource admission failed: {admission["rejections"]}')

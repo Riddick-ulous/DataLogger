@@ -130,8 +130,8 @@ public:
     bool bind_input_generation(std::uint16_t slot, std::uint32_t generation) noexcept {
         return snapshot_.bind_generation(slot, generation);
     }
-    bool set_input_freshness(scheduler::InputFreshness policy) noexcept {
-        return snapshot_.set_freshness(policy);
+    bool set_input_freshness(std::uint16_t slot, scheduler::InputFreshness policy) noexcept {
+        return snapshot_.set_freshness(slot, policy);
     }
     std::optional<signal_store::Value> captured_input(std::uint16_t slot) const noexcept {
         return snapshot_.captured(slot);

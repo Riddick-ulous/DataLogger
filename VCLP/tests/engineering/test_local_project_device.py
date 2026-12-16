@@ -192,6 +192,7 @@ class LocalProjectDeviceTest(unittest.TestCase):
 
     def test_ingress_and_raw_capture_between_releases_at_two_periods(self):
         from engineering.network.project_host import open_project_device
+        from engineering.sysadmin.project_process import open_local_project
 
         for period in (20_000_000, 100_000_000):
             with self.subTest(period=period), TemporaryDirectory() as folder:
@@ -205,6 +206,9 @@ class LocalProjectDeviceTest(unittest.TestCase):
                               period_ns=period, log_interval_ns=period)
                 project.write_text(json.dumps(config))
                 bundle = build(project)
+                with open_local_project(bundle['manifest']) as (process, _):
+                    output, (missing,) = process.sample(0, 0, None)
+                    self.assertEqual((output.quality, missing.quality, missing.source_ns), (0, 0, 0))
                 capture = root / 'capture'
                 with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
                                          bytes.fromhex('0204000000000000'), variable_rx=True) as host:
@@ -230,6 +234,114 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     if 'CAN_DataFrame.SourceNs' in data:
                         recorded.extend(map(int, data.get_channel_data('CAN_DataFrame.SourceNs')))
                 self.assertEqual(recorded, stamps)
+
+    def test_three_native_applications_exchange_commits_at_distinct_periods(self):
+        from struct import unpack
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'source'
+            source.mkdir()
+            project = create(source)
+            for name, input_token, output_token, expression in (
+                    ('fast', 'OUTPUT', 'AUX_1', 'number * 10'),
+                    ('slow', 'AUX_1', 'AUX_2', 'number + 3')):
+                (source / f'{name}.c').write_text(f"""
+#include "vclp_abi.h"
+#include "project_tokens.h"
+#include <string.h>
+static vclp_status_t lifecycle(vclp_ctx_t* ctx) {{
+    return vclp_get_api_v1(ctx) ? VCLP_OK : VCLP_FAULT;
+}}
+static vclp_status_t step(vclp_ctx_t* ctx) {{
+    static uint32_t sequence;
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    vclp_value_t input = {{0}}, value = {{0}};
+    double number;
+    if (api->read(ctx, PROJECT_{input_token}, &input) != VCLP_OK) return VCLP_STALE;
+    memcpy(&number, &input.bits, sizeof(number));
+    number = {expression};
+    memcpy(&value.bits, &number, sizeof(number));
+    value.source_ns = api->now_ns(ctx);
+    value.source_seq = ++sequence;
+    value.generation = 1;
+    value.quality = input.quality;
+    value.type = 10;
+    return api->publish(ctx, PROJECT_{output_token}, &value);
+}}
+static const vclp_task_entry_t task[] = {{{{PROJECT_TASK_ID, step}}}};
+static const vclp_app_desc_v1_t descriptor = {{
+    sizeof(vclp_app_desc_v1_t), 1, 1, {{PROJECT_TASK_ID}}, 1, task,
+    lifecycle, lifecycle, lifecycle, lifecycle
+}};
+const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
+""")
+            config = json.loads(project.read_bytes())
+            config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                          message='Intel', signal='Value', period_ns=40_000_000, log_interval_ns=40_000_000,
+                          applications=[
+                              {'source': 'fast.c', 'core': 1, 'period_ns': 80_000_000,
+                               'execution_budget_ns': 10_000, 'inputs': ['OUTPUT'], 'output': 'Chain.Fast'},
+                              {'source': 'slow.c', 'core': 2, 'period_ns': 120_000_000,
+                               'execution_budget_ns': 10_000, 'inputs': ['AUX_1'], 'output': 'Chain.Slow'},
+                          ])
+            rejection = config | {'applications': [config['applications'][0] | {
+                'core': 0, 'execution_budget_ns': 80_000_000}]}
+            project.write_text(json.dumps(rejection))
+            with self.assertRaisesRegex(ValueError, 'CPU_BUDGET'):
+                build(project)
+            project.write_text(json.dumps(config))
+            bundle = build(project)
+            keys = {'operator': 'local-project-operator-key', 'reader': 'local-project-reader-test'}
+            credentials = root / 'keys.json'
+            credentials.write_text(json.dumps(keys))
+            with self.owner(root, credentials, bundle) as device, Client(device['endpoint']) as client:
+                client.hello(device, keys['operator'])
+                objects = {row['name']: row['object_id'] for row in client.call('catalog')}
+                channels = ('App.Output', 'Chain.Fast', 'Chain.Slow')
+                for name in channels:
+                    client.call('subscribe', object_id=objects[name])
+                client.call('record-start', name='multi')
+
+                def consecutive(name, value):
+                    rows = []
+                    deadline = monotonic() + 4
+                    while monotonic() < deadline:
+                        for item in client.call('measure', object_id=objects[name])['samples']:
+                            number = unpack('<d', item['bits'].to_bytes(8, 'little'))[0]
+                            if number == value:
+                                rows.append(item)
+                        if len(rows) >= 2:
+                            return rows[:2]
+                        sleep(.01)
+                    self.fail(f'Missing native application observations for {name}')
+
+                for name, value, task, core, period in zip(
+                        channels, (2, 20, 23), (9, 10, 11), (0, 1, 2), (40, 80, 120)):
+                    left, right = consecutive(name, value)
+                    self.assertEqual((left['task'], left['core'], left['generation']), (task, core, 1))
+                    self.assertEqual(right['dispatch_ns'] - left['dispatch_ns'], period * 1_000_000)
+
+                tx = str(uuid4())
+                base = client.call('status')['active_revision']
+                client.call('scalar', tx=tx, base=base, object=objects['App.Gain'], value=3)
+                client.call('prepare', tx=tx)
+                active = client.call('activate', tx=tx)
+                self.assertNotEqual(base, active)
+                consecutive('Chain.Slow', 63)
+                report = client.call('record-stop')
+                self.assertEqual(report['status'], 'COMPLETE', report)
+                session, = client.call('session-list')
+                download(client, session, root / 'download')
+
+            observed = {name: set() for name in channels}
+            for segment in (root / 'download').glob('*.mf4'):
+                data = Mdf(str(segment), convert_after_read=False)
+                for name in channels:
+                    if name in data:
+                        observed[name].update(data.get_channel_data(name))
+            for name, before, after in zip(channels, (2, 20, 23), (6, 60, 63)):
+                self.assertTrue({before, after} <= observed[name], observed)
 
     @contextmanager
     def owner(self, root, credentials, bundle, *, variable_rx=False, recording=None):

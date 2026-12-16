@@ -18,7 +18,7 @@ from services.mdf.segment_writer import Window
 
 class LocalProjectHost(HostClient):
     def __init__(self, process, dataset, journal, authorize, payload, variable_rx=False):
-        slot, = set(process.record_outputs.values()) - set(process.input_slots.values())
+        slot = process.primary_slot
         self.snapshots = 'extra_rx' in process.configuration
         if variable_rx and not self.snapshots:
             raise ValueError('Rebuild the local project to enable variable RX')
@@ -44,6 +44,7 @@ class LocalProjectHost(HostClient):
         self.rx_dropped = 0
         self.recording_rx_drops = 0
         self.last_samples = ()
+        self.last_observed = {}
         if variable_rx and not self.independent_rx:
             self.rx_queue.append(self.primary_frame)
         self.tick_interval = process.period / 1e9
@@ -110,6 +111,7 @@ class LocalProjectHost(HostClient):
             if (row.boot.hex(), row.generation, row.slot) != (self.boot, 1, self.primary_slot):
                 raise RuntimeError('Native project publication context changed')
             self.last_samples = (row, *inputs)
+            self.last_observed.update((sample.slot, sample) for sample in self.last_samples)
             for sample in inputs:
                 self.acquisition.publish((self.boot, 1), self.measurement_routes[sample.slot],
                                          sample.source_ns, sample, now_ns=self.tick)
@@ -123,7 +125,7 @@ class LocalProjectHost(HostClient):
                 raise ValueError('This Host project profile admits continuous recording')
             result = super().call(cmd, args, now=self.tick, engineering=engineering)
             self.recording_rx_drops = 0
-            samples = tuple(row for row in self.last_samples if not row.parameter_revision
+            samples = tuple(row for row in self.last_observed.values() if not row.parameter_revision
                             or row.parameter_revision.hex() == self.service.active.identity)
             self._record_samples(self.logging_capture.observe(samples, self.tick))
             self._advance_logging()
@@ -146,6 +148,8 @@ def open_project_device(manifest, journal, authorize, payload, variable_rx=False
         host = LocalProjectHost(process, dataset, FileJournal(journal), authorize, payload, variable_rx)
         # Verify the first scheduled native publication before advertising HELLO.
         host.call('frame', {})
+        if not host.last_samples[0].quality & 1:
+            raise RuntimeError('Initial native project output is invalid')
         try:
             yield host
         finally:
