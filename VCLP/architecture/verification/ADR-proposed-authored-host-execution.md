@@ -65,7 +65,8 @@ replacement.
 ## Qualification environments
 
 PR #2's existing VCLP support regression ran successfully on GitHub Actions
-in run 49650663590. Its job covers support checks, plan and policy validation
+in run 49650663590. The support workflow specifies `ubuntu-24.04` and Python
+3.12.14. Its job covers support checks, plan and policy validation
 and evidence publication. It contains no executable isolation qualification
 step. Reuse that environment for build attestation vectors and negative tests
 with reviewed binaries and no production keys. Add Linux execution tests

@@ -75,9 +75,40 @@ build. The adapter verifies its digest-bound files, declared resource
 profile, ABI and initial readback. This is native code running with the
 local owner's account privileges. Keep untrusted binaries outside this
 profile. Network staging and activation of such authored programs remains
-outside the current prelinked owner. The profile admits one task, one
+outside the current prelinked owner. This example starts one task with a
 standard DLC8 receive route, one scalar gain and one output. CAN TX is
 disabled and input is a Host stimulus.
+
+### Variable CAN RX and decoded channels
+
+Rebuild the local project with Sprint 05's builder. Add up to three
+`extra_rx` entries to the project JSON. Each entry supplies `dbc`, `bus`,
+`message` and `signal` just as the primary route does. The builder admits
+standard DLC8 RX on logical buses 0–3. The application can use the generated
+`PROJECT_INPUT`, `PROJECT_INPUT_2` and subsequent binding tokens. The Catalog
+exposes these as `CAN.Input`, `CAN.Input2` and subsequent signal names.
+`log_channels` can select generated token names without the `PROJECT_`
+prefix. It defaults to `OUTPUT` and all generated inputs.
+
+Start the trusted owner with the primary `--project-rx-payload` and
+`--project-variable-rx`. The startup payload is used once for startup
+verification. An authenticated operator can inject an admitted RX frame
+using the existing local Engineering CLI.
+
+```sh
+printf '%s\n' '{"command":"can-frame","bus":0,"id":801,"dlc":8,"flags":0,"payload":"0214000000000000"}' |
+  python -m engineering.network --port 7500 --role operator --credentials /path/to/keys.json
+```
+
+The owner processes one frame per release from a 16-frame queue.
+`status.project_rx` reports received, queued and rejected-at-capacity counts.
+Subscribe to the generated Catalog signals for decoded value, quality and
+timestamps. An input without a decoded frame is invalid. An older sample
+retains its source timestamp and carries the stale bit. The generated
+application uses an independent publication sequence and propagates stale
+input to its output. Author-supplied tasks can implement a different
+quality policy using the existing ABI. Scope remains one native task and
+one scalar Gain. The injected input is loopback evidence for passive RX.
 
 ## Staging an authored project on a running owner
 

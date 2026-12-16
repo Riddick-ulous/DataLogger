@@ -158,6 +158,36 @@ separate.
 [Authored staging instructions](../../engineering/network/README.md) ·
 [Sprint 04 evidence](sn01-mvp-sprint04-linux.json)
 
+## Sprint 05 authored CAN workflow and executable admission
+
+The trusted local builder and owner admit up to four selected DBC signals
+on standard DLC8 RX routes across the four logical buses. A bounded
+authenticated loopback feed supplies variable payloads. The native
+CAN acquisition and Signal Store provide decoded inputs to the application
+and to Engineering. Input snapshots retain source time and indicate
+never-received and stale states. The Logging Table artifact records selected
+inputs and the actual native output alongside raw CAN. The connected Linux
+test exercises two buses, Intel multiplexed and signed Motorola data, and
+independently reads the decoded signals, output and raw payloads from MDF.
+
+Host validation now persists a hash-bound metadata receipt for the exact
+manifest, executable and verified component sizes. It carries no activation
+authority. Previous-good retention for authored bundles, controlled
+recording/session transition, candidate startup and restored-project
+verification require an admitted execution profile. The existing prelinked
+lifecycle has its own verified coverage.
+
+The ADR proposes a provisioned build trust set and a dedicated systemd
+execution identity. The observed GitHub Actions support job qualifies
+support regressions. Execution isolation still needs qualification on an
+eligible runner or a dedicated Linux development device. Multiple native
+tasks/applications, curves and maps in authored bundles, persistent
+measurement/dashboard profiles and physical SN01 qualification remain open.
+
+[Execution ADR proposal](ADR-proposed-authored-host-execution.md) ·
+[Loopback launch and project configuration](../../engineering/network/README.md) ·
+[Sprint 05 evidence](sn01-mvp-sprint05-linux.json)
+
 ## Physical handoff and next vertical work
 
 The service boundary is the admitted Catalog, authenticated Engineering

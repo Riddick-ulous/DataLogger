@@ -1,5 +1,42 @@
 # Implementation status — Run 001
 
+## SN01 MVP Sprint 05
+
+**CONNECTED HOST PASS** for the trusted local authored CAN profile on
+`4f88bff18ff40011e5a9631cb73a7e84c896777d`. The expanded builder admits up
+to four DBC RX selections. Two logical buses ran across the actual native
+CAN decode, Signal Store, scheduler and application. The connected test
+observed an Intel value of 6, a signed Motorola value of −2 and a native
+output of 6. The owner reported never-received and stale input states with
+source-time provenance. The capacity test rejected the seventeenth queued
+frame and reported the loss. Independent MDF readback confirmed decoded
+inputs, output and both raw payloads.
+
+The existing Logging Table artifact persists the authored channel selection.
+The deployment owner persists a metadata receipt with the exact manifest,
+executable and verified component sizes. It revalidates the same identities
+after restart. The connected test retains coverage of denied candidate
+activation, local native startup and recording finalization.
+
+**BLOCKED** for remote authored activation and previous-good recovery.
+The proposed ADR defines provisioned build trust and supervised unprivileged
+execution. GitHub Actions support execution is verified. Isolation has yet
+to be qualified on an eligible runner or a dedicated Linux development
+device. Candidate activation and authored recovery were not executed.
+Multiple tasks/applications, curves and maps in authored bundles,
+persistent measurement/dashboard configuration and physical qualification
+remain open. REG-14 remains partial.
+
+The pinned qualification passed 26 CTests with the Function Library, 21
+without it, 169 Python tests including 40 Engineering tests, and all 53
+frozen Function Library tests. Plan, policy, structured Calibration,
+XCPlite, resource admission, the three REG-16 paths and selective REG-14
+passed in their respective Host scopes.
+
+[Execution ADR proposal](ADR-proposed-authored-host-execution.md) ·
+[Readiness matrix](sn01-mvp-readiness.md) ·
+[Machine-readable evidence](sn01-mvp-sprint05-linux.json)
+
 ## SN01 MVP Sprint 04
 
 **CONNECTED HOST PASS** for authored bundle staging and metadata validation
