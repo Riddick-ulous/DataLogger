@@ -4,6 +4,16 @@ from engineering.sysadmin.rx_profile import MAX_RX_SIGNALS
 
 MAX_APPLICATIONS = 4
 APPLICATION_FIELDS = {'core', 'period_ns', 'execution_budget_ns', 'inputs', 'output'}
+OPTIONAL_APPLICATION_FIELDS = {'output_type'}
+
+
+def output_type(app):
+    kind = app.get('output_type', 'f64')
+    if kind == 'f64':
+        return {'kind': 'f64', 'allow_nan': False, 'allow_inf': False}
+    if kind == 'bool':
+        return {'kind': 'bool'}
+    raise ValueError('Authored application output type must be f64 or bool')
 
 
 def validate_applications(applications, period, core, input_names):
@@ -14,8 +24,9 @@ def validate_applications(applications, period, core, input_names):
     outputs = {'App.Output', 'App.Gain', 'CAN.Input', *(
         f'CAN.Input{index}' for index in range(2, len(input_names) + 1))}
     for index, app in enumerate(applications, 1):
-        if not isinstance(app, dict) or set(app) != APPLICATION_FIELDS:
+        if not isinstance(app, dict) or not APPLICATION_FIELDS <= app.keys() <= APPLICATION_FIELDS | OPTIONAL_APPLICATION_FIELDS:
             raise ValueError('Invalid authored application profile')
+        output_type(app)
         app_core, interval, budget = (app[key] for key in ('core', 'period_ns', 'execution_budget_ns'))
         if (type(app_core) is not int or not 0 <= app_core < 4
                 or type(interval) is not int or not period <= interval <= 1_000_000_000 or interval % period
@@ -44,6 +55,7 @@ def task_profiles(core, period, budget, applications):
             *({'id': f'App{index}', 'core': str(app['core']), 'period_ns': app['period_ns'],
                'execution_budget_ns': app['execution_budget_ns']}
               for index, app in enumerate(applications, 1))]
+
 
 def admit_resources(resources):
     capacities = dict.fromkeys(RESOURCES, 0)

@@ -442,7 +442,17 @@ async def run(args, credentials):
         service = HostService(host, args.root, credentials, deployment, peer,
                               command_clock=(lambda: host.tick) if args.trusted_local_project else None)
         if args.project_recording:
-            service.dispatch(host.engineering, None, "record-start", {"name": args.project_recording})
+            options = {}
+            if args.project_recording_profile:
+                with args.project_recording_profile.open("rb") as profile_file:
+                    profile = profile_file.read(64 * 1024 + 1)
+                if len(profile) > 64 * 1024:
+                    raise ValueError("Local authored recording profile exceeds the size limit")
+                options = json.loads(profile)
+                if (not isinstance(options, dict) or
+                        not options.keys() <= {"retention", "trigger_rules"}):
+                    raise ValueError("Invalid local authored recording profile")
+            service.dispatch(host.engineering, None, "record-start", {"name": args.project_recording, **options})
         capabilities = {"measurement", "calibration", "recording", "diagnostics"}
         if args.passive_can_demo or args.trusted_local_project:
             if host.can_observer is None:
@@ -486,9 +496,13 @@ def main():
     parser.add_argument("--project-rx-payload", help="hexadecimal startup stimulus for the primary authored RX route")
     parser.add_argument("--project-recording", metavar="NAME",
                         help="begin a new recording with the authored Logging Table before serving clients")
+    parser.add_argument("--project-recording-profile", type=Path,
+                        help="local startup recording retention and trigger settings")
     parser.add_argument("--project-variable-rx", action="store_true",
                         help="use startup payload once and accept admitted loopback CAN RX frames")
     args = parser.parse_args()
+    if args.project_recording_profile and not args.project_recording:
+        parser.error("--project-recording-profile requires --project-recording")
     if args.authored_project_staging and args.deployment_profile:
         parser.error("Choose either authored project staging or prelinked deployment")
     if args.trusted_local_project:

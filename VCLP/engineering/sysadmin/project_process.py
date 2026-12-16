@@ -13,7 +13,7 @@ from core.catalog.catalog import Catalog, canonical_bytes, dbc_source_key
 from core.config_compiler.runtime_bindings import compile_task_bindings
 from core.datasets.revision import Dataset
 from engineering.common.deployment_review import read_manifest
-from engineering.sysadmin.application_profile import admit_resources, task_profiles, validate_applications
+from engineering.sysadmin.application_profile import admit_resources, output_type, task_profiles, validate_applications
 from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, validate_rx_profile
 from services.mdf.committed import Observation
 
@@ -151,8 +151,9 @@ def inspect_project_bundle(manifest, directory):
     validate_applications(applications, period, core, tokens)
     if resources['tasks'] != task_profiles(core, period, budget, applications):
         raise ValueError('Application resources differ from the admitted profile')
-    if set(descriptors) != {*input_names, 'App.Output', 'App.Gain', *(app['output'] for app in applications)} or any(
-            row['type']['kind'] != 'f64' for row in descriptors.values()):
+    expected_types = {name: 'f64' for name in [*input_names, 'App.Output', 'App.Gain']} | {
+        app['output']: output_type(app)['kind'] for app in applications}
+    if {name: row['type']['kind'] for name, row in descriptors.items()} != expected_types:
         raise ValueError('Host project requires the admitted CAN inputs, outputs and scalar gain')
     objects = {name: row['object_id'] for name, row in descriptors.items()}
     gain = objects['App.Gain']

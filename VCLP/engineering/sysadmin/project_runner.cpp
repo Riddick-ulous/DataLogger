@@ -7,7 +7,7 @@ struct ProjectAppSpec {
     const vclp_app_desc_v1_t* (*descriptor)();
     std::span<const vclp::runtime::Binding> bindings;
     unsigned tag, slot, task;
-    std::uint8_t core;
+    std::uint8_t type, core;
     std::uint64_t period;
 };
 #include "project_bindings.hpp"
@@ -91,7 +91,7 @@ public:
             identity.task = spec.task;
             identity.core = spec.core;
             const auto owner = spec.tag + 1;
-            if (!store.configure(spec.slot, owner, 10)) {
+            if (!store.configure(spec.slot, owner, spec.type)) {
                 stop();
                 return false;
             }

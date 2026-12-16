@@ -10,7 +10,8 @@ from core.admission.resources import RESOURCES
 from core.catalog.catalog import Catalog, canonical_bytes
 from core.config_compiler.runtime_bindings import compile_task_bindings
 from core.datasets.revision import Dataset
-from engineering.sysadmin.application_profile import APPLICATION_FIELDS, admit_resources, source_file, task_profiles, validate_applications
+from engineering.sysadmin.application_profile import (APPLICATION_FIELDS, OPTIONAL_APPLICATION_FIELDS, admit_resources,
+                                                      output_type, source_file, task_profiles, validate_applications)
 from engineering.sysadmin.can_routes import preview_route
 from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, route_key, validate_rx_profile
 from services.deployment.manifest import DeploymentManifest
@@ -72,7 +73,8 @@ def build(project):
     inputs = ['INPUT', *(f'INPUT_{index}' for index in range(2, len(routes) + 1))]
     authored = spec.get('applications', [])
     if not isinstance(authored, list) or any(
-            not isinstance(app, dict) or set(app) != APPLICATION_FIELDS | {'source'} for app in authored):
+            not isinstance(app, dict) or not APPLICATION_FIELDS | {'source'} <= app.keys()
+            <= APPLICATION_FIELDS | OPTIONAL_APPLICATION_FIELDS | {'source'} for app in authored):
         raise ValueError('Application entries require source, inputs, output and task resources')
     applications = [{key: value for key, value in app.items() if key != 'source'} for app in authored]
     validate_applications(applications, period, spec['core'], inputs)
@@ -90,9 +92,10 @@ def build(project):
     selected.extend((key, app['output'], f'App{index}', 'signal', f'{namespace}:{key.lower()}',
                      ['measurable', 'loggable'])
                     for index, (key, app) in enumerate(zip(auxiliaries, applications), 1))
+    declared_types = {key: output_type(app) for key, app in zip(auxiliaries, applications)}
     catalog = Catalog([
         {'object_id': ids[key], 'name': name, 'owner': owner, 'unit': '1', 'dimension': 'scalar',
-         'type': scalar, 'kind': kind, 'source_key': source_key, 'capabilities': capabilities}
+         'type': declared_types.get(key, scalar), 'kind': kind, 'source_key': source_key, 'capabilities': capabilities}
         for key, name, owner, kind, source_key, capabilities in selected
     ], {'1': 'scalar'}, 1)
     dataset = Dataset.create(catalog, {ids['GAIN']: spec['gain']})
@@ -142,7 +145,8 @@ def build(project):
         aux_definitions.append(f'extern "C" const vclp_app_desc_v1_t* {symbol}(void);\n' +
                                cpp_bindings(f'project_app_{index}_bindings', definition))
         slot = catalog.handle(ids[aux]).index
-        aux_specs.append(f'{{{symbol},project_app_{index}_bindings,{tag},{slot},{9 + index},'
+        code = next(row['type'] for row in definition['bindings'] if row['writable'])
+        aux_specs.append(f'{{{symbol},project_app_{index}_bindings,{tag},{slot},{9 + index},{code},'
                          f'{app["core"]},{app["period_ns"]}ULL}}')
         app_source = application_sources[index - 1]
         compiler, standard = ('cc', '-std=c11') if app_source.suffix == '.c' else ('c++', '-std=c++20')

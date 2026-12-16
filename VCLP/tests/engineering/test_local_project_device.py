@@ -148,12 +148,15 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     download(client, session, root / 'download')
 
             observed = {}
+            quality = {}
             payloads = set()
             for segment in (root / 'download').glob('*.mf4'):
                 data = Mdf(str(segment), convert_after_read=False)
                 for name in names:
                     if name in data:
                         observed.setdefault(name, set()).update(data.get_channel_data(name))
+                        quality.setdefault(name, set()).update(zip(data.get_channel_data(name),
+                                                                    data.get_channel_data(f'{name}.Quality')))
                 if 'CAN_DataFrame.DataBytes' in data:
                     fields = ('BusChannel', 'ID', 'IDE', 'EDL', 'BRS', 'DLC', 'DataLength', 'DataBytes')
                     channels = [data.get_channel_data(f'CAN_DataFrame.{key}') for key in fields]
@@ -166,6 +169,9 @@ class LocalProjectDeviceTest(unittest.TestCase):
             self.assertIn(77, observed['CAN.Input4'])
             self.assertIn(0x1234, observed['CAN.Input5'])
             self.assertIn(63, observed['CAN.Input6'])
+            for name in ('CAN.Input', 'App.Output'):
+                self.assertTrue({(2, 2), (6, 1)} <= quality[name], quality[name])
+            self.assertTrue({(0, 0), (-2, 2)} <= quality['CAN.Input2'], quality['CAN.Input2'])
             self.assertEqual(payloads, {
                 (0, 900, 0, 0, 0, 1, 1, b'\xab'),
                 (0, 801, 0, 0, 0, 8, 8, bytes.fromhex('0214000000000000')),
@@ -326,7 +332,8 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                 base = client.call('status')['active_revision']
                 client.call('scalar', tx=tx, base=base, object=objects['App.Gain'], value=3)
                 client.call('prepare', tx=tx)
-                active = client.call('activate', tx=tx)
+                client.call('activate', tx=tx)
+                active = client.call('status')['active_revision']
                 self.assertNotEqual(base, active)
                 consecutive('Chain.Slow', 63)
                 report = client.call('record-stop')
@@ -335,13 +342,103 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                 download(client, session, root / 'download')
 
             observed = {name: set() for name in channels}
+            revisions = {}
             for segment in (root / 'download').glob('*.mf4'):
                 data = Mdf(str(segment), convert_after_read=False)
                 for name in channels:
                     if name in data:
                         observed[name].update(data.get_channel_data(name))
+                if 'App.Output.ParameterRevisionPresent' in data:
+                    parts = [data.get_channel_data(f'App.Output.ParameterRevision{offset}')
+                             for offset in range(0, 32, 8)]
+                    for number, present, *words in zip(data.get_channel_data('App.Output'),
+                                                      data.get_channel_data('App.Output.ParameterRevisionPresent'),
+                                                      *parts):
+                        if present:
+                            revision = b''.join(int(word).to_bytes(8, 'big') for word in words).hex()
+                            revisions.setdefault(number, set()).add(revision)
             for name, before, after in zip(channels, (2, 20, 23), (6, 60, 63)):
                 self.assertTrue({before, after} <= observed[name], observed)
+            self.assertEqual(revisions[2], {base})
+            self.assertEqual(revisions[6], {active})
+
+    def test_authored_boolean_trigger_retains_full_logical_window(self):
+        from engineering.network.project_host import open_project_device
+        from services.session.library import open_session
+
+        second = 1_000_000_000
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'source'
+            source.mkdir()
+            project = create(source)
+            (source / 'trigger.c').write_text("""
+#include "vclp_abi.h"
+#include "project_tokens.h"
+#include <string.h>
+static vclp_status_t lifecycle(vclp_ctx_t* ctx) {
+    return vclp_get_api_v1(ctx) ? VCLP_OK : VCLP_FAULT;
+}
+static vclp_status_t step(vclp_ctx_t* ctx) {
+    static uint32_t sequence;
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    vclp_value_t input = {0}, output = {0};
+    double number;
+    if (api->read(ctx, PROJECT_OUTPUT, &input) != VCLP_OK) return VCLP_STALE;
+    memcpy(&number, &input.bits, sizeof(number));
+    output.bits = number > 4;
+    output.source_ns = api->now_ns(ctx);
+    output.source_seq = ++sequence;
+    output.generation = 1;
+    output.quality = input.quality;
+    output.type = 11;
+    return api->publish(ctx, PROJECT_AUX_1, &output);
+}
+static const vclp_task_entry_t task[] = {{PROJECT_TASK_ID, step}};
+static const vclp_app_desc_v1_t descriptor = {
+    sizeof(vclp_app_desc_v1_t), 1, 1, {12}, 1, task,
+    lifecycle, lifecycle, lifecycle, lifecycle
+};
+const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
+""")
+            config = json.loads(project.read_bytes())
+            config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                          message='Intel', signal='Value', period_ns=second, log_interval_ns=second,
+                          applications=[{'source': 'trigger.c', 'core': 1, 'period_ns': second,
+                                         'execution_budget_ns': 10_000, 'inputs': ['OUTPUT'],
+                                         'output': 'Trigger.Active', 'output_type': 'bool'}])
+            project.write_text(json.dumps(config))
+            bundle = build(project)
+            capture = root / 'triggered'
+            with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                     bytes.fromhex('0204000000000000'), variable_rx=True) as host:
+                condition = next(obj for obj in host.bank.record_outputs
+                                 if host.bank.catalog.resolve(host.bank.catalog.handle(obj))['name'] == 'Trigger.Active')
+                retention = {'bytes': 192 * 256 * 1024, 'bytes_per_second': 256 * 1024, 'event_slots': 2}
+                rules = [{'id': 'level', 'condition': condition, 'mode': 'rising',
+                          'debounce_ns': 0, 'holdoff_ns': second}]
+                host.call('record-start', {'path': str(capture), 'retention': retention, 'trigger_rules': rules})
+                for release in range(2, 123):
+                    payload = '0214000000000000' if release >= 61 else '0204000000000000'
+                    frame = {'bus': 0, 'id': 801, 'dlc': 8, 'flags': 0, 'payload': payload}
+                    host.call('can-frame', frame, now=release * second - 1, engineering=host.engineering)
+                    host.call('frame', {})
+                    host.writer.queue.join()
+                outcome = host.stop_recording()
+                self.assertEqual(outcome['status'], 'COMPLETE', outcome)
+            session = open_session(capture)
+            retained = session.metadata['retention']['events']['level-1']
+            self.assertEqual(retained['triggers_ns'], [61 * second])
+            self.assertEqual((retained['start_ns'], retained['end_ns']), (second, 121 * second))
+            self.assertEqual(retained['status'], 'AVAILABLE')
+            by_name = {segment['name']: segment for segment in session.manifest['segments']}
+            observed = []
+            for name in retained['segments']:
+                data = Mdf(str(session.segment(by_name[name])), convert_after_read=False)
+                if 'Trigger.Active' in data:
+                    observed.extend(zip(map(int, data.get_channel_data('Trigger.Active.CaptureNs')),
+                                        map(bool, data.get_channel_data('Trigger.Active'))))
+            self.assertEqual(observed, [(index * second, index >= 61) for index in range(1, 122)])
 
     @contextmanager
     def owner(self, root, credentials, bundle, *, variable_rx=False, recording=None):

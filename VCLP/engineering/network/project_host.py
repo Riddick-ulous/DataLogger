@@ -121,8 +121,6 @@ class LocalProjectHost(HostClient):
             return row.commit
         if cmd == 'record-start':
             args = {'logging_table': self.bank.logging, **args}
-            if 'retention' in args or 'trigger_rules' in args:
-                raise ValueError('This Host project profile admits continuous recording')
             result = super().call(cmd, args, now=self.tick, engineering=engineering)
             self.recording_rx_drops = 0
             samples = tuple(row for row in self.last_observed.values() if not row.parameter_revision
@@ -140,6 +138,10 @@ class LocalProjectHost(HostClient):
             self.flush_recording()
             self.writer.submit(Window(terminal_loss=self.recording_rx_drops, end_ns=max(self.tick, self.last_rx_ns)))
         return super().stop_recording(invalidated=invalidated)
+
+    def apply_calibration_boundary(self, eng, tx, now, *, reconcile=False):
+        # A calibration window may also contain raw RX observed after the last task release.
+        return super().apply_calibration_boundary(eng, tx, max(now, self.last_rx_ns), reconcile=reconcile)
 
 
 @contextmanager
