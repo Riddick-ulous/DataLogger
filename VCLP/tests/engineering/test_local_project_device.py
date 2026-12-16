@@ -55,7 +55,7 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     self.assertEqual(evidence['manifest_sha256'], sha256(candidate.read_bytes()).hexdigest())
                     self.assertEqual(client.call('deploy-status')['state'], 'IDLE')
 
-    def test_variable_can_two_buses_decoded_measurement_and_mdf(self):
+    def test_variable_classic_and_fd_all_buses_and_mdf(self):
         from struct import unpack
         from engineering.network.project_host import open_project_device
 
@@ -65,10 +65,21 @@ class LocalProjectDeviceTest(unittest.TestCase):
             source.mkdir()
             project = create(source)
             spec = json.loads(project.read_bytes())
+            fd_id = 0x18DAF110
+            (source / 'formats.dbc').write_text(
+                f'BO_ {fd_id | 0x80000000} FD: 12 ECU\n'
+                ' SG_ A : 64|8@1+ (1,0) [0|255] "" ECU\n'
+                ' SG_ B : 72|8@1+ (1,0) [0|255] "" ECU\n'
+                'BO_ 802 Short: 2 ECU\n'
+                ' SG_ Value : 0|16@1+ (1,0) [0|65535] "" ECU\n')
             spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()), message='Intel', signal='Value',
                         period_ns=40_000_000, log_interval_ns=40_000_000,
+                        rx_profile={'signal_limit': 5, 'max_age_ns': 40_000_000, 'invalidate_stale': True},
                         extra_rx=[{'dbc': str(Path('tests/runtime/dbc/bus1.dbc').resolve()),
-                                   'bus': 1, 'message': 'Motorola', 'signal': 'Value'}])
+                                   'bus': 1, 'message': 'Motorola', 'signal': 'Value'},
+                                  {'dbc': 'formats.dbc', 'bus': 2, 'message': 'FD', 'signal': 'A'},
+                                  {'dbc': 'formats.dbc', 'bus': 2, 'message': 'FD', 'signal': 'B'},
+                                  {'dbc': 'formats.dbc', 'bus': 3, 'message': 'Short', 'signal': 'Value'}])
             project.write_text(json.dumps(spec))
             bundle = build(project)
             keys = {'operator': 'local-project-operator-key', 'reader': 'local-project-reader-test'}
@@ -100,7 +111,8 @@ class LocalProjectDeviceTest(unittest.TestCase):
                             sleep(.01)
                         self.fail(f'No matching native observation for {name}')
 
-                    for name in ('CAN.Input', 'CAN.Input2', 'App.Output'):
+                    names = ('CAN.Input', 'CAN.Input2', 'CAN.Input3', 'CAN.Input4', 'CAN.Input5', 'App.Output')
+                    for name in names:
                         client.call('subscribe', object_id=objects[name])
                     with Client(device['endpoint']) as reader:
                         reader.hello(device, keys['reader'])
@@ -112,9 +124,19 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     client.call('record-start', name='variable')
                     self.assertTrue(client.call('can-frame', bus=1, payload='0000fff000000000', **rx)['queued'])
                     fresh = sample('CAN.Input2', lambda row, value: row['quality'] == 1 and value == -2)
-                    stale = sample('CAN.Input2', lambda row, value: row['quality'] == 3 and value == -2)
+                    stale = sample('CAN.Input2', lambda row, value: row['quality'] == 2 and value == -2)
                     self.assertEqual(stale['source_ns'], fresh['source_ns'])
-                    self.assertGreater(stale['dispatch_ns'], stale['source_ns'])
+                    self.assertGreater(stale['dispatch_ns'] - stale['source_ns'], 40_000_000)
+                    fd_payload = '00010203040506072a4d0a0b'
+                    self.assertTrue(client.call('can-frame', bus=2, id=fd_id, dlc=9, flags=13,
+                                                payload=fd_payload)['queued'])
+                    first = sample('CAN.Input3', lambda row, value: row['quality'] == 1 and value == 42)
+                    second = sample('CAN.Input4', lambda row, value: row['quality'] & 1 and value == 77)
+                    self.assertEqual((first['source_ns'], first['source_seq']),
+                                     (second['source_ns'], second['source_seq']))
+                    self.assertTrue(client.call('can-frame', bus=3, id=802, dlc=2, flags=0,
+                                                payload='3412')['queued'])
+                    sample('CAN.Input5', lambda row, value: row['quality'] & 1 and value == 0x1234)
                     self.assertTrue(client.call('can-frame', bus=0, payload='0214000000000000', **rx)['queued'])
                     sample('CAN.Input', lambda row, value: row['quality'] & 1 and value == 6)
                     sample('App.Output', lambda row, value: row['quality'] & 1 and value == 6)
@@ -128,15 +150,26 @@ class LocalProjectDeviceTest(unittest.TestCase):
             payloads = set()
             for segment in (root / 'download').glob('*.mf4'):
                 data = Mdf(str(segment), convert_after_read=False)
-                for name in ('CAN.Input', 'CAN.Input2', 'App.Output'):
+                for name in names:
                     if name in data:
                         observed.setdefault(name, set()).update(data.get_channel_data(name))
                 if 'CAN_DataFrame.DataBytes' in data:
-                    payloads.update(bytes(item)[:8] for item in data.get_channel_data('CAN_DataFrame.DataBytes'))
+                    fields = ('BusChannel', 'ID', 'IDE', 'EDL', 'BRS', 'DLC', 'DataLength', 'DataBytes')
+                    channels = [data.get_channel_data(f'CAN_DataFrame.{key}') for key in fields]
+                    payloads.update((*map(int, metadata), bytes(payload)[:int(metadata[-1])])
+                                    for *metadata, payload in zip(*channels))
             self.assertIn(6, observed['CAN.Input'])
             self.assertIn(-2, observed['CAN.Input2'])
             self.assertIn(6, observed['App.Output'])
-            self.assertEqual(payloads, {bytes.fromhex('0214000000000000'), bytes.fromhex('0000fff000000000')})
+            self.assertIn(42, observed['CAN.Input3'])
+            self.assertIn(77, observed['CAN.Input4'])
+            self.assertIn(0x1234, observed['CAN.Input5'])
+            self.assertEqual(payloads, {
+                (0, 801, 0, 0, 0, 8, 8, bytes.fromhex('0214000000000000')),
+                (1, 801, 0, 0, 0, 8, 8, bytes.fromhex('0000fff000000000')),
+                (2, fd_id, 1, 1, 1, 9, 12, bytes.fromhex(fd_payload)),
+                (3, 802, 0, 0, 0, 2, 2, bytes.fromhex('3412')),
+            })
 
     @contextmanager
     def owner(self, root, credentials, bundle, *, variable_rx=False):

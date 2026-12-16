@@ -14,6 +14,7 @@ from core.catalog.catalog import Catalog, canonical_bytes, dbc_source_key
 from core.config_compiler.runtime_bindings import compile_task_bindings
 from core.datasets.revision import Dataset
 from engineering.common.deployment_review import read_manifest
+from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, MAX_RX_SIGNALS, route_frame, validate_rx_profile
 from services.mdf.committed import Observation
 
 
@@ -50,8 +51,9 @@ class ProjectProcess:
             raise ValueError(result)
         return Observation.from_native_line(result[5:])
 
-    def sample(self, bus, identifier, payload):
-        result = self.request(f'sample {bus} {identifier} {payload.hex() if payload is not None else "-"}')
+    def sample(self, bus, identifier, payload, flags=0):
+        wire_flags = f'{flags} ' if 'rx_profile' in self.configuration else ''
+        result = self.request(f'sample {bus} {identifier} {wire_flags}{payload.hex() if payload is not None else "-"}')
         if not result.startswith('data '):
             raise RuntimeError('Native project sampling rejected')
         output, *inputs = map(Observation.from_native_line, result[5:].split('|'))
@@ -106,7 +108,9 @@ def inspect_project_bundle(manifest, directory):
     descriptors = {row['name']: row for row in json.loads(catalog.export())['objects']}
     configuration = json.loads((directory / descriptor).read_bytes())
     extra = configuration.get('extra_rx', [])
-    if not isinstance(extra, list) or len(extra) > 3:
+    profile = configuration.get('rx_profile')
+    limit = DEFAULT_RX_SIGNALS if profile is None else validate_rx_profile(profile)['signal_limit']
+    if not isinstance(extra, list) or len(extra) >= limit:
         raise ValueError('Too many Host RX routes')
     routes = [configuration['rx_route'], *extra]
     input_names = ['CAN.Input', *(f'CAN.Input{index}' for index in range(2, len(routes) + 1))]
@@ -118,8 +122,8 @@ def inspect_project_bundle(manifest, directory):
     logging = json.loads((directory / manifest.logging).read_bytes())
     resources = json.loads((directory / manifest.resources).read_bytes())
     capacities = dict.fromkeys(RESOURCES, 0)
-    capacities.update(stack_bytes=4096, signal_store_bytes=384, recording_queue_bytes=8192,
-                      measurement_slots=5, telemetry_slots=5, calibration_bank_bytes=64)
+    capacities.update(stack_bytes=4096, signal_store_bytes=(MAX_RX_SIGNALS + 2) * 64, recording_queue_bytes=8192,
+                      measurement_slots=MAX_RX_SIGNALS + 1, telemetry_slots=MAX_RX_SIGNALS + 1, calibration_bank_bytes=64)
     admission = evaluate({'capacity': capacities, 'mandatory_system': dict.fromkeys(RESOURCES, 0),
                           'core_budget_ppm': dict.fromkeys(map(str, range(4)), 1_000_000)}, resources)
     if not admission['admitted']:
@@ -137,12 +141,12 @@ def inspect_project_bundle(manifest, directory):
     for name, route in zip(input_names, routes):
         definition = {key: value for key, value in route.items() if key not in {'status', 'draft_sha256'}}
         if (route['role'] != 'RX' or type(route['bus']) is not int or not 0 <= route['bus'] < 4
-                or type(route['identifier']) is not int or not 0 <= route['identifier'] <= 0x7FF
                 or route['draft_sha256'] != sha256(canonical_bytes(definition)).hexdigest()):
             raise ValueError('Host project CAN route is outside its admitted profile')
         mux_role = route['field']['role']
         mux = int(mux_role[1:]) if mux_role else None
-        expected_source = dbc_source_key(str(route['bus']), False, route['identifier'],
+        frame = route_frame(route)
+        expected_source = dbc_source_key(str(route['bus']), frame.extended, frame.identifier,
                                          route['message'], route['signal'], mux)
         if (route['source_key'] != expected_source or descriptors[name]['source_key'] != expected_source
                 or expected_source in sources):

@@ -11,6 +11,7 @@ from core.catalog.catalog import Catalog, canonical_bytes
 from core.config_compiler.runtime_bindings import compile_task_bindings
 from core.datasets.revision import Dataset
 from engineering.sysadmin.can_routes import preview_route
+from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, route_key, validate_rx_profile
 from services.deployment.manifest import DeploymentManifest
 from services.logging.plan import LoggingTable
 
@@ -55,13 +56,17 @@ def build(project):
     source = (project.parent / spec['source']).resolve()
     if not source.is_relative_to(project.parent) or source.suffix not in {'.c', '.cpp', '.cc'}:
         raise ValueError('Choose a C or C++ source inside the project directory')
-    primary = {key: spec[key] for key in ('dbc', 'bus', 'message', 'signal')}
+    profile = validate_rx_profile({
+        'signal_limit': DEFAULT_RX_SIGNALS, 'max_age_ns': 0, 'invalidate_stale': False,
+    } | spec.get('rx_profile', {}))
+    keys = {'dbc', 'bus', 'message', 'signal'}
+    primary = {key: spec[key] for key in keys} | {'fd': spec.get('fd')}
     extra = spec.get('extra_rx', [])
-    if not isinstance(extra, list) or len(extra) > 3 or any(
-            not isinstance(item, dict) or set(item) != set(primary) for item in extra):
-        raise ValueError('Admit at most three additional DBC RX selections')
-    routes = [preview_route(project.parent / item['dbc'], item['bus'], item['message'], item['signal'], 'RX')
-              for item in [primary, *extra]]
+    if not isinstance(extra, list) or len(extra) >= profile['signal_limit'] or any(
+            not isinstance(item, dict) or not keys <= item.keys() <= keys | {'fd'} for item in extra):
+        raise ValueError('DBC RX selections exceed the declared Host signal budget')
+    routes = [preview_route(project.parent / item['dbc'], item['bus'], item['message'], item['signal'], 'RX',
+                            fd=item.get('fd')) for item in [primary, *extra]]
     if len({route['source_key'] for route in routes}) != len(routes):
         raise ValueError('Duplicate DBC RX selection')
     namespace = UUID(spec['project'])
@@ -100,14 +105,24 @@ def build(project):
         return 'vclp::can::Field{' + ','.join(str(field[key]).lower()
                                              for key in ('start', 'width', 'motorola', 'signed')) + '}'
 
-    def cpp_route(key, route):
+    grouped = {}
+    for key, route in zip(inputs, routes):
+        frame = route_frame(route)
         field = route['field']
         selector = cpp_field(route['selector']) if route['selector'] else 'std::nullopt'
         mux = int(field['role'][1:]) if field['role'] else 'std::nullopt'
         signal = (f'vclp::can::Signal{{{tokens[key] & 65535},{cpp_field(field)},'
                   f'{field["factor"]!r},{field["offset"]!r},{mux}}}')
-        return (f'routes.emplace_back(store,1,1,{route["bus"]},{route["identifier"]},false,'
-                f'{selector},std::vector<vclp::can::Signal>{{{signal}}});\n')
+        grouped.setdefault((*route_key(route['bus'], frame), len(frame.payload), selector), []).append(signal)
+
+    route_code = [
+        f'routes.emplace_back(store,1,1,{bus},{identifier},{str(extended).lower()},'
+        f'{selector},std::vector<vclp::can::Signal>{{{",".join(signals)}}});\n'
+        for (bus, identifier, extended, _fd, _dlc, _length, selector), signals in grouped.items()
+    ]
+    wire_code = [f'{{{length},{str(fd).lower()}}}' for _, _, _, fd, _, length, _ in grouped]
+    first = route_frame(routes[0])
+    flags = int(first.extended) | (4 if first.fd else 0)
 
     (directory / 'project_bindings.hpp').write_text(
         'using vclp::runtime::Binding;\ninline constexpr Binding project_bindings[]{\n' +
@@ -120,8 +135,13 @@ def build(project):
         f' gain_token={tokens["GAIN"]}, project_core={spec["core"]};\n' +
         f'inline constexpr uint64_t project_period_ns={period}ULL;\n' +
         f'inline constexpr unsigned project_rx_id={routes[0]["identifier"]}, project_bus={routes[0]["bus"]};\n' +
+        f'inline constexpr unsigned project_rx_flags={flags};\n' +
+        f'inline constexpr uint64_t project_max_age_ns={profile["max_age_ns"]}ULL;\n' +
+        f'inline constexpr bool project_invalidate_stale={str(profile["invalidate_stale"]).lower()};\n' +
+        'inline constexpr struct ProjectRxWire { unsigned length; bool fd; } project_wires[]{' +
+        ','.join(wire_code) + '};\n' +
         'inline void bind_project_routes(vclp::signal_store::Store& store, std::vector<vclp::can::RxRoute>& routes) {\n' +
-        ''.join(cpp_route(key, route) for key, route in zip(inputs, routes)) + '}\n' +
+        ''.join(route_code) + '}\n' +
         f'inline constexpr double project_gain={float(spec["gain"])!r};\n' +
         'inline constexpr vclp::runtime::ParameterRevision project_revision{' +
         ','.join(map(str, bytes.fromhex(dataset.identity))) + '};\n')
@@ -140,7 +160,7 @@ def build(project):
 
     firmware = artifact((directory / 'project-host').read_bytes())
     configuration = canonical_bytes({'schema': 1, 'firmware': firmware, 'can_tx': False,
-                                     'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
+                                     'rx_profile': profile, 'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
     (directory / 'project-config.json').write_bytes(configuration)
     demand = dict.fromkeys(RESOURCES, 0)
     demand.update(stack_bytes=4096, signal_store_bytes=len(ids) * 64, recording_queue_bytes=8192,

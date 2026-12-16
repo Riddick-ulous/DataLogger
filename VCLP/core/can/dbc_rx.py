@@ -65,17 +65,29 @@ def compile_message(source, message):
     return identifier, length, fields, limits
 
 
-def compile_route(source, message, signal):
-    """Select one standard DLC8 RX scalar, with optional single-level mux."""
+def compile_rx_signal(source, message, signal, *, fd=None):
+    """Select one scalar with an exact Classic or FD wire profile."""
+    from core.can.frame import CanFrame, DLC_LENGTHS
+
     identifier, length, fields, _ = compile_message(source, message)
     if signal not in fields:
         raise ValueError("DBC route not found")
-    if identifier > 0x7FF or length != 8:
-        raise ValueError("this generator supports standard DLC8 destinations")
+    if length not in DLC_LENGTHS:
+        raise ValueError("DBC length does not match an admitted DLC")
+    frame = CanFrame(identifier & 0x7fffffff, bytes(length), DLC_LENGTHS.index(length),
+                     extended=bool(identifier & 0x80000000), fd=length > 8 if fd is None else fd)
     value = fields[signal]
     selectors = [field for field in fields.values() if field.role == "M"]
     if value.role == "M" or (value.role and
             (len(selectors) != 1 or selectors[0].signed or
              int(value.role[1:]) >= 1 << selectors[0].width)):
         raise ValueError("invalid DBC multiplexer")
-    return identifier, selectors[0] if value.role else None, value
+    return frame, selectors[0] if value.role else None, value
+
+
+def compile_route(source, message, signal):
+    """Select one standard DLC8 RX scalar for the legacy Host fixture."""
+    frame, selector, field = compile_rx_signal(source, message, signal, fd=False)
+    if frame.extended or frame.dlc != 8:
+        raise ValueError("this generator supports standard DLC8 destinations")
+    return frame.identifier, selector, field

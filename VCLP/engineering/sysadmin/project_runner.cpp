@@ -48,16 +48,22 @@ public:
     }
 
     bool frame(std::string_view payload, bool status_line, bool snapshot = false,
-               unsigned bus = project_bus, unsigned id = project_rx_id) {
+               unsigned bus = project_bus, unsigned id = project_rx_id,
+               unsigned flags = project_rx_flags) {
         const auto next = time + project_period_ns;
         if (payload != "-") {
+            if (payload.empty() || payload.size() > 128 || payload.size() % 2) return false;
+            const auto length = static_cast<std::uint8_t>(payload.size() / 2);
+            const bool fd = (flags & 4) != 0;
             vclp::can::Frame frame{.id = id, .sequence = sequence + 1,
                                   .source_ns = next, .rx_ns = next,
-                                  .bus = static_cast<std::uint8_t>(bus), .length = 8, .quality = 1};
+                                  .bus = static_cast<std::uint8_t>(bus), .length = length, .quality = 1,
+                                  .extended = (flags & 1) != 0};
             if (!hex_bytes(payload, std::span(frame.payload).first(frame.length))) return false;
             bool decoded = false;
-            for (auto& route : routes) {
-                const auto outcome = route.decode(frame);
+            for (std::size_t i = 0; i < routes.size(); ++i) {
+                if (project_wires[i].length != length || project_wires[i].fd != fd) continue;
+                const auto outcome = routes[i].decode(frame);
                 decoded |= outcome == vclp::can::Result::decoded;
             }
             if (!snapshot && !decoded) return false;
@@ -85,8 +91,10 @@ public:
                     if (!store.read(slot, input) || input.generation != 1) {
                         input = {};
                         input.type = 10;
-                    } else if (input.source_ns < time) {
+                    } else if (time - input.source_ns > project_max_age_ns) {
                         input.quality |= vclp::signal_store::kQualityStale;
+                        if (project_invalidate_stale)
+                            input.quality &= ~vclp::signal_store::kQualityValid;
                     }
                     std::putchar('|');
                     print_row(*report, 0, slot, input, std::nullopt);
@@ -176,13 +184,14 @@ int serve(ProjectRuntime& project) {
         std::istringstream request{std::string(input)};
         std::string command, base, target, extra;
         std::uint64_t bits;
-        unsigned bus, id;
+        unsigned bus, id, flags;
         request >> command;
         if (command == "quit" && !(request >> extra)) break;
         if (command == "frame" && request >> base && !(request >> extra)) {
             if (!project.frame(base, true)) std::puts("frame rejected");
-        } else if (command == "sample" && request >> bus >> id >> base && !(request >> extra)) {
-            if (bus >= 4 || id > 0x7ff || !project.frame(base, true, true, bus, id)) std::puts("frame rejected");
+        } else if (command == "sample" && request >> bus >> id >> flags >> base && !(request >> extra)) {
+            if (bus >= 4 || (flags & ~13U) || id > ((flags & 1) ? 0x1fffffffU : 0x7ffU) ||
+                !project.frame(base, true, true, bus, id, flags)) std::puts("frame rejected");
         } else if (command == "prepare" && request >> base >> target >> bits && !(request >> extra)) {
             std::puts(project.prepare(base, target, bits) ? "cal 0" : "cal rejected");
         } else if (command == "activate" && !(request >> extra)) {
