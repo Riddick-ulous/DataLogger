@@ -10,6 +10,11 @@
 
 namespace vclp::scheduler {
 
+struct InputFreshness {
+    std::uint64_t max_age_ns;
+    bool invalidate_stale;
+};
+
 // Host-local task input view. Each slot is coherent and fenced by its admitted
 // producer generation, which defaults to the task's deployment generation.
 class TaskSnapshot {
@@ -42,6 +47,12 @@ public:
         return true;
     }
 
+    bool set_freshness(InputFreshness policy) noexcept {
+        if (active_) return false;
+        freshness_ = policy;
+        return true;
+    }
+
     void begin(std::uint64_t now_ns = 0) noexcept {
         for (std::size_t i = 0; i < slots_.size(); ++i) {
             signal_store::Value value;
@@ -54,6 +65,13 @@ public:
                     values_[i] = signal_store::evaluate_replacement(value, candidate, now_ns).effective;
                 } else {
                     values_[i] = value;
+                }
+                auto& effective = *values_[i];
+                if (freshness_ && now_ns >= effective.source_ns &&
+                    now_ns - effective.source_ns > freshness_->max_age_ns) {
+                    effective.quality |= signal_store::kQualityStale;
+                    if (freshness_->invalidate_stale)
+                        effective.quality &= ~signal_store::kQualityValid;
                 }
             }
             else
@@ -82,6 +100,7 @@ private:
     std::vector<std::uint32_t> generations_;
     std::vector<std::optional<signal_store::Value>> values_;
     std::optional<signal_store::Replacement> replacement_;
+    std::optional<InputFreshness> freshness_;
     std::uint16_t selected_slot_ = 0;
     bool active_ = false;
 };

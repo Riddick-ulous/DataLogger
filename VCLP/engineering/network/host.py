@@ -362,7 +362,8 @@ class HostService:
             result = host.call(command, request, now=self.command_clock(), engineering=session)
             fences.setdefault(identity, context)
             return result
-        return host.call(command, request, now=self.command_clock(), engineering=session)
+        now = host.ingress_time() if authored_rx and host.independent_rx else self.command_clock()
+        return host.call(command, request, now=now, engineering=session)
 
 
 @asynccontextmanager

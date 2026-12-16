@@ -11,7 +11,8 @@ static vclp_status_t step(vclp_ctx_t* ctx) {
     const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
     vclp_value_t input = {0}, output = {0};
     double value, gain;
-    if (api->read(ctx, PROJECT_INPUT, &input) != VCLP_OK ||
+    const vclp_status_t observed = api->read(ctx, PROJECT_INPUT, &input);
+    if ((observed != VCLP_OK && observed != VCLP_STALE) ||
         api->param_read(ctx, PROJECT_GAIN, &gain, sizeof(gain)) != VCLP_OK) return VCLP_INVALID;
     memcpy(&value, &input.bits, sizeof(value));
     value *= gain;
@@ -20,7 +21,7 @@ static vclp_status_t step(vclp_ctx_t* ctx) {
     output.source_seq = ++output_sequence;
     output.generation = 1;
     output.type = 10;
-    output.quality = input.quality | (input.source_ns < output.source_ns ? 2u : 0u);
+    output.quality = input.quality;
     return api->publish(ctx, PROJECT_OUTPUT, &output);
 }
 

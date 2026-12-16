@@ -61,6 +61,10 @@ class ProjectProcess:
             raise RuntimeError('Native project input snapshot differs from admitted bindings')
         return output, inputs
 
+    def receive(self, bus, identifier, payload, flags, stamp):
+        if self.request(f'rx {bus} {identifier} {flags} {stamp} {payload.hex()}') != 'rx 0':
+            raise RuntimeError('Native project RX rejected')
+
     def revision(self):
         result = self.request('revision')
         if not result.startswith('revision '):

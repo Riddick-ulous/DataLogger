@@ -57,7 +57,6 @@ class LocalProjectDeviceTest(unittest.TestCase):
 
     def test_variable_classic_and_fd_all_buses_and_mdf(self):
         from struct import unpack
-        from engineering.network.project_host import open_project_device
 
         with TemporaryDirectory() as folder:
             root = Path(folder)
@@ -89,19 +88,6 @@ class LocalProjectDeviceTest(unittest.TestCase):
             credentials = root / 'keys.json'
             credentials.write_text(json.dumps(keys))
             rx = {'id': 801, 'dlc': 8, 'flags': 0}
-            with open_project_device(bundle['manifest'], root / 'queue.journal',
-                                     lambda actor, *_: actor == 'operator',
-                                     bytes.fromhex('0204000000000000'), variable_rx=True) as host:
-                host.call('record-start', {'path': str(root / 'overflow')}, engineering=host.engineering)
-                for _ in range(16):
-                    self.assertTrue(host.call('can-frame', rx | {'bus': 0, 'payload': '0214000000000000'},
-                                              engineering=host.engineering)['queued'])
-                self.assertEqual(host.call('can-frame', rx | {'bus': 0, 'payload': '0218000000000000'},
-                                           engineering=host.engineering), {'queued': False, 'dropped': 1})
-                host.call('frame', {})
-                self.assertEqual(host.call('status', {})['project_rx'], {'received': 2, 'queued': 15, 'dropped': 1})
-                loss = host.call('record-stop', {}, engineering=host.engineering)
-                self.assertEqual((loss['status'], loss['terminal_capture_loss']), ('INCOMPLETE', 1))
             with self.owner(root, credentials, bundle, variable_rx=True) as device:
                 with Client(device['endpoint']) as client:
                     client.hello(device, keys['operator'])
@@ -125,32 +111,37 @@ class LocalProjectDeviceTest(unittest.TestCase):
                         with self.assertRaises(RemoteError):
                             reader.call('can-frame', bus=0, payload='0214000000000000', **rx)
                     with self.assertRaisesRegex(RemoteError, 'outside'):
-                        client.call('can-frame', bus=2, payload='0214000000000000', **rx)
+                        client.call('can-frame', bus=4, payload='0214000000000000', **rx)
                     sample('CAN.Input2', lambda row, _: row['quality'] == 0)
                     client.call('record-start', name='variable')
-                    self.assertTrue(client.call('can-frame', bus=1, payload='0000fff000000000', **rx)['queued'])
+                    self.assertTrue(client.call('can-frame', bus=0, id=900, dlc=1, flags=0,
+                                                payload='ab')['accepted'])
+                    self.assertTrue(client.call('can-frame', bus=1, payload='0000fff000000000', **rx)['accepted'])
                     fresh = sample('CAN.Input2', lambda row, value: row['quality'] == 1 and value == -2)
                     stale = sample('CAN.Input2', lambda row, value: row['quality'] == 2 and value == -2)
                     self.assertEqual(stale['source_ns'], fresh['source_ns'])
                     self.assertGreater(stale['dispatch_ns'] - stale['source_ns'], 40_000_000)
                     fd_payload = '00010203040506072a4d0a0b'
                     self.assertTrue(client.call('can-frame', bus=2, id=fd_id, dlc=9, flags=13,
-                                                payload=fd_payload)['queued'])
+                                                payload=fd_payload)['accepted'])
                     first = sample('CAN.Input3', lambda row, value: row['quality'] == 1 and value == 42)
                     second = sample('CAN.Input4', lambda row, value: row['quality'] & 1 and value == 77)
                     self.assertEqual((first['source_ns'], first['source_seq']),
                                      (second['source_ns'], second['source_seq']))
                     self.assertTrue(client.call('can-frame', bus=3, id=802, dlc=2, flags=0,
-                                                payload='3412')['queued'])
+                                                payload='3412')['accepted'])
                     sample('CAN.Input5', lambda row, value: row['quality'] & 1 and value == 0x1234)
                     long_payload = bytes(range(64))
                     self.assertTrue(client.call('can-frame', bus=2, id=803, dlc=15, flags=4,
-                                                payload=long_payload.hex())['queued'])
+                                                payload=long_payload.hex())['accepted'])
                     sample('CAN.Input6', lambda row, value: row['quality'] & 1 and value == 63)
-                    self.assertTrue(client.call('can-frame', bus=0, payload='0214000000000000', **rx)['queued'])
-                    sample('CAN.Input', lambda row, value: row['quality'] & 1 and value == 6)
-                    sample('App.Output', lambda row, value: row['quality'] & 1 and value == 6)
-                    sample('App.Output', lambda row, value: row['quality'] & 1 and value == 6)
+                    sample('App.Output', lambda row, value: row['quality'] == 2 and value == 2)
+                    received = client.call('can-frame', bus=0, payload='0214000000000000', **rx)
+                    self.assertTrue(received['accepted'])
+                    recovered = sample('CAN.Input', lambda row, value: row['quality'] == 1 and value == 6)
+                    self.assertEqual(recovered['source_ns'], received['rx_ns'])
+                    self.assertGreater(recovered['dispatch_ns'], recovered['source_ns'])
+                    sample('App.Output', lambda row, value: row['quality'] == 1 and value == 6)
                     stop = client.call('record-stop')
                     self.assertEqual(stop['status'], 'COMPLETE', stop)
                     session, = client.call('session-list')
@@ -176,6 +167,7 @@ class LocalProjectDeviceTest(unittest.TestCase):
             self.assertIn(0x1234, observed['CAN.Input5'])
             self.assertIn(63, observed['CAN.Input6'])
             self.assertEqual(payloads, {
+                (0, 900, 0, 0, 0, 1, 1, b'\xab'),
                 (0, 801, 0, 0, 0, 8, 8, bytes.fromhex('0214000000000000')),
                 (1, 801, 0, 0, 0, 8, 8, bytes.fromhex('0000fff000000000')),
                 (2, fd_id, 1, 1, 1, 9, 12, bytes.fromhex(fd_payload)),
@@ -197,6 +189,47 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 if 'App.Output' in data:
                     values.update(data.get_channel_data('App.Output'))
             self.assertEqual(values, {2})
+
+    def test_ingress_and_raw_capture_between_releases_at_two_periods(self):
+        from engineering.network.project_host import open_project_device
+
+        for period in (20_000_000, 100_000_000):
+            with self.subTest(period=period), TemporaryDirectory() as folder:
+                root = Path(folder)
+                source = root / 'source'
+                source.mkdir()
+                project = create(source)
+                config = json.loads(project.read_bytes())
+                config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                              message='Intel', signal='Value',
+                              period_ns=period, log_interval_ns=period)
+                project.write_text(json.dumps(config))
+                bundle = build(project)
+                capture = root / 'capture'
+                with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                         bytes.fromhex('0204000000000000'), variable_rx=True) as host:
+                    host.call('record-start', {'path': str(capture)}, engineering=host.engineering)
+                    stamps = []
+                    for group in range(2):
+                        release = host.tick
+                        for index in range(24):
+                            stamp = release + (index + 1) * 1000
+                            frame = {'bus': 0, 'id': 801, 'dlc': 8, 'flags': 0,
+                                     'payload': bytes([2, index, 0, 0, 0, 0, 0, 0]).hex()}
+                            acknowledgment = host.call('can-frame', frame, now=stamp, engineering=host.engineering)
+                            self.assertEqual(acknowledgment['rx_ns'], stamp)
+                            stamps.append(stamp)
+                        self.assertEqual(host.tick, release)
+                        self.assertEqual(host.call('frame', {}), group + 2)
+                        self.assertEqual(host.last_samples[1].source_ns, stamps[-1])
+                    outcome = host.stop_recording()
+                    self.assertEqual(outcome['status'], 'COMPLETE', outcome)
+                recorded = []
+                for segment in sorted(capture.glob('*.mf4')):
+                    data = Mdf(str(segment), convert_after_read=False)
+                    if 'CAN_DataFrame.SourceNs' in data:
+                        recorded.extend(map(int, data.get_channel_data('CAN_DataFrame.SourceNs')))
+                self.assertEqual(recorded, stamps)
 
     @contextmanager
     def owner(self, root, credentials, bundle, *, variable_rx=False, recording=None):

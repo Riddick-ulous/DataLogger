@@ -2,6 +2,7 @@
 from collections import deque
 from contextlib import contextmanager
 from pathlib import Path
+from time import monotonic_ns
 
 from core.can.frame import CanFrame
 from core.diagnostics.core_samples import core_samples
@@ -34,17 +35,36 @@ class LocalProjectHost(HostClient):
         self.primary_frame = (primary['bus'], route_frame(primary, payload))
         self.admitted_rx = {route_key(route['bus'], route_frame(route))
                             for route in [primary, *process.configuration.get('extra_rx', [])]}
+        self.admitted_buses = {route[0] for route in self.admitted_rx}
         self.variable_rx = variable_rx
+        self.independent_rx = process.configuration.get('independent_rx') is True
+        self.release_wall_ns = monotonic_ns()
+        self.last_rx_ns = 0
         self.rx_queue = deque()
         self.rx_dropped = 0
         self.recording_rx_drops = 0
         self.last_samples = ()
-        if variable_rx:
+        if variable_rx and not self.independent_rx:
             self.rx_queue.append(self.primary_frame)
         self.tick_interval = process.period / 1e9
 
     def core_diagnostics(self):
         return core_samples({}, self.tick)
+
+    def ingress_time(self):
+        elapsed = max(0, monotonic_ns() - self.release_wall_ns)
+        return self.tick + min(elapsed, self.bank.period - 1)
+
+    def capture_rx(self, bus, frame, stamp):
+        self.seq += 1
+        self.last_rx_ns = stamp
+        raw = RawFrame(self.boot, bus, self.seq, 0, stamp, stamp,
+                       1, frame.payload, frame.fd, frame.brs, frame.identifier, frame.dlc, frame.extended)
+        self.can_observer.observe(raw, None)
+        if self.writer:
+            self.record_raw.append(raw)
+            if len(self.record_raw) >= 128:
+                self.flush_recording()
 
     def call(self, cmd, args, *, now=None, engineering=None):
         if cmd == 'can-frame' and self.variable_rx:
@@ -55,8 +75,15 @@ class LocalProjectHost(HostClient):
                 raise ValueError('Frame is outside the admitted passive RX routes')
             frame = CanFrame(args['id'], bytes.fromhex(payload), args['dlc'],
                              extended=bool(flags & 1), fd=bool(flags & 4), brs=bool(flags & 8))
-            if route_key(bus, frame) not in self.admitted_rx:
+            if (bus not in self.admitted_buses if self.independent_rx
+                    else route_key(bus, frame) not in self.admitted_rx):
                 raise ValueError('Frame is outside the admitted passive RX routes')
+            if self.independent_rx:
+                stamp = self.ingress_time() if now is None else now
+                wire = flags & 5
+                self.bank.receive(bus, frame.identifier, frame.payload, wire, stamp)
+                self.capture_rx(bus, frame, stamp)
+                return {'accepted': True, 'rx_ns': stamp, 'dropped': self.rx_dropped}
             if len(self.rx_queue) >= 16:
                 self.rx_dropped += 1
                 if self.writer:
@@ -67,7 +94,11 @@ class LocalProjectHost(HostClient):
         if cmd == 'frame':
             bus, frame = self.primary_frame
             if self.variable_rx:
-                bus, frame = self.rx_queue.popleft() if self.rx_queue else (bus, None)
+                if self.independent_rx:
+                    # One primary frame verifies startup. Later releases run independently.
+                    frame = None if self.tick else frame
+                else:
+                    bus, frame = self.rx_queue.popleft() if self.rx_queue else (bus, None)
             if self.snapshots:
                 flags = (int(frame.extended) | (4 if frame.fd else 0)) if frame else 0
                 row, inputs = self.bank.sample(bus, frame.identifier if frame else 0,
@@ -75,6 +106,7 @@ class LocalProjectHost(HostClient):
             else:
                 row, inputs = self.bank.frame(frame.payload), ()
             self.tick = row.dispatch_ns
+            self.release_wall_ns = monotonic_ns()
             if (row.boot.hex(), row.generation, row.slot) != (self.boot, 1, self.primary_slot):
                 raise RuntimeError('Native project publication context changed')
             self.last_samples = (row, *inputs)
@@ -82,14 +114,7 @@ class LocalProjectHost(HostClient):
                 self.acquisition.publish((self.boot, 1), self.measurement_routes[sample.slot],
                                          sample.source_ns, sample, now_ns=self.tick)
             if frame is not None:
-                self.seq += 1
-                raw = RawFrame(self.boot, bus, self.seq, 0, self.tick, self.tick,
-                               1, frame.payload, frame.fd, frame.brs, frame.identifier, frame.dlc, frame.extended)
-                self.can_observer.observe(raw, None)
-                if self.writer:
-                    self.record_raw.append(raw)
-                    if len(self.record_raw) >= 128:
-                        self.flush_recording()
+                self.capture_rx(bus, frame, self.tick)
             self._publish_committed(row, inputs)
             return row.commit
         if cmd == 'record-start':
@@ -111,7 +136,7 @@ class LocalProjectHost(HostClient):
     def stop_recording(self, *, invalidated=False):
         if self.writer and self.recording_rx_drops:
             self.flush_recording()
-            self.writer.submit(Window(terminal_loss=self.recording_rx_drops, end_ns=self.tick))
+            self.writer.submit(Window(terminal_loss=self.recording_rx_drops, end_ns=max(self.tick, self.last_rx_ns)))
         return super().stop_recording(invalidated=invalidated)
 
 

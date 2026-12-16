@@ -57,7 +57,7 @@ def build(project):
     if not source.is_relative_to(project.parent) or source.suffix not in {'.c', '.cpp', '.cc'}:
         raise ValueError('Choose a C or C++ source inside the project directory')
     profile = validate_rx_profile({
-        'signal_limit': DEFAULT_RX_SIGNALS, 'max_age_ns': 0, 'invalidate_stale': False,
+        'signal_limit': DEFAULT_RX_SIGNALS, 'max_age_ns': period, 'invalidate_stale': False,
     } | spec.get('rx_profile', {}))
     keys = {'dbc', 'bus', 'message', 'signal'}
     primary = {key: spec[key] for key in keys} | {'fd': spec.get('fd')}
@@ -160,7 +160,7 @@ def build(project):
 
     firmware = artifact((directory / 'project-host').read_bytes())
     configuration = canonical_bytes({'schema': 1, 'firmware': firmware, 'can_tx': False,
-                                     'rx_profile': profile, 'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
+                                     'rx_profile': profile, 'independent_rx': True, 'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
     (directory / 'project-config.json').write_bytes(configuration)
     demand = dict.fromkeys(RESOURCES, 0)
     demand.update(stack_bytes=4096, signal_store_bytes=len(ids) * 64, recording_queue_bytes=8192,
