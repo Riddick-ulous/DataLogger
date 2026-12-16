@@ -225,6 +225,24 @@ Remote activation and physical qualification remain open.
 [Supervisor review vectors](sn01-authored-supervision-vectors.json) ·
 [Sprint 06 evidence](sn01-mvp-sprint06-linux.json)
 
+## Sprint 07 central runtime reuse
+
+| Area | Verified Host scope | Remaining boundary |
+| --- | --- | --- |
+| MVP-R09 / MVP-R12 | RX ingests and decodes each admitted frame on the existing owner strand. Raw Capture keeps frames without a DBC route. At 20 ms and 100 ms task periods, two groups of 24 frames were recorded with original logical ingress timestamps and only two additional task commits. | Physical CAN throughput, timing and transport remain unqualified. |
+| MVP-R10 | The central task-local input snapshot applies CAN age and invalidity before the native ABI read. Engineering Measurement and Capture use the snapshot. Verified never-received, expired and recovered values retain their appropriate source times. | General physical clock mapping and cross-target qualification remain open. |
+| Authored runtime | Three separately compiled applications exchanged actual native commits at 40, 80 and 120 ms on logical cores 0, 1 and 2. A scalar Gain edit propagated through the chain. Independent MDF reconstructed values and the primary parameter revision. | One task and one output per application. Only f64 and Boolean auxiliary outputs. Host scheduling uses integer period multiples and ordered dependencies. No physical concurrent scheduling qualification. |
+| MVP-R11 | Distinct manifest budgets cover decoded signals, Store, task bindings and execution declarations, exportable Measurement and Telemetry signals, logging rates and writer buffers. Overbooked core time is rejected before compile. | The existing Host Measurement subscription and Telemetry session caps are shared. Configurable per-application streaming quotas and deployment-target resource qualification remain open. |
+| Standalone capture | Existing authored startup and controlled finalization combine with the shared retention service. A compiled Boolean task triggered an exact logical 60-second pre-trigger and post-trigger window, verified independently. | Physical storage, trigger timing and power-off retention stay open. |
+
+Authored curves, maps and named Dataset workflows remain open. Existing
+structured calibration regressions do not qualify their integration into
+authored bundles. Remote executable activation stays fail-closed. REG-14
+remains partial.
+
+[Authored Host instructions](../../engineering/network/README.md) ·
+[Sprint 07 evidence](sn01-mvp-sprint07-linux.json)
+
 ## Physical handoff and next vertical work
 
 The service boundary is the admitted Catalog, authenticated Engineering

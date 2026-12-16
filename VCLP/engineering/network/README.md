@@ -106,24 +106,47 @@ printf '%s\n' '{"command":"can-frame","bus":0,"id":801,"dlc":8,"flags":0,"payloa
   python -m engineering.network --port 7500 --role operator --credentials /path/to/keys.json
 ```
 
-The owner processes one frame per release from a 16-frame queue.
-`status.project_rx` reports received, queued and rejected-at-capacity counts.
+Rebuilt projects accept one bounded frame per request on admitted logical
+buses. The native decoder runs at ingress, and raw Capture keeps the
+frame even when no DBC route matches. The owner stamps loopback ingress
+against its Host monotonic clock within the current logical release
+interval. `rx_ns` in the acknowledgement is that stamp. Native releases
+keep their own logical schedule. Earlier bundles still use their original
+per-release replay protocol.
+
 Subscribe to the generated Catalog signals for decoded value, quality and
-timestamps. An input without a decoded frame is invalid. An older sample
-retains its source timestamp. `rx_profile.max_age_ns` sets the age threshold
-for the Measurement and Capture snapshots. The default is zero nanoseconds
-in the logical acquisition clock. Set `rx_profile.invalidate_stale` to also
-clear the valid bit after the threshold. The generated
-application uses an independent publication sequence and propagates stale
-input to its output. Author-supplied tasks can implement a different
-quality policy using the existing ABI. Scope remains one native task and
-one scalar Gain. The injected input is loopback evidence for passive RX.
+timestamps. A CAN input without a decoded frame is invalid. The
+task-local snapshot uses the configured `rx_profile.max_age_ns` threshold,
+defaulting to the primary task period. An expired value retains its source
+timestamp and gains the stale bit. With `rx_profile.invalidate_stale`, its
+valid bit also clears. Engineering Measurement and Capture receive the
+same primary task input snapshot. Rebuild copied application templates to
+consume `VCLP_STALE` with its quality and source time.
+
+### Multiple native applications
+
+The optional `applications` list adds up to three separately compiled
+applications to the primary application. Each entry supplies a local
+`source`, `core`, `period_ns`, `execution_budget_ns`, `inputs` and an
+`output` Catalog name. Periods must be integer multiples of the primary
+period. Each application has one cyclic task and one typed output.
+The output type defaults to f64. Set `output_type` to `bool` for a native
+Boolean channel. Inputs can select CAN `INPUT` tokens, the primary
+`OUTPUT` or earlier auxiliary outputs `AUX_1`, `AUX_2` and so on.
+The Host scheduler orders simultaneous releases by core and task identity.
+Declare a producer on the same or earlier core so a dependent release can
+read its committed value. The generated per-source header exports only
+its admitted tokens and task ID. The primary application retains its
+scalar Gain parameter.
 
 For unattended capture, add `--project-recording NAME` and choose an unused
 name in the recording root. The owner uses the project's Logging Table
-before accepting connections. Normal SIGTERM shutdown finalizes the
-session. Queue rejects during capture and RX frames still queued at shutdown
-are reported as terminal capture loss.
+before accepting connections. An optional `--project-recording-profile`
+JSON file supplies `retention` and `trigger_rules` using the existing
+retention schema. Select an admitted Boolean publication for an automatic
+trigger. Normal SIGTERM shutdown finalizes the session. The standalone
+qualification uses a logical-time 60-second pre-trigger and 60-second
+post-trigger window.
 
 ## Staging an authored project on a running owner
 

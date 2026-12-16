@@ -1,5 +1,44 @@
 # Implementation status — Run 001
 
+## SN01 MVP Sprint 07
+
+**CONNECTED HOST PASS** on `cf2bc32a72ae6e9c102c79cf072631b550fda090` for
+independent authored CAN ingress, aligned task snapshot quality and the
+multi-application Host profile. The native owner recorded 48 frames over
+two inter-release intervals at each of 20 ms and 100 ms. The decoded
+Signal Store and independent raw MDF evidence retained the ingress
+timestamp. Frames without a matching DBC route were verified in raw
+Capture. Native task reads, Measurement and Capture used the admitted CAN
+freshness policy. Independent MDF verified valid and invalid observations.
+
+Three compiled native applications ran at 40, 80 and 120 ms on three
+logical cores using separate StaticLoaders and StoreReceivers on the
+central HostScheduler. The chain changed from 2, 20 and 23 to 6, 60 and
+63 after a live scalar Gain edit. Independent MDF readback confirmed the
+values and primary parameter revision digests. The builder rejected an
+overbooked core before compiling.
+
+A compiled Boolean application triggered a full logical 60-second
+pre-trigger and 60-second post-trigger recording through the shared
+retention service. All 121 retained observations were independently read.
+An early trigger followed by shutdown produced INCOMPLETE. The Host
+profile keeps the continuous recording startup check with no connected
+Engineering session.
+
+MVP-R11 remains partial because streaming session caps are shared.
+Authored curves, maps and named Dataset workflows remain open. Remote
+activation stays fail-closed. REG-14 remains partial and physical
+qualification requirements remain in force.
+
+The pinned qualification passed 26 CTests with the Function Library, 21
+without it, 172 Python tests including 43 Engineering tests, and all 53
+frozen Function Library tests. Plan, policy, structured Calibration,
+XCPlite, resource admission, the three REG-16 paths and selective REG-14
+passed in their respective Host scopes.
+
+[Readiness matrix](sn01-mvp-readiness.md) ·
+[Machine-readable evidence](sn01-mvp-sprint07-linux.json)
+
 ## SN01 MVP Sprint 06
 
 **CONNECTED HOST PASS** for the expanded authored CAN logger on
