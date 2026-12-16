@@ -134,6 +134,8 @@ class HostService:
                         self.peer.measured.acknowledge(self.peer.bridge, "5", "fault", self.host.tick)
             except (OSError, RuntimeError, ValueError) as error:
                 self.fault = str(error)
+                if project_interval is not None and self.host.writer:
+                    self.host.writer.fail_input(error)
             await asyncio.sleep(interval)
 
     async def client(self, reader, writer):
@@ -438,6 +440,8 @@ async def run(args, credentials):
             owners.callback(peer.close)
         service = HostService(host, args.root, credentials, deployment, peer,
                               command_clock=(lambda: host.tick) if args.trusted_local_project else None)
+        if args.project_recording:
+            service.dispatch(host.engineering, None, "record-start", {"name": args.project_recording})
         capabilities = {"measurement", "calibration", "recording", "diagnostics"}
         if args.passive_can_demo or args.trusted_local_project:
             if host.can_observer is None:
@@ -478,7 +482,9 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--trusted-local-project", type=Path,
                         help="boot an explicitly trusted local Host manifest")
-    parser.add_argument("--project-rx-payload", help="eight hexadecimal stimulus bytes for the authored RX route")
+    parser.add_argument("--project-rx-payload", help="hexadecimal startup stimulus for the primary authored RX route")
+    parser.add_argument("--project-recording", metavar="NAME",
+                        help="begin a new recording with the authored Logging Table before serving clients")
     parser.add_argument("--project-variable-rx", action="store_true",
                         help="use startup payload once and accept admitted loopback CAN RX frames")
     args = parser.parse_args()
@@ -487,8 +493,8 @@ def main():
     if args.trusted_local_project:
         if not args.project_rx_payload or args.deployment_profile or args.peer_demo or args.passive_can_demo or args.enable_stimulation:
             parser.error("Choose a project RX payload and use the local project owner on its own")
-    elif args.project_rx_payload or args.project_variable_rx:
-        parser.error("--project-rx-payload requires --trusted-local-project")
+    elif args.project_rx_payload or args.project_variable_rx or args.project_recording:
+        parser.error("Authored project options require --trusted-local-project")
     credentials = json.loads(args.credentials.read_bytes())
     if (not isinstance(credentials, dict) or set(credentials) != {"operator", "reader"}
             or any(not isinstance(key, str) or len(key) < 24 for key in credentials.values())

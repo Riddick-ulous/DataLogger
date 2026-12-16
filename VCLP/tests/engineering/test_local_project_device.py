@@ -71,15 +71,18 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 ' SG_ A : 64|8@1+ (1,0) [0|255] "" ECU\n'
                 ' SG_ B : 72|8@1+ (1,0) [0|255] "" ECU\n'
                 'BO_ 802 Short: 2 ECU\n'
-                ' SG_ Value : 0|16@1+ (1,0) [0|65535] "" ECU\n')
+                ' SG_ Value : 0|16@1+ (1,0) [0|65535] "" ECU\n'
+                'BO_ 803 Long: 64 ECU\n'
+                ' SG_ Last : 504|8@1+ (1,0) [0|255] "" ECU\n')
             spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()), message='Intel', signal='Value',
                         period_ns=40_000_000, log_interval_ns=40_000_000,
-                        rx_profile={'signal_limit': 5, 'max_age_ns': 40_000_000, 'invalidate_stale': True},
+                        rx_profile={'signal_limit': 6, 'max_age_ns': 40_000_000, 'invalidate_stale': True},
                         extra_rx=[{'dbc': str(Path('tests/runtime/dbc/bus1.dbc').resolve()),
                                    'bus': 1, 'message': 'Motorola', 'signal': 'Value'},
                                   {'dbc': 'formats.dbc', 'bus': 2, 'message': 'FD', 'signal': 'A'},
                                   {'dbc': 'formats.dbc', 'bus': 2, 'message': 'FD', 'signal': 'B'},
-                                  {'dbc': 'formats.dbc', 'bus': 3, 'message': 'Short', 'signal': 'Value'}])
+                                  {'dbc': 'formats.dbc', 'bus': 3, 'message': 'Short', 'signal': 'Value'},
+                                  {'dbc': 'formats.dbc', 'bus': 2, 'message': 'Long', 'signal': 'Last'}])
             project.write_text(json.dumps(spec))
             bundle = build(project)
             keys = {'operator': 'local-project-operator-key', 'reader': 'local-project-reader-test'}
@@ -89,6 +92,7 @@ class LocalProjectDeviceTest(unittest.TestCase):
             with open_project_device(bundle['manifest'], root / 'queue.journal',
                                      lambda actor, *_: actor == 'operator',
                                      bytes.fromhex('0204000000000000'), variable_rx=True) as host:
+                host.call('record-start', {'path': str(root / 'overflow')}, engineering=host.engineering)
                 for _ in range(16):
                     self.assertTrue(host.call('can-frame', rx | {'bus': 0, 'payload': '0214000000000000'},
                                               engineering=host.engineering)['queued'])
@@ -96,6 +100,8 @@ class LocalProjectDeviceTest(unittest.TestCase):
                                            engineering=host.engineering), {'queued': False, 'dropped': 1})
                 host.call('frame', {})
                 self.assertEqual(host.call('status', {})['project_rx'], {'received': 2, 'queued': 15, 'dropped': 1})
+                loss = host.call('record-stop', {}, engineering=host.engineering)
+                self.assertEqual((loss['status'], loss['terminal_capture_loss']), ('INCOMPLETE', 1))
             with self.owner(root, credentials, bundle, variable_rx=True) as device:
                 with Client(device['endpoint']) as client:
                     client.hello(device, keys['operator'])
@@ -111,7 +117,7 @@ class LocalProjectDeviceTest(unittest.TestCase):
                             sleep(.01)
                         self.fail(f'No matching native observation for {name}')
 
-                    names = ('CAN.Input', 'CAN.Input2', 'CAN.Input3', 'CAN.Input4', 'CAN.Input5', 'App.Output')
+                    names = ('CAN.Input', 'CAN.Input2', 'CAN.Input3', 'CAN.Input4', 'CAN.Input5', 'CAN.Input6', 'App.Output')
                     for name in names:
                         client.call('subscribe', object_id=objects[name])
                     with Client(device['endpoint']) as reader:
@@ -137,6 +143,10 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     self.assertTrue(client.call('can-frame', bus=3, id=802, dlc=2, flags=0,
                                                 payload='3412')['queued'])
                     sample('CAN.Input5', lambda row, value: row['quality'] & 1 and value == 0x1234)
+                    long_payload = bytes(range(64))
+                    self.assertTrue(client.call('can-frame', bus=2, id=803, dlc=15, flags=4,
+                                                payload=long_payload.hex())['queued'])
+                    sample('CAN.Input6', lambda row, value: row['quality'] & 1 and value == 63)
                     self.assertTrue(client.call('can-frame', bus=0, payload='0214000000000000', **rx)['queued'])
                     sample('CAN.Input', lambda row, value: row['quality'] & 1 and value == 6)
                     sample('App.Output', lambda row, value: row['quality'] & 1 and value == 6)
@@ -164,19 +174,37 @@ class LocalProjectDeviceTest(unittest.TestCase):
             self.assertIn(42, observed['CAN.Input3'])
             self.assertIn(77, observed['CAN.Input4'])
             self.assertIn(0x1234, observed['CAN.Input5'])
+            self.assertIn(63, observed['CAN.Input6'])
             self.assertEqual(payloads, {
                 (0, 801, 0, 0, 0, 8, 8, bytes.fromhex('0214000000000000')),
                 (1, 801, 0, 0, 0, 8, 8, bytes.fromhex('0000fff000000000')),
                 (2, fd_id, 1, 1, 1, 9, 12, bytes.fromhex(fd_payload)),
                 (3, 802, 0, 0, 0, 2, 2, bytes.fromhex('3412')),
+                (2, 803, 0, 1, 0, 15, 64, long_payload),
             })
+            standalone = root / 'device' / 'recordings' / 'standalone'
+            with self.owner(root, credentials, bundle, recording='standalone'):
+                # The device starts and advances capture without an Engineering session.
+                deadline = monotonic() + 4
+                while len(tuple(standalone.glob('*.mf4'))) < 3 and monotonic() < deadline:
+                    sleep(.02)
+                self.assertGreaterEqual(len(tuple(standalone.glob('*.mf4'))), 3)
+            status = json.loads((standalone / 'capture_status.json').read_bytes())
+            self.assertEqual(status['status'], 'COMPLETE', status)
+            values = set()
+            for segment in standalone.glob('*.mf4'):
+                data = Mdf(str(segment), convert_after_read=False)
+                if 'App.Output' in data:
+                    values.update(data.get_channel_data('App.Output'))
+            self.assertEqual(values, {2})
 
     @contextmanager
-    def owner(self, root, credentials, bundle, *, variable_rx=False):
+    def owner(self, root, credentials, bundle, *, variable_rx=False, recording=None):
         with subprocess.Popen([sys.executable, '-m', 'engineering.network.host', '--root',
                                str(root / 'device'), '--credentials', str(credentials),
                                '--authored-project-staging', '--trusted-local-project', bundle['manifest'],
                                '--project-rx-payload', '0204000000000000',
+                               *(['--project-recording', recording] if recording else []),
                                *(['--project-variable-rx'] if variable_rx else [])],
                               stdout=subprocess.PIPE, text=True) as host:
             try:

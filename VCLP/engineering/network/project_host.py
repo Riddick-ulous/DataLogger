@@ -12,6 +12,7 @@ from engineering.sysadmin.rx_profile import MAX_RX_SIGNALS, route_frame, route_k
 from services.calibration.journal import FileJournal
 from services.capture.raw import RawFrame
 from services.logging.plan import LoggingTable
+from services.mdf.segment_writer import Window
 
 
 class LocalProjectHost(HostClient):
@@ -36,6 +37,7 @@ class LocalProjectHost(HostClient):
         self.variable_rx = variable_rx
         self.rx_queue = deque()
         self.rx_dropped = 0
+        self.recording_rx_drops = 0
         self.last_samples = ()
         if variable_rx:
             self.rx_queue.append(self.primary_frame)
@@ -57,6 +59,8 @@ class LocalProjectHost(HostClient):
                 raise ValueError('Frame is outside the admitted passive RX routes')
             if len(self.rx_queue) >= 16:
                 self.rx_dropped += 1
+                if self.writer:
+                    self.recording_rx_drops += 1
                 return {'queued': False, 'dropped': self.rx_dropped}
             self.rx_queue.append((bus, frame))
             return {'queued': True, 'dropped': self.rx_dropped}
@@ -93,6 +97,7 @@ class LocalProjectHost(HostClient):
             if 'retention' in args or 'trigger_rules' in args:
                 raise ValueError('This Host project profile admits continuous recording')
             result = super().call(cmd, args, now=self.tick, engineering=engineering)
+            self.recording_rx_drops = 0
             samples = tuple(row for row in self.last_samples if not row.parameter_revision
                             or row.parameter_revision.hex() == self.service.active.identity)
             self._record_samples(self.logging_capture.observe(samples, self.tick))
@@ -102,6 +107,12 @@ class LocalProjectHost(HostClient):
             return super().call(cmd, args, now=self.tick, engineering=engineering) | {
                 'project_rx': {'received': self.seq, 'queued': len(self.rx_queue), 'dropped': self.rx_dropped}}
         return super().call(cmd, args, now=self.tick, engineering=engineering)
+
+    def stop_recording(self, *, invalidated=False):
+        if self.writer and self.recording_rx_drops:
+            self.flush_recording()
+            self.writer.submit(Window(terminal_loss=self.recording_rx_drops, end_ns=self.tick))
+        return super().stop_recording(invalidated=invalidated)
 
 
 @contextmanager
@@ -113,4 +124,6 @@ def open_project_device(manifest, journal, authorize, payload, variable_rx=False
         try:
             yield host
         finally:
+            if host.writer:
+                host.recording_rx_drops += len(host.rx_queue)
             host.stop_recording()
