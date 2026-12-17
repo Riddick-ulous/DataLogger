@@ -460,6 +460,12 @@ async def run(args, credentials):
             owners.callback(peer.close)
         service = HostService(host, args.root, credentials, deployment, peer,
                               command_clock=(lambda: host.tick) if args.trusted_local_project else None)
+        authored_record = (host.bank.configuration.get('operation', {}).get('auto_record')
+                           if args.trusted_local_project else None)
+        if authored_record and not args.project_recording:
+            options = {key: value for key, value in authored_record.items() if key != 'prefix'}
+            name = f"{authored_record['prefix']}-{host.boot}"
+            service.dispatch(host.engineering, None, "record-start", {"name": name, **options})
         if args.project_recording:
             options = {}
             if args.project_recording_profile:

@@ -48,16 +48,18 @@ class WorkingCalibration(FileJournal):
             self.write(path, dataset.serialized)
         self.artifact(dataset.identity)
 
-    def startup(self, manifest, catalog, bundle):
+    def startup(self, manifest, catalog, bundle, configuration):
         self.catalog = catalog
         binding = {'deployment': manifest.identity, 'catalog': catalog.sha256}
         context = self.root / 'context.json'
+        if context.is_symlink() or self.path.is_symlink():
+            raise ValueError('Invalid Working Calibration storage')
         if context.exists():
-            if context.is_symlink() or context.stat().st_size > 512:
+            if context.stat().st_size > 512:
                 raise ValueError('Invalid Working Calibration deployment anchor')
-            if self.path.is_symlink() or (self.path.exists() and not self.path.is_file()):
-                raise ValueError('Invalid Working Calibration audit')
-            if self.path.exists() and self.path.stat().st_size > self.BYTE_LIMIT:
+            if not self.path.is_file():
+                raise RuntimeError('Working Calibration IN_DOUBT; deployment audit is missing')
+            if self.path.stat().st_size > self.BYTE_LIMIT:
                 raise ValueError('Working Calibration audit exceeds its admitted size')
             saved = json.loads(context.read_bytes())
             if not isinstance(saved, dict) or set(saved) != {*binding, 'initial'} or any(
@@ -74,15 +76,17 @@ class WorkingCalibration(FileJournal):
                 raise RuntimeError('Working Calibration IN_DOUBT; legacy audit has no deployment anchor')
             self.root.mkdir(exist_ok=True)
             _sync_directory(self.root.parent)
-            active = self.selected(bundle)
+            initial_name = self.selection or configuration.get('operation', {}).get('initial_dataset')
+            active = self.selected(bundle, initial_name)
             self.save_candidate(active)
             self.history = {active.identity: active}
+            self.write(self.path, b'')
             self.write(context, json.dumps(binding | {'initial': active.identity}).encode())
-        if self.selection is not None and active.identity != self.selected(bundle).identity:
+        if self.selection is not None and active.identity != self.selected(bundle, self.selection).identity:
             raise ValueError('Startup Dataset differs from the verified Working Calibration')
         return active
 
-    def selected(self, bundle):
-        if self.selection in (None, 'bundle'):
+    def selected(self, bundle, name):
+        if name in (None, 'bundle'):
             return bundle
-        return NamedDatasets(self.path.parent / 'datasets', self.catalog).load(self.selection, {})
+        return NamedDatasets(self.path.parent / 'datasets', self.catalog).load(name, {})

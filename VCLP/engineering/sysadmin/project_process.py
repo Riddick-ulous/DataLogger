@@ -19,6 +19,7 @@ from engineering.sysadmin.application_profile import (
     task_profiles, validate_applications,
 )
 from engineering.sysadmin.calibration_profile import MAX_PARAMETERS, parameter_words, structured_layouts
+from engineering.sysadmin.operation_profile import validate_operation
 from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, validate_rx_profile
 from engineering.sysadmin.streaming_profile import streaming_profile
 from services.mdf.committed import Observation
@@ -237,6 +238,10 @@ def inspect_project_bundle(manifest, directory):
                 or expected_source in sources):
             raise ValueError('Host project CAN route differs from its Catalog source')
         sources.add(expected_source)
+    exports = {item['object_id']: item['token'] & 0xFFFF
+               for group in [configuration, *artifacts] for item in group['bindings']['bindings']
+               if item['writable']}
+    validate_operation(configuration.get('operation', {}), catalog, exports)
     return ProjectConfiguration(catalog, dataset, gain, configuration, logging, period)
 
 
@@ -259,7 +264,7 @@ def open_local_project(manifest_path, startup=None):
             if file_digest(stream, 'sha256').hexdigest() != digest:
                 raise ValueError(f'Host project component failed verification: {name}')
     project = inspect_project_bundle(manifest, directory)
-    active = startup(manifest, project.catalog, project.dataset) if startup else project.dataset
+    active = startup(manifest, project.catalog, project.dataset, project.descriptor) if startup else project.dataset
     deferred = project.descriptor.get('deferred_start') is True
     if active.identity != project.dataset.identity and not deferred:
         raise ValueError('Bundle lacks native startup calibration support')

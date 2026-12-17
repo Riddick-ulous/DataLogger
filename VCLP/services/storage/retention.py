@@ -22,17 +22,22 @@ class RetentionProfile:
     manifest_bytes: ClassVar[int] = 18 * 1024 * 1024
 
     @classmethod
-    def admit(cls, definition, parent):
+    def parse(cls, definition):
         keys = {'bytes', 'bytes_per_second', 'event_slots'}
         if not isinstance(definition, dict) or set(definition) != keys:
             raise ValueError('Invalid host retention profile')
         if any(type(n) is not int or n <= 0 for n in definition.values()):
             raise ValueError('Invalid host retention capacity')
         profile = cls(**definition)
-        if (profile.bytes > 2**40
-                or (profile.bytes + profile.bytes_per_second + profile.artifact_bytes + profile.manifest_bytes
-                    > disk_usage(parent).free)
-                or profile.bytes < 62 * profile.bytes_per_second or profile.event_slots > 16):
+        if (profile.bytes > 2**40 or profile.bytes < 62 * profile.bytes_per_second or profile.event_slots > 16):
+            raise ValueError('Insufficient rolling retention reservation')
+        return profile
+
+    @classmethod
+    def admit(cls, definition, parent):
+        profile = cls.parse(definition)
+        if (profile.bytes + profile.bytes_per_second + profile.artifact_bytes + profile.manifest_bytes
+                > disk_usage(parent).free):
             raise ValueError('Insufficient rolling retention reservation')
         return profile
 

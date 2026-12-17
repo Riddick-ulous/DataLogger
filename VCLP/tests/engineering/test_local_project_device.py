@@ -407,17 +407,21 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
                           applications=[{'source': 'trigger.c', 'core': 1, 'period_ns': second,
                                          'execution_budget_ns': 10_000, 'inputs': ['OUTPUT'],
                                          'output': 'Trigger.Active', 'output_type': 'bool'}])
+            retention = {'bytes': 192 * 256 * 1024, 'bytes_per_second': 256 * 1024, 'event_slots': 1}
+            config['operation'] = {'initial_dataset': 'bundle', 'auto_record': {
+                'prefix': 'vehicle', 'retention': retention,
+                'trigger_rules': [{'id': 'level', 'condition': 'AUX_1', 'mode': 'rising',
+                                   'debounce_ns': 0, 'holdoff_ns': second}],
+            }}
             project.write_text(json.dumps(config))
             bundle = build(project)
             capture = root / 'triggered'
             with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
                                      bytes.fromhex('0204000000000000'), variable_rx=True) as host:
-                condition = next(obj for obj in host.bank.record_outputs
-                                 if host.bank.catalog.resolve(host.bank.catalog.handle(obj))['name'] == 'Trigger.Active')
-                retention = {'bytes': 192 * 256 * 1024, 'bytes_per_second': 256 * 1024, 'event_slots': 1}
-                rules = [{'id': 'level', 'condition': condition, 'mode': 'rising',
-                          'debounce_ns': 0, 'holdoff_ns': second}]
-                host.call('record-start', {'path': str(capture), 'retention': retention, 'trigger_rules': rules})
+                operation = host.bank.configuration['operation']['auto_record']
+                self.assertEqual(operation['retention'], config['operation']['auto_record']['retention'])
+                host.call('record-start', {'path': str(capture), 'retention': operation['retention'],
+                                           'trigger_rules': operation['trigger_rules']})
                 for release in range(2, 128):
                     payload = '0214000000000000' if 61 <= release < 64 or release >= 66 else '0204000000000000'
                     frame = {'bus': 0, 'id': 801, 'dlc': 8, 'flags': 0, 'payload': payload}
@@ -455,6 +459,26 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
                 host.writer.queue.join()
                 self.assertEqual(host.stop_recording()['status'], 'INCOMPLETE')
             self.assertEqual(open_session(early).metadata['retention']['events']['early']['status'], 'COLLECTING')
+
+            # The deployed profile starts capture on each actual owner boot.
+            # No client is needed to start or finalize it.
+            keys = {'operator': 'local-project-operator-key', 'reader': 'local-project-reader-test'}
+            credentials = root / 'keys.json'
+            credentials.write_text(json.dumps(keys))
+            with self.owner(root, credentials, bundle) as first:
+                pass
+            with self.owner(root, credentials, bundle) as second_boot:
+                self.assertNotEqual(first['boot'], second_boot['boot'])
+                with Client(second_boot['endpoint']) as client:
+                    client.hello(second_boot, keys['reader'])
+                    self.assertEqual(client.call('record-status')['status'], 'OPEN')
+            sessions = sorted((root / 'device/recordings').glob('vehicle-*'))
+            self.assertEqual(len(sessions), 2)
+            for path in sessions:
+                recording = open_session(path)
+                self.assertEqual(recording.status, 'COMPLETE')
+                self.assertEqual(recording.metadata['context']['retention_profile'], retention)
+                self.assertEqual(recording.metadata['context']['trigger_rules'], operation['trigger_rules'])
 
     def test_authored_logging_budget_and_scalar_types(self):
         from core.config_compiler.runtime_bindings import SCALAR_CODES
@@ -809,6 +833,10 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
         artifact = root / 'device/calibration.journal.state' / tuned
         artifact.write_bytes(b'corrupt')
         self.assert_startup_rejected(root, credentials, bundle, 'dataset checksum mismatch')
+        audit = root / 'device/calibration.journal'
+        archived = audit.rename(audit.with_suffix('.offline'))
+        self.assert_startup_rejected(root, credentials, bundle, 'deployment audit is missing')
+        archived.rename(audit)
 
     def exercise_structured_activation_failure(self, root, project, bundle, credentials, keys, objects, stock):
         from core.datasets.revision import Dataset, checkpoints_from_events
