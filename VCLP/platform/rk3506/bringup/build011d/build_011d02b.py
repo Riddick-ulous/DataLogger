@@ -17,7 +17,7 @@ import sys
 from build_011d01 import ARM_FLAGS, SDK_TOOLS
 
 HERE = Path(__file__).resolve().parent
-PREFIX = 'BUILD-011D-02B-LINK'
+PREFIX = 'BUILD-011D-02B-R03-LINK'
 OBJECT = '615e6d7d562fc2d244f00f92a5841d8f38e62cde6a318d5bd4812fb4cca0af58'
 LEGACY = '8df7e07c46ce9c62f0f27154a04ada180d82aa365e538c0a4c572b7ce76801db'
 CAN_BUILDER = '57fad7233e94d2471317219b6955366e3548dc8ff1604b7ba8adea07b6a8d56c'
@@ -30,7 +30,7 @@ LIBRARIES = {
     'libc.a': '4696d35f0d690c4cc36a5258a257c08ead6236f1efa4ce7147620982debcca54',
     'libm.a': '5738eed601dab6ee04cb1e3427c48025fc6172c0b77a0b63b4871368a9bf19ff',
 }
-WRAPPED = ('_sbrk_r','_close_r','_fstat_r','_isatty_r','_lseek_r','_read_r','_write_r')
+WRAPPED = ('_close_r','_fstat_r','_isatty_r','_lseek_r','_read_r','_write_r')
 BASE_OTHER = {0:'144459fd438eb274bcfeb827d6ac94ff4f824c3feebff78540dd9f6e62602ce1',
               2:'22b9f9686e4a068296a3edd6af317accdf1e4f263f3a52bb4c68cfc3d82328db'}
 
@@ -126,6 +126,7 @@ def call(cmd):
 
 
 def audit_symbols(defined, undefined):
+    """Historical R01 separate-arena acceptance, retained for failure replay."""
     rows = {}
     for line in defined.splitlines():
         fields = line.split()
@@ -173,6 +174,13 @@ def build(a):
               'target_executed':False,'runtime_entry_called':False,'activation_authorized':False,
               'project_activation':False,'tls_qualified':False,'exception_runtime_qualified':False}
     try:
+        from rtos_allocator import SDK_ALLOCATOR_SOURCES, audit as audit_rtos_allocator
+        from audit_011d02b_failure import direct_routes, map_context
+        result['sdk_allocator_sources'] = {}
+        for name, digest in SDK_ALLOCATOR_SOURCES.items():
+            actual = sha((sdk/name).read_bytes())
+            require(actual == digest, 'SDK allocator source differs: '+name)
+            result['sdk_allocator_sources'][name] = actual
         libraries = []
         for name,digest in LIBRARIES.items():
             p = Path(call([tc/'arm-none-eabi-g++',*ARM_FLAGS,'-print-file-name='+name]).strip()).resolve(strict=True)
@@ -211,17 +219,17 @@ def build(a):
         (out/'core1-symbols.txt').write_text(defined)
         (out/'core1-undefined.txt').write_text(undefined)
         (out/'core1-sections.txt').write_text(call([tc/'arm-none-eabi-readelf','-W','-S','-l','-A',elf]))
-        result.update(audit_symbols(defined,undefined))
-        disassembly = call([tc/'arm-none-eabi-objdump','-d',elf])
-        sites = [line.strip() for line in disassembly.splitlines()
-                 if re.search(r'\b(?:blx?|b(?:\.w)?)\b',line) and
-                 re.search(r'<[^>+]*__wrap__sbrk_r(?:_from_(?:thumb|arm))?>',line)]
-        require(sites,'No direct call to bounded heap provider in final ELF')
-        (out/'heap-call-sites.txt').write_text('\n'.join(sites)+'\n')
-        result['bounded_heap_direct_call_sites'] = len(sites)
+        # Save identities before evaluating either independent acceptance gate.
         result['core1_elf_sha256'] = sha(elf.read_bytes())
         result['core1_bin_sha256'] = hashes['core1.bin']
         result['other_core_binary_identity'] = {str(i):hashes[f'core{i}.bin']==digest for i,digest in BASE_OTHER.items()}
+        result['core_binary_sha256'] = {str(i):hashes[f'core{i}.bin'] for i in range(3)}
+        disassembly = call([tc/'arm-none-eabi-objdump','-d',elf])
+        routes = direct_routes(disassembly)
+        (out/'allocator-routes.json').write_text(json.dumps(routes,indent=2)+'\n')
+        mapping = (local/'core1/rtthread.map').read_text(errors='replace')
+        (out/'allocator-map.txt').write_text(map_context(mapping))
+        result.update(audit_rtos_allocator(defined,undefined,routes))
         require(all(result['other_core_binary_identity'].values()),'Non-Core1 binary differs; inspect build before proceeding')
         result['status'] = 'FINAL_LINK_PASS_NOT_EXECUTED'
     except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as error:

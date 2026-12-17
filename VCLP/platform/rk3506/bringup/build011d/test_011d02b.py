@@ -40,7 +40,8 @@ class LinkGateTests(unittest.TestCase):
             self.assertEqual(calls,[('rtthread.elf',['baseline.o','/x/runtime.o'])])
             self.assertTrue(env['LINKCOM'].endswith('-Wl,--start-group /x/libstdc++.a /x/libc.a -Wl,--end-group'))
             self.assertIn('-Wl,-u,vclp_011d_link_probe',env['LINKCOM'])
-            self.assertIn('-Wl,--wrap=_sbrk_r',env['LINKCOM'])
+            self.assertNotIn('-Wl,--wrap=_sbrk_r',env['LINKCOM'])
+            self.assertIn('-Wl,--wrap=_write_r',env['LINKCOM'])
             env['LINKCOM']='unexpected'
             with self.assertRaises(RuntimeError): exec(code,scope)
 
@@ -141,25 +142,11 @@ void rt_hw_interrupt_enable(rt_base_t old){masked=old;}
 int vclp_011d_static_selfcheck(void){assert(!masked);ran++;return 7;}
 int main(void){
     struct _reent r={0};
-    assert(__wrap__sbrk_r(&r,0)==(void*)-1 && r._errno==EPERM);
     irq=1; assert(vclp_011d_link_probe()==-1); irq=0;
     thread=0; assert(vclp_011d_link_probe()==-1); thread=&a;
     assert(vclp_011d_link_probe()==7 && ran==1);
     assert(vclp_011d_link_probe()==-1 && ran==1 && !masked);
-    assert(((uintptr_t)vclp_cpp_heap%16)==0);
-    assert(__wrap__sbrk_r(&r,0)==vclp_cpp_heap);
-    assert(__wrap__sbrk_r(&r,32)==vclp_cpp_heap);
-    assert(__wrap__sbrk_r(&r,-16)==vclp_cpp_heap+32);
-    assert(__wrap__sbrk_r(&r,PTRDIFF_MIN)==(void*)-1 && r._errno==ENOMEM);
-    assert(__wrap__sbrk_r(&r,PTRDIFF_MAX)==(void*)-1 && r._errno==ENOMEM);
-    assert(__wrap__sbrk_r(&r,-17)==(void*)-1 && r._errno==ENOMEM);
-    assert(__wrap__sbrk_r(&r,VCLP_CPP_HEAP_BYTES-16)==vclp_cpp_heap+16);
-    assert(__wrap__sbrk_r(&r,1)==(void*)-1 && r._errno==ENOMEM);
-    thread=&b; assert(__wrap__sbrk_r(&r,-16)==(void*)-1 && r._errno==EPERM);
-    thread=&a; irq=1; assert(__wrap__sbrk_r(&r,-16)==(void*)-1 && r._errno==EPERM); irq=0;
-    assert(__wrap__sbrk_r(&r,-(ptrdiff_t)VCLP_CPP_HEAP_BYTES)==vclp_cpp_heap+VCLP_CPP_HEAP_BYTES);
-    assert(__wrap__sbrk_r(&r,-1)==(void*)-1 && r._errno==ENOMEM);
-    assert(__wrap__sbrk_r(&r,0)==vclp_cpp_heap);
+    thread=&b; assert(vclp_011d_link_probe()==-1 && ran==1);
     char c='x'; struct stat st;
     assert(__wrap__read_r(&r,0,&c,1)==-1 && c=='x' && r._errno==EBADF);
     assert(__wrap__write_r(&r,1,&c,1)==-1 && r._errno==EBADF);

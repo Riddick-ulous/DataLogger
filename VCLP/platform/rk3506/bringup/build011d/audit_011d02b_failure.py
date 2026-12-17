@@ -17,7 +17,7 @@ RUN = 'BUILD-011D-02B-LINK-20261217-232947'
 BIN = ('57abbf599c848ac189a484baeda348d6f22c31af5550544ef3a19c4917b0a1ba',
        '73ef88f947d4fc511facc63608f1ac6377ff49f472c0c253cee6057e5242c88a',
        '852ca1feb68859a87cfd52391bc848580197ac3a709ed0debf55f0706494a937')
-ROOTS = ('_Znwj', '_Znaj', '_ZdlPvj', '_ZdaPv', 'malloc', 'calloc', 'realloc',
+ROOTS = ('_Znwj', '_Znaj', '_ZdlPv', '_ZdlPvj', '_ZdaPv', 'malloc', 'calloc', 'realloc',
          'free', '_malloc_r', '_calloc_r', '_realloc_r', '_free_r', '_sbrk',
          '_sbrk_r', '__wrap__sbrk_r', 'rt_malloc', 'rt_calloc', 'rt_realloc',
          'rt_free', 'rt_smem_alloc', 'rt_smem_realloc', 'rt_smem_free',
