@@ -235,13 +235,25 @@ Remote activation and physical qualification remain open.
 | MVP-R11 | Distinct manifest budgets cover decoded signals, Store, task bindings and execution declarations, exportable Measurement and Telemetry signals, logging rates and writer buffers. Overbooked core time is rejected before compile. | The existing Host Measurement subscription and Telemetry session caps are shared. Configurable per-application streaming quotas and deployment-target resource qualification remain open. |
 | Standalone capture | Existing authored startup and controlled finalization combine with the shared retention service. A compiled Boolean task triggered an exact logical 60-second pre-trigger and post-trigger window, verified independently. | Physical storage, trigger timing and power-off retention stay open. |
 
-Authored curves, maps and named Dataset workflows remain open. Existing
-structured calibration regressions do not qualify their integration into
-authored bundles. Remote executable activation stays fail-closed. REG-14
-remains partial.
+Sprint 08 supersedes the Sprint 07 authored calibration and delivery
+limits described here. Remote executable activation stays fail-closed.
+REG-14 remains partial.
 
 [Authored Host instructions](../../engineering/network/README.md) ·
 [Sprint 07 evidence](sn01-mvp-sprint07-linux.json)
+
+## Sprint 08 authored Engineering and Calibration
+
+| Area | Verified trusted local Host scope | Remaining boundary |
+| --- | --- | --- |
+| MVP-02 / MVP-03 authored native bindings | One freshly compiled bundle ran two applications at 40 and 80 ms. Each task atomically committed two f64 outputs. The dependent application read a native value from the first. The builder also supports Boolean outputs. | Up to four applications with one task each, up to four outputs per task, fixed-shape calibration and static Host admission. Full typed output coverage and multiple tasks within one application are open. Remote project activation remains fail-closed. |
+| WP3.06 / WP3.07 / WP4.06 | Each application used its own scalar and structured parameter objects. Native C read axes and cells and ran curve/map lookups. Individual edits and restoration of a named Dataset changed the native values without recompilation. Conflicting stale and unauthorized requests were rejected. | Named Datasets use the existing disk-backed store. Authored restart/reconnect was not exercised with those Datasets. Active Cell subscriptions and target calibration remain open. |
+| MVP-R11 / WP1.10 | Separate Host Measurement and Telemetry budgets operate inside the central bounded pool. Full Measurement admission left the first Telemetry stream available, a second stream was rejected at its own bound, and recording completed. | The connection session ceiling is shared. Full target admission and resource qualification stay open. |
+| WP4.04 / WP4.05 | SysAdmin saves and restores a project's display bindings and dock layout using Catalog UUIDs. The persisted state is local to the project. Incompatible or unavailable bindings leave the current workspace intact. | Calibration editor state and trigger configuration retain their existing separate scopes. SysInspect dashboard persistence stays on the VPE track. |
+| WP3.04 / WP3.05 / WP3.09 | A native Boolean condition triggered at logical 61 and 66 s, retaining observations from 1 through 126 s. Another event was rejected at the separate retention limit. An early trigger followed by shutdown was INCOMPLETE. Verified sessions preserve the authored deployment identity and Dataset history. | Target throughput, SSD and physical power-off qualification stay open. |
+
+[Authored project instructions](../../engineering/network/README.md) ·
+[Sprint 08 evidence](sn01-mvp-sprint08-linux.json)
 
 ## Physical handoff and next vertical work
 

@@ -1,5 +1,63 @@
 # Implementation status — Run 001
 
+## SN01 MVP Sprint 08
+
+**CONNECTED HOST PASS** on `c60ee1278b70f153458de9a02b53542d0252892d` for two
+newly compiled applications running at 40 and 80 ms, each publishing two
+outputs in one atomic commit. Their separately defined scalar and structured
+parameters use immutable, task-local banks. Native ABI reads verified the
+axes and individual cells. A curve-cell edit and a map-cell edit changed the
+native outputs without recompiling. Dataset comparison identified both
+edits, named restore returned the outputs to their original values, and
+stale and unauthorized edits were rejected.
+
+An independent MDF reader reconstructed the recorded auxiliary output with
+its exact revision and replayed the initial Dataset, both activations and
+restoration from verified calibration events and artifacts. The authored
+deployment identity in session metadata matches the verified bundle.
+
+Pinned offscreen SysAdmin exercised the authored map editor and named
+Dataset restore after the recorded workflow. It also reopened the
+project, restored its saved layout and display binding, and rejected an
+unavailable Catalog UUID while preserving the current workspace.
+Measurement reached its admitted quota while a separately admitted
+Telemetry stream continued to deliver and recording completed. An extra
+Telemetry stream was independently rejected.
+
+The standalone retention regression verified native rises at 61 and 66 s,
+all 126 native observations within the logical 1–126 s event window, rejection
+at the event reservation limit, and INCOMPLETE finalization after shutdown
+with an unfinished event. The existing unattended startup is exercised by
+the authored owner regression.
+
+The complete pinned central regression passed 173 Python tests, including
+44 Engineering tests and Qt 6.8.3, plus 26 CTests with the Function Library
+and 21 without it. The frozen FL01–FL07 runner, qualified XCPlite binary
+hash, all three REG-16 paths, selective REG-14 and its independent MDF
+checks passed. Plan, policy, structured Calibration and resource-admission
+checks passed. Eight targeted authored-project tests passed separately.
+
+One cyclic task per application, fixed-shape calibration, and f64/Boolean
+outputs delimit the Host profile. Authored Active Cell subscriptions,
+Calibration workspace preferences and unified trigger configuration stay
+open. Named Datasets use the existing disk-backed store. This sprint did
+not qualify the authored Dataset workflow across owner restart.
+Remote activation stays fail-closed. No target execution, physical CAN
+timing, storage durability or power-loss evidence was produced. REG-14
+remains PARTIAL. FL01–FL07 are frozen, FL08 remains HOST INTEGRATION
+COMPLETE, R05 is closed and Python remains the default recorder.
+
+The next host increments are restart verification for the disk-backed
+Dataset store in WP3.06/WP3.07, and project-scoped Calibration preferences
+and trigger selection in WP4.06/WP3.03. Native multi-task authoring requires
+the runtime to bind each task's identity, outputs and scheduler reservation
+within one application. Remote execution remains on the existing trust and
+isolation review path.
+
+[Readiness matrix](sn01-mvp-readiness.md) ·
+[Machine-readable evidence](sn01-mvp-sprint08-linux.json) ·
+[Reproduction instructions](../../engineering/network/README.md)
+
 ## SN01 MVP Sprint 07
 
 **CONNECTED HOST PASS** on `cf2bc32a72ae6e9c102c79cf072631b550fda090` for

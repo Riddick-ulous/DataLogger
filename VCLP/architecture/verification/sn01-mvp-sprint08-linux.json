@@ -1,0 +1,428 @@
+{
+  "sprint": "SN01 MVP Sprint 08",
+  "baseline": "d687c96f36034d910e0f5ae322919a44d1ff19a9",
+  "tested_source_revision": "c60ee1278b70f153458de9a02b53542d0252892d",
+  "scope": "Trusted-local authored application on the Linux loopback Virtual Device. Retention uses deterministic logical time.",
+  "authored_runtime": {
+    "evidence": "CONNECTED HOST PASS",
+    "applications": 2,
+    "period_ms": [
+      40,
+      80
+    ],
+    "logical_cores": [
+      0,
+      1
+    ],
+    "output_order": [
+      "App.Output",
+      "App.Detail",
+      "Chain.Map",
+      "Chain.Detail"
+    ],
+    "outputs_per_task": [
+      2,
+      2
+    ],
+    "atomicity": "Both outputs of each release share its native commit identity.",
+    "native_interfaces": [
+      "param_read",
+      "param_lookup",
+      "param_part"
+    ],
+    "observations": {
+      "initial": [
+        5,
+        4,
+        17,
+        4
+      ],
+      "curve_edit": [
+        7,
+        8,
+        19,
+        4
+      ],
+      "map_edit": [
+        7,
+        8,
+        20,
+        8
+      ],
+      "restore_stock": [
+        5,
+        4,
+        17,
+        4
+      ]
+    },
+    "executable_hash_unchanged": true,
+    "unrelated_scalar_values": {
+      "App.BIAS": 1,
+      "App1.BIAS": 10
+    },
+    "bounds": "At most four native applications, one task each, up to four f64 or Boolean outputs per application. Parameter banks admit up to fifteen declared parameters per application plus built-in Gain in the primary app, with up to eight values per axis."
+  },
+  "calibration": {
+    "evidence": "CONNECTED HOST PASS",
+    "named_datasets": [
+      "stock",
+      "tuned"
+    ],
+    "rejected": [
+      "stale revision",
+      "unauthorized reader"
+    ],
+    "verified": [
+      "Working Calibration",
+      "freeze",
+      "compare",
+      "restore",
+      "native revision readback"
+    ],
+    "independent_reader": "mdfreader",
+    "reconstructed_revisions": [
+      "stock",
+      "curve edit",
+      "map edit",
+      "stock"
+    ],
+    "reconstructed_curve_cell": [
+      0,
+      4,
+      4,
+      0
+    ],
+    "reconstructed_map_cell": [
+      2,
+      2,
+      6,
+      2
+    ],
+    "auxiliary_measurement_revision_pairs": [
+      [
+        17,
+        "stock"
+      ],
+      [
+        19,
+        "curve edit"
+      ],
+      [
+        20,
+        "map edit"
+      ]
+    ]
+  },
+  "workspace": {
+    "evidence": "CONNECTED HOST PASS",
+    "qt": "6.8.3 offscreen",
+    "verified": [
+      "save and reopen project",
+      "save and restore project display binding and dock layout",
+      "reject unavailable Catalog UUID without applying the layout",
+      "SysAdmin map cell edit and named Dataset restoration"
+    ]
+  },
+  "admission": {
+    "measurement_slots": 4,
+    "measurement_cells": 128,
+    "telemetry_streams": 1,
+    "telemetry_channels": 1,
+    "connection_session_limit": "Shared central pool",
+    "outcomes": [
+      "fifth Measurement subscription rejected",
+      "first Telemetry stream delivered alongside saturated Measurement",
+      "second Telemetry stream rejected",
+      "recording complete"
+    ]
+  },
+  "retention": {
+    "evidence": "HOST PASS",
+    "trigger_seconds": [
+      61,
+      66
+    ],
+    "verified_window_seconds": [
+      1,
+      126
+    ],
+    "independently_verified_observations": 126,
+    "event_slots": 1,
+    "extra_event": "REJECTED",
+    "early_stop": "INCOMPLETE; the event was COLLECTING",
+    "authored_deployment_id_matches_manifest": true
+  },
+  "targeted_tests": {
+    "command": "QT_QPA_PLATFORM=offscreen python -X faulthandler -m unittest discover -s tests/engineering -p 'test_*project*.py' -v",
+    "result": "PASS",
+    "executed": 8,
+    "sha256": "c3c4d4650014774e55f2331de1a1e5a06ffff1d303dded7d5176ef4ff93c2039"
+  },
+  "remaining": [
+    "Per-application multi-task authoring and broader authored scalar type coverage",
+    "Authored Active Cell subscriptions and verification of existing disk-backed named Datasets across owner restart",
+    "Project-scoped calibration workspace preferences and unified trigger configuration",
+    "Production physical admission and physical recording/retention qualification",
+    "Approved and independently qualified remote executable trust and isolation",
+    "Independent hardware, VPE and Development Support tracks"
+  ],
+  "guardrails": {
+    "FL01-FL07": "CLOSED / FROZEN",
+    "FL08": "HOST INTEGRATION COMPLETE",
+    "R05": "CLOSED",
+    "default_recorder": "Python",
+    "REG-14": "PARTIAL"
+  },
+  "central_regression": {
+    "runner": "ci/run_fl08.py",
+    "status": "PASS",
+    "toolchain": {
+      "gcc": "14.2.0",
+      "cmake": "4.5.1",
+      "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+      "rustc": "1.85.1",
+      "python": "3.12.14"
+    },
+    "pins": {
+      "function_library": {
+        "numpy": "2.3.5",
+        "scipy": "1.17.0"
+      },
+      "mdf_and_qt": {
+        "asammdf": "8.8.35",
+        "attrs": "26.1.0",
+        "canmatrix": "1.2",
+        "chardet": "7.7.0",
+        "click": "8.5.1",
+        "deflate": "0.9.0",
+        "isal": "1.9.1",
+        "lxml": "6.2.1",
+        "lz4": "4.4.5",
+        "mdfreader": "4.8.1",
+        "mpmath": "1.3.0",
+        "numexpr": "2.14.2",
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "python-dateutil": "4.0.0",
+        "sympy": "1.14.0",
+        "typing_extensions": "4.16.0",
+        "tzdata": "2026.6",
+        "zstd": "1.5.7.2",
+        "PySide6-Essentials": "6.8.3",
+        "shiboken6": "6.8.3"
+      }
+    },
+    "steps": {
+      "checkout": {
+        "exit_code": 0,
+        "sha256": "d572668183889deabe83607c2e22b1d2505f96416c397a2e06e1adb7b5249861"
+      },
+      "frozen-library": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "plan": {
+        "exit_code": 0,
+        "sha256": "afde0017ad28e244235b1988697d015bc52c1d4a2e86d7b57c6c4d722c62ed3e"
+      },
+      "policy": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "structured": {
+        "exit_code": 0,
+        "sha256": "52d1dde9be043b5ec6dcdc65eb1cfc96aeecb9120777eff19815bd9f84f6fbe3"
+      },
+      "fl01-fl07": {
+        "exit_code": 0,
+        "sha256": "ed4f339d29ddf44fb6e29925a52aa4f1cd80580f65756d19f4f22a3029b44f48"
+      },
+      "xcplite-export": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "xcplite-configure": {
+        "exit_code": 0,
+        "sha256": "fd74fe0ee1eb4637eb06156c4c8d85bb3f6203b08d05efa2dd9b6c8c78b5ad96"
+      },
+      "xcplite-build": {
+        "exit_code": 0,
+        "sha256": "b390f08ef31d3ec41efe142e10790ff20e09627726cbed3867ebd57020f7e925"
+      },
+      "central-without-library": {
+        "exit_code": 0,
+        "sha256": "3a1869c67fc2697f3eb9d04ae8fc31dd56e1ba78ace8b43cf4c322e905340673"
+      },
+      "central": {
+        "exit_code": 0,
+        "sha256": "8381ebb35335fe453efc6439b771d1cc85dce1da69b2fd296985a72350087fe0"
+      },
+      "app_state": {
+        "exit_code": 0,
+        "sha256": "67d66792ffbd224106874d400d43cc4784235bb678aabdbc67eb1705692dfe90",
+        "executed_test_count": 2
+      },
+      "calibration": {
+        "exit_code": 0,
+        "sha256": "3ed6e573074d24aa63c56f6f065af55fdc9003aaa3477a32391fdbd9d2cb10d0",
+        "executed_test_count": 5
+      },
+      "catalog": {
+        "exit_code": 0,
+        "sha256": "8ba0c4dbb8a2169dd35a4574518d49c9c1a8af6d340c73f943b13f70c7995817",
+        "executed_test_count": 17
+      },
+      "deployment": {
+        "exit_code": 0,
+        "sha256": "b2a37879867a88164ac4fbaa3c579b82f73781cde5ef5b805a728f6c1504802f",
+        "executed_test_count": 7
+      },
+      "engineering": {
+        "exit_code": 0,
+        "sha256": "00f12cd45819efdde51b21fc66934c6b90973d24e6b961cc93b26c866213a929",
+        "executed_test_count": 44
+      },
+      "infrastructure": {
+        "exit_code": 0,
+        "sha256": "da6be08023f71a5d253d590117ba537fe16fbc0689b772e2c0f2db06a3a3ecbc",
+        "executed_test_count": 4
+      },
+      "loader": {
+        "exit_code": 0,
+        "sha256": "e3601b1b1827254d65b3d5c64bc16e474c2e435877385ecedb81ad34481a427c",
+        "executed_test_count": 2
+      },
+      "logging": {
+        "exit_code": 0,
+        "sha256": "6a31b573d43e9a812b75c472e11e508bd78f24c23d725309f89b9cd5907c9fd1",
+        "executed_test_count": 15
+      },
+      "mdf": {
+        "exit_code": 0,
+        "sha256": "237b6b63cc00a6c4769f3eff8a12f765047ca7f5393b5bc25ac4c589241a47d5",
+        "executed_test_count": 31
+      },
+      "measurement": {
+        "exit_code": 0,
+        "sha256": "0816e174b97df3109a695f5d42ea3d80bc71d2eab24aba4c15eed15c91c12170",
+        "executed_test_count": 3
+      },
+      "runner": {
+        "exit_code": 0,
+        "sha256": "e6679a4b73ef21bbd7aa8945f7fcd5eaecc2e05075b140e9dea0db28c9d2b331",
+        "executed_test_count": 3
+      },
+      "sil": {
+        "exit_code": 0,
+        "sha256": "fb9eb306699a35b5a7758151b6732fb99ca9adbc7c5091e67255bc1af47af4c1",
+        "executed_test_count": 19
+      },
+      "standards": {
+        "exit_code": 0,
+        "sha256": "7c9479e95a115d23a4f24accd027f92bc6cfc6504cfe168365b1c4cb877e7eee",
+        "executed_test_count": 2
+      },
+      "virtual_ecu": {
+        "exit_code": 0,
+        "sha256": "8d6869aa6774b788ab1fdcbf4b58caa90e4fd9ecc6d01644f1f59d2ffb311b00",
+        "executed_test_count": 15
+      },
+      "wire": {
+        "exit_code": 0,
+        "sha256": "022c1d632f375ff0b7c595b9969576b180d10462f9cd454ca9a09e3a23871498",
+        "executed_test_count": 4
+      },
+      "admission": {
+        "exit_code": 0,
+        "sha256": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16"
+      },
+      "selective-reg14": {
+        "exit_code": 0,
+        "sha256": "b05bed4932ac1f095f5ea2035ed4da91e2e46ceec200b9f0fa452780295a7321"
+      }
+    },
+    "host_ctest": {
+      "pass": 26,
+      "fail": 0,
+      "skip": 0
+    },
+    "host_ctest_without_function_library": {
+      "pass": 21,
+      "fail": 0,
+      "skip": 0
+    },
+    "xcplite_source": "52c3d13f96a64a144e66cdb567e86cfa95dbfb32",
+    "xcplite_binary": {
+      "status": "PASS",
+      "profile": {
+        "CMAKE_GENERATOR": "Unix Makefiles",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON",
+        "XCPLITE_CONFIGURATION": "default",
+        "XCPLITE_CFG_OVERRIDE": "",
+        "CMAKE_C_FLAGS": "",
+        "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG",
+        "CMAKE_SHARED_LINKER_FLAGS": "",
+        "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "",
+        "system": "Linux",
+        "machine": "x86_64",
+        "cmake": "cmake version 4.5.1",
+        "c_compiler": "(Debian 14.2.0-19) 14.2.0",
+        "cxx_compiler": "(Debian 14.2.0-19) 14.2.0",
+        "linker": "GNU ld (GNU Binutils for Debian) 2.44"
+      },
+      "profile_differences": [],
+      "observed_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+      "qualified_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183"
+    },
+    "qualified_artifacts": {
+      "checkout/VCLP/out/host/report.json": "52ab6dc0ea402bb6638403f517cd1f899f3d6956e7c8f975faba657ec5c5e8a6",
+      "host-without-library.json": "d02df2ed2b1d6b5bce6cf02a2aa340e94e6526abcc8a9e8242487a7d35d853ef",
+      "host-without-library-ctest.xml": "6c58898821ed93bc6fc27bcee0eddd2c0a470d26794d59c6bc5c1c9956463cf9",
+      "library/report.json": "f0540777fe577ddb58b2e905388ef0653d9e6f86e1a0a651ca1d41b1ee1cd6d8",
+      "library/resource-report.json": "a2b90c259dff5329a0af3cc3d72d65015d0f37c362b9cb8708e30e114ad85988",
+      "reg16-authorized.json": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+      "reg16-mdf.json": "85d802a8d429e90301b0195f3d3c3269432181b9d79eb1b4e5c6b83138989f9c",
+      "selective-reg14.log": "b05bed4932ac1f095f5ea2035ed4da91e2e46ceec200b9f0fa452780295a7321",
+      "admission.log": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16",
+      "xcp-build/libxcplite.so": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+      "cdf_v2.0.0.sl.dtd": "06f9e28e00540e1c86e2a5dec5ade6f1e39bb77d3149938205ed869b45af88c2",
+      "checkout/VCLP/build/host/vclp_reference_vehicle": "e0741b3a555cd45df68c069847284ede1e3224d6a8fdbcd77cff3102f67304a4",
+      "checkout/VCLP/build/host/vclp_fn_reg16_authorized": "8b4452e3c83d6b2ac5960376f5562ff07ebc70a912ca0f125d98686f39b35f4e"
+    },
+    "frozen_function_library": {
+      "suites": [
+        "FL01",
+        "FL02",
+        "FL03",
+        "FL04",
+        "FL05",
+        "FL06",
+        "FL07"
+      ],
+      "status": "PASS"
+    },
+    "reg16_independent_mdf": {
+      "status": "PASS",
+      "mdf_rows": 35,
+      "commits": 13,
+      "observations_sha256": "7fac894e3aa67503d8d01ede43fe286f6341c83246c81e3a7cdab04dba2e0651"
+    },
+    "selective_reg14": {
+      "seed": 42,
+      "capture": {
+        "status": "COMPLETE",
+        "segments": 271,
+        "bytes_committed": 11927520,
+        "dropped_windows": 0,
+        "dropped_raw": 0,
+        "dropped_core": 0,
+        "dropped_observations": 0
+      },
+      "observed_capture_queue_peak": 4,
+      "queue_peak_scope": "Observed host run, depends on scheduling",
+      "product_status": "PARTIAL"
+    }
+  }
+}

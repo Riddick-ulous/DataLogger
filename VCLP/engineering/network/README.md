@@ -129,15 +129,53 @@ The optional `applications` list adds up to three separately compiled
 applications to the primary application. Each entry supplies a local
 `source`, `core`, `period_ns`, `execution_budget_ns`, `inputs` and an
 `output` Catalog name. Periods must be integer multiples of the primary
-period. Each application has one cyclic task and one typed output.
-The output type defaults to f64. Set `output_type` to `bool` for a native
-Boolean channel. Inputs can select CAN `INPUT` tokens, the primary
-`OUTPUT` or earlier auxiliary outputs `AUX_1`, `AUX_2` and so on.
-The Host scheduler orders simultaneous releases by core and task identity.
-Declare a producer on the same or earlier core so a dependent release can
-read its committed value. The generated per-source header exports only
-its admitted tokens and task ID. The primary application retains its
-scalar Gain parameter.
+period. Each application has one cyclic task. The initial output type
+defaults to `f64`; an auxiliary can set `output_type` to `bool`. Add up to
+three more outputs to an application with `outputs` entries of the form
+`{"token":"LIMITED", "name":"App.Limited", "kind":"bool"}`. One native
+task can publish several outputs atomically. Use these tokens in
+`log_channels` or the `inputs` of a later application. Inputs can also
+select CAN `INPUT` tokens, the primary `OUTPUT` or an earlier `AUX_1`,
+`AUX_2` and so on. The Host scheduler orders simultaneous releases by core
+and task identity. Declare the producer on the same or earlier core so a
+dependent release can consume its commit. Each application's generated
+header exposes its admitted bindings.
+
+### Authored calibration and Engineering configuration
+
+Define a `parameters` array independently in the root project and in each
+auxiliary application. For example:
+
+```json
+[
+  { "token": "BIAS", "kind": "parameter", "initial": 1.0 },
+  { "token": "CURVE", "kind": "curve", "initial": { "x": [0, 4], "values": [0, 8] } },
+  { "token": "MAP", "kind": "map", "initial": { "x": [0, 4], "y": [0, 8], "values": [[1, 2], [3, 4]] } }
+]
+```
+
+Use the generated `PROJECT_<token>` bindings with the existing SDK
+`param_read`, `param_lookup` and `param_part` calls. Maps store one row per
+X point and one column per Y point. The current Host profile admits up to
+eight points per axis and fifteen declared parameters per application,
+plus the primary application’s built-in Gain. A structured build declares ABI 1.2. The Catalog names are
+scoped by application, such as `App.CURVE` and `App1.MAP`. Native tasks
+read their task-local, immutable parameter images. In SysAdmin, connect as
+an operator to edit a cell, freeze the Working Calibration under a name,
+compare with another Dataset or restore a saved Dataset. Confirmation
+requires native revision readback. The existing session artifacts preserve
+initial and activated Datasets and the authored deployment identity.
+Authored Active Cell subscriptions are outside this Host profile.
+
+Use **Save project workspace** and **Restore project workspace** on the
+SysAdmin Project tab to persist display bindings and dock layout alongside
+the project. Restore validates Catalog UUIDs against the connected device
+before applying the layout. Logging selections stay in `project.json`
+and are independent of the display subscriptions. The optional
+`streaming` object independently budgets `measurement_slots`,
+`measurement_cells`, `telemetry_streams` and `telemetry_channels` inside
+the shared central acquisition pool. These are bounded Host settings.
+The connection session limit remains shared.
 
 For unattended capture, add `--project-recording NAME` and choose an unused
 name in the recording root. The owner uses the project's Logging Table
