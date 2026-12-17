@@ -10,8 +10,10 @@ from core.admission.resources import RESOURCES
 from core.catalog.catalog import Catalog, canonical_bytes
 from core.config_compiler.runtime_bindings import compile_task_bindings
 from core.datasets.revision import Dataset
-from engineering.sysadmin.application_profile import (APPLICATION_FIELDS, OPTIONAL_APPLICATION_FIELDS, admit_resources,
-                                                      extra_outputs, output_type, source_file, task_profiles, validate_applications)
+from engineering.sysadmin.application_profile import (
+    APPLICATION_FIELDS, DEFAULT_LOG_CHANNELS, OPTIONAL_APPLICATION_FIELDS, admit_resources,
+    extra_outputs, log_channel_limit, output_type, source_file, task_profiles, validate_applications,
+)
 from engineering.sysadmin.calibration_profile import BANK_BYTES, authored_parameters, parameter_words, structured_layouts
 from engineering.sysadmin.can_routes import preview_route
 from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, route_key, validate_rx_profile
@@ -136,7 +138,8 @@ def build(project):
     logging = {'schema': 1, 'generation': 1, 'selections': [
         {'object_id': ids[key], 'mode': 'periodic', 'interval_ns': spec['log_interval_ns']}
         for key in log_channels]}
-    LoggingTable.compile(logging, catalog, channel_limit=16, rate_limit=256)
+    log_limit = log_channel_limit(spec.get('log_channel_limit', DEFAULT_LOG_CHANNELS))
+    LoggingTable.compile(logging, catalog, channel_limit=log_limit, rate_limit=256)
     demand = dict.fromkeys(RESOURCES, 0)
     demand.update(stack_bytes=4096 * (1 + len(applications)), signal_store_bytes=(len(ids) + len(parameter_objects)) * 64,
                   recording_queue_bytes=8192, measurement_slots=len(output_names),
@@ -274,7 +277,7 @@ def build(project):
 
     firmware = artifact((directory / 'project-host').read_bytes())
     configuration = canonical_bytes({'schema': 1, 'firmware': firmware, 'can_tx': False,
-                                     'rx_profile': profile, 'independent_rx': True, 'parameter_bank': True, 'deferred_start': True, 'outputs': primary_outputs, 'primary_core': spec['core'], 'streaming': streaming, 'applications': aux_artifacts, 'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
+                                     'rx_profile': profile, 'independent_rx': True, 'parameter_bank': True, 'deferred_start': True, 'log_channel_limit': log_limit, 'outputs': primary_outputs, 'primary_core': spec['core'], 'streaming': streaming, 'applications': aux_artifacts, 'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
     (directory / 'project-config.json').write_bytes(configuration)
     definition = {'project_id': str(namespace), 'variant_id': str(uuid5(namespace, 'host-passive')),
                   'hardware_profile': 'SN01-HOST-LOCAL', 'abi': {'major': 1, 'minor': 2 if layouts else 1},

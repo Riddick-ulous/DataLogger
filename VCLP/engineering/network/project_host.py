@@ -10,7 +10,7 @@ from core.diagnostics.core_samples import core_samples
 from engineering.cli.__main__ import HostClient
 from engineering.network.can_observer import CanObserver
 from engineering.sysadmin.project_process import open_local_project
-from engineering.sysadmin.rx_profile import MAX_RX_SIGNALS, route_frame, route_key
+from engineering.sysadmin.rx_profile import route_frame, route_key
 from engineering.sysadmin.streaming_profile import streaming_profile
 from services.calibration.working import WorkingCalibration
 from services.capture.raw import RawFrame
@@ -27,7 +27,7 @@ class LocalProjectHost(HostClient):
             raise ValueError('Rebuild the local project to enable variable RX')
         if not 1_000_000 <= process.period <= 1_000_000_000:
             raise ValueError('Loopback Host projects require a 1 ms to 1 s period')
-        table = LoggingTable.compile(process.logging, process.catalog, channel_limit=MAX_RX_SIGNALS + 1, rate_limit=256)
+        table = LoggingTable.compile(process.logging, process.catalog, channel_limit=process.logging_channel_limit, rate_limit=256)
         if any(selection.object_id not in process.record_outputs or selection.interval_ns < process.period
                for selection in table.selections):
             raise ValueError('Logging Table exceeds the admitted project bindings or release rate')

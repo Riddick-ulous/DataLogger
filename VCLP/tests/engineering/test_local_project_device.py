@@ -456,6 +456,105 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
                 self.assertEqual(host.stop_recording()['status'], 'INCOMPLETE')
             self.assertEqual(open_session(early).metadata['retention']['events']['early']['status'], 'COLLECTING')
 
+    def test_authored_logging_budget_and_scalar_types(self):
+        from core.config_compiler.runtime_bindings import SCALAR_CODES
+
+        representations = [
+            ('f64', '0x4008000000000000', 3.0),
+            ('u64', '0x20000000000001', 9007199254740993),
+            ('i64', '0xfffffffffffffffd', -3),
+            ('f32', '0x3fc00000', 1.5),
+            ('u8', '251', 251), ('i8', '254', -2), ('u16', '65530', 65530), ('i16', '65531', -5),
+            ('u32', '4294967290', 4294967290), ('i32', '4294967291', -5), ('bool', '1', 1),
+            ('enum32', '4294967293', -3),
+            ('f64', '0x4010000000000000', 4.0),
+            ('u64', '0x20000000000005', 9007199254740997),
+            ('i64', '0xfffffffffffffffa', -6), ('f32', '0x40200000', 2.5),
+        ]
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'source'
+            source.mkdir()
+            project = create(source)
+            config = json.loads(project.read_bytes())
+            config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                          message='Intel', signal='Value', period_ns=100_000_000, log_interval_ns=100_000_000)
+            applications, expected = [], {'CAN.Input': 2.0}
+            for app in range(4):
+                first = 'OUTPUT' if app == 0 else f'AUX_{app}'
+                names = ['App.Output' if app == 0 else f'Bank{app}.First',
+                         *(f'Bank{app}.Extra{index}' for index in range(1, 4))]
+                tokens = [first, *(f'TYPED_{app}_{index}' for index in range(1, 4))]
+                samples = representations[4 * app:4 * app + 4]
+                extra = [{'token': token, 'name': name, 'kind': kind}
+                         for token, name, (kind, _, _) in zip(tokens[1:], names[1:], samples[1:])]
+                expected.update({name: value for name, (_, _, value) in zip(names, samples)})
+                publications = ''.join(
+                    f'value.type = {SCALAR_CODES[kind]}; value.bits = {bits}ULL; '
+                    f'if (api->publish(ctx, PROJECT_{token}, &value) != VCLP_OK) return VCLP_FAULT;\n'
+                    for token, (kind, bits, _) in zip(tokens, samples))
+                task = 'PROJECT_TASK_ID' if app else '9'
+                filename = 'app.c' if app == 0 else f'app{app}.c'
+                (source / filename).write_text(f"""
+#include "vclp_abi.h"
+#include "project_tokens.h"
+static vclp_status_t lifecycle(vclp_ctx_t* ctx) {{
+    return vclp_get_api_v1(ctx) ? VCLP_OK : VCLP_FAULT;
+}}
+static vclp_status_t step(vclp_ctx_t* ctx) {{
+    static uint32_t sequence;
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    vclp_value_t value = {{0}};
+    value.source_ns = api->now_ns(ctx);
+    value.source_seq = ++sequence;
+    value.generation = 1;
+    value.quality = 1;
+    {publications}
+    return VCLP_OK;
+}}
+static const vclp_task_entry_t task[] = {{{{{task}, step}}}};
+static const vclp_app_desc_v1_t descriptor = {{
+    sizeof(vclp_app_desc_v1_t), 1, 1, {{{task}}}, 1, task,
+    lifecycle, lifecycle, lifecycle, lifecycle
+}};
+const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
+""")
+                if app:
+                    applications.append({'source': filename, 'core': app, 'period_ns': 100_000_000,
+                                         'execution_budget_ns': 10_000, 'inputs': ['OUTPUT'], 'output': names[0],
+                                         'outputs': extra, 'output_type': samples[0][0]})
+                else:
+                    config['outputs'] = extra
+            config['applications'] = applications
+            project.write_text(json.dumps(config))
+            with self.assertRaisesRegex(ValueError, 'Logging Table exceeds channel admission'):
+                build(project)
+            config['log_channel_limit'] = 17
+            project.write_text(json.dumps(config))
+            bundle = build(project)
+            keys = {'operator': 'local-project-operator-key', 'reader': 'local-project-reader-test'}
+            credentials = root / 'keys.json'
+            credentials.write_text(json.dumps(keys))
+            with self.owner(root, credentials, bundle) as device, Client(device['endpoint']) as client:
+                client.hello(device, keys['operator'])
+                client.call('record-start', name='typed')
+                signals = {row['name']: row['object_id'] for row in client.call('catalog')}
+                client.call('subscribe', object_id=signals['Bank0.Extra1'])
+                deadline = monotonic() + 4
+                while not (rows := client.call('measure', object_id=signals['Bank0.Extra1'])['samples']):
+                    self.assertLess(monotonic(), deadline)
+                    sleep(.01)
+                self.assertEqual({row['bits'] for row in rows}, {9007199254740993})
+                self.assertEqual(client.call('record-stop')['status'], 'COMPLETE')
+                session, = client.call('session-list')
+                download(client, session, root / 'download')
+            recorded = {key: set() for key in expected}
+            for segment in sorted((root / 'download').glob('*.mf4')):
+                data = Mdf(str(segment), convert_after_read=False)
+                for key in recorded.keys() & data.keys():
+                    recorded[key].update(data.get_channel_data(key))
+            self.assertEqual(recorded, {key: {value} for key, value in expected.items()})
+
     def test_authored_structured_calibration_dataset_and_atomic_outputs(self):
         from struct import unpack
         from core.catalog.catalog import Catalog

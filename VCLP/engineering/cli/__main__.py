@@ -282,7 +282,9 @@ class HostClient:
         if self.sil_transport is not None:
             context['virtual_can_seed'] = self.sil_transport.seed
         if 'logging_table' in args:
-            table = LoggingTable.compile(args['logging_table'], self.bank.catalog, channel_limit=16, rate_limit=256)
+            channel_limit = getattr(self.bank, 'logging_channel_limit', 16)
+            table = LoggingTable.compile(args['logging_table'], self.bank.catalog, channel_limit=channel_limit,
+                                         rate_limit=256)
             if retention is None and any(item.burst_interval_ns for item in table.selections):
                 raise ValueError('Burst capture requires hybrid retention')
             try:

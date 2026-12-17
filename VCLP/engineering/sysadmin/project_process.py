@@ -14,7 +14,10 @@ from core.catalog.catalog import Catalog, canonical_bytes, dbc_source_key
 from core.config_compiler.runtime_bindings import compile_task_bindings
 from core.datasets.revision import Dataset
 from engineering.common.deployment_review import read_manifest
-from engineering.sysadmin.application_profile import admit_resources, extra_outputs, output_type, task_profiles, validate_applications
+from engineering.sysadmin.application_profile import (
+    DEFAULT_LOG_CHANNELS, admit_resources, extra_outputs, log_channel_limit, output_type,
+    task_profiles, validate_applications,
+)
 from engineering.sysadmin.calibration_profile import MAX_PARAMETERS, parameter_words, structured_layouts
 from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, validate_rx_profile
 from engineering.sysadmin.streaming_profile import streaming_profile
@@ -26,6 +29,7 @@ class ProjectProcess:
         self.process, self.catalog, self.gain = process, catalog, gain
         self.boot, self.configuration, self.logging, self.period = boot, configuration, logging, period
         self.deployment_id = deployment_id
+        self.logging_channel_limit = log_channel_limit(configuration.get('log_channel_limit', DEFAULT_LOG_CHANNELS))
         self.parameter_bindings = [
             row for artifact in [configuration['bindings'],
                                  *(app['bindings'] for app in configuration.get('applications', []))]
@@ -151,6 +155,7 @@ def inspect_project_bundle(manifest, directory):
     configuration = json.loads((directory / descriptor).read_bytes())
     extra = configuration.get('extra_rx', [])
     streaming_profile(configuration.get('streaming', {}))
+    log_channel_limit(configuration.get('log_channel_limit', DEFAULT_LOG_CHANNELS))
     profile = configuration.get('rx_profile')
     limit = DEFAULT_RX_SIGNALS if profile is None else validate_rx_profile(profile)['signal_limit']
     if not isinstance(extra, list) or len(extra) >= limit:

@@ -1,6 +1,7 @@
 """Admission for the in-process multi-application Host scheduler profile."""
 import re
 from core.admission.resources import RESOURCES, evaluate
+from core.config_compiler.runtime_bindings import SCALAR_CODES
 from engineering.sysadmin.calibration_profile import BANK_BYTES, MAX_PARAMETERS
 from engineering.sysadmin.rx_profile import MAX_RX_SIGNALS
 
@@ -8,6 +9,14 @@ MAX_APPLICATIONS = 4
 APPLICATION_FIELDS = {'core', 'period_ns', 'execution_budget_ns', 'inputs', 'output'}
 OPTIONAL_APPLICATION_FIELDS = {'output_type', 'outputs'}
 MAX_EXTRA_OUTPUTS = 3
+DEFAULT_LOG_CHANNELS = 16
+MAX_LOG_CHANNELS = MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1)
+
+
+def log_channel_limit(limit):
+    if type(limit) is not int or not 1 <= limit <= MAX_LOG_CHANNELS:
+        raise ValueError('Logging channel budget outside the authored Host envelope')
+    return limit
 
 
 def extra_outputs(items):
@@ -24,11 +33,11 @@ def extra_outputs(items):
 
 def output_type(app):
     kind = app.get('output_type', 'f64')
-    if kind == 'f64':
-        return {'kind': 'f64', 'allow_nan': False, 'allow_inf': False}
-    if kind == 'bool':
-        return {'kind': 'bool'}
-    raise ValueError('Authored application output type must be f64 or bool')
+    if not isinstance(kind, str) or kind not in SCALAR_CODES:
+        raise ValueError('Authored application output requires a Catalog scalar type')
+    if kind in ('f32', 'f64'):
+        return {'kind': kind, 'allow_nan': False, 'allow_inf': False}
+    return {'kind': kind}
 
 
 def validate_applications(applications, period, core, input_names, primary_outputs=()):
