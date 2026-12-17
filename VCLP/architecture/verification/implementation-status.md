@@ -1,5 +1,67 @@
 # Implementation status — Run 001
 
+## SN01 MVP Sprint 09
+
+**CONNECTED HOST PASS** for the MVP-R13 and MVP-R14 cases in the trusted
+local owner. The serialized native dispatcher fences releases until all
+participating parameter banks have switched and verified the committed
+revision. A truncated second-bank prepare leaves the original revision
+active and permits a fresh preparation. A fault injected after the first
+bank swap fences dispatch, returns unavailable revision readback and
+records IN_DOUBT in the existing journal. The interrupted MDF session
+retains its last confirmed checkpoint and is marked INCOMPLETE.
+
+Working Calibration now boots from verified local deployment inputs
+and the last verified journal outcome. The same lock protects journal and
+candidate persistence. Candidate contents are checked by digest and
+Catalog, and native banks verify the selected revision before application
+init, start and HELLO. A real SIGKILL after commit was followed by a
+successful owner restart, persistent named Dataset lookup, native output
+of 20.0 and independent MDF verification of that value and its recovered
+checkpoint. A corrupt Dataset, missing audit, mismatched deployment,
+conflicting startup selection and IN_DOUBT journal each prevented
+the owner from advertising a device. Existing Engineering transaction
+ownership remains session-fenced.
+
+MVP-R11 advanced with a separate bounded logging channel profile. An
+unmodified 16-channel budget rejected a 17-channel build before compile.
+Four compiled applications then recorded 16 native outputs and one CAN
+input under the admitted configuration. The independent reader verified
+all twelve ABI scalar types in native outputs, including an exact
+UInt64 value above the Binary64 integral range. The existing recording
+rate and shared connection ceiling still apply.
+
+The project now carries a digest-bound initial Dataset selection and
+startup recording, trigger and retention configuration. Two actual
+owner boots automatically opened separate verified sessions. Logical
+trigger qualification retains the existing 60-second pre- and
+post-trigger requirements.
+
+Multiple tasks within an authored application still need per-task source
+identity and bindings under the shared lifecycle. Authored Active Cell
+requires separate diagnostic admission and provenance. Calibration
+workspace preferences and the complete four-bus physical handoff
+project remain open. Next dependencies are the WP2 passive CAN and
+timestamp path, target Application ABI and ELF admission in WP2.09
+and WP2.10, and physical throughput, storage and power-loss
+qualification. Remote executable activation remains fail-closed.
+FL01–FL07 are frozen, FL08 remains HOST INTEGRATION COMPLETE, R05
+is closed, Python remains the default recorder and REG-14 remains PARTIAL.
+
+The nine targeted authored-project tests passed on
+`321b37d9a77b5ab683b0050d1ca19e08b8dfaab2` with pinned Qt 6.8.3.
+
+The full pinned runner passed 174 Python tests, including 45 Engineering
+tests, and 26 CTests with the Function Library plus 21 without it. All 53
+frozen FL01–FL07 tests, the XCPlite reference binary check, three REG-16
+paths, independent REG-16 MDF readback and the selective REG-14 Host
+scenario passed. Plan, policy, structured Calibration and resource
+admission checks passed.
+
+[Readiness matrix](sn01-mvp-readiness.md) ·
+[Machine-readable evidence](sn01-mvp-sprint09-linux.json) ·
+[Reproduction instructions](../../engineering/network/README.md)
+
 ## SN01 MVP Sprint 08
 
 **CONNECTED HOST PASS** on `c60ee1278b70f153458de9a02b53542d0252892d` for two

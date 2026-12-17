@@ -247,13 +247,25 @@ REG-14 remains partial.
 | Area | Verified trusted local Host scope | Remaining boundary |
 | --- | --- | --- |
 | MVP-02 / MVP-03 authored native bindings | One freshly compiled bundle ran two applications at 40 and 80 ms. Each task atomically committed two f64 outputs. The dependent application read a native value from the first. The builder also supports Boolean outputs. | Up to four applications with one task each, up to four outputs per task, fixed-shape calibration and static Host admission. Full typed output coverage and multiple tasks within one application are open. Remote project activation remains fail-closed. |
-| WP3.06 / WP3.07 / WP4.06 | Each application used its own scalar and structured parameter objects. Native C read axes and cells and ran curve/map lookups. Individual edits and restoration of a named Dataset changed the native values without recompilation. Conflicting stale and unauthorized requests were rejected. | Named Datasets use the existing disk-backed store. Authored restart/reconnect was not exercised with those Datasets. Active Cell subscriptions and target calibration remain open. |
+| WP3.06 / WP3.07 / WP4.06 | Each application used its own scalar and structured parameter objects. Native C read axes and cells and ran curve/map lookups. Individual edits and restoration of a named Dataset changed the native values without recompilation. Conflicting stale and unauthorized requests were rejected. | Named Datasets use the existing disk-backed store. Sprint 09 adds recovery across owner restart. Active Cell subscriptions and target calibration remain open. |
 | MVP-R11 / WP1.10 | Separate Host Measurement and Telemetry budgets operate inside the central bounded pool. Full Measurement admission left the first Telemetry stream available, a second stream was rejected at its own bound, and recording completed. | The connection session ceiling is shared. Full target admission and resource qualification stay open. |
 | WP4.04 / WP4.05 | SysAdmin saves and restores a project's display bindings and dock layout using Catalog UUIDs. The persisted state is local to the project. Incompatible or unavailable bindings leave the current workspace intact. | Calibration editor state and trigger configuration retain their existing separate scopes. SysInspect dashboard persistence stays on the VPE track. |
 | WP3.04 / WP3.05 / WP3.09 | A native Boolean condition triggered at logical 61 and 66 s, retaining observations from 1 through 126 s. Another event was rejected at the separate retention limit. An early trigger followed by shutdown was INCOMPLETE. Verified sessions preserve the authored deployment identity and Dataset history. | Target throughput, SSD and physical power-off qualification stay open. |
 
 [Authored project instructions](../../engineering/network/README.md) ·
 [Sprint 08 evidence](sn01-mvp-sprint08-linux.json)
+
+## Sprint 09 operational robustness
+
+| Finding or area | Trusted local Host verification | Remaining boundary |
+| --- | --- | --- |
+| MVP-R13 / WP3.07 | Both native banks verify the target while scheduler dispatch is quiescent. A truncated second-bank preparation left stock live and allowed a fresh prepare. A compiled fault injection after the primary swap produced `IN_DOUBT`, unavailable native readback and stopped dispatch. MDF preserved the initial checkpoint and reported the interrupted session incomplete. | A physically distributed target apply, reconciliation and timing remain open. |
+| MVP-R14 / WP3.06 / WP3.07 | A real owner `SIGKILL` after a committed change and restart recovered named Datasets and the exact Working Calibration. Native tasks ran on the recovered revision before HELLO. Independent MDF verified the recovered output and checkpoint. A corrupt artifact, missing audit, different deployment, conflicting startup selection and unresolved apply fail closed. | Unbound legacy audits require an approved migration or requalification. Physical power-loss durability remains open. |
+| MVP-R11 / WP1.10 / WP3.03 | Separate logging channel admission allows up to 31 within the existing authored profile. Four compiled applications verified 17 simultaneous captured channels and all 12 ABI scalar types in native outputs. The default 16-channel configuration rejected the same project before compile. | RX and transport remain bounded by existing limits. The central recording rate stays at 256 values/s for this path, and the connection ceiling remains shared. |
+| WP3.03 / WP3.05 and project operations | Deployment-bound startup policy, automatic recording, trigger rules and retention survive project build and two real owner boots. Retained native trigger windows were verified in logical time. | Workspace preferences for the Calibration editor, multiple tasks per application, authored Active Cell, and a complete four-bus physical handoff project remain open. |
+
+[Sprint 09 evidence](sn01-mvp-sprint09-linux.json) ·
+[Startup and recording profile](../../engineering/network/README.md)
 
 ## Physical handoff and next vertical work
 
@@ -275,6 +287,13 @@ ports, the specified load at 1/4 Mbit/s, zero dropped DLC8 frames and the
 timestamps with scheduler time through restart and wraparound. Storage
 qualification retains the 60-second pre-trigger, post-trigger and power-off
 requirements. [Hardware blockers](../../hardware/p1/BLOCKERS.md)
+
+For the Host handoff, the pinned Engineering suite runs the current Project
+Builder on the four-bus Classic/FD DBC scenario, the independently admitted
+17-channel typed scenario, the structured calibration restart scenario and
+the automatic trigger project. All use the same local owner and MDF session
+reader. These profiles establish the individual paths needed for the
+integrated four-bus reference project.
 
 The next implementation steps are authorized activation and verified recovery
 for newly linked projects, connection of the target's passive CAN tap, physical

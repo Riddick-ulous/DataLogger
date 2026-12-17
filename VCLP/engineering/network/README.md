@@ -130,8 +130,9 @@ applications to the primary application. Each entry supplies a local
 `source`, `core`, `period_ns`, `execution_budget_ns`, `inputs` and an
 `output` Catalog name. Periods must be integer multiples of the primary
 period. Each application has one cyclic task. The initial output type
-defaults to `f64`; an auxiliary can set `output_type` to `bool`. Add up to
-three more outputs to an application with `outputs` entries of the form
+defaults to `f64`; an auxiliary can set `output_type` to any of the twelve
+ABI scalar types. The primary baseline output stays `f64`. Add up to
+three more typed outputs to an application with `outputs` entries of the form
 `{"token":"LIMITED", "name":"App.Limited", "kind":"bool"}`. One native
 task can publish several outputs atomically. Use these tokens in
 `log_channels` or the `inputs` of a later application. Inputs can also
@@ -177,14 +178,79 @@ and are independent of the display subscriptions. The optional
 the shared central acquisition pool. These are bounded Host settings.
 The connection session limit remains shared.
 
-For unattended capture, add `--project-recording NAME` and choose an unused
-name in the recording root. The owner uses the project's Logging Table
+### Recovering Working Calibration
+
+The local owner recovers the last durably verified Dataset for the exact
+deployment and Catalog in its device root. It stores verified content-addressed
+candidate artifacts before asking the native banks to activate. A current
+bundle restores the selected revision across all participating native banks
+before application init, start, first release and HELLO. Rebuilding or switching
+deployment requires a separate device root or an approved migration. Sprint 08
+binaries can still boot fresh with their bundled Dataset. Recovery to a
+different revision requires a bundle with deferred native startup support.
+A corrupt or missing audit or Dataset, a legacy audit without a deployment
+anchor, and an unresolved activation all block startup. Do not remove the audit to force a
+restart. A partial runtime bank swap stops dispatch and leaves the transaction
+in doubt.
+
+The Host recovery store admits up to 256 Dataset artifacts and 32 MiB
+per deployment. It retains referenced history and rejects a new revision
+before activation if it cannot persist the candidate.
+
+Set `operation.initial_dataset` to `"bundle"` or a named Dataset in the
+local device store to select the first boot revision for a fresh root.
+Subsequent boots recover Working Calibration from the journal.
+`--project-startup-dataset NAME|bundle` explicitly selects the initial revision
+on a fresh root or requires an exact match on an established root. Use an
+authorized Dataset activation to change established Working Calibration.
+
+### Persisting automatic recording
+
+Set `log_channel_limit` to independently admit up to 31 decoded/native
+channels in this Host profile. The default is 16. The existing limit of 256
+recorded values per second still applies. This setting does not increase RX,
+Measurement or Telemetry resources. For unattended, triggered recording across
+restarts, include an optional `auto_record` block in `operation`:
+
+```json
+{
+  "initial_dataset": "bundle",
+  "auto_record": {
+    "prefix": "vehicle",
+    "retention": {"bytes": 50331648, "bytes_per_second": 262144, "event_slots": 2},
+    "trigger_rules": [
+      {"id": "event", "condition": "AUX_1", "mode": "rising", "debounce_ns": 0, "holdoff_ns": 1000000000}
+    ]
+  }
+}
+```
+
+The example requires `AUX_1` to be a Boolean output. The builder binds its
+token to a Catalog UUID and admits the trigger. Hardware and filesystem
+capacity are still checked when the device starts recording. The owner
+creates a fresh session per boot before serving clients. The pre-trigger and
+post-trigger contracts remain fixed at 60 seconds each. Triggered recording
+also requires enough elapsed history to fill the window.
+
+To override the bundled unattended recording definition at launch, use
+`--project-recording NAME` and choose an unused name in the recording root. The owner uses the project's Logging Table
 before accepting connections. An optional `--project-recording-profile`
 JSON file supplies `retention` and `trigger_rules` using the existing
 retention schema. Select an admitted Boolean publication for an automatic
 trigger. Normal SIGTERM shutdown finalizes the session. The standalone
 qualification uses a logical-time 60-second pre-trigger and 60-second
 post-trigger window.
+
+With the pinned MDF and Qt environment, run the authored Host qualification
+from `VCLP/`:
+
+```sh
+QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests/engineering -p 'test_*project*.py' -v
+```
+
+This runs the four-bus CAN fixture, authored calibration restart and
+failure cases, typed acquisition and independent MDF readback, and
+two-boot automatic recording. The trigger windows use logical Host time.
 
 ## Staging an authored project on a running owner
 
