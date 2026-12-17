@@ -274,6 +274,8 @@ class HostClient:
         rules = compile_rules(args.get('trigger_rules', []), self.bank.catalog, self.bank.record_outputs)
         names, logging = {self.primary_slot: "Derived"}, None
         context = {'boot': self.boot, 'catalog_generation': self.acquisition.incarnation[1], 'started_ns': self.tick}
+        if (deployment_id := getattr(self.bank, 'deployment_id', None)) is not None:
+            context['deployment_id'] = deployment_id
         if self.sil_transport is not None:
             context['virtual_can_seed'] = self.sil_transport.seed
         if 'logging_table' in args:

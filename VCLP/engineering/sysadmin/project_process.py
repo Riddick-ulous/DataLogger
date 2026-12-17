@@ -16,13 +16,15 @@ from engineering.common.deployment_review import read_manifest
 from engineering.sysadmin.application_profile import admit_resources, extra_outputs, output_type, task_profiles, validate_applications
 from engineering.sysadmin.calibration_profile import MAX_PARAMETERS, parameter_words, structured_layouts
 from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, validate_rx_profile
+from engineering.sysadmin.streaming_profile import streaming_profile
 from services.mdf.committed import Observation
 
 
 class ProjectProcess:
-    def __init__(self, process, catalog, gain, boot, configuration, logging, period):
+    def __init__(self, process, catalog, gain, boot, configuration, logging, period, deployment_id):
         self.process, self.catalog, self.gain = process, catalog, gain
         self.boot, self.configuration, self.logging, self.period = boot, configuration, logging, period
+        self.deployment_id = deployment_id
         self.parameter_bindings = [
             row for artifact in [configuration['bindings'],
                                  *(app['bindings'] for app in configuration.get('applications', []))]
@@ -51,7 +53,7 @@ class ProjectProcess:
     def reply(self):
         if not select([self.process.stdout], [], [], 5)[0]:
             raise RuntimeError('Native project reply timed out')
-        reply = self.process.stdout.readline(4096)
+        reply = self.process.stdout.readline(8192)
         if not reply.endswith('\n'):
             raise RuntimeError('Native project reply incomplete')
         return reply.rstrip()
@@ -147,6 +149,7 @@ def inspect_project_bundle(manifest, directory):
     descriptors = {row['name']: row for row in json.loads(catalog.export())['objects']}
     configuration = json.loads((directory / descriptor).read_bytes())
     extra = configuration.get('extra_rx', [])
+    streaming_profile(configuration.get('streaming', {}))
     profile = configuration.get('rx_profile')
     limit = DEFAULT_RX_SIGNALS if profile is None else validate_rx_profile(profile)['signal_limit']
     if not isinstance(extra, list) or len(extra) >= limit:
@@ -254,7 +257,7 @@ def open_local_project(manifest_path):
     with subprocess.Popen([executable, '--stream', boot], cwd=directory, text=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
         runtime = ProjectProcess(process, project.catalog, project.gain, boot,
-                                 project.descriptor, project.logging, project.period)
+                                 project.descriptor, project.logging, project.period, manifest.identity)
         try:
             if runtime.reply() != 'ready' or runtime.revision() != project.dataset.identity:
                 raise RuntimeError('Native Host project startup verification failed')

@@ -10,6 +10,7 @@ from engineering.cli.__main__ import HostClient
 from engineering.network.can_observer import CanObserver
 from engineering.sysadmin.project_process import open_local_project
 from engineering.sysadmin.rx_profile import MAX_RX_SIGNALS, route_frame, route_key
+from engineering.sysadmin.streaming_profile import streaming_profile
 from services.calibration.journal import FileJournal
 from services.capture.raw import RawFrame
 from services.logging.plan import LoggingTable
@@ -19,6 +20,7 @@ from services.mdf.segment_writer import Window
 class LocalProjectHost(HostClient):
     def __init__(self, process, dataset, journal, authorize, payload, variable_rx=False):
         slot = process.primary_slot
+        self.streaming = streaming_profile(process.configuration.get('streaming', {}))
         self.snapshots = 'extra_rx' in process.configuration
         if variable_rx and not self.snapshots:
             raise ValueError('Rebuild the local project to enable variable RX')

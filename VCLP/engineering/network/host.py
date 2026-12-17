@@ -70,7 +70,12 @@ class HostService:
         self.fault = None
         self.origin = monotonic_ns()
         self.command_clock = command_clock or (lambda: monotonic_ns() - self.origin)
-        self.telemetry = Profiles(host.acquisition, host.measurement_ids)
+        self.streaming = getattr(host, 'streaming', None)
+        limits = {} if self.streaming is None else {
+            'max_streams': self.streaming['telemetry_streams'],
+            'max_channels': self.streaming['telemetry_channels'],
+        }
+        self.telemetry = Profiles(host.acquisition, host.measurement_ids, **limits)
         self.datasets = NamedDatasets(root / "datasets", host.service.catalog if catalog is None else catalog)
 
     def authorize(self, role, action, resource):
@@ -219,6 +224,19 @@ class HostService:
                 'deployment_generation': (self.deployment.session.deployment().get('active_generation', 0)
                                           if self.deployment else 0)}
 
+    def admit_measurement_subscription(self, depth):
+        if self.streaming is None:
+            return
+        slots = cells = 0
+        for token, (_, _, routes) in self.host.acquisition.sessions.items():
+            if token in self.telemetry.streams or token in {self.host.subscription, self.host.recorder}:
+                continue
+            slots += len(routes)
+            cells += sum(route.depth for route in routes.values())
+        if (type(depth) is not int or slots >= self.streaming['measurement_slots']
+                or cells + depth > self.streaming['measurement_cells']):
+            raise ValueError('Measurement subscription budget exhausted')
+
     def dispatch(self, session, token, command, request):
         host = self.host
         if host.service is None and not command.startswith('deploy-'):
@@ -335,8 +353,9 @@ class HostService:
             else:
                 raise ValueError("unadmitted measurement source")
         if command == "subscribe":
-            host.acquisition.subscribe(token, source,
-                                       interval_ns=request.get("interval_ns", 0), depth=request.get("depth", 8))
+            depth = request.get("depth", 8)
+            self.admit_measurement_subscription(depth)
+            host.acquisition.subscribe(token, source, interval_ns=request.get("interval_ns", 0), depth=depth)
             return {"object_id": object_id} if object_id is not None else {"source": source_name}
         if command == "measure":
             session._check("read", "measurement")

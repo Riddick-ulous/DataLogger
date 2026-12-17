@@ -18,7 +18,7 @@ from engineering.ui.desktop_services import DesktopServices, endpoint, identity
 from engineering.ui.legacy_layout import migrate_live_layout, read_layout_file
 from engineering.ui.live_display import DisplayRegistry, LiveDisplay
 from engineering.ui.qt_shell import Shell, Trace, heading
-from engineering.ui.workspace import DisplayConfig, KINDS, MAX_DISPLAYS
+from engineering.ui.workspace import DisplayConfig, KINDS, MAX_DISPLAYS, load_workspace, save_workspace
 
 
 def panel(*widgets):
@@ -203,6 +203,8 @@ class SysAdmin(Shell):
                                    button("Open project…", self.open_project),
                                    self.project_editor, button("Select DBC…", self.choose_project_dbc),
                                    button("Save project", self.save_project),
+                                   button("Save project workspace", self.save_project_workspace),
+                                   button("Restore project workspace", self.restore_project_workspace),
                                    button("Build Host bundle", self.build_project),
                                    button("Run local Host smoke…", self.smoke_project),
                                    self.project_report)).hide()
@@ -578,6 +580,39 @@ class SysAdmin(Shell):
             path.write_text(text)
 
         self.submit(save, lambda _: self.statusBar().showMessage("Project saved"))
+
+    def save_project_workspace(self):
+        project_path = self.project_path
+        if project_path is None:
+            self.report(ValueError("Open or create a project first"))
+            return
+        try:
+            profile = self.workspace(project_path.stem)
+        except ValueError as error:
+            self.report(error)
+            return
+        path = project_path.with_suffix('.sysadmin.json')
+        self.submit(lambda: save_workspace(path, profile),
+                    lambda _: self.statusBar().showMessage(f'Saved project workspace · {path.name}'))
+
+    def restore_project_workspace(self):
+        project_path = self.project_path
+        if project_path is None:
+            self.report(ValueError("Open or create a project first"))
+            return
+        version = self.connection_version
+
+        def loaded(profile):
+            if self.project_path != project_path or self.connection_version != version:
+                return
+            try:
+                for display in profile.displays:
+                    self.validate_display_bindings(display)
+                self.apply_workspace(profile)
+            except ValueError as error:
+                self.report(error)
+
+        self.submit(lambda: load_workspace(project_path.with_suffix('.sysadmin.json')), loaded)
 
     def build_project(self):
         if self.project_path is None:

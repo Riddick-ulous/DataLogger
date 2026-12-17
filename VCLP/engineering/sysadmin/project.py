@@ -15,6 +15,7 @@ from engineering.sysadmin.application_profile import (APPLICATION_FIELDS, OPTION
 from engineering.sysadmin.calibration_profile import BANK_BYTES, authored_parameters, parameter_words, structured_layouts
 from engineering.sysadmin.can_routes import preview_route
 from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, route_key, validate_rx_profile
+from engineering.sysadmin.streaming_profile import streaming_profile
 from services.deployment.manifest import DeploymentManifest
 from services.logging.plan import LoggingTable
 
@@ -57,6 +58,7 @@ def build(project):
     if type(budget) is not int or not 1 <= budget <= period:
         raise ValueError('Declared execution budget must fit within the task period')
     source = source_file(project.parent, spec['source'])
+    streaming = streaming_profile(spec.get('streaming', {}))
     profile = validate_rx_profile({
         'signal_limit': DEFAULT_RX_SIGNALS, 'max_age_ns': period, 'invalidate_stale': False,
     } | spec.get('rx_profile', {}))
@@ -245,7 +247,7 @@ def build(project):
         ','.join(str(tokens[key] & 65535) for key in inputs) + '};\n' +
         f'inline constexpr unsigned project_store_slots={len(ids) + len(parameter_objects)};\n' +
         f'inline constexpr unsigned output_slot={tokens["OUTPUT"] & 65535},'
-        f' gain_token={tokens["GAIN"]}, project_core={spec["core"]};\n' +
+        f' project_core={spec["core"]};\n' +
         f'inline constexpr uint64_t project_period_ns={period}ULL;\n' +
         f'inline constexpr unsigned project_rx_id={routes[0]["identifier"]}, project_bus={routes[0]["bus"]};\n' +
         f'inline constexpr unsigned project_rx_flags={flags};\n' +
@@ -272,7 +274,7 @@ def build(project):
 
     firmware = artifact((directory / 'project-host').read_bytes())
     configuration = canonical_bytes({'schema': 1, 'firmware': firmware, 'can_tx': False,
-                                     'rx_profile': profile, 'independent_rx': True, 'parameter_bank': True, 'outputs': primary_outputs, 'primary_core': spec['core'], 'applications': aux_artifacts, 'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
+                                     'rx_profile': profile, 'independent_rx': True, 'parameter_bank': True, 'outputs': primary_outputs, 'primary_core': spec['core'], 'streaming': streaming, 'applications': aux_artifacts, 'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
     (directory / 'project-config.json').write_bytes(configuration)
     definition = {'project_id': str(namespace), 'variant_id': str(uuid5(namespace, 'host-passive')),
                   'hardware_profile': 'SN01-HOST-LOCAL', 'abi': {'major': 1, 'minor': 2 if layouts else 1},

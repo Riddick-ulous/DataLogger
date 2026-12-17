@@ -414,22 +414,28 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
                                      bytes.fromhex('0204000000000000'), variable_rx=True) as host:
                 condition = next(obj for obj in host.bank.record_outputs
                                  if host.bank.catalog.resolve(host.bank.catalog.handle(obj))['name'] == 'Trigger.Active')
-                retention = {'bytes': 192 * 256 * 1024, 'bytes_per_second': 256 * 1024, 'event_slots': 2}
+                retention = {'bytes': 192 * 256 * 1024, 'bytes_per_second': 256 * 1024, 'event_slots': 1}
                 rules = [{'id': 'level', 'condition': condition, 'mode': 'rising',
                           'debounce_ns': 0, 'holdoff_ns': second}]
                 host.call('record-start', {'path': str(capture), 'retention': retention, 'trigger_rules': rules})
-                for release in range(2, 123):
-                    payload = '0214000000000000' if release >= 61 else '0204000000000000'
+                for release in range(2, 128):
+                    payload = '0214000000000000' if 61 <= release < 64 or release >= 66 else '0204000000000000'
                     frame = {'bus': 0, 'id': 801, 'dlc': 8, 'flags': 0, 'payload': payload}
                     host.call('can-frame', frame, now=release * second - 1, engineering=host.engineering)
                     host.call('frame', {})
                     host.writer.queue.join()
+                    if release == 63:
+                        host.call('record-trigger', {'event': 'overbooked'})
+                        host.writer.queue.join()
+                        self.assertEqual(host.call('record-status', {})['last_retention_operation']['status'],
+                                         'REJECTED')
                 outcome = host.stop_recording()
                 self.assertEqual(outcome['status'], 'COMPLETE', outcome)
             session = open_session(capture)
+            self.assertEqual(session.metadata['context']['deployment_id'], read_manifest(bundle['manifest'])[1].identity)
             retained = session.metadata['retention']['events']['level-1']
-            self.assertEqual(retained['triggers_ns'], [61 * second])
-            self.assertEqual((retained['start_ns'], retained['end_ns']), (second, 121 * second))
+            self.assertEqual(retained['triggers_ns'], [61 * second, 66 * second])
+            self.assertEqual((retained['start_ns'], retained['end_ns']), (second, 126 * second))
             self.assertEqual(retained['status'], 'AVAILABLE')
             by_name = {segment['name']: segment for segment in session.manifest['segments']}
             observed = []
@@ -438,10 +444,22 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
                 if 'Trigger.Active' in data:
                     observed.extend(zip(map(int, data.get_channel_data('Trigger.Active.CaptureNs')),
                                         map(bool, data.get_channel_data('Trigger.Active'))))
-            self.assertEqual(observed, [(index * second, index >= 61) for index in range(1, 122)])
+            self.assertEqual(observed, [(index * second, 61 <= index < 64 or index >= 66) for index in range(1, 127)])
+
+            early = root / 'early'
+            with open_project_device(bundle['manifest'], root / 'early-journal', lambda *_: True,
+                                     bytes.fromhex('0204000000000000'), variable_rx=True) as host:
+                host.call('record-start', {'path': str(early), 'retention': retention})
+                host.call('frame', {})
+                host.call('record-trigger', {'event': 'early'})
+                host.writer.queue.join()
+                self.assertEqual(host.stop_recording()['status'], 'INCOMPLETE')
+            self.assertEqual(open_session(early).metadata['retention']['events']['early']['status'], 'COLLECTING')
 
     def test_authored_structured_calibration_dataset_and_atomic_outputs(self):
         from struct import unpack
+        from core.catalog.catalog import Catalog
+        from core.datasets.revision import CheckpointHistory, checkpoints_from_events
 
         with TemporaryDirectory() as folder:
             root = Path(folder)
@@ -493,6 +511,8 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
             config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
                           message='Intel', signal='Value', period_ns=40_000_000, log_interval_ns=40_000_000,
                           outputs=[{'token': 'DETAIL', 'name': 'App.Detail', 'kind': 'f64'}],
+                          streaming={'measurement_slots': 4, 'measurement_cells': 128,
+                                     'telemetry_streams': 1, 'telemetry_channels': 1},
                           parameters=[
                               {'token': 'TABLE', 'kind': 'curve', 'initial': {'x': [0, 4], 'values': [0, 4]}},
                               {'token': 'BIAS', 'kind': 'parameter', 'initial': 1},
@@ -519,6 +539,8 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                 channels = ('App.Output', 'App.Detail', 'Chain.Map', 'Chain.Detail')
                 for name in channels:
                     client.call('subscribe', object_id=objects[name], depth=32)
+                with self.assertRaisesRegex(RemoteError, 'Measurement subscription budget'):
+                    client.call('subscribe', object_id=objects['CAN.Input'])
                 client.call('record-start', name='structured')
 
                 def bank():
@@ -550,6 +572,16 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                 self.assertEqual(rows['Chain.Map']['commit'], rows['Chain.Detail']['commit'])
                 with Client(device['endpoint']) as reader:
                     reader.hello(device, keys['reader'])
+                    channel = objects['Chain.Map']
+                    reader.call('telemetry-attach', objects=[channel])
+                    with Client(device['endpoint']) as extra:
+                        extra.hello(device, keys['reader'])
+                        with self.assertRaisesRegex(RemoteError, 'Telemetry stream budget'):
+                            extra.call('telemetry-attach', objects=[objects['App.Output']])
+                    until = monotonic() + 4
+                    while not reader.call('telemetry-poll')['observations'][channel]['samples']:
+                        self.assertLess(monotonic(), until, 'Telemetry did not deliver on its reserved budget')
+                        sleep(.01)
                     with self.assertRaises(RemoteError):
                         reader.call('dataset-restore', target='stock', base=stock, tx=str(uuid4()))
                     with self.assertRaises(RemoteError):
@@ -580,12 +612,27 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                 self.assertEqual(client.call('record-stop')['status'], 'COMPLETE')
                 session, = client.call('session-list')
                 download(client, session, root / 'download')
+                if importlib.util.find_spec('PySide6') is not None:
+                    # Each desktop launch has its own Qt event loop and worker lifetimes.
+                    script = (
+                        "import json, runpy, sys; from pathlib import Path; "
+                        "case = runpy.run_path(sys.argv[1])['LocalProjectDeviceTest'](); "
+                        "case.edit_structured_in_sysadmin(Path(sys.argv[2]), Path(sys.argv[3]), "
+                        "*json.load(sys.stdin))"
+                    )
+                    desktop = subprocess.run(
+                        [sys.executable, '-X', 'faulthandler', '-c', script, __file__, str(root), str(project)],
+                        input=json.dumps([device, keys, objects, stock]), capture_output=True, text=True, timeout=40)
+                    self.assertEqual(desktop.returncode, 0, desktop.stdout + desktop.stderr)
+                    observe((5, 4, 17, 4), stock)
 
             self.assertEqual(sha256(Path(bundle['executable']).read_bytes()).digest(), original_executable)
             expected = {(17, stock), (19, curve_revision), (20, map_revision)}
-            recorded = set()
-            for segment in (root / 'download').glob('*.mf4'):
+            recorded, events = set(), []
+            for segment in sorted((root / 'download').glob('*.mf4')):
                 data = Mdf(str(segment), convert_after_read=False)
+                if 'System.Event.RecordV1' in data:
+                    events.extend(bytes(row) for row in data.get_channel_data('System.Event.RecordV1'))
                 if 'Chain.Map.ParameterRevisionPresent' not in data:
                     continue
                 lanes = [data.get_channel_data(f'Chain.Map.ParameterRevision{offset}')
@@ -595,6 +642,82 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                     if present:
                         recorded.add((number, b''.join(int(word).to_bytes(8, 'big') for word in words).hex()))
             self.assertEqual(recorded, expected)
+            checkpoints = checkpoints_from_events(events)
+            self.assertEqual(tuple(digest for _, digest in checkpoints), (stock, curve_revision, map_revision, stock))
+            download_root = root / 'download'
+            catalog_file, = download_root.glob('catalog-*.json')
+            catalog = Catalog.load(catalog_file.read_bytes(), 1)
+            artifacts = {digest: (download_root / f'dataset-{digest}.json').read_bytes()
+                         for _, digest in checkpoints}
+            history = CheckpointHistory(catalog, checkpoints, artifacts)
+            curve = [history.at(stamp).read(objects['App.TABLE'])['values'][0] for stamp, _ in checkpoints]
+            table = [history.at(stamp).read(objects['App1.TABLE'])['values'][0][1] for stamp, _ in checkpoints]
+            self.assertEqual((curve, table), ([0, 4, 4, 0], [2, 2, 6, 2]))
+
+    def edit_structured_in_sysadmin(self, root, project, device, keys, objects, stock):
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        from PySide6.QtWidgets import QApplication
+        from engineering.ui.qt_desktop import SysAdmin
+        from engineering.ui.workspace import DisplayConfig
+
+        app = QApplication.instance() or QApplication([])
+        app.setQuitOnLastWindowClosed(False)
+        endpoint = ':'.join(map(str, device['endpoint']))
+        admin = SysAdmin(address=endpoint, layout=root / 'authored-calibration.ini')
+        admin.show()
+
+        def wait(predicate):
+            deadline = monotonic() + 8
+            while monotonic() < deadline:
+                app.processEvents()
+                if predicate():
+                    return
+                sleep(.01)
+            self.fail(admin.statusBar().currentMessage())
+
+        try:
+            admin.key.setText(keys['operator'])
+            admin.connect_device()
+            wait(lambda: admin.device is not None and admin.model.by_id(objects['Chain.Map']) is not None)
+            admin.load_project(project)
+            wait(lambda: admin.project_path == project)
+            admin.save_project()
+            wait(lambda: not admin.pending)
+            display = DisplayConfig.create('Numeric', 'Native map result', [objects['Chain.Map']])
+            admin.create_display(display)
+            admin.save_project_workspace()
+            wait(lambda: not admin.pending and project.with_suffix('.sysadmin.json').is_file())
+            admin.remove_display(display.id)
+            admin.load_project(project)
+            wait(lambda: not admin.pending)
+            admin.restore_project_workspace()
+            wait(lambda: display.id in admin.registry.views)
+            self.assertEqual(admin.workspace_displays(), (display,))
+            # A changed or unavailable Catalog UUID leaves the open workspace intact.
+            path = project.with_suffix('.sysadmin.json')
+            workspace = json.loads(path.read_bytes())
+            workspace['displays'][0]['bindings'] = [str(uuid4())]
+            path.write_text(json.dumps(workspace))
+            admin.restore_project_workspace()
+            wait(lambda: 'No compatible Catalog signal' in admin.statusBar().currentMessage())
+            self.assertEqual(admin.workspace_displays(), (display,))
+            admin.save_project_workspace()
+            wait(lambda: not admin.pending)
+
+            bench = admin.workbench
+            admin.workbench_dock.show()
+            bench.search.setText('App1.TABLE')
+            bench.parameters.setCurrentRow(0)
+            wait(lambda: bench.snapshot is not None and bench.key() == objects['App1.TABLE'])
+            bench.table.item(0, 1).setText('6')
+            bench.commit()
+            wait(lambda: 'CONFIRMED' in bench.state.text() and bench.snapshot['value']['values'][0][1] == 6)
+            bench.target.setText('stock')
+            bench.restore()
+            wait(lambda: bench.snapshot['revision'] == stock and bench.snapshot['value']['values'][0][1] == 2)
+        finally:
+            admin.close()
+            wait(lambda: admin.closed)
 
     @contextmanager
     def owner(self, root, credentials, bundle, *, variable_rx=False, recording=None):
