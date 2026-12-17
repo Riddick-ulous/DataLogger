@@ -6,8 +6,9 @@
 struct ProjectAppSpec {
     const vclp_app_desc_v1_t* (*descriptor)();
     std::span<const vclp::runtime::Binding> bindings;
-    unsigned tag, slot, task;
-    std::uint8_t type, core;
+    std::span<const vclp::runtime::ParameterValue> parameters;
+    unsigned tag, task;
+    std::uint8_t core;
     std::uint64_t period;
 };
 #include "project_bindings.hpp"
@@ -37,8 +38,54 @@ bool hex_bytes(std::string_view text, std::span<std::uint8_t> bytes) {
 // publication runs on the same host dispatch strand before a dependent release.
 class ScheduledApplication {
 public:
-    ScheduledApplication(vclp::signal_store::Store& store, SourceIdentity source, unsigned slot, unsigned owner)
-        : source(source), slot(slot), receiver(store, ring, owner, 1, source) {}
+    ScheduledApplication(vclp::signal_store::Store& store, SourceIdentity source, unsigned owner,
+                         std::span<const Binding> bindings, std::span<const ParameterValue> parameters)
+        : source(source), parameters(parameters),
+          published(std::count_if(bindings.begin(), bindings.end(), [](const auto& entry) { return entry.writable; })),
+          ring(2, published.size()), receiver(store, ring, owner, 1, source) {}
+
+    static bool configure_outputs(vclp::signal_store::Store& store, unsigned owner,
+                                  std::span<const Binding> bindings) {
+        for (const auto& entry : bindings)
+            if (entry.writable && !store.configure(entry.token & 65535, owner, entry.type)) return false;
+        return true;
+    }
+
+    bool prepare(std::istream& input, const ParameterRevision& base, const ParameterRevision& target) {
+        std::vector<std::vector<std::uint64_t>> images(parameters.size());
+        std::vector<ParameterValue> values;
+        values.reserve(parameters.size());
+        for (std::size_t index = 0; index < parameters.size(); ++index) {
+            const auto& original = parameters[index];
+            unsigned count;
+            if (!(input >> count) || count != std::max<std::size_t>(1, original.image.size())) return false;
+            if (original.image.empty()) {
+                std::uint64_t bits;
+                if (!(input >> bits)) return false;
+                values.push_back({original.handle, original.type, bits});
+            } else {
+                auto& words = images[index];
+                words.resize(count);
+                for (auto& word : words)
+                    if (!(input >> word)) return false;
+                values.push_back({original.handle, original.type, 0, words});
+            }
+        }
+        prepared = loader.prepare_parameters(base, target, values) == VCLP_OK;
+        return prepared;
+    }
+
+    bool abort() {
+        if (!prepared) return true;
+        prepared = false;
+        return loader.abort_parameters() == VCLP_OK;
+    }
+
+    bool activate() {
+        if (!prepared) return false;
+        prepared = false;
+        return loader.activate_parameters() == VCLP_OK;
+    }
 
     bool start(vclp::scheduler::HostScheduler& scheduler, std::uint64_t period) {
         if (loader.app().init() != VCLP_OK) return false;
@@ -53,8 +100,11 @@ public:
                            auto& app = *reinterpret_cast<ScheduledApplication*>(context);
                            const auto status = app.loader.app().step(task, time, met);
                            if (status != VCLP_OK) return status;
-                           return app.receiver.receive_commit([&](auto, const CommitIdentity& identity) noexcept {
+                           return app.receiver.receive_commit([&](auto batch, const CommitIdentity& identity) noexcept {
                                app.latest = identity;
+                               app.published_count = batch.size();
+                               for (std::size_t i = 0; i < batch.size(); ++i)
+                                   app.published[i] = batch[i].slot;
                            });
                        }});
         return true;
@@ -66,24 +116,26 @@ public:
     }
 
     SourceIdentity source;
-    unsigned slot;
+    std::span<const ParameterValue> parameters;
+    bool prepared = false;
     StaticLoader loader;
-    BatchRing ring{2, 1};
+    std::vector<std::uint16_t> published;
+    std::size_t published_count = 0;
+    BatchRing ring;
     StoreReceiver receiver;
     std::optional<CommitIdentity> latest;
 };
 
 class ProjectRuntime {
 public:
-    explicit ProjectRuntime(const SourceIdentity& identity) : primary(store, identity, output_slot, 2) {}
+    explicit ProjectRuntime(const SourceIdentity& identity) : primary(store, identity, 2, project_bindings, project_parameters) {}
     bool start() {
-        const ParameterValue parameter{gain_token, 10, std::bit_cast<std::uint64_t>(project_gain)};
         for (auto slot : project_input_slots)
             if (!store.configure(slot, 1, 10)) return false;
         bind_project_routes(store, routes);
-        if (!store.configure(output_slot, 2, 10) ||
+        if (!ScheduledApplication::configure_outputs(store, 2, project_bindings) ||
             primary.loader.load_initialized({1, 1}, vclp_get_app_v1(), project_bindings, store, primary.ring,
-                                            {.outputs = 1}, primary.source, project_revision, {&parameter, 1}) != VCLP_OK ||
+                                            {.outputs = primary.ring.capacity()}, primary.source, project_revision, project_parameters) != VCLP_OK ||
             !bind_freshness(primary.loader, project_bindings) ||
             !primary.start(scheduler, project_period_ns)) return false;
         for (const auto& spec : project_aux_specs) {
@@ -91,13 +143,17 @@ public:
             identity.task = spec.task;
             identity.core = spec.core;
             const auto owner = spec.tag + 1;
-            if (!store.configure(spec.slot, owner, spec.type)) {
+            if (!ScheduledApplication::configure_outputs(store, owner, spec.bindings)) {
                 stop();
                 return false;
             }
-            auto app = std::make_unique<ScheduledApplication>(store, identity, spec.slot, owner);
-            if (!app->loader.load({1, static_cast<std::uint16_t>(spec.tag)}, spec.descriptor(),
-                                  spec.bindings, store, app->ring, {.outputs = 1}, identity) ||
+            auto app = std::make_unique<ScheduledApplication>(store, identity, owner, spec.bindings, spec.parameters);
+            const StaticManifest manifest{1, static_cast<std::uint16_t>(spec.tag)};
+            const bool loaded = spec.parameters.empty()
+                ? app->loader.load(manifest, spec.descriptor(), spec.bindings, store, app->ring, {.outputs = app->ring.capacity()}, identity)
+                : app->loader.load_initialized(manifest, spec.descriptor(), spec.bindings, store, app->ring,
+                                               {.outputs = app->ring.capacity()}, identity, project_revision, spec.parameters) == VCLP_OK;
+            if (!loaded ||
                 !bind_freshness(app->loader, spec.bindings) ||
                 !app->start(scheduler, spec.period)) {
                 stop();
@@ -143,7 +199,10 @@ public:
         scheduler.clear_release_history();
         vclp::signal_store::Value output;
         const auto& report = primary.latest;
-        if (!scheduled || !report || report->dispatch_ns != time || !store.read(output_slot, output)) return false;
+        const auto primary_slots = std::span(primary.published).first(primary.published_count);
+        if (!scheduled || !report || report->dispatch_ns != time ||
+            std::find(primary_slots.begin(), primary_slots.end(), output_slot) == primary_slots.end() ||
+            !store.read(output_slot, output)) return false;
         const auto value = std::bit_cast<double>(output.bits);
         if (!std::isfinite(value)) return false;
         if (status_line) {
@@ -157,13 +216,8 @@ public:
                 }
             }
             if (snapshot) {
-                for (const auto& app : applications) {
-                    vclp::signal_store::Value value;
-                    if (app->latest && app->latest->dispatch_ns == time && store.read(app->slot, value)) {
-                        std::putchar('|');
-                        print_row(*app->latest, app->source.task, app->slot, value, std::nullopt);
-                    }
-                }
+                export_outputs(primary, output_slot);
+                for (const auto& app : applications) export_outputs(*app);
             }
             std::putchar('\n');
         } else {
@@ -172,31 +226,48 @@ public:
         return true;
     }
 
-    bool prepare(std::string_view base_hex, std::string_view target_hex, std::uint64_t bits) {
+    bool prepare(std::string_view base_hex, std::string_view target_hex, std::istream& input) {
         ParameterRevision base{}, target{};
-        if (!std::isfinite(std::bit_cast<double>(bits)) || !hex_bytes(base_hex, base) ||
-            !hex_bytes(target_hex, target) || base != revision || target == base)
+        if (pending || !hex_bytes(base_hex, base) || !hex_bytes(target_hex, target) ||
+            base != revision || target == base || !primary.prepare(input, base, target)) return false;
+        for (const auto& app : applications) {
+            if (!app->parameters.empty() && !app->prepare(input, base, target)) {
+                abort_prepared();
+                return false;
+            }
+        }
+        std::string extra;
+        if (input >> extra) {
+            abort_prepared();
             return false;
-        const ParameterValue value{gain_token, 10, bits};
-        if (primary.loader.prepare_parameters(base, target, {&value, 1}) != VCLP_OK) return false;
+        }
         pending = target;
         return true;
     }
 
     bool activate() {
-        if (!pending || primary.loader.activate_parameters() != VCLP_OK) return false;
+        if (!pending || !primary.activate()) return false;
+        for (const auto& app : applications)
+            if (!app->parameters.empty() && !app->activate()) return false;
         revision = *pending;
         pending.reset();
         return true;
     }
 
     bool abort() {
-        if (!pending || primary.loader.abort_parameters() != VCLP_OK) return false;
+        if (!pending) return false;
         pending.reset();
-        return true;
+        return abort_prepared();
     }
 
     void show_revision() const {
+        if (primary.loader.parameter_revision() != revision ||
+            std::any_of(applications.begin(), applications.end(), [&](const auto& app) {
+                return !app->parameters.empty() && app->loader.parameter_revision() != revision;
+            })) {
+            std::puts("revision unavailable");
+            return;
+        }
         std::printf("revision ");
         print_revision(revision);
     }
@@ -209,11 +280,29 @@ public:
     }
 
 private:
+    bool abort_prepared() {
+        bool ok = primary.abort();
+        for (const auto& app : applications)
+            ok = app->abort() && ok;
+        return ok;
+    }
+
     static bool bind_freshness(StaticLoader& loader, std::span<const Binding> bindings) {
         for (auto slot : project_input_slots)
             if (slot < bindings.size() && bindings[slot].readable &&
                 !loader.set_input_freshness(slot, {project_max_age_ns, project_invalidate_stale})) return false;
         return true;
+    }
+
+    void export_outputs(const ScheduledApplication& app, unsigned excluded = UINT32_MAX) {
+        if (!app.latest || app.latest->dispatch_ns != time) return;
+        for (auto slot : std::span(app.published).first(app.published_count)) {
+            vclp::signal_store::Value value;
+            if (slot != excluded && store.read(slot, value)) {
+                std::putchar('|');
+                print_row(*app.latest, app.source.task, slot, value, app.latest->parameter_revision);
+            }
+        }
     }
 
     void print_row(const CommitIdentity& report, unsigned task, unsigned slot,
@@ -247,11 +336,11 @@ private:
 };
 
 int serve(ProjectRuntime& project) {
-    char line[256];
+    std::vector<char> line(128 * 1024);
     std::puts("ready");
     std::fflush(stdout);
-    while (std::fgets(line, sizeof(line), stdin)) {
-        const auto input = std::string_view(line);
+    while (std::fgets(line.data(), line.size(), stdin)) {
+        const auto input = std::string_view(line.data());
         if (!input.ends_with('\n')) return 2;
         std::istringstream request{std::string(input)};
         std::string command, base, target, extra;
@@ -267,8 +356,8 @@ int serve(ProjectRuntime& project) {
         } else if (command == "sample" && request >> bus >> id >> flags >> base && !(request >> extra)) {
             if (bus >= 4 || (flags & ~13U) || id > ((flags & 1) ? 0x1fffffffU : 0x7ffU) ||
                 !project.frame(base, true, true, bus, id, flags)) std::puts("frame rejected");
-        } else if (command == "prepare" && request >> base >> target >> bits && !(request >> extra)) {
-            std::puts(project.prepare(base, target, bits) ? "cal 0" : "cal rejected");
+        } else if (command == "prepare-bank" && request >> base >> target) {
+            std::puts(project.prepare(base, target, request) ? "cal 0" : "cal rejected");
         } else if (command == "activate" && !(request >> extra)) {
             std::puts(project.activate() ? "cal 0" : "cal rejected");
         } else if (command == "abort" && !(request >> extra)) {

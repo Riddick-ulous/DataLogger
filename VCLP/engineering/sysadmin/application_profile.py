@@ -1,10 +1,25 @@
 """Admission for the in-process multi-application Host scheduler profile."""
+import re
 from core.admission.resources import RESOURCES, evaluate
+from engineering.sysadmin.calibration_profile import BANK_BYTES, MAX_PARAMETERS
 from engineering.sysadmin.rx_profile import MAX_RX_SIGNALS
 
 MAX_APPLICATIONS = 4
 APPLICATION_FIELDS = {'core', 'period_ns', 'execution_budget_ns', 'inputs', 'output'}
-OPTIONAL_APPLICATION_FIELDS = {'output_type'}
+OPTIONAL_APPLICATION_FIELDS = {'output_type', 'outputs'}
+MAX_EXTRA_OUTPUTS = 3
+
+
+def extra_outputs(items):
+    if not isinstance(items, list) or len(items) > MAX_EXTRA_OUTPUTS:
+        raise ValueError('Additional output count exceeds the authored profile')
+    for item in items:
+        if (not isinstance(item, dict) or set(item) != {'token', 'name', 'kind'}
+                or not isinstance(item['token'], str) or not re.fullmatch(r'[A-Z][A-Z_0-9]{0,23}', item['token'])
+                or not isinstance(item['name'], str) or not item['name'].strip() or len(item['name']) > 64):
+            raise ValueError('Invalid authored output binding')
+        output_type({'output_type': item['kind']})
+    return items
 
 
 def output_type(app):
@@ -16,13 +31,23 @@ def output_type(app):
     raise ValueError('Authored application output type must be f64 or bool')
 
 
-def validate_applications(applications, period, core, input_names):
+def validate_applications(applications, period, core, input_names, primary_outputs=()):
     if not isinstance(applications, list) or len(applications) >= MAX_APPLICATIONS:
         raise ValueError('Host application count exceeds the admitted profile')
     # Dependency order agrees with HostScheduler ordering for coincident releases.
     producers = {name: 0 for name in input_names} | {'OUTPUT': core}
     outputs = {'App.Output', 'App.Gain', 'CAN.Input', *(
         f'CAN.Input{index}' for index in range(2, len(input_names) + 1))}
+    reserved = {'GAIN', *(f'AUX_{index}' for index in range(1, MAX_APPLICATIONS))}
+
+    def add_outputs(items, producer):
+        for item in extra_outputs(items):
+            if item['token'] in producers or item['token'] in reserved or item['name'] in outputs:
+                raise ValueError('Duplicate or reserved authored output binding')
+            outputs.add(item['name'])
+            producers[item['token']] = producer
+
+    add_outputs(list(primary_outputs), core)
     for index, app in enumerate(applications, 1):
         if not isinstance(app, dict) or not APPLICATION_FIELDS <= app.keys() <= APPLICATION_FIELDS | OPTIONAL_APPLICATION_FIELDS:
             raise ValueError('Invalid authored application profile')
@@ -41,6 +66,7 @@ def validate_applications(applications, period, core, input_names):
             raise ValueError('Application output needs a distinct Catalog name')
         outputs.add(output)
         producers[f'AUX_{index}'] = app_core
+        add_outputs(app.get('outputs', []), app_core)
 
 
 def source_file(root, source):
@@ -60,9 +86,9 @@ def task_profiles(core, period, budget, applications):
 def admit_resources(resources):
     capacities = dict.fromkeys(RESOURCES, 0)
     capacities.update(stack_bytes=4096 * MAX_APPLICATIONS,
-                      signal_store_bytes=(MAX_RX_SIGNALS + MAX_APPLICATIONS + 1) * 64,
-                      recording_queue_bytes=8192, measurement_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS,
-                      telemetry_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS, calibration_bank_bytes=64)
+                      signal_store_bytes=(MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_PARAMETERS + MAX_EXTRA_OUTPUTS + 1)) * 64,
+                      recording_queue_bytes=8192, measurement_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1),
+                      telemetry_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1), calibration_bank_bytes=BANK_BYTES * MAX_APPLICATIONS)
     admission = evaluate({'capacity': capacities, 'mandatory_system': dict.fromkeys(RESOURCES, 0),
                           'core_budget_ppm': dict.fromkeys(map(str, range(4)), 1_000_000)}, resources)
     if not admission['admitted']:

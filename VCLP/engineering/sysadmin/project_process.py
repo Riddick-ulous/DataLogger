@@ -13,7 +13,8 @@ from core.catalog.catalog import Catalog, canonical_bytes, dbc_source_key
 from core.config_compiler.runtime_bindings import compile_task_bindings
 from core.datasets.revision import Dataset
 from engineering.common.deployment_review import read_manifest
-from engineering.sysadmin.application_profile import admit_resources, output_type, task_profiles, validate_applications
+from engineering.sysadmin.application_profile import admit_resources, extra_outputs, output_type, task_profiles, validate_applications
+from engineering.sysadmin.calibration_profile import MAX_PARAMETERS, parameter_words, structured_layouts
 from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, validate_rx_profile
 from services.mdf.committed import Observation
 
@@ -22,17 +23,27 @@ class ProjectProcess:
     def __init__(self, process, catalog, gain, boot, configuration, logging, period):
         self.process, self.catalog, self.gain = process, catalog, gain
         self.boot, self.configuration, self.logging, self.period = boot, configuration, logging, period
-        self.bindings = []
+        self.parameter_bindings = [
+            row for artifact in [configuration['bindings'],
+                                 *(app['bindings'] for app in configuration.get('applications', []))]
+            for row in artifact['bindings'] if row['parameter']
+        ]
+        self.bindings = [row for row in self.parameter_bindings if 'structured' in row]
         self.input_slots = {row['object_id']: row['token'] & 0xFFFF
                             for row in configuration['bindings']['bindings'] if row['readable']}
         self.record_outputs = {row['object_id']: row['token'] & 0xFFFF
                                for row in configuration['bindings']['bindings'] if row['writable']}
-        self.primary_slot, = self.record_outputs.values()
+        primary = next(row['object_id'] for row in json.loads(catalog.export())['objects'] if row['name'] == 'App.Output')
+        self.primary_slot = self.record_outputs[primary]
         self.application_slots = {
             row['token'] & 0xFFFF: (row['object_id'], 9 + index, app['core'])
             for index, app in enumerate(configuration.get('applications', []), 1)
             for row in app['bindings']['bindings'] if row['writable']
         }
+        self.application_slots.update({
+            slot: (identity, 9, int(configuration.get('primary_core', 0)))
+            for identity, slot in self.record_outputs.items() if slot != self.primary_slot
+        })
         self.record_outputs.update({identity: slot for slot, (identity, _, _) in self.application_slots.items()})
         if 'extra_rx' in configuration:
             self.record_outputs.update(self.input_slots)
@@ -93,8 +104,15 @@ class ProjectProcess:
             raise RuntimeError('Native project rejected calibration')
 
     def prepare(self, base, target):
-        bits = int.from_bytes(pack('<d', target.read(self.gain)), 'little')
-        self._calibrate(f'prepare {base} {target.identity} {bits}')
+        if not self.configuration.get('parameter_bank'):
+            bits = int.from_bytes(pack('<d', target.read(self.gain)), 'little')
+            self._calibrate(f'prepare {base} {target.identity} {bits}')
+            return
+        chunks = []
+        for binding in self.parameter_bindings:
+            words = parameter_words(self.catalog, target, binding)
+            chunks.extend((str(len(words)), *map(str, words)))
+        self._calibrate(f'prepare-bank {base} {target.identity} ' + ' '.join(chunks))
 
     def activate(self):
         self._calibrate('activate')
@@ -104,7 +122,7 @@ class ProjectProcess:
 
 
 def check_project_profile(manifest):
-    if (manifest.hardware != 'SN01-HOST-LOCAL' or manifest.abi != (1, 1)
+    if (manifest.hardware != 'SN01-HOST-LOCAL' or manifest.abi not in {(1, 1), (1, 2)}
             or len(manifest.components) != 1 or manifest.components[0][0] not in {'RT_A', 'RT_B'}
             or len(manifest.components[0][2]) != 1):
         raise ValueError('Expected a local Host project bundle')
@@ -148,25 +166,48 @@ def inspect_project_bundle(manifest, directory):
     task = resources['tasks'][0]
     period, core, budget = task['period_ns'], int(task['core']), task['execution_budget_ns']
     tokens = ['INPUT', *(f'INPUT_{index}' for index in range(2, len(routes) + 1))]
-    validate_applications(applications, period, core, tokens)
+    primary_outputs = extra_outputs(configuration.get('outputs', []))
+    if configuration.get('primary_core', core) != core or primary_outputs and 'primary_core' not in configuration:
+        raise ValueError('Primary application core differs from admitted tasks')
+    validate_applications(applications, period, core, tokens, primary_outputs)
     if resources['tasks'] != task_profiles(core, period, budget, applications):
         raise ValueError('Application resources differ from the admitted profile')
     expected_types = {name: 'f64' for name in [*input_names, 'App.Output', 'App.Gain']} | {
         app['output']: output_type(app)['kind'] for app in applications}
-    if {name: row['type']['kind'] for name, row in descriptors.items()} != expected_types:
-        raise ValueError('Host project requires the admitted CAN inputs, outputs and scalar gain')
+    for group in [primary_outputs, *(app.get('outputs', []) for app in applications)]:
+        expected_types.update({item['name']: item['kind'] for item in group})
+    additional = [row for name, row in descriptors.items() if name not in expected_types]
+    owners = {'App', *(f'App{index}' for index in range(1, len(applications) + 1))}
+    if (any(name not in descriptors or descriptors[name]['type']['kind'] != kind
+            for name, kind in expected_types.items()) or any(
+            row['kind'] not in {'parameter', 'curve', 'map'} or row['owner'] not in owners or
+            row['kind'] == 'parameter' and row['type']['kind'] != 'f64' for row in additional)):
+        raise ValueError('Host project requires the admitted CAN inputs, outputs and parameters')
+    layouts = structured_layouts(additional)
+    if manifest.abi != ((1, 2) if layouts else (1, 1)):
+        raise ValueError('Authored calibration ABI differs from the admitted profile')
+    parameters = {owner: [row['object_id'] for row in additional if row['owner'] == owner] for owner in owners}
+    if any(len(group) >= MAX_PARAMETERS for group in parameters.values()):
+        raise ValueError('Authored parameter count exceeds the profile')
     objects = {name: row['object_id'] for name, row in descriptors.items()}
     gain = objects['App.Gain']
     bound = dict(zip(tokens, (objects[name] for name in input_names))) | {'OUTPUT': objects['App.Output']}
+    bound.update({item['token']: objects[item['name']] for item in primary_outputs})
     for index, app in enumerate(artifacts, 1):
         output = objects[app['output']]
+        extras = app.get('outputs', [])
+        keys = parameters[f'App{index}']
         expected = compile_task_bindings(catalog, 1, index + 1, f'App{index}',
-                                         inputs=[bound[key] for key in app['inputs']], outputs=[output])
+                                         inputs=[bound[key] for key in app['inputs']], outputs=[output, *(objects[item['name']] for item in extras)],
+                                         parameters=keys, structured={key: layouts[key] for key in keys if key in layouts})
         if canonical_bytes(app['bindings']) != expected:
             raise ValueError('Application bindings differ from the admitted Catalog')
         bound[f'AUX_{index}'] = output
+        bound.update({item['token']: objects[item['name']] for item in extras})
+    keys = [gain, *parameters['App']]
     bindings = compile_task_bindings(catalog, 1, 1, 'App', inputs=[objects[name] for name in input_names],
-                                     outputs=[objects['App.Output']], parameters=[gain])
+                                     outputs=[objects['App.Output'], *(objects[item['name']] for item in primary_outputs)], parameters=keys,
+                                     structured={key: layouts[key] for key in keys if key in layouts})
     if (configuration['schema'] != 1 or configuration['firmware'] != 'sha256:' + firmware
             or configuration['can_tx'] is not False or canonical_bytes(configuration['bindings']) != bindings
             or task['id'] != 'App' or target != ('RT_A' if int(task['core']) < 2 else 'RT_B')

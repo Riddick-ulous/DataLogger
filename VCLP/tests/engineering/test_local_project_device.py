@@ -440,6 +440,162 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
                                         map(bool, data.get_channel_data('Trigger.Active'))))
             self.assertEqual(observed, [(index * second, index >= 61) for index in range(1, 122)])
 
+    def test_authored_structured_calibration_dataset_and_atomic_outputs(self):
+        from struct import unpack
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'source'
+            source.mkdir()
+            project = create(source)
+            for filename, task, input_name, primary, detail, x, y, iy in (
+                    ('app.c', '9', 'INPUT', 'OUTPUT', 'DETAIL', 2, 0, 0),
+                    ('secondary.c', 'PROJECT_TASK_ID', 'OUTPUT', 'AUX_1', 'AUX_DETAIL', 1, 1, 1)):
+                (source / filename).write_text(f"""
+#include "vclp_abi.h"
+#include "project_tokens.h"
+#include <string.h>
+static vclp_status_t lifecycle(vclp_ctx_t* ctx) {{
+    return vclp_get_api_v1(ctx) ? VCLP_OK : VCLP_FAULT;
+}}
+static vclp_status_t step(vclp_ctx_t* ctx) {{
+    static uint32_t sequence;
+    const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
+    vclp_value_t input = {{0}}, value = {{0}};
+    double signal, lookup, bias, cell, axis;
+    if (api->read(ctx, PROJECT_{input_name}, &input) != VCLP_OK ||
+        api->param_lookup(ctx, PROJECT_TABLE, {x}, {y}, 0, &lookup) != VCLP_OK ||
+        api->param_read(ctx, PROJECT_BIAS, &bias, sizeof(bias)) != VCLP_OK ||
+        api->param_part(ctx, PROJECT_TABLE, 1, 1, 0, &axis, sizeof(axis)) != VCLP_OK ||
+        api->param_part(ctx, PROJECT_TABLE, 3, 0, {iy}, &cell, sizeof(cell)) != VCLP_OK)
+        return VCLP_INVALID;
+    memcpy(&signal, &input.bits, sizeof(signal));
+    signal += lookup + bias;
+    memcpy(&value.bits, &signal, sizeof(signal));
+    value.source_ns = api->now_ns(ctx);
+    value.source_seq = ++sequence;
+    value.generation = 1;
+    value.quality = input.quality;
+    value.type = 10;
+    if (api->publish(ctx, PROJECT_{primary}, &value) != VCLP_OK) return VCLP_FAULT;
+    cell += axis;
+    memcpy(&value.bits, &cell, sizeof(cell));
+    return api->publish(ctx, PROJECT_{detail}, &value);
+}}
+static const vclp_task_entry_t task[] = {{{{{task}, step}}}};
+static const vclp_app_desc_v1_t descriptor = {{
+    sizeof(vclp_app_desc_v1_t), 1, 2, {{{task}}}, 1, task,
+    lifecycle, lifecycle, lifecycle, lifecycle
+}};
+const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
+""")
+            config = json.loads(project.read_bytes())
+            config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                          message='Intel', signal='Value', period_ns=40_000_000, log_interval_ns=40_000_000,
+                          outputs=[{'token': 'DETAIL', 'name': 'App.Detail', 'kind': 'f64'}],
+                          parameters=[
+                              {'token': 'TABLE', 'kind': 'curve', 'initial': {'x': [0, 4], 'values': [0, 4]}},
+                              {'token': 'BIAS', 'kind': 'parameter', 'initial': 1},
+                          ],
+                          applications=[
+                              {'source': 'secondary.c', 'core': 1, 'period_ns': 80_000_000,
+                               'execution_budget_ns': 10_000, 'inputs': ['OUTPUT'], 'output': 'Chain.Map',
+                               'outputs': [{'token': 'AUX_DETAIL', 'name': 'Chain.Detail', 'kind': 'f64'}],
+                               'parameters': [
+                                  {'token': 'TABLE', 'kind': 'map',
+                                   'initial': {'x': [0, 2], 'y': [0, 2], 'values': [[0, 2], [2, 4]]}},
+                                  {'token': 'BIAS', 'kind': 'parameter', 'initial': 10},
+                               ]},
+                          ])
+            project.write_text(json.dumps(config))
+            bundle = build(project)
+            original_executable = sha256(Path(bundle['executable']).read_bytes()).digest()
+            keys = {'operator': 'local-project-operator-key', 'reader': 'local-project-reader-test'}
+            credentials = root / 'keys.json'
+            credentials.write_text(json.dumps(keys))
+            with self.owner(root, credentials, bundle) as device, Client(device['endpoint']) as client:
+                client.hello(device, keys['operator'])
+                objects = {row['name']: row['object_id'] for row in client.call('catalog')}
+                channels = ('App.Output', 'App.Detail', 'Chain.Map', 'Chain.Detail')
+                for name in channels:
+                    client.call('subscribe', object_id=objects[name], depth=32)
+                client.call('record-start', name='structured')
+
+                def bank():
+                    return client.call('dataset-list')['working']
+
+                def observe(expected, revision):
+                    rows = {}
+                    until = monotonic() + 4
+                    while monotonic() < until:
+                        for name, value in zip(channels, expected):
+                            for row in client.call('measure', object_id=objects[name])['samples']:
+                                number = unpack('<d', row['bits'].to_bytes(8, 'little'))[0]
+                                if number == value and row['parameter_revision'] == revision:
+                                    rows[name] = row
+                        if set(rows) == set(channels):
+                            return rows
+                        sleep(.01)
+                    self.fail(f'Missing expected native values {expected}, observed {rows}')
+
+                def activate(tx):
+                    self.assertEqual(client.call('prepare', tx=tx), 'PREPARED')
+                    self.assertEqual(client.call('activate', tx=tx), 'APPLIED')
+                    return bank()
+
+                stock = bank()
+                client.call('dataset-freeze', name='stock', base=stock)
+                rows = observe((5, 4, 17, 4), stock)
+                self.assertEqual(rows['App.Output']['commit'], rows['App.Detail']['commit'])
+                self.assertEqual(rows['Chain.Map']['commit'], rows['Chain.Detail']['commit'])
+                with Client(device['endpoint']) as reader:
+                    reader.hello(device, keys['reader'])
+                    with self.assertRaises(RemoteError):
+                        reader.call('dataset-restore', target='stock', base=stock, tx=str(uuid4()))
+                    with self.assertRaises(RemoteError):
+                        reader.call('cell', tx=str(uuid4()), base=stock, object=objects['App.TABLE'],
+                                    coordinates=[0], value=4)
+                tx = str(uuid4())
+                client.call('cell', tx=tx, base=stock, object=objects['App.TABLE'], coordinates=[0], value=4)
+                curve_revision = activate(tx)
+                observe((7, 8, 19, 4), curve_revision)
+                with self.assertRaises(RemoteError):
+                    client.call('cell', tx=str(uuid4()), base=stock, object=objects['App.TABLE'],
+                                coordinates=[0], value=9)
+                tx = str(uuid4())
+                client.call('cell', tx=tx, base=curve_revision, object=objects['App1.TABLE'],
+                            coordinates=[0, 1], value=6)
+                map_revision = activate(tx)
+                observe((7, 8, 20, 8), map_revision)
+                self.assertEqual(client.call('parameter', object=objects['App1.BIAS']), 10)
+                self.assertEqual(client.call('parameter', object=objects['App.BIAS']), 1)
+                client.call('dataset-freeze', name='tuned', base=map_revision)
+                compare = client.call('dataset-compare', target='stock', base=map_revision)
+                self.assertEqual(set(compare['changes']), {objects['App.TABLE'], objects['App1.TABLE']})
+                tx = str(uuid4())
+                client.call('dataset-restore', target='stock', base=map_revision, tx=tx)
+                self.assertEqual(activate(tx), stock)
+                observe((5, 4, 17, 4), stock)
+                self.assertEqual(client.call('dataset-list')['named'], {'stock': stock, 'tuned': map_revision})
+                self.assertEqual(client.call('record-stop')['status'], 'COMPLETE')
+                session, = client.call('session-list')
+                download(client, session, root / 'download')
+
+            self.assertEqual(sha256(Path(bundle['executable']).read_bytes()).digest(), original_executable)
+            expected = {(17, stock), (19, curve_revision), (20, map_revision)}
+            recorded = set()
+            for segment in (root / 'download').glob('*.mf4'):
+                data = Mdf(str(segment), convert_after_read=False)
+                if 'Chain.Map.ParameterRevisionPresent' not in data:
+                    continue
+                lanes = [data.get_channel_data(f'Chain.Map.ParameterRevision{offset}')
+                         for offset in range(0, 32, 8)]
+                for number, present, *words in zip(data.get_channel_data('Chain.Map'),
+                                                  data.get_channel_data('Chain.Map.ParameterRevisionPresent'), *lanes):
+                    if present:
+                        recorded.add((number, b''.join(int(word).to_bytes(8, 'big') for word in words).hex()))
+            self.assertEqual(recorded, expected)
+
     @contextmanager
     def owner(self, root, credentials, bundle, *, variable_rx=False, recording=None):
         with subprocess.Popen([sys.executable, '-m', 'engineering.network.host', '--root',
