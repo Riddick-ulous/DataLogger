@@ -121,13 +121,15 @@ class Link:
     def reconcile_ram(self,*,transaction,receipt,runtime_wait=120):
         return self._transport().reconcile(transaction=transaction,receipt=Receipt(receipt),
                                            runtime_wait=runtime_wait)
-    def can_read(self,after=0,limit=8,expected_boot=None):
+    def can_read(self,after=0,limit=8,expected_boot=None,*,expected_fit=None):
         check(type(after) is int and 0<=after<=0xffffffff and type(limit) is int and 1<=limit<=64,'Invalid CAN cursor/limit')
         status,boot=self.client.status()
         identity={'transaction':boot[0].hex(),'boot_epoch':boot[1]}
         check(expected_boot is None or expected_boot==identity,'CAN boot changed; reset observation cursor')
         check(after==0 or expected_boot is not None,'Nonzero cursor requires prior boot identity')
         check(self.client.healthy(status),'Target management unavailable')
+        check(expected_fit is None or (status['fit_sha256']==expected_fit and status['source']==1),
+              'CAN RAM firmware identity mismatch')
         rows=[];gap=0;cursor=after
         for _ in range(limit):
             rc,_,_,_,body=self.client.request(5,boot,arg=cursor)
@@ -135,6 +137,9 @@ class Link:
             gap+=x['gap']
             if x['frame'] is None:break
             rows.append(x['frame']);cursor=x['frame']['sequence']
+        final,final_boot=self.client.status(boot)
+        check(final_boot==boot and self.client.healthy(final) and final['fit_sha256']==status['fit_sha256'],
+              'CAN readback boot, firmware or health changed')
         counts=[0]*4;start=2*(self.client.role-1);counts[start:start+2]=x['counts']
         return {'scope':'PHYSICAL_CAN_DIAGNOSTIC_TAP','boot':identity,'cursor':cursor,'frames':rows,
                 'overwritten_before_filter':gap,'observed_bus_counts':counts,'bus_load':None,
