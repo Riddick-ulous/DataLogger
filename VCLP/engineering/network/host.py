@@ -436,7 +436,7 @@ async def run(args, credentials):
 
             host = owners.enter_context(open_project_device(args.trusted_local_project, args.root / "calibration.journal",
                                                             authorize, bytes.fromhex(args.project_rx_payload),
-                                                            args.project_variable_rx))
+                                                            args.project_variable_rx, args.project_startup_dataset))
             model.nodes[1].boot_id = host.boot
         else:
             host = owners.enter_context(open_host(args.build, args.root / "calibration.journal", model.nodes[1].boot_id,
@@ -513,6 +513,8 @@ def main():
     parser.add_argument("--trusted-local-project", type=Path,
                         help="boot an explicitly trusted local Host manifest")
     parser.add_argument("--project-rx-payload", help="hexadecimal startup stimulus for the primary authored RX route")
+    parser.add_argument("--project-startup-dataset", metavar="NAME|bundle",
+                        help="select an initial Dataset or require an exact recovered revision")
     parser.add_argument("--project-recording", metavar="NAME",
                         help="begin a new recording with the authored Logging Table before serving clients")
     parser.add_argument("--project-recording-profile", type=Path,
@@ -527,7 +529,7 @@ def main():
     if args.trusted_local_project:
         if not args.project_rx_payload or args.deployment_profile or args.peer_demo or args.passive_can_demo or args.enable_stimulation:
             parser.error("Choose a project RX payload and use the local project owner on its own")
-    elif args.project_rx_payload or args.project_variable_rx or args.project_recording:
+    elif args.project_rx_payload or args.project_variable_rx or args.project_recording or args.project_startup_dataset:
         parser.error("Authored project options require --trusted-local-project")
     credentials = json.loads(args.credentials.read_bytes())
     if (not isinstance(credentials, dict) or set(credentials) != {"operator", "reader"}

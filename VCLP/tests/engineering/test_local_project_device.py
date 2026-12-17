@@ -654,7 +654,62 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
             table = [history.at(stamp).read(objects['App1.TABLE'])['values'][0][1] for stamp, _ in checkpoints]
             self.assertEqual((curve, table), ([0, 4, 4, 0], [2, 2, 6, 2]))
 
+            self.exercise_working_restart(root, bundle, credentials, keys, objects, stock, map_revision)
             self.exercise_structured_activation_failure(root, project, bundle, credentials, keys, objects, stock)
+
+    def exercise_working_restart(self, root, bundle, credentials, keys, objects, stock, tuned):
+        from core.datasets.revision import checkpoints_from_events
+        from services.calibration.recovery import recover_requests
+        from uuid import UUID
+
+        with self.owner(root, credentials, bundle, crash=True) as original, Client(original['endpoint']) as client:
+            client.hello(original, keys['operator'])
+            self.assertEqual(client.call('dataset-list')['named'], {'stock': stock, 'tuned': tuned})
+            tx = str(uuid4())
+            client.call('dataset-restore', target='tuned', base=stock, tx=tx)
+            self.assertEqual(client.call('prepare', tx=tx), 'PREPARED')
+            self.assertEqual(client.call('activate', tx=tx), 'APPLIED')
+
+        with self.owner(root, credentials, bundle, startup_dataset='tuned') as restarted:
+            with Client(restarted['endpoint']) as client:
+                with self.assertRaises(RemoteError):
+                    client.hello(original, keys['operator'])
+            with Client(restarted['endpoint']) as client:
+                client.hello(restarted, keys['operator'])
+                datasets = client.call('dataset-list')
+                self.assertEqual(datasets['working'], tuned)
+                self.assertEqual(datasets['named'], {'stock': stock, 'tuned': tuned})
+                self.assertTrue({stock, tuned} <= set(datasets['history']))
+                with self.assertRaisesRegex(RemoteError, 'outside this session'):
+                    client.call('outcome', tx=tx)
+                client.call('record-start', name='restarted')
+                signal = objects['Chain.Map']
+                client.call('subscribe', object_id=signal)
+                deadline = monotonic() + 4
+                while not (rows := client.call('measure', object_id=signal)['samples']):
+                    self.assertLess(monotonic(), deadline)
+                    sleep(.01)
+                self.assertEqual({row['parameter_revision'] for row in rows}, {tuned})
+                self.assertEqual({row['bits'] for row in rows}, {0x4034000000000000})  # 20.0
+                self.assertEqual(client.call('record-stop')['status'], 'COMPLETE')
+                session = next(row for row in client.call('session-list') if row['name'] == 'restarted')
+                download(client, session, root / 'restart-download')
+        requests = recover_requests(root / 'device/calibration.journal')
+        self.assertEqual(requests[UUID(tx)], ('operator', tuned, 'APPLIED'))
+        events, values = [], set()
+        for segment in sorted((root / 'restart-download').glob('*.mf4')):
+            data = Mdf(str(segment), convert_after_read=False)
+            if 'System.Event.RecordV1' in data:
+                events.extend(bytes(row) for row in data.get_channel_data('System.Event.RecordV1'))
+            if 'Chain.Map' in data:
+                values.update(data.get_channel_data('Chain.Map'))
+        self.assertEqual(values, {20.0})
+        self.assertEqual([digest for _, digest in checkpoints_from_events(events)], [tuned])
+        self.assert_startup_rejected(root, credentials, bundle, 'differs from the verified Working Calibration',
+                                     startup_dataset='bundle')
+        artifact = root / 'device/calibration.journal.state' / tuned
+        artifact.write_bytes(b'corrupt')
+        self.assert_startup_rejected(root, credentials, bundle, 'dataset checksum mismatch')
 
     def exercise_structured_activation_failure(self, root, project, bundle, credentials, keys, objects, stock):
         from core.datasets.revision import Dataset, checkpoints_from_events
@@ -716,6 +771,9 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
             if 'System.Event.RecordV1' in data:
                 events.extend(bytes(row) for row in data.get_channel_data('System.Event.RecordV1'))
         self.assertEqual([digest for _, digest in checkpoints_from_events(events)], [stock])
+        self.assert_startup_rejected(fault_root, credentials, fault_bundle, 'Working Calibration IN_DOUBT',
+                                     startup_dataset='bundle')
+        self.assert_startup_rejected(root, credentials, fault_bundle, 'different Catalog or deployment')
 
     def edit_structured_in_sysadmin(self, root, project, device, keys, objects, stock):
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
@@ -782,14 +840,19 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
             admin.close()
             wait(lambda: admin.closed)
 
+    @staticmethod
+    def owner_command(root, credentials, bundle, *, variable_rx=False, recording=None, startup_dataset=None):
+        return [sys.executable, '-m', 'engineering.network.host', '--root',
+                str(root / 'device'), '--credentials', str(credentials),
+                '--authored-project-staging', '--trusted-local-project', bundle['manifest'],
+                '--project-rx-payload', '0204000000000000',
+                *(['--project-recording', recording] if recording else []),
+                *(['--project-variable-rx'] if variable_rx else []),
+                *(['--project-startup-dataset', startup_dataset] if startup_dataset else [])]
+
     @contextmanager
-    def owner(self, root, credentials, bundle, *, variable_rx=False, recording=None):
-        with subprocess.Popen([sys.executable, '-m', 'engineering.network.host', '--root',
-                               str(root / 'device'), '--credentials', str(credentials),
-                               '--authored-project-staging', '--trusted-local-project', bundle['manifest'],
-                               '--project-rx-payload', '0204000000000000',
-                               *(['--project-recording', recording] if recording else []),
-                               *(['--project-variable-rx'] if variable_rx else [])],
+    def owner(self, root, credentials, bundle, *, crash=False, **options):
+        with subprocess.Popen(self.owner_command(root, credentials, bundle, **options),
                               stdout=subprocess.PIPE, text=True) as host:
             try:
                 self.assertTrue(select.select([host.stdout], [], [], 5)[0])
@@ -797,9 +860,19 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                 self.assertEqual(probe(device['endpoint']), device)
                 yield device
             finally:
-                host.terminate()
+                if crash:
+                    host.kill()
+                else:
+                    host.terminate()
                 host.wait(timeout=10)
-            self.assertEqual(host.returncode, 0)
+            self.assertEqual(host.returncode, -9 if crash else 0)
+
+    def assert_startup_rejected(self, root, credentials, bundle, reason, **options):
+        result = subprocess.run(self.owner_command(root, credentials, bundle, **options),
+                                capture_output=True, text=True, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, '')
+        self.assertIn(reason, result.stderr)
 
     def exercise(self, root, device, keys):
         from struct import unpack

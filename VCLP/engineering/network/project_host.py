@@ -1,6 +1,7 @@
 """Compose existing Engineering and recording services over a local native project."""
 from collections import deque
 from contextlib import contextmanager
+import fcntl
 from pathlib import Path
 from time import monotonic_ns
 
@@ -11,7 +12,7 @@ from engineering.network.can_observer import CanObserver
 from engineering.sysadmin.project_process import open_local_project
 from engineering.sysadmin.rx_profile import MAX_RX_SIGNALS, route_frame, route_key
 from engineering.sysadmin.streaming_profile import streaming_profile
-from services.calibration.journal import FileJournal
+from services.calibration.working import WorkingCalibration
 from services.capture.raw import RawFrame
 from services.logging.plan import LoggingTable
 from services.mdf.segment_writer import Window
@@ -32,6 +33,7 @@ class LocalProjectHost(HostClient):
             raise ValueError('Logging Table exceeds the admitted project bindings or release rate')
         super().__init__(process, dataset, process.boot, journal, 'operator',
                          editable=True, authorize=authorize, primary_slot=slot, generation=1)
+        self.service.history.update(journal.history)
         self.can_observer = CanObserver()
         primary = process.configuration['rx_route']
         self.primary_frame = (primary['bus'], route_frame(primary, payload))
@@ -147,16 +149,19 @@ class LocalProjectHost(HostClient):
 
 
 @contextmanager
-def open_project_device(manifest, journal, authorize, payload, variable_rx=False):
-    with open_local_project(Path(manifest)) as (process, dataset):
-        host = LocalProjectHost(process, dataset, FileJournal(journal), authorize, payload, variable_rx)
-        # Verify the first scheduled native publication before advertising HELLO.
-        host.call('frame', {})
-        if not host.last_samples[0].quality & 1:
-            raise RuntimeError('Initial native project output is invalid')
-        try:
-            yield host
-        finally:
-            if host.writer:
-                host.recording_rx_drops += len(host.rx_queue)
-            host.stop_recording()
+def open_project_device(manifest, journal, authorize, payload, variable_rx=False, startup_dataset=None):
+    working = WorkingCalibration(journal, startup_dataset)
+    with journal.with_name(journal.name + '.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with open_local_project(Path(manifest), startup=working.startup) as (process, dataset):
+            host = LocalProjectHost(process, dataset, working, authorize, payload, variable_rx)
+            # Verify the first scheduled native publication before advertising HELLO.
+            host.call('frame', {})
+            if not host.last_samples[0].quality & 1:
+                raise RuntimeError('Initial native project output is invalid')
+            try:
+                yield host
+            finally:
+                if host.writer:
+                    host.recording_rx_drops += len(host.rx_queue)
+                host.stop_recording()

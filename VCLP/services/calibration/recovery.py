@@ -5,10 +5,18 @@ from uuid import UUID
 
 def recover_requests(path):
     """Return original actors, targets and terminal status; incomplete applies are uncertain."""
+    return recover_state(path)[0]
+
+
+def recover_state(path, initial_revision=None):
+    """Derive the last verified working revision from terminal records in audit order."""
     requests = {}
     patch_intents = {}
+    verified = set()
+    working = initial_revision
+    committed = {working} if working is not None else set()
     if not path.exists():
-        return requests
+        return requests, working, committed
     with path.open(encoding="utf-8") as journal:
         for line in journal:
             row = json.loads(line)
@@ -31,14 +39,28 @@ def recover_requests(path):
             if (actor, target) != (row["actor"], row["target"]):
                 raise ValueError("calibration audit identity changed")
             if phase == "ACTIVATE":
+                if initial_revision is not None and (row["base"] != working or
+                        status != ("PREPARED" if outcome == "STARTED" else "IN_DOUBT")):
+                    raise ValueError("calibration audit is disconnected from the working revision")
                 status = "IN_DOUBT"
+            elif phase == "VERIFY" and outcome == "SUCCEEDED" and status == "IN_DOUBT":
+                verified.add(identity)
             elif phase == "COMMIT" and outcome == "SUCCEEDED":
+                if initial_revision is not None and (status != "IN_DOUBT" or identity not in verified):
+                    raise ValueError("calibration commit has no verified activation")
                 status = "APPLIED"
+                working = target
+                committed.add(target)
             elif phase == "ABORT" and outcome == "SUCCEEDED":
                 status = "ABORTED"
             elif phase == "RECONCILE" and outcome in ("SUCCEEDED", "FAILED"):
+                if initial_revision is not None and status != "IN_DOUBT":
+                    raise ValueError("calibration reconciliation has no uncertain activation")
                 status = "APPLIED" if outcome == "SUCCEEDED" else "ABORTED"
+                if status == "APPLIED":
+                    working = target
+                    committed.add(target)
             elif phase == "PREPARE" and outcome == "SUCCEEDED":
                 status = "PREPARED"
             requests[identity] = actor, target, status
-    return requests
+    return requests, working, committed

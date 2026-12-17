@@ -162,6 +162,9 @@ class HostClient:
             if reconcile:
                 eng.reconcile(tx, now)
             else:
+                save_candidate = getattr(self.journal, 'save_candidate', None)
+                if save_candidate is not None and eng.outcome(tx) == 'PREPARED':
+                    save_candidate(target)
                 eng.activate_at_boundary(tx, now)
         finally:
             if writer is not None:

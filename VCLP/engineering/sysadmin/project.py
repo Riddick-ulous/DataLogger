@@ -274,7 +274,7 @@ def build(project):
 
     firmware = artifact((directory / 'project-host').read_bytes())
     configuration = canonical_bytes({'schema': 1, 'firmware': firmware, 'can_tx': False,
-                                     'rx_profile': profile, 'independent_rx': True, 'parameter_bank': True, 'outputs': primary_outputs, 'primary_core': spec['core'], 'streaming': streaming, 'applications': aux_artifacts, 'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
+                                     'rx_profile': profile, 'independent_rx': True, 'parameter_bank': True, 'deferred_start': True, 'outputs': primary_outputs, 'primary_core': spec['core'], 'streaming': streaming, 'applications': aux_artifacts, 'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
     (directory / 'project-config.json').write_bytes(configuration)
     definition = {'project_id': str(namespace), 'variant_id': str(uuid5(namespace, 'host-passive')),
                   'hardware_profile': 'SN01-HOST-LOCAL', 'abi': {'major': 1, 'minor': 2 if layouts else 1},

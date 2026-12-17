@@ -236,7 +236,7 @@ def inspect_project_bundle(manifest, directory):
 
 
 @contextmanager
-def open_local_project(manifest_path):
+def open_local_project(manifest_path, startup=None):
     """Run an explicitly selected local build. Callers must trust its source."""
     manifest_path = Path(manifest_path).resolve()
     _, manifest = read_manifest(manifest_path)
@@ -254,15 +254,24 @@ def open_local_project(manifest_path):
             if file_digest(stream, 'sha256').hexdigest() != digest:
                 raise ValueError(f'Host project component failed verification: {name}')
     project = inspect_project_bundle(manifest, directory)
+    active = startup(manifest, project.catalog, project.dataset) if startup else project.dataset
+    deferred = project.descriptor.get('deferred_start') is True
+    if active.identity != project.dataset.identity and not deferred:
+        raise ValueError('Bundle lacks native startup calibration support')
     boot = uuid4().hex
-    with subprocess.Popen([executable, '--stream', boot], cwd=directory, text=True,
+    with subprocess.Popen([executable, '--load' if deferred else '--stream', boot], cwd=directory, text=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
         runtime = ProjectProcess(process, project.catalog, project.gain, boot,
                                  project.descriptor, project.logging, project.period, manifest.identity)
         try:
-            if runtime.reply() != 'ready' or runtime.revision() != project.dataset.identity:
+            if runtime.reply() != ('loaded' if deferred else 'ready') or runtime.revision() != project.dataset.identity:
                 raise RuntimeError('Native Host project startup verification failed')
-            yield runtime, project.dataset
+            if active.identity != project.dataset.identity:
+                runtime.prepare(project.dataset.identity, active)
+                runtime.activate()
+            if runtime.revision() != active.identity or deferred and runtime.request('begin') != 'ready':
+                raise RuntimeError('Native Host project working revision verification failed')
+            yield runtime, active
             process.stdin.write('quit\n')
             process.stdin.flush()
             if process.wait(timeout=5):
