@@ -56,7 +56,7 @@ def patch_main(raw, adapter):
     require(sha(raw) == BASE_MAIN, 'Expected exact 011C generated main')
     anchor = b'static int vclp_native_main(void)\n{'
     require(raw.count(anchor) == 1, 'Native main anchor mismatch')
-    return raw.replace(anchor, b'#if VCLP_CORE_ID == 1\n'+adapter+b'\n#endif\n'+anchor, 1)
+    return raw + b'\n#if defined(VCLP_NATIVE_AMP) && VCLP_CORE_ID == 1\n' + adapter + b'\n#endif\n'
 
 
 def patch_sconstruct(raw, obj, libs):
@@ -89,7 +89,7 @@ def temporary_source(path, expected, updated):
         require(path.read_bytes() == original, 'SDK source restoration failed')
 
 
-def install_link_hook(builder, obj, libs, out):
+def install_link_hook(builder, obj, libs, out, adapter):
     original_helper = builder.helper
     events = []
     def helper(name, expected):
@@ -105,8 +105,13 @@ def install_link_hook(builder, obj, libs, out):
                 patched = patch_sconstruct(raw, obj, libs)
                 (out/'SConstruct.original').write_bytes(raw)
                 (out/'SConstruct.core1').write_bytes(patched)
+                source = Path(cwd)/'applications/main.c'
+                main_raw = source.read_bytes()
+                main_patched = patch_main(main_raw, adapter)
+                (out/'main.core1.c').write_bytes(main_patched)
                 with temporary_source(path, SCONSTRUCT, patched):
-                    original_run(cmd, cwd, env, log)
+                    with temporary_source(source, BASE_MAIN, main_patched):
+                        original_run(cmd, cwd, env, log)
                 events.append('core1-link-complete')
             else:
                 original_run(cmd, cwd, env, log)
@@ -179,8 +184,8 @@ def build(a):
         builder,gate = legacy.builder(False)
         original_patch = builder.patch
         adapter = (HERE/'rtos_link_adapter.c').read_bytes()
-        builder.patch = lambda raw: patch_main(can.patch(original_patch(raw)),adapter)
-        events = install_link_hook(builder,obj,libraries,out)
+        builder.patch = lambda raw: can.patch(original_patch(raw))
+        events = install_link_hook(builder,obj,libraries,out,adapter)
         def runs():
             return {p.resolve() for p in gate.ROOT.glob(PREFIX+'-*') if p.is_dir()
                     and re.fullmatch(PREFIX+r'-\d{8}-\d{6}',p.name)}

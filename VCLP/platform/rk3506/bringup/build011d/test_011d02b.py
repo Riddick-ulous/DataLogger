@@ -21,7 +21,7 @@ class LinkGateTests(unittest.TestCase):
         adapter = b'int vclp_011d_link_probe(void){return 0;}'
         with patch.object(gate,'BASE_MAIN',digest(raw)):
             updated = gate.patch_main(raw,adapter)
-            self.assertEqual(updated.replace(b'#if VCLP_CORE_ID == 1\n'+adapter+b'\n#endif\n',b''),raw)
+            self.assertEqual(updated, raw+b'\n#if defined(VCLP_NATIVE_AMP) && VCLP_CORE_ID == 1\n'+adapter+b'\n#endif\n')
             self.assertEqual(updated.count(b'vclp_011d_link_probe'),1)
             with self.assertRaises(ValueError):
                 gate.patch_main(updated,adapter)
@@ -72,12 +72,17 @@ class LinkGateTests(unittest.TestCase):
         raw=b'DoBuilding(TARGET, objs)\n'
         with tempfile.TemporaryDirectory() as td:
             p=Path(td); source=p/'SConstruct';source.write_bytes(raw)
-            snapshots=[]
-            def run(cmd,cwd,env,log): snapshots.append(source.read_bytes())
+            main = p/'applications/main.c'; main.parent.mkdir()
+            baseline = b'static int vclp_native_main(void)\n{\nreturn 0;\n}\n'
+            main.write_bytes(baseline)
+            adapter = b'int vclp_011d_link_probe(void){return 0;}'
+            snapshots=[]; mains=[]
+            def run(cmd,cwd,env,log):
+                snapshots.append(source.read_bytes()); mains.append(main.read_bytes())
             module=types.SimpleNamespace(run=run)
             builder=types.SimpleNamespace(helper=lambda *_:module)
-            with patch.object(gate,'SCONSTRUCT',digest(raw)):
-                events=gate.install_link_hook(builder,Path('/runtime.o'),[Path('/lib.a')],p)
+            with patch.object(gate,'SCONSTRUCT',digest(raw)), patch.object(gate,'BASE_MAIN',digest(baseline)):
+                events=gate.install_link_hook(builder,Path('/runtime.o'),[Path('/lib.a')],p,adapter)
                 wrapped=builder.helper('vclp_build006cd','pin')
                 for core,cmd in ((0,['scons','-j8']),(1,['scons','-c']),(1,['scons','-j8']),(2,['scons','-j8'])):
                     wrapped.run(cmd,p,{'CUR_CPU':str(core)},p/'log')
@@ -86,6 +91,12 @@ class LinkGateTests(unittest.TestCase):
             self.assertNotEqual(snapshots[2],raw)
             self.assertEqual(snapshots[3],raw)
             self.assertEqual(source.read_bytes(),raw)
+            self.assertEqual(mains[:2], [baseline,baseline])
+            self.assertTrue(mains[2].startswith(baseline))
+            self.assertIn(adapter,mains[2])
+            self.assertEqual(mains[3],baseline)
+            self.assertEqual(main.read_bytes(),baseline)
+            self.assertEqual((p/'main.core1.c').read_bytes(),mains[2])
 
     @staticmethod
     def symbols():
