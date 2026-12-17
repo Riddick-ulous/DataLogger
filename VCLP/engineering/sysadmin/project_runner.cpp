@@ -129,44 +129,47 @@ public:
 class ProjectRuntime {
 public:
     explicit ProjectRuntime(const SourceIdentity& identity) : primary(store, identity, 2, project_bindings, project_parameters) {}
-    bool start() {
+    bool load() {
         for (auto slot : project_input_slots)
             if (!store.configure(slot, 1, 10)) return false;
         bind_project_routes(store, routes);
         if (!ScheduledApplication::configure_outputs(store, 2, project_bindings) ||
             primary.loader.load_initialized({1, 1}, vclp_get_app_v1(), project_bindings, store, primary.ring,
                                             {.outputs = primary.ring.capacity()}, primary.source, project_revision, project_parameters) != VCLP_OK ||
-            !bind_freshness(primary.loader, project_bindings) ||
-            !primary.start(scheduler, project_period_ns)) return false;
+            !bind_freshness(primary.loader, project_bindings)) return false;
         for (const auto& spec : project_aux_specs) {
             auto identity = primary.source;
             identity.task = spec.task;
             identity.core = spec.core;
             const auto owner = spec.tag + 1;
-            if (!ScheduledApplication::configure_outputs(store, owner, spec.bindings)) {
-                stop();
-                return false;
-            }
+            if (!ScheduledApplication::configure_outputs(store, owner, spec.bindings)) return false;
             auto app = std::make_unique<ScheduledApplication>(store, identity, owner, spec.bindings, spec.parameters);
             const StaticManifest manifest{1, static_cast<std::uint16_t>(spec.tag)};
             const bool loaded = spec.parameters.empty()
                 ? app->loader.load(manifest, spec.descriptor(), spec.bindings, store, app->ring, {.outputs = app->ring.capacity()}, identity)
                 : app->loader.load_initialized(manifest, spec.descriptor(), spec.bindings, store, app->ring,
                                                {.outputs = app->ring.capacity()}, identity, project_revision, spec.parameters) == VCLP_OK;
-            if (!loaded ||
-                !bind_freshness(app->loader, spec.bindings) ||
-                !app->start(scheduler, spec.period)) {
-                stop();
-                return false;
-            }
+            if (!loaded || !bind_freshness(app->loader, spec.bindings)) return false;
             applications.push_back(std::move(app));
         }
         return true;
     }
 
+    bool start() {
+        if (started || calibration_fault || pending || !has_revision(revision)) return false;
+        if (!primary.start(scheduler, project_period_ns)) return false;
+        primary_started = true;
+        for (auto& app : applications) {
+            if (!app->start(scheduler, project_aux_specs[aux_started].period)) return false;
+            ++aux_started;
+        }
+        started = true;
+        return true;
+    }
+
     bool ingest(std::string_view payload, unsigned bus, unsigned id,
                 unsigned flags, std::uint64_t stamp, bool require_match = false) {
-        if (stamp < time || stamp < last_rx || stamp - time > project_period_ns ||
+        if (!started || calibration_fault || stamp < time || stamp < last_rx || stamp - time > project_period_ns ||
             payload.empty() || payload.size() > 128 || payload.size() % 2) return false;
         const auto length = static_cast<std::uint8_t>(payload.size() / 2);
         const bool fd = (flags & 4) != 0;
@@ -190,6 +193,7 @@ public:
     bool frame(std::string_view payload, bool status_line, bool snapshot = false,
                unsigned bus = project_bus, unsigned id = project_rx_id,
                unsigned flags = project_rx_flags) {
+        if (!started || calibration_fault) return false;
         const auto next = time + project_period_ns;
         if (payload != "-" && !ingest(payload, bus, id, flags, next, !snapshot)) return false;
         time = next;
@@ -228,17 +232,17 @@ public:
 
     bool prepare(std::string_view base_hex, std::string_view target_hex, std::istream& input) {
         ParameterRevision base{}, target{};
-        if (pending || !hex_bytes(base_hex, base) || !hex_bytes(target_hex, target) ||
+        if (calibration_fault || pending || !hex_bytes(base_hex, base) || !hex_bytes(target_hex, target) ||
             base != revision || target == base || !primary.prepare(input, base, target)) return false;
         for (const auto& app : applications) {
             if (!app->parameters.empty() && !app->prepare(input, base, target)) {
-                abort_prepared();
+                calibration_fault = !abort_prepared() || !has_revision(revision);
                 return false;
             }
         }
         std::string extra;
         if (input >> extra) {
-            abort_prepared();
+            calibration_fault = !abort_prepared() || !has_revision(revision);
             return false;
         }
         pending = target;
@@ -246,25 +250,29 @@ public:
     }
 
     bool activate() {
-        if (!pending || !primary.activate()) return false;
+        if (calibration_fault || !pending) return false;
+        // The pipe command and scheduler dispatch share one owner strand.
+        // Fence the scheduler until every participating bank is verified.
+        calibration_fault = true;
+        if (!primary.activate()) return false;
         for (const auto& app : applications)
             if (!app->parameters.empty() && !app->activate()) return false;
+        if (!has_revision(*pending)) return false;
         revision = *pending;
         pending.reset();
+        calibration_fault = false;
         return true;
     }
 
     bool abort() {
-        if (!pending) return false;
+        if (calibration_fault || !pending) return false;
         pending.reset();
-        return abort_prepared();
+        calibration_fault = !abort_prepared() || !has_revision(revision);
+        return !calibration_fault;
     }
 
     void show_revision() const {
-        if (primary.loader.parameter_revision() != revision ||
-            std::any_of(applications.begin(), applications.end(), [&](const auto& app) {
-                return !app->parameters.empty() && app->loader.parameter_revision() != revision;
-            })) {
+        if (calibration_fault || !has_revision(revision)) {
             std::puts("revision unavailable");
             return;
         }
@@ -274,12 +282,19 @@ public:
 
     bool stop() {
         bool stopped = true;
-        for (auto it = applications.rbegin(); it != applications.rend(); ++it)
-            stopped = (*it)->stop() && stopped;
-        return primary.stop() && stopped;
+        while (aux_started)
+            stopped = applications[--aux_started]->stop() && stopped;
+        return (!primary_started || primary.stop()) && stopped;
     }
 
 private:
+    bool has_revision(const ParameterRevision& expected) const {
+        return primary.loader.parameter_revision() == expected &&
+            std::all_of(applications.begin(), applications.end(), [&](const auto& app) {
+                return app->parameters.empty() || app->loader.parameter_revision() == expected;
+            });
+    }
+
     bool abort_prepared() {
         bool ok = primary.abort();
         for (const auto& app : applications)
@@ -333,11 +348,14 @@ private:
     std::uint64_t time = 0, last_rx = 0;
     ParameterRevision revision = project_revision;
     std::optional<ParameterRevision> pending;
+    bool calibration_fault = false;
+    bool primary_started = false, started = false;
+    std::size_t aux_started = 0;
 };
 
-int serve(ProjectRuntime& project) {
+int serve(ProjectRuntime& project, bool deferred) {
     std::vector<char> line(128 * 1024);
-    std::puts("ready");
+    std::puts(deferred ? "loaded" : "ready");
     std::fflush(stdout);
     while (std::fgets(line.data(), line.size(), stdin)) {
         const auto input = std::string_view(line.data());
@@ -348,7 +366,15 @@ int serve(ProjectRuntime& project) {
         unsigned bus, id, flags;
         request >> command;
         if (command == "quit" && !(request >> extra)) break;
-        if (command == "frame" && request >> base && !(request >> extra)) {
+        if (command == "begin" && deferred && !(request >> extra)) {
+            if (!project.start()) {
+                std::puts("startup rejected");
+                std::fflush(stdout);
+                return 5;
+            }
+            deferred = false;
+            std::puts("ready");
+        } else if (command == "frame" && request >> base && !(request >> extra)) {
             if (!project.frame(base, true)) std::puts("frame rejected");
         } else if (command == "rx" && request >> bus >> id >> flags >> bits >> base && !(request >> extra)) {
             const bool valid = bus < 4 && !(flags & ~13U) && id <= ((flags & 1) ? 0x1fffffffU : 0x7ffU);
@@ -378,13 +404,19 @@ int main(int argc, char** argv) {
     if (argc < 2 || argc > 3) return 2;
     const std::string_view argument(argv[1]);
     SourceIdentity identity{.time_domain = 1, .node = 1, .core = project_core, .task = 9};
-    if (argument == "--stream") {
+    const bool deferred = argument == "--load";
+    const bool streaming = deferred || argument == "--stream";
+    if (streaming) {
         if (argc != 3 || !hex_bytes(argv[2], identity.boot)) return 2;
     } else if (argc != 2) {
         return 2;
     }
     ProjectRuntime project(identity);
-    if (!project.start()) return 5;
-    const int status = argument == "--stream" ? serve(project) : (project.frame(argument, false) ? 0 : 7);
+    if (!project.load()) return 5;
+    if (!deferred && !project.start()) {
+        project.stop();
+        return 5;
+    }
+    const int status = streaming ? serve(project, deferred) : (project.frame(argument, false) ? 0 : 7);
     return project.stop() ? status : 8;
 }

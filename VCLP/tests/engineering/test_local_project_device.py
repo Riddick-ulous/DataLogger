@@ -654,6 +654,69 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
             table = [history.at(stamp).read(objects['App1.TABLE'])['values'][0][1] for stamp, _ in checkpoints]
             self.assertEqual((curve, table), ([0, 4, 4, 0], [2, 2, 6, 2]))
 
+            self.exercise_structured_activation_failure(root, project, bundle, credentials, keys, objects, stock)
+
+    def exercise_structured_activation_failure(self, root, project, bundle, credentials, keys, objects, stock):
+        from core.datasets.revision import Dataset, checkpoints_from_events
+        from engineering.sysadmin import project as builder
+        from engineering.sysadmin.project_process import open_local_project
+
+        with open_local_project(bundle['manifest']) as (native, initial):
+            values = {key: initial.read(key) for key in (row['object_id'] for row in native.parameter_bindings)}
+            values[objects['App1.BIAS']] = 20
+            target = Dataset.create(native.catalog, values)
+            send = native.request
+
+            def incomplete_prepare(command):
+                return send(command.rsplit(' ', 1)[0] if command.startswith('prepare-bank ') else command)
+
+            with patch.object(native, 'request', side_effect=incomplete_prepare):
+                with self.assertRaisesRegex(RuntimeError, 'rejected calibration'):
+                    native.prepare(stock, target)
+            self.assertEqual(native.revision(), stock)
+            self.assertEqual(native.sample(0, 801, bytes.fromhex('0204000000000000'))[0].parameter_revision.hex(),
+                             stock)
+            native.prepare(stock, target)
+            native.abort()
+
+        # Compile the real project runner with a test-only refusal after the primary swap.
+        runner = root / 'activation_fault.cpp'
+        source = Path(builder.__file__).with_name('project_runner.cpp').read_text()
+        original = 'if (!app->parameters.empty() && !app->activate()) return false;'
+        self.assertIn(original, source)
+        runner.write_text(source.replace(original, 'if (!app->parameters.empty()) return false;'))
+        compile_step = builder._run
+
+        def build_with_refusal(args, directory):
+            return compile_step([str(runner) if arg.endswith('/project_runner.cpp') else arg for arg in args],
+                                directory)
+
+        with patch.object(builder, '_run', side_effect=build_with_refusal):
+            fault_bundle = build(project)
+        fault_root = root / 'fault'
+        with self.owner(fault_root, credentials, fault_bundle) as device, Client(device['endpoint']) as client:
+            client.hello(device, keys['operator'])
+            client.call('record-start', name='refusal')
+            tx = str(uuid4())
+            client.call('scalar', tx=tx, base=stock, object=objects['App1.BIAS'], value=20)
+            self.assertEqual(client.call('prepare', tx=tx), 'PREPARED')
+            with self.assertRaisesRegex(RemoteError, 'rejected calibration'):
+                client.call('activate', tx=tx)
+            self.assertEqual(client.call('outcome', tx=tx), 'IN_DOUBT')
+            with self.assertRaisesRegex(RemoteError, 'revision unavailable'):
+                client.call('calibration-reconcile', tx=tx)
+            deadline = monotonic() + 2
+            while client.call('system-status')['operating'] != 'FAULT':
+                self.assertLess(monotonic(), deadline)
+                sleep(.01)
+            self.assertEqual(client.call('record-stop')['status'], 'INCOMPLETE')
+        events = []
+        for segment in sorted((fault_root / 'device/recordings/refusal').glob('*.mf4')):
+            data = Mdf(str(segment), convert_after_read=False)
+            if 'System.Event.RecordV1' in data:
+                events.extend(bytes(row) for row in data.get_channel_data('System.Event.RecordV1'))
+        self.assertEqual([digest for _, digest in checkpoints_from_events(events)], [stock])
+
     def edit_structured_in_sysadmin(self, root, project, device, keys, objects, stock):
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
         from PySide6.QtWidgets import QApplication

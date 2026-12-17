@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from hashlib import file_digest, sha256
 import json
 from pathlib import Path
+import re
 from select import select
 from struct import pack
 import subprocess
@@ -97,7 +98,7 @@ class ProjectProcess:
 
     def revision(self):
         result = self.request('revision')
-        if not result.startswith('revision '):
+        if re.fullmatch(r'revision [0-9a-f]{64}', result) is None:
             raise RuntimeError('Native parameter revision unavailable')
         return result[9:]
 
