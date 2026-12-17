@@ -59,6 +59,11 @@ def build(a):
             run([cc, '-std=c11', '-Werror', *common, HERE/'test_gain_app.c', app, '-o', fixture], log)
             run([fixture], log)
             result['abi_fixture'] = 'PASS'
+            bit_test = out/'scalar_bit_cast_test'
+            run([cxx, '-std=c++20', '-Werror', *common, HERE/'test_scalar_bit_cast.cpp',
+                 '-o', bit_test], log)
+            run([bit_test], log)
+            result['scalar_bit_cast_test'] = 'PASS'
         core, slice_object = out/'runtime.o', out/'static_slice.o'
         # Do not impose -fno-exceptions or -fno-threadsafe-statics: this gate
         # exposes the real portability demands of the unchanged runtime.

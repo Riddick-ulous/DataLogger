@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/compat/scalar_bit_cast.hpp"
+
 #include "gain_profile.hpp"
 #include "core/runtime/static_loader.hpp"
 #include "core/runtime/store_receiver.hpp"
@@ -24,7 +26,7 @@ public:
 
     vclp_status_t start(const runtime::ParameterRevision& revision, double gain) {
         if (started_) return VCLP_BUSY;
-        const runtime::ParameterValue parameter{GAIN_PARAMETER, 10, std::bit_cast<std::uint64_t>(gain)};
+        const runtime::ParameterValue parameter{GAIN_PARAMETER, 10, vclp::compat::scalar_bit_cast<std::uint64_t>(gain)};
         const auto status = loader_.load_initialized({GAIN_GENERATION, GAIN_TAG, 1, 2,
                                                        sizeof(vclp_api_v1_t)},
             vclp_get_app_v1(), gain_bindings, store_, ring_,
@@ -68,7 +70,7 @@ public:
                              const runtime::ParameterRevision& revision, double gain) noexcept {
         if (!started_) return VCLP_DENIED;
         if (faulted_) return VCLP_FAULT;
-        const runtime::ParameterValue value{GAIN_PARAMETER, 10, std::bit_cast<std::uint64_t>(gain)};
+        const runtime::ParameterValue value{GAIN_PARAMETER, 10, vclp::compat::scalar_bit_cast<std::uint64_t>(gain)};
         auto status = loader_.prepare_parameters(expected, revision, std::span{&value, 1});
         return status == VCLP_OK ? loader_.activate_parameters() : status;
     }
