@@ -158,18 +158,21 @@ class RamTransport:
                 and all(after['hb' + str(i)] != before['hb' + str(i)] for i in range(3)))
 
     def _binding(self, data, transaction):
-        require(data['transaction'] == transaction_hex(transaction)
+        require(data['schema'] == 1 and data['scope'] == 'AMP_FIRMWARE_RAM_ONLY'
+                and data['transaction'] == transaction_hex(transaction)
                 and data['target'] == self.client.target
                 and data['cid_sha256'] == self.client.cid.hex(), 'Receipt identity mismatch')
 
     def activate(self, *, transaction, fit, component_sha256, expected_fit, receipt,
-                 wait=120, runtime_wait=120):
+                 wait=120, runtime_wait=120, expected_boot=None):
         """Caller has already admitted the component and persisted its own UUID."""
         tx = transaction_hex(transaction)
         require(5 <= wait <= 600 and 5 <= runtime_wait <= 600, 'Timeout outside admitted range')
         before, boot = self.client.status()
         require(self.client.healthy(before) and before['fit_sha256'] == expected_fit,
                 'Target baseline differs or is unhealthy')
+        require(expected_boot is None or self._boot(boot) == expected_boot,
+                'Target boot differs from coordinator prepare')
         require(boot[0] != transaction.bytes, 'Transaction already active')
         digest = hashlib.sha256(fit).hexdigest()
         wire = self.base.envelope(fit, self.client.role, self.client.cid, transaction.bytes)

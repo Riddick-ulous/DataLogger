@@ -1,5 +1,6 @@
 """Deterministic host tests: real pinned FIT helpers, fake management/TFTP I/O."""
 import hashlib
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -70,7 +71,7 @@ class Server:
 class TestTransport(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cli, cls.base = link.load()
+        cli, cls.base = link.load(Path(os.environ.get("VCLP_RK3506_TOOLS", str(link.HERE))))
         Client.legacy_healthy = cli.Client.healthy
         cls.fit = cls.base.canonical([b'VCLPMG02 [R02B-READY]',b'fixture core 1',b'fixture core 2'])
         cls.digest = hashlib.sha256(cls.fit).hexdigest()

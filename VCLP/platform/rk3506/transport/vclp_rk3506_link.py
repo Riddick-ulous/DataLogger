@@ -12,6 +12,7 @@ import struct
 import subprocess
 import sys
 import types
+import time
 from uuid import UUID
 
 from vclp_rk3506_transport import RamTransport, Receipt, TftpServer
@@ -87,22 +88,35 @@ class Link:
         self.client=self.cli.Client(types.SimpleNamespace(registry=self.registry,timeout=timeout),self.base,target)
         self.target=target
     def describe(self):
-        status,_=self.client.status()
+        status, boot = self.client.status()
         return {'scope':'RK3506_AMP_BENCH','firmware_ram_upload':True,'project_activation':False,
-                'status':status}
+                'cid_sha256':self.client.cid.hex(), 'target':self.client.target,
+                'boot':{'transaction':boot[0].hex(),'boot_epoch':boot[1]},
+                'healthy':self.client.healthy(status), 'status':status}
+    def probe(self):
+        first = self.describe()
+        boot = (bytes.fromhex(first['boot']['transaction']), first['boot']['boot_epoch'])
+        time.sleep(.3)
+        second, current = self.client.status(boot)
+        check(current == boot and self.client.healthy(second) and first['healthy'] and
+              second['fit_sha256'] == first['status']['fit_sha256'] and
+              all(second['hb'+str(i)] != first['status']['hb'+str(i)] for i in range(3)),
+              'Read-only target liveness verification failed')
+        return first | {'status':second, 'heartbeats_progressing':True,
+                        'project_generation':None, 'project_generation_available':False}
     def validate(self,image,digest):
         return validate_firmware(self.base,image,digest)[0]
     def _transport(self):
         return RamTransport(self.client, self.base, server_factory=lambda wire, wait:
                             TftpServer(self.tools, self.registry, self.target, wire, wait))
-    def activate_ram(self,image,digest,expected_fit,*,transaction,receipt,wait=120,runtime_wait=120):
+    def activate_ram(self,image,digest,expected_fit,*,transaction,receipt,wait=120,runtime_wait=120,expected_boot=None):
         evidence,raw=validate_firmware(self.base,image,digest)
         with redirect_stdout(sys.stderr):
             fit=self.base.canonical(self.base.source_payloads(raw))
         check(sha(fit)==evidence['fit_sha256'],'Canonical FIT changed')
         result=self._transport().activate(transaction=transaction,fit=fit,component_sha256=digest,
                                           expected_fit=expected_fit,receipt=Receipt(receipt),
-                                          wait=wait,runtime_wait=runtime_wait)
+                                          wait=wait,runtime_wait=runtime_wait,expected_boot=expected_boot)
         return evidence | result
     def reconcile_ram(self,*,transaction,receipt,runtime_wait=120):
         return self._transport().reconcile(transaction=transaction,receipt=Receipt(receipt),
