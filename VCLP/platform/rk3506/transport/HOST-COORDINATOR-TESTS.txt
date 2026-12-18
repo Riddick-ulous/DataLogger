@@ -1,0 +1,25 @@
+test_admission_boundaries (test_physical_ram.PhysicalTests.test_admission_boundaries) ... ok
+test_bench_service_read_only (test_physical_ram.PhysicalTests.test_bench_service_read_only) ... ok
+test_current_verified_boot_not_reused (test_physical_ram.PhysicalTests.test_current_verified_boot_not_reused) ... ok
+test_fenced_pending_no_second_activation (test_physical_ram.PhysicalTests.test_fenced_pending_no_second_activation) ... ok
+test_lost_ack_recovery_new_owner (test_physical_ram.PhysicalTests.test_lost_ack_recovery_new_owner) ... ok
+test_manifest_bytes_bound (test_physical_ram.PhysicalTests.test_manifest_bytes_bound) ... ok
+test_missing_receipt_fails_closed (test_physical_ram.PhysicalTests.test_missing_receipt_fails_closed) ... ok
+test_no_operator_confirmation (test_physical_ram.PhysicalTests.test_no_operator_confirmation) ... ok
+test_owner_change_requires_fresh_readback (test_physical_ram.PhysicalTests.test_owner_change_requires_fresh_readback) ... ok
+test_prepared_receipt_no_reboot (test_physical_ram.PhysicalTests.test_prepared_receipt_no_reboot) ... ok
+test_project_calls_refused (test_physical_ram.PhysicalTests.test_project_calls_refused) ... ok
+test_read_only_real_udp_parser (test_physical_ram.PhysicalTests.test_read_only_real_udp_parser) ... ok
+test_receipt_mismatch_no_readback (test_physical_ram.PhysicalTests.test_receipt_mismatch_no_readback) ... ok
+test_restart_after_commit_interrupt (test_physical_ram.PhysicalTests.test_restart_after_commit_interrupt) ... ok
+test_same_fit_changed_boot_before_activation (test_physical_ram.PhysicalTests.test_same_fit_changed_boot_before_activation) ... ok
+test_staged_artifact_tampering (test_physical_ram.PhysicalTests.test_staged_artifact_tampering) ... ok
+test_success_and_scope (test_physical_ram.PhysicalTests.test_success_and_scope) ... ok
+test_target_cid_changed_before_activation (test_physical_ram.PhysicalTests.test_target_cid_changed_before_activation) ... ok
+test_wrong_target_or_app_group (test_physical_ram.PhysicalTests.test_wrong_target_or_app_group) ... ok
+test_wrong_transaction_fit_boot_heartbeat (test_physical_ram.PhysicalTests.test_wrong_transaction_fit_boot_heartbeat) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 1.426s
+
+OK
