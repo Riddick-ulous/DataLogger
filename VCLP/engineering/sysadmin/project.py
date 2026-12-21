@@ -11,8 +11,8 @@ from core.catalog.catalog import Catalog, canonical_bytes
 from core.config_compiler.runtime_bindings import compile_task_bindings
 from core.datasets.revision import Dataset
 from engineering.sysadmin.application_profile import (
-    APPLICATION_FIELDS, DEFAULT_LOG_CHANNELS, OPTIONAL_APPLICATION_FIELDS, admit_resources,
-    extra_outputs, log_channel_limit, output_type, source_file, task_profiles, validate_applications,
+    APPLICATION_FIELDS, OPTIONAL_APPLICATION_FIELDS, admit_resources,
+    extra_outputs, logging_limits, output_type, source_file, task_profiles, validate_applications,
 )
 from engineering.sysadmin.calibration_profile import BANK_BYTES, authored_parameters, parameter_words, structured_layouts
 from engineering.sysadmin.can_routes import preview_route
@@ -145,8 +145,8 @@ def build(project, *, plan_only=False):
     logging = {'schema': 1, 'generation': 1, 'selections': [
         {'object_id': ids[key], 'mode': 'periodic', 'interval_ns': spec['log_interval_ns']}
         for key in log_channels]}
-    log_limit = log_channel_limit(spec.get('log_channel_limit', DEFAULT_LOG_CHANNELS))
-    LoggingTable.compile(logging, catalog, channel_limit=log_limit, rate_limit=256)
+    log_limits = logging_limits(spec)
+    LoggingTable.compile(logging, catalog, **log_limits)
     operation = compile_operation(spec.get('operation', {}), catalog, {key: ids[key] for key in output_names},
                                   active_cell=active_cell)
     demand = dict.fromkeys(RESOURCES, 0)
@@ -230,7 +230,8 @@ def build(project, *, plan_only=False):
 
     descriptor = {
         'schema': 1, 'can_tx': False, 'rx_profile': profile, 'independent_rx': True,
-        'parameter_bank': True, 'deferred_start': True, 'log_channel_limit': log_limit,
+        'parameter_bank': True, 'deferred_start': True,
+        'log_channel_limit': log_limits['channel_limit'], 'log_rate_limit': log_limits['rate_limit'],
         'operation': operation, 'active_cell': active_cell, 'outputs': primary_outputs,
         'primary_core': spec['core'], 'streaming': streaming, 'applications': aux_artifacts,
         'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings),

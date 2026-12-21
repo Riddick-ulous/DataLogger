@@ -15,7 +15,7 @@ from core.config_compiler.runtime_bindings import compile_task_bindings
 from core.datasets.revision import Dataset
 from engineering.common.deployment_review import read_manifest
 from engineering.sysadmin.application_profile import (
-    DEFAULT_LOG_CHANNELS, admit_resources, extra_outputs, log_channel_limit, output_type,
+    admit_resources, extra_outputs, logging_limits, output_type,
     task_profiles, validate_applications,
 )
 from engineering.sysadmin.calibration_profile import MAX_PARAMETERS, parameter_words, structured_layouts
@@ -30,7 +30,7 @@ class ProjectProcess:
         self.process, self.catalog, self.gain = process, catalog, gain
         self.boot, self.configuration, self.logging, self.period = boot, configuration, logging, period
         self.deployment_id = deployment_id
-        self.logging_channel_limit = log_channel_limit(configuration.get('log_channel_limit', DEFAULT_LOG_CHANNELS))
+        self.logging_limits = logging_limits(configuration)
         self.parameter_bindings = [
             row for artifact in [configuration['bindings'],
                                  *(app['bindings'] for app in configuration.get('applications', []))]
@@ -61,11 +61,14 @@ class ProjectProcess:
         self.record_outputs.update({identity: slot for slot, (identity, _, _) in self.application_slots.items()})
         if 'extra_rx' in configuration:
             self.record_outputs.update(self.input_slots)
+        # One bounded line contains a release's scalar observations. The same
+        # pipe also carries bounded Active Cell batches and control replies.
+        self.reply_limit = max(8192, 256 * len(self.record_outputs) + 1)
 
     def reply(self):
         if not select([self.process.stdout], [], [], 5)[0]:
             raise RuntimeError('Native project reply timed out')
-        reply = self.process.stdout.readline(8192)
+        reply = self.process.stdout.readline(self.reply_limit)
         if not reply.endswith('\n'):
             raise RuntimeError('Native project reply incomplete')
         return reply.rstrip()
@@ -186,7 +189,7 @@ def inspect_project_bundle(manifest, directory):
     configuration = json.loads((directory / descriptor).read_bytes())
     extra = configuration.get('extra_rx', [])
     streaming_profile(configuration.get('streaming', {}))
-    log_channel_limit(configuration.get('log_channel_limit', DEFAULT_LOG_CHANNELS))
+    logging_limits(configuration)
     profile = configuration.get('rx_profile')
     limit = DEFAULT_RX_SIGNALS if profile is None else validate_rx_profile(profile)['signal_limit']
     if not isinstance(extra, list) or len(extra) >= limit:

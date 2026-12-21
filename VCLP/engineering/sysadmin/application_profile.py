@@ -10,13 +10,19 @@ APPLICATION_FIELDS = {'core', 'period_ns', 'execution_budget_ns', 'inputs', 'out
 OPTIONAL_APPLICATION_FIELDS = {'output_type', 'outputs'}
 MAX_EXTRA_OUTPUTS = 3
 DEFAULT_LOG_CHANNELS = 16
+DEFAULT_LOG_RATE = 256
+MAX_LOG_RATE = 1024
 MAX_LOG_CHANNELS = MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1)
 
 
-def log_channel_limit(limit):
-    if type(limit) is not int or not 1 <= limit <= MAX_LOG_CHANNELS:
+def logging_limits(declaration):
+    channels = declaration.get('log_channel_limit', DEFAULT_LOG_CHANNELS)
+    rate = declaration.get('log_rate_limit', DEFAULT_LOG_RATE)
+    if type(channels) is not int or not 1 <= channels <= MAX_LOG_CHANNELS:
         raise ValueError('Logging channel budget outside the authored Host envelope')
-    return limit
+    if type(rate) is not int or not 1 <= rate <= MAX_LOG_RATE:
+        raise ValueError('Logging rate budget outside the authored Host envelope')
+    return {'channel_limit': channels, 'rate_limit': rate}
 
 
 def extra_outputs(items):

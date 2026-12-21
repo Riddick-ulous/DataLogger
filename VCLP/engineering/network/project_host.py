@@ -27,7 +27,7 @@ class LocalProjectHost(HostClient):
             raise ValueError('Rebuild the local project to enable variable RX')
         if not 1_000_000 <= process.period <= 1_000_000_000:
             raise ValueError('Loopback Host projects require a 1 ms to 1 s period')
-        table = LoggingTable.compile(process.logging, process.catalog, channel_limit=process.logging_channel_limit, rate_limit=256)
+        table = LoggingTable.compile(process.logging, process.catalog, **process.logging_limits)
         if any(selection.object_id not in process.record_outputs or selection.interval_ns < process.period
                for selection in table.selections):
             raise ValueError('Logging Table exceeds the admitted project bindings or release rate')

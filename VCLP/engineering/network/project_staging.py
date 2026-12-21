@@ -6,7 +6,7 @@ from core.catalog.catalog import canonical_bytes
 from engineering.common.session import EngineeringSession
 from engineering.common.system_status import view
 from engineering.sysadmin.project_process import check_project_profile, inspect_project_bundle
-from engineering.sysadmin.application_profile import DEFAULT_LOG_CHANNELS, log_channel_limit
+from engineering.sysadmin.application_profile import logging_limits
 from services.deployment.local import LocalDeployment
 from services.deployment.manifest import DeploymentManifest
 from services.deployment.staging import ComponentStaging
@@ -86,8 +86,7 @@ class ProjectStaging:
                 raise ValueError(f'Incomplete component: {digest}')
             staging.verify_component(digest)
         project = inspect_project_bundle(manifest, staging.root)
-        limit = log_channel_limit(project.descriptor.get('log_channel_limit', DEFAULT_LOG_CHANNELS))
-        table = LoggingTable.compile(project.logging, project.catalog, channel_limit=limit, rate_limit=256)
+        table = LoggingTable.compile(project.logging, project.catalog, **logging_limits(project.descriptor))
         if not 1_000_000 <= project.period <= 1_000_000_000 or any(
                 selection.interval_ns < project.period for selection in table.selections):
             raise ValueError('Logging or release rate exceeds the authored loopback profile')

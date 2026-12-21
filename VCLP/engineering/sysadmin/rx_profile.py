@@ -1,8 +1,8 @@
 """Bounds and wire metadata shared by the authored Host build and owner."""
 from core.can.frame import CanFrame, DLC_LENGTHS
 
-# The existing Host recorder admits 16 user channels. Reserve one for output.
-MAX_RX_SIGNALS = 15
+# Explicit local decode bound; independent of the logging selection.
+MAX_RX_SIGNALS = 32
 DEFAULT_RX_SIGNALS = 4
 
 
