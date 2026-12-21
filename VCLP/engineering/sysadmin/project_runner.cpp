@@ -21,6 +21,10 @@ struct ProjectPeerSpec {
     unsigned destination, source, slot;
     std::uint8_t type;
 };
+struct ProjectTxSpec {
+    unsigned task;
+    vclp::can::TxRoute route;
+};
 #include "project_bindings.hpp"
 
 #include <bit>
@@ -53,6 +57,22 @@ public:
         : source(source), parameters(parameters),
           published(std::count_if(bindings.begin(), bindings.end(), [](const auto& entry) { return entry.writable; })),
           ring(2, published.size()), receiver(store, ring, owner, 1, source) {}
+
+    TaskLimits limits() const {
+        const auto admitted = std::any_of(project_tx_routes.begin(), project_tx_routes.end(),
+                                          [&](const auto& decl) { return decl.task == source.task; });
+        return {.outputs = ring.capacity(), .trace_records = project_trace_records,
+                .can_requests = admitted ? 1U : 0U};
+    }
+
+    bool bind_tx() {
+        std::vector<vclp::can::TxRoute> owned;
+        for (const auto& entry : project_tx_routes)
+            if (entry.task == source.task) owned.push_back(entry.route);
+        if (owned.empty()) return true;
+        tx = std::make_unique<vclp::can::TxPort>(1, project_tx_depth, owned);
+        return loader.attach_can(*tx);
+    }
 
     static bool configure_outputs(vclp::signal_store::Store& store, unsigned owner,
                                   std::span<const Binding> bindings) {
@@ -137,6 +157,7 @@ public:
     SourceIdentity source;
     std::span<const ParameterValue> parameters;
     bool prepared = false;
+    std::unique_ptr<vclp::can::TxPort> tx;
     StaticLoader loader;
     StaticLoader* lifecycle = nullptr;
     std::vector<std::uint16_t> published;
@@ -177,6 +198,31 @@ public:
         return true;
     }
 
+    bool controller(unsigned bus, bool off) {
+        if (!node || !started || bus >= 4 || node != 1 + bus / 2) return false;
+        each_tx([&](auto& app) { app.tx->controller(bus, off); });
+        return true;
+    }
+
+    void transmit(bool drain) {
+        std::printf(drain ? "tx" : "tx-stats");
+        each_tx([&](auto& app) {
+            if (drain) {
+                while (app.tx->drain(1, [&](const auto& req) {
+                    std::printf("|%u %u %u %llu ", app.source.task, deployment_generation, req.generation,
+                                static_cast<unsigned long long>(req.accepted_ns));
+                    for (auto byte : req.bytes) std::printf("%02x", unsigned(byte));
+                })) {}
+            } else {
+                const auto& d = app.tx->diagnostics;
+                std::printf("|%u %u %u %u %u %u %u %u %u", app.source.task, d.accepted.load(),
+                            d.invalid.load(), d.denied.load(), d.expired.load(), d.full.load(),
+                            d.off.load(), d.stale.load(), d.peak.load());
+            }
+        });
+        std::putchar('\n');
+    }
+
     bool peer(unsigned source, unsigned generation, unsigned epoch, unsigned seq, std::istream& input) {
         if (!node || !started || source == node || source < 1 || source > 2 || generation != 1) return false;
         std::array<vclp::signal_store::Store::Update, project_peer_imports.size()> batch{};
@@ -194,6 +240,7 @@ public:
         return count && !(input >> extra) && store.publish_batch(std::span(batch).first(count));
     }
     bool load() {
+        if (!node && !project_tx_routes.empty()) return false;
         for (auto slot : project_input_slots)
             if (!store.configure(slot, 1, 10)) return false;
         bind_project_routes(store, routes);
@@ -201,8 +248,8 @@ public:
             if (spec.destination == node && !store.configure(spec.slot, spec.source + 100, spec.type)) return false;
         if (local(project_core) && (!ScheduledApplication::configure_outputs(store, 2, project_bindings) ||
             primary.loader.load_initialized({1, 1}, vclp_get_app_v1(), project_bindings, store, primary.ring,
-                                            {.outputs = primary.ring.capacity(), .trace_records = project_trace_records}, primary.source, project_revision, project_parameters) != VCLP_OK ||
-            !bind_freshness(primary.loader, project_bindings))) return false;
+                                            primary.limits(), primary.source, project_revision, project_parameters) != VCLP_OK ||
+            !bind_freshness(primary.loader, project_bindings) || !primary.bind_tx())) return false;
         for (const auto& spec : project_aux_specs) {
             if (!local(spec.core)) {
                 applications.push_back(nullptr);
@@ -216,10 +263,10 @@ public:
             auto app = std::make_unique<ScheduledApplication>(store, identity, owner, spec.bindings, spec.parameters);
             const StaticManifest manifest{1, static_cast<std::uint16_t>(spec.tag)};
             const bool loaded = spec.parameters.empty()
-                ? app->loader.load(manifest, spec.descriptor(), spec.bindings, store, app->ring, {.outputs = app->ring.capacity(), .trace_records = project_trace_records}, identity)
+                ? app->loader.load(manifest, spec.descriptor(), spec.bindings, store, app->ring, app->limits(), identity)
                 : app->loader.load_initialized(manifest, spec.descriptor(), spec.bindings, store, app->ring,
-                                               {.outputs = app->ring.capacity(), .trace_records = project_trace_records}, identity, project_revision, spec.parameters) == VCLP_OK;
-            if (!loaded || !bind_freshness(app->loader, spec.bindings)) return false;
+                                               app->limits(), identity, project_revision, spec.parameters) == VCLP_OK;
+            if (!loaded || !bind_freshness(app->loader, spec.bindings) || !app->bind_tx()) return false;
             applications.push_back(std::move(app));
         }
         for (const auto& spec : project_tasks) {
@@ -232,12 +279,12 @@ public:
             if (!ScheduledApplication::configure_outputs(store, tag + 1, spec.bindings)) return false;
             auto task = std::make_unique<ScheduledApplication>(store, identity, tag + 1, spec.bindings, spec.parameters);
             const StaticManifest manifest{1, static_cast<std::uint16_t>(tag)};
-            const TaskLimits limits{.outputs = task->ring.capacity(), .trace_records = project_trace_records};
+            const auto limits = task->limits();
             const bool loaded = spec.parameters.empty()
                 ? task->loader.load(manifest, descriptor(), spec.bindings, store, task->ring, limits, identity)
                 : task->loader.load_initialized(manifest, descriptor(), spec.bindings, store, task->ring,
                                                 limits, identity, project_revision, spec.parameters) == VCLP_OK;
-            if (!loaded || !bind_freshness(task->loader, spec.bindings)) return false;
+            if (!loaded || !bind_freshness(task->loader, spec.bindings) || !task->bind_tx()) return false;
             tasks.push_back(std::move(task));
         }
         return true;
@@ -410,6 +457,13 @@ public:
     }
 
 private:
+    template<class Visit>
+    void each_tx(Visit visit) {
+        if (primary.tx) visit(primary);
+        for (auto& app : applications) if (app && app->tx) visit(*app);
+        for (auto& task : tasks) if (task->tx) visit(*task);
+    }
+
     bool dispatch() {
         const auto& releases = scheduler.run_until(time);
         const bool ok = std::all_of(releases.begin(), releases.end(),
@@ -533,6 +587,10 @@ int serve(ProjectRuntime& project, bool deferred) {
             project.show_deployment();
         } else if (command == "advance" && request >> bits && !(request >> extra)) {
             if (!project.advance(bits)) std::puts("advance rejected");
+        } else if (command == "bus" && request >> bus >> flags && !(request >> extra)) {
+            std::puts(flags <= 1 && project.controller(bus, flags) ? "bus 0" : "bus rejected");
+        } else if ((command == "tx-drain" || command == "tx-stats") && !(request >> extra)) {
+            project.transmit(command == "tx-drain");
         } else if (command == "peer") {
             unsigned source, generation, epoch, sequence;
             const bool ok = request >> source >> generation >> epoch >> sequence &&

@@ -23,6 +23,7 @@ from engineering.sysadmin.operation_profile import validate_operation
 from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, validate_rx_profile
 from engineering.sysadmin.streaming_profile import streaming_profile
 from engineering.sysadmin.task_profile import task_bindings, task_resources
+from engineering.sysadmin.tx_profile import TX_NATIVE_DEPTH, admit_routes
 from services.mdf.committed import Observation
 
 
@@ -76,7 +77,8 @@ class ProjectProcess:
             self.record_outputs.update(self.input_slots)
         # One bounded line contains a release's scalar observations. The same
         # pipe also carries bounded Active Cell batches and control replies.
-        self.reply_limit = max(8192, 256 * len(self.record_outputs) + 1)
+        tx_owners = {item['task'] for item in configuration.get('tx_routes', ())}
+        self.reply_limit = max(8192, 256 * (len(self.record_outputs) + TX_NATIVE_DEPTH * len(tx_owners)) + 1)
 
     def reply(self):
         if not select([self.process.stdout], [], [], 5)[0]:
@@ -311,8 +313,15 @@ def inspect_project_bundle(manifest, directory):
     bindings = compile_task_bindings(catalog, 1, 1, 'App', inputs=[objects[name] for name in input_names],
                                      outputs=[objects['App.Output'], *(objects[item['name']] for item in primary_outputs if item['token'] not in moved)], parameters=keys,
                                      structured={key: layouts[key] for key in keys if key in layouts})
+    tx_routes = configuration.get('tx_routes', [])
+    tx_tasks = {index + 9: (int(item['core']), item['period_ns']) for index, item in enumerate(app_resources)}
+    tx_tasks.update({item['id']: (item['core'], item['period_ns']) for item in tasks})
+    if (configuration['can_tx'] is not bool(tx_routes)
+            or tx_routes and 'placement' not in configuration
+            or admit_routes(tx_routes, tx_tasks) != resources['resources'].get('can_bits_per_second', 0)):
+        raise ValueError('Authored CAN TX differs from the admitted Host profile')
     if (configuration['schema'] != 1 or configuration['firmware'] != 'sha256:' + firmware
-            or configuration['can_tx'] is not False or canonical_bytes(configuration['bindings']) != bindings
+            or canonical_bytes(configuration['bindings']) != bindings
             or task['id'] != 'App' or ('RT_A' if int(task['core']) < 2 else 'RT_B') not in targets
             or not 1_000 <= period <= 10_000_000_000):
         raise ValueError('Host project descriptor does not match the admitted profile')
@@ -363,6 +372,8 @@ def open_local_project(manifest_path, startup=None):
     """Run an explicitly selected local build. Callers must trust its source."""
     manifest, project, executable = verify_local_project(manifest_path)
     directory = executable.parent
+    if project.descriptor.get('can_tx'):
+        raise ValueError('Native CAN TX requires explicit trusted split SIL execution')
     active = startup(manifest, project.catalog, project.dataset, project.descriptor) if startup else project.dataset
     deferred = project.descriptor.get('deferred_start') is True
     if active.identity != project.dataset.identity and not deferred:

@@ -5,6 +5,7 @@ from core.config_compiler.runtime_bindings import SCALAR_CODES
 from engineering.sysadmin.calibration_profile import BANK_BYTES, MAX_PARAMETERS
 from engineering.sysadmin.rx_profile import MAX_RX_SIGNALS
 from engineering.sysadmin.task_profile import MAX_ADDITIONAL_TASKS
+from engineering.sysadmin.tx_profile import TX_BUS_BUDGET
 
 MAX_APPLICATIONS = 4
 APPLICATION_FIELDS = {'core', 'period_ns', 'execution_budget_ns', 'inputs', 'output'}
@@ -101,7 +102,7 @@ def task_profiles(core, period, budget, applications):
 
 def admit_resources(resources):
     capacities = dict.fromkeys(RESOURCES, 0)
-    capacities.update(stack_bytes=4096 * (MAX_APPLICATIONS + MAX_ADDITIONAL_TASKS),
+    capacities.update(can_bits_per_second=4 * TX_BUS_BUDGET, stack_bytes=4096 * (MAX_APPLICATIONS + MAX_ADDITIONAL_TASKS),
                       signal_store_bytes=(MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_PARAMETERS + MAX_EXTRA_OUTPUTS + 1)) * 64,
                       recording_queue_bytes=8192, measurement_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1),
                       telemetry_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1), calibration_bank_bytes=BANK_BYTES * (MAX_APPLICATIONS + MAX_ADDITIONAL_TASKS))

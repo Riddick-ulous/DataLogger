@@ -5,11 +5,12 @@ from pathlib import Path
 import sys
 
 from PySide6.QtCore import QProcess, QSortFilterProxyModel, Qt, QTimer
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QHBoxLayout, QInputDialog,
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QInputDialog,
                                QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy,
                                QSpinBox, QTableWidget, QTableWidgetItem, QTreeView, QVBoxLayout, QWidget)
 
 from engineering.sysadmin.can_routes import preview_route
+from engineering.sysadmin.tx_profile import compile_route as preview_tx_route
 from engineering.sysadmin import project
 from engineering.ui.calibration_workbench import Workbench
 from engineering.ui.can_monitor import CanMonitor
@@ -470,10 +471,13 @@ class SysAdmin(Shell):
         self.dbc_message.setPlaceholderText('DBC message name')
         self.dbc_signal = QLineEdit()
         self.dbc_signal.setPlaceholderText('DBC signal name')
+        self.dbc_fd = QCheckBox('CAN FD for TX')
+        self.dbc_brs = QCheckBox('Bit-rate switching for TX')
         self.dbc_result = details()
         return self.dock('DBC Manager', panel(self.dbc_path, button('Open project DBC…', self.choose_dbc),
                          QLabel('Bus / direction'), self.dbc_bus, self.dbc_direction, self.dbc_message,
-                         self.dbc_signal, button('Validate route draft', self.validate_dbc), self.dbc_result))
+                         self.dbc_signal, self.dbc_fd, self.dbc_brs,
+                         button('Validate route draft', self.validate_dbc), self.dbc_result))
 
     def choose_dbc(self):
         path, _ = QFileDialog.getOpenFileName(self, 'Open project DBC', filter='DBC (*.dbc)')
@@ -489,7 +493,15 @@ class SysAdmin(Shell):
             show_json(self.dbc_result, result)
             self.statusBar().showMessage(result['status'])
 
-        self.submit(lambda: preview_route(*args), display)
+        fd, brs = self.dbc_fd.isChecked(), self.dbc_brs.isChecked()
+
+        def validate():
+            if args[4] == 'RX':
+                return preview_route(*args)
+            return preview_tx_route(*args[:3], fd=fd, brs=brs) | {
+                'status': 'Validated TX draft. Trusted split Host task and bus admission required.'}
+
+        self.submit(validate, display)
 
     def make_calibration(self):
         self.parameter = details()

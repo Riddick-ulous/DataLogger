@@ -20,6 +20,7 @@ from engineering.sysadmin.operation_profile import compile_operation
 from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, route_key, validate_rx_profile
 from engineering.sysadmin.streaming_profile import streaming_profile
 from engineering.sysadmin.task_profile import task_bindings, task_resources
+from engineering.sysadmin.tx_profile import TX_NATIVE_DEPTH, admit_routes, compile_routes, encoder_header
 from services.deployment.manifest import DeploymentManifest
 from services.logging.plan import LoggingTable
 
@@ -203,6 +204,12 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
                   telemetry_slots=len(output_names),
                   calibration_bank_bytes=BANK_BYTES * sum(bool(params) for params in all_params) +
                   (BANK_BYTES if primary_params else 64) + BANK_BYTES * len(tasks))
+    tx_tasks = {index + 9: (int(item['core']), item['period_ns']) for index, item in enumerate(app_resources)}
+    tx_tasks.update({item['id']: (item['core'], item['period_ns']) for item in tasks})
+    tx_routes = compile_routes(spec.get('tx', []), project.parent, tx_tasks)
+    if tx_routes and not (distributed_plan or placement_plan is not None):
+        raise ValueError('Native CAN TX requires the trusted split Host placement profile')
+    demand['can_bits_per_second'] = admit_routes(tx_routes, tx_tasks)
     resources = {'resources': demand, 'tasks': app_resources + task_resources(tasks)}
     admit_resources(resources)
     directory = Path(mkdtemp(prefix='project-plan-' if plan_only else 'host-build-', dir=project.parent))
@@ -210,6 +217,8 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
     tokens.update({token: 65536 | catalog.handle(item['object_id']).index
                    for token, item, _ in primary_params})
     header = f'#pragma once\n#define PROJECT_LOOKUP_INSTANCE {int(active_cell)}u\n'
+    if tx_routes:
+        (directory / 'project_tx.h').write_text(encoder_header(tx_routes))
     (directory / 'project_tokens.h').write_text(header + ''.join(
         f'#define PROJECT_{name} {token}u\n' for name, token in tokens.items()))
     def cpp_bindings(name, definition):
@@ -273,7 +282,7 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
         app_source = application_sources[index - 1]
         compiler, standard = ('cc', '-std=c11') if app_source.suffix == '.c' else ('c++', '-std=c++20')
         obj = f'app{index}.o'
-        aux_compiles.append([compiler, standard, '-I', str(include), '-I', str(ROOT / 'contracts/abi'),
+        aux_compiles.append([compiler, standard, '-I', str(include), '-I', str(directory), '-I', str(ROOT), '-I', str(ROOT / 'contracts/abi'),
                              f'-Dvclp_get_app_v1={symbol}', '-c', str(app_source), '-o', obj])
 
     task_definitions = []
@@ -284,13 +293,15 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
         task_specs.append(f'{{{name},{name}_parameters,{task["application"]},{task["id"]},{task["period_ns"]}ULL}}')
 
     descriptor = {
-        'schema': 1, 'can_tx': False, 'rx_profile': profile, 'independent_rx': True,
+        'schema': 1, 'can_tx': bool(tx_routes), 'rx_profile': profile, 'independent_rx': True,
         'parameter_bank': True, 'deferred_start': True,
         'log_channel_limit': log_limits['channel_limit'], 'log_rate_limit': log_limits['rate_limit'],
         'operation': operation, 'active_cell': active_cell, 'outputs': primary_outputs,
         'primary_core': spec['core'], 'streaming': streaming, 'applications': aux_artifacts,
         'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings),
     }
+    if tx_routes:
+        descriptor['tx_routes'] = tx_routes
     if tasks:
         descriptor.update(tasks=tasks, owner_tick_ns=tick)
     peer_imports = set()
@@ -307,6 +318,8 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
         if (exported['project_id'] != str(namespace)
                 or any(exported['sha256'].get(path) != digest for path, digest in source_hashes.items())
                 or exported['sha256']['catalog.json'] != catalog.sha256
+                or (tx_routes and exported['sha256'].get('project_tx.h') !=
+                    sha256((directory / 'project_tx.h').read_bytes()).hexdigest())
                 or exported['sha256']['placement.json'] != sha256(graph).hexdigest()
                 or graph != canonical_bytes(portable_placement(descriptor))):
             raise ValueError('Placement export does not match the admitted project')
@@ -382,6 +395,10 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
         f'inline constexpr bool project_distributed = {str(placement_plan is not None).lower()};\n' +
         f'inline constexpr std::array<ProjectPeerSpec,{len(peer_imports)}> project_peer_imports{{{{' +
         ','.join('{' + ','.join(map(str, item)) + '}' for item in sorted(peer_imports)) + '}};\n' +
+        f'inline constexpr unsigned project_tx_depth = {TX_NATIVE_DEPTH};\n' +
+        f'inline constexpr std::array<ProjectTxSpec,{len(tx_routes)}> project_tx_routes{{{{' +
+        ','.join(f'{{{item["task"]},{{{item["identifier"]},{item["bus"]},{item["flags"]}}}}}'
+                 for item in tx_routes) + '}};\n' +
         f'inline constexpr unsigned project_trace_records = {4 if active_cell else 0};\n' +
         'using vclp::runtime::Binding;\n' + cpp_bindings('project_bindings', json.loads(bindings)) +
         cpp_parameters('project_parameters', json.loads(bindings)) +
