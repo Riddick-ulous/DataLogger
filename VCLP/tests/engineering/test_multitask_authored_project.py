@@ -181,3 +181,43 @@ class AuthoredMultiTaskTest(TestCase):
                 lookups = client.call('calibration-view', object=catalog['App.CURVE'])['lookups']
                 self.assertEqual({(item['task'], item['x'], item['result'], item['revision'])
                                   for item in lookups}, {(9, .75, 2.75, initial), (32, .5, 2.5, initial)})
+
+    def test_logical_500_microsecond_releases_and_coincident_publications(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            project = create(root)
+            (root / 'app.c').write_text(SOURCE)
+            config = json.loads(project.read_bytes())
+            task = {'id': 32, 'application': 0, 'period_ns': 500_000,
+                    'execution_budget_ns': 20_000, 'inputs': ['OUTPUT'], 'outputs': ['FAST', 'COPY']}
+            config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                          message='Intel', signal='Value',
+                          period_ns=2_000_000, log_channels=['OUTPUT'],
+                          parameters=[{'token': 'CURVE', 'kind': 'curve',
+                                       'initial': {'x': [0, 1], 'values': [2, 3]}}],
+                          outputs=[{'token': 'FAST', 'name': 'App.Fast', 'kind': 'u32'},
+                                   {'token': 'COPY', 'name': 'App.Copy', 'kind': 'u32'}],
+                          tasks=[task])
+            project.write_text(json.dumps(config))
+            bundle = build(project)
+            task['period_ns'] = 550_000
+            project.write_text(json.dumps(config))
+            with self.assertRaisesRegex(ValueError, 'owner cadence'):
+                build(project, plan_only=True)
+
+            with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                     bytes.fromhex('0204000000000000')) as host:
+                groups = []
+                for number, stamp in enumerate(range(2_000_000, 6_000_001, 500_000), 1):
+                    if number > 1:
+                        host.call('frame', {})
+                    self.assertEqual(host.tick, stamp)
+                    fast = [row for row in host.last_samples if row.task == 32]
+                    self.assertEqual(len(fast), 2)
+                    self.assertEqual(len({(row.commit, row.release, row.dispatch_ns) for row in fast}), 1)
+                    self.assertEqual({row.bits for row in fast}, {100 + number})
+                    self.assertEqual({row.source_ns for row in fast}, {stamp})
+                    self.assertEqual({row.source_seq for row in fast}, {number})
+                    if any(row.task == 9 for row in host.last_samples):
+                        groups.append(stamp)
+                self.assertEqual(groups, [2_000_000, 4_000_000, 6_000_000])

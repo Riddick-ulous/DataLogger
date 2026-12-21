@@ -7,7 +7,7 @@ from core.config_compiler.runtime_bindings import compile_task_bindings
 
 
 MAX_ADDITIONAL_TASKS = 8
-MIN_OWNER_TICK_NS = 1_000_000
+MIN_OWNER_TICK_NS = 500_000
 
 
 def task_bindings(tasks, *, catalog, signals, inputs, applications, outputs, parameters, layouts, resources):
