@@ -872,9 +872,9 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
         # Compile the real project runner with a test-only refusal after the primary swap.
         runner = root / 'activation_fault.cpp'
         source = Path(builder.__file__).with_name('project_runner.cpp').read_text()
-        original = 'if (!app->parameters.empty() && !app->activate()) return false;'
-        self.assertIn(original, source)
-        runner.write_text(source.replace(original, 'if (!app->parameters.empty()) return false;'))
+        activation = '!app->activate()'
+        self.assertEqual(source.count(activation), 1)
+        runner.write_text(source.replace(activation, 'true', 1))
         compile_step = builder._run
 
         def build_with_refusal(args, directory):

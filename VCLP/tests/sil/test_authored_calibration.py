@@ -184,6 +184,28 @@ class AuthoredCalibrationTest(TestCase):
             with self.assertRaisesRegex(RuntimeError, 'incarnation changed'):
                 coordinator.reconcile(partial, 220 * MS)
 
+            # Restart a participant after prepare and before arm on a fresh pair.
+            nodes[1] = owners.enter_context(open_authored_node(bundle['manifest'], 1, uuid4().hex, 220 * MS))
+            nodes[1].receive(0, 801, bytes.fromhex('0004000000000000'), 0, 220 * MS)
+            for node in nodes.values():
+                node.advance(220 * MS)
+            fresh_clock = replace(clocks, last_sync_ns=220 * MS)
+            fresh_coordinator = AuthoredCalibration(definition.catalog, stock, nodes,
+                                                    authorize=lambda actor, *_: actor == 'operator',
+                                                    journal=FileJournal(root / 'pre-arm.jsonl'))
+            pre_arm = fresh_coordinator.service.stage(uuid4(), 'operator', stock.identity, tuned, 220 * MS)
+            fresh_coordinator.prepare_transaction(pre_arm, 220 * MS, fresh_clock)
+            nodes[2].process.kill()
+            self.assertEqual(nodes[2].process.wait(timeout=5), -SIGKILL)
+            nodes[2] = owners.enter_context(open_authored_node(bundle['manifest'], 2, uuid4().hex, 240 * MS))
+            with self.assertRaisesRegex(RuntimeError, 'incarnation changed'):
+                fresh_coordinator.arm_transaction(pre_arm, now=220 * MS, stamp=260 * MS, clock=fresh_clock,
+                                                  participant_times={1: fresh_clock, 2: fresh_clock},
+                                                  deadline=260 * MS, min_lead=MS, max_uncertainty=1000,
+                                                  max_sync_age=200 * MS)
+            self.assertEqual([node.revision() for node in nodes.values()], [stock.identity] * 2)
+            self.assertEqual(fresh_coordinator.service.transactions[pre_arm.identity][1], 'PREPARED')
+
             writer = SegmentWriter(root / 'mdf', {row.slot: str(row.slot) for row in output},
                                    catalog=definition.catalog, datasets=(stock, tuned), dataset_group=UUID(int=14))
             try:
@@ -200,11 +222,27 @@ class AuthoredCalibrationTest(TestCase):
                 self.assertEqual(Dataset.load(definition.catalog, artifact.read_bytes(), dataset.identity), dataset)
             lookups_by_revision = {(bytes(row)[:32].hex(), unpack('<5d', bytes(row)[32:72])[-1]) for row in raw}
             self.assertTrue({(stock.identity, 3.), (tuned.identity, 5.)} <= lookups_by_revision)
-            count = len(consumers)
+            count = 0
+            for slot in {row.slot for row in output}:
+                rows = [row for row in output if row.slot == slot]
+                columns = ('DispatchNs', 'SourceNs', 'Quality', 'Commit', 'Boot0', 'Boot8',
+                           *(f'ParameterRevision{offset}' for offset in range(0, 32, 8)))
+                samples = mdf.get_channel_data(str(slot)).view('<u8')
+                self.assertEqual(list(map(int, samples)), [row.bits for row in rows])
+                fields = [mdf.get_channel_data(f'{slot}.{column}') for column in columns]
+                actual = []
+                for dispatch, source, quality, commit, lo, hi, *revision in zip(*fields):
+                    boot = b''.join(int(lane).to_bytes(8, 'big') for lane in (lo, hi))
+                    digest = b''.join(int(lane).to_bytes(8, 'big') for lane in revision)
+                    actual.append((dispatch, source, quality, commit, boot, digest))
+                self.assertEqual(actual, [(row.dispatch_ns, row.source_ns, row.quality, row.commit,
+                                           row.boot, row.parameter_revision) for row in rows])
+                count += len(actual)
             if evidence := environ.get('VCLP_AUTHORED_CAL_EVIDENCE'):
                 Path(evidence).write_text(json.dumps({
                     'stock': stock.identity, 'tuned': tuned.identity, 'apply_ns': 60 * MS,
                     'measurements': count, 'lookup_rows': len(raw), 'confirmed_partition_abort': True,
+                    'pre_arm_reboot_rejected': True,
                     'partial_status': transaction.transactions[partial.identity][1],
                     'native_revisions_before_restart': before_restart, 'previous_good_restored_ns': 140 * MS,
                 }, indent=2) + '\n')
