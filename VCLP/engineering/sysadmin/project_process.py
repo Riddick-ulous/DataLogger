@@ -213,6 +213,11 @@ def inspect_project_bundle(manifest, directory):
     dataset = Dataset.load(catalog, (directory / manifest.dataset).read_bytes(), manifest.dataset)
     descriptors = {row['name']: row for row in json.loads(catalog.export())['objects']}
     configuration = json.loads((directory / descriptor).read_bytes())
+    if 'placement' in configuration:
+        from engineering.sysadmin.project import portable_placement
+
+        if configuration['placement'] != portable_placement(configuration):
+            raise ValueError('Host placement differs from admitted bindings')
     extra = configuration.get('extra_rx', [])
     streaming_profile(configuration.get('streaming', {}))
     logging_limits(configuration)
@@ -325,9 +330,8 @@ def inspect_project_bundle(manifest, directory):
     return ProjectConfiguration(catalog, dataset, gain, configuration, logging, period)
 
 
-@contextmanager
-def open_local_project(manifest_path, startup=None):
-    """Run an explicitly selected local build. Callers must trust its source."""
+def verify_local_project(manifest_path):
+    """Verify every referenced component of an explicitly selected local bundle."""
     manifest_path = Path(manifest_path).resolve()
     _, manifest = read_manifest(manifest_path)
     check_project_profile(manifest)
@@ -343,7 +347,14 @@ def open_local_project(manifest_path, startup=None):
         with path.open('rb') as stream:
             if file_digest(stream, 'sha256').hexdigest() != digest:
                 raise ValueError(f'Host project component failed verification: {name}')
-    project = inspect_project_bundle(manifest, directory)
+    return manifest, inspect_project_bundle(manifest, directory), executable
+
+
+@contextmanager
+def open_local_project(manifest_path, startup=None):
+    """Run an explicitly selected local build. Callers must trust its source."""
+    manifest, project, executable = verify_local_project(manifest_path)
+    directory = executable.parent
     active = startup(manifest, project.catalog, project.dataset, project.descriptor) if startup else project.dataset
     deferred = project.descriptor.get('deferred_start') is True
     if active.identity != project.dataset.identity and not deferred:

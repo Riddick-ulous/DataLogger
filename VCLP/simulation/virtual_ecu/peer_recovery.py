@@ -20,12 +20,14 @@ class VirtualWirePeer:
         self.slot_types = dict(slot_types)
         self.records = tuple(records)
         self.sequence = sequence
+        self.base_time_ns = None
 
     def _packet(self, model):
         node = model.nodes[self.source]
+        base = model.source_time_ns(self.source) if self.base_time_ns is None else self.base_time_ns
         header = Header(PacketType.EXT, 0, self.source + 1, self.destination + 1,
                         self.stream, self.generation, int(node.boot_id[:16], 16),
-                        self.sequence, node.clock_epoch, model.source_time_ns(self.source), len(self.records))
+                        self.sequence, node.clock_epoch, base, len(self.records))
         return encode(header, self.records, self.slot_types)
 
     def respond(self, model, delay_ns, ticket):
@@ -36,8 +38,9 @@ class VirtualWirePeer:
         model.send(self.source, self.destination, _HELLO + hello, delay_ns)
         model.send(self.source, self.destination, _SNAPSHOT + str(ticket).encode("ascii") + b" " + self._packet(model), delay_ns)
 
-    def publish(self, model, records, delay_ns=0):
+    def publish(self, model, records, delay_ns=0, *, base_time_ns=None):
         self.records = tuple(records)
+        self.base_time_ns = base_time_ns
         self.sequence = (self.sequence + 1) & 0xffffffff
         model.send(self.source, self.destination, self._packet(model), delay_ns)
 

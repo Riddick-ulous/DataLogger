@@ -31,7 +31,8 @@ class ReferenceControls:
         return core_samples(self.providers, self.tick)
 
     def call(self, cmd, request, *, now=None, engineering):
-        if cmd in {'scalar', 'prepare', 'activate'} and self.deployment_status()['state'] != 'COMMITTED':
+        if cmd in {'scalar', 'prepare', 'activate'} and (self.deployment_status is None or
+                self.deployment_status()['state'] != 'COMMITTED'):
             raise RuntimeError('Calibration requires a verified Reference deployment')
         if cmd == 'catalog':
             return engineering.catalog_search(request.get('filter', ''),
@@ -68,11 +69,14 @@ class ReferenceControls:
 def remote_engineering(controls, root, model, deployment, catalog, generation):
     credentials = {role: token_urlsafe(24) for role in ('operator', 'reader')}
     service = HostService(controls, root, credentials, deployment, command_clock=lambda: controls.tick, catalog=catalog)
-    controls.deployment_status = deployment.session.deployment
+    controls.deployment_status = deployment.session.deployment if deployment else None
     loop = asyncio.new_event_loop()
+    capabilities = {'measurement', 'telemetry'}
+    if deployment:
+        capabilities.update(('calibration', 'recording', 'prelinked-deployment'))
     listener = listen_loopback(service, model, firmware='VCLP-SIL/1', generation=generation,
                                catalog_hash=catalog.sha256, node=0,
-                               capabilities={'measurement', 'calibration', 'recording', 'prelinked-deployment'})
+                               capabilities=capabilities)
     endpoint = loop.run_until_complete(listener.__aenter__())
     try:
         yield loop, endpoint, credentials, service

@@ -23,13 +23,13 @@ static vclp_status_t step(vclp_ctx_t* ctx) {
     const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
     vclp_value_t row = {0};
     vclp_status_t status = api->read(ctx, INPUT, &row);
-    if (status != VCLP_OK) return status;
+    if (status != VCLP_OK && status != VCLP_STALE) return status;
     double value;
     memcpy(&value, &row.bits, sizeof(value));
 #if PROJECT_TASK_ID == 11
     vclp_value_t fast = {0};
     status = api->read(ctx, PROJECT_FAST, &fast);
-    if (status != VCLP_OK) return status;
+    if (status != VCLP_OK && status != VCLP_STALE) return status;
     double addition;
     memcpy(&addition, &fast.bits, sizeof(addition));
     value += addition;
@@ -37,7 +37,7 @@ static vclp_status_t step(vclp_ctx_t* ctx) {
 #endif
     double increment;
     status = api->param_read(ctx, PROJECT_STEP, &increment, sizeof(increment));
-    if (status != VCLP_OK) return status;
+    if (status != VCLP_OK && status != VCLP_STALE) return status;
     value += increment;
     memcpy(&row.bits, &value, sizeof(value));
     return api->publish(ctx, OUTPUT, &row);

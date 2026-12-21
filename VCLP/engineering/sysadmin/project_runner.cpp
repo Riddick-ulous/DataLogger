@@ -17,6 +17,10 @@ struct ProjectTaskSpec {
     unsigned application, task;
     std::uint64_t period;
 };
+struct ProjectPeerSpec {
+    unsigned destination, source, slot;
+    std::uint8_t type;
+};
 #include "project_bindings.hpp"
 
 #include <bit>
@@ -144,16 +148,57 @@ public:
 
 class ProjectRuntime {
 public:
-    explicit ProjectRuntime(const SourceIdentity& identity) : primary(store, identity, 2, project_bindings, project_parameters) {}
+    explicit ProjectRuntime(const SourceIdentity& identity, unsigned node = 0, std::uint64_t anchor = 0)
+        : primary(store, identity, 2, project_bindings, project_parameters),
+          scheduler(node ? anchor : project_period_ns), node(node), time(anchor) {}
+
+    bool local(std::uint8_t core) const { return !node || 1U + core / 2 == node; }
+
+    bool advance(std::uint64_t stamp) {
+        if (!node || !started || stamp < time ||
+            stamp - time != (advanced ? project_tick_ns : 0)) return false;
+        advanced = true;
+        time = stamp;
+        if (!dispatch()) return false;
+        std::printf("node %llu", static_cast<unsigned long long>(time));
+        if (local(project_core)) export_outputs(primary);
+        for (const auto& app : applications) if (app) export_outputs(*app);
+        for (const auto& task : tasks) export_outputs(*task);
+        std::putchar('\n');
+        return true;
+    }
+
+    bool peer(unsigned source, unsigned generation, unsigned epoch, unsigned seq, std::istream& input) {
+        if (!node || !started || source == node || source < 1 || source > 2 || generation != 1) return false;
+        std::array<vclp::signal_store::Store::Update, project_peer_imports.size()> batch{};
+        std::size_t count = 0;
+        for (const auto& spec : project_peer_imports) {
+            if (spec.destination != node || spec.source != source) continue;
+            vclp::signal_store::Value value{.source_seq=seq, .epoch=epoch, .generation=generation, .type=spec.type};
+            unsigned slot, quality;
+            if (!(input >> slot >> value.source_ns >> quality >> value.bits) || slot != spec.slot ||
+                quality > 127) return false;
+            value.quality = quality;
+            batch[count++] = {slot, source + 100, value};
+        }
+        std::string extra;
+        return count && !(input >> extra) && store.publish_batch(std::span(batch).first(count));
+    }
     bool load() {
         for (auto slot : project_input_slots)
             if (!store.configure(slot, 1, 10)) return false;
         bind_project_routes(store, routes);
-        if (!ScheduledApplication::configure_outputs(store, 2, project_bindings) ||
+        for (const auto& spec : project_peer_imports)
+            if (spec.destination == node && !store.configure(spec.slot, spec.source + 100, spec.type)) return false;
+        if (local(project_core) && (!ScheduledApplication::configure_outputs(store, 2, project_bindings) ||
             primary.loader.load_initialized({1, 1}, vclp_get_app_v1(), project_bindings, store, primary.ring,
                                             {.outputs = primary.ring.capacity(), .trace_records = project_trace_records}, primary.source, project_revision, project_parameters) != VCLP_OK ||
-            !bind_freshness(primary.loader, project_bindings)) return false;
+            !bind_freshness(primary.loader, project_bindings))) return false;
         for (const auto& spec : project_aux_specs) {
+            if (!local(spec.core)) {
+                applications.push_back(nullptr);
+                continue;
+            }
             auto identity = primary.source;
             identity.task = spec.task;
             identity.core = spec.core;
@@ -169,6 +214,7 @@ public:
             applications.push_back(std::move(app));
         }
         for (const auto& spec : project_tasks) {
+            if (!local(spec.application ? project_aux_specs[spec.application - 1].core : project_core)) continue;
             auto& owner = spec.application ? *applications[spec.application - 1] : primary;
             auto identity = owner.source;
             identity.task = spec.task;
@@ -190,16 +236,20 @@ public:
 
     bool start() {
         if (started || calibration_fault || pending || !has_revision(revision)) return false;
-        if (!primary.start(scheduler, project_period_ns)) return false;
-        primary_started = true;
-        for (auto& app : applications) {
-            if (!app->start(scheduler, project_aux_specs[aux_started].period)) return false;
+        if (local(project_core)) {
+            if (!primary.start(scheduler, project_period_ns)) return false;
+            primary_started = true;
+        }
+        for (std::size_t i = 0; i < applications.size(); ++i) {
+            auto& app = applications[i];
+            if (app && !app->start(scheduler, project_aux_specs[i].period)) return false;
             ++aux_started;
         }
-        for (std::size_t i = 0; i < tasks.size(); ++i) {
-            const auto& spec = project_tasks[i];
-            auto& owner = spec.application ? applications[spec.application - 1]->loader : primary.loader;
-            tasks[i]->schedule(scheduler, spec.period, &owner);
+        for (auto& task : tasks) {
+            const auto spec = std::find_if(project_tasks.begin(), project_tasks.end(),
+                                           [&](const auto& item) { return item.task == task->source.task; });
+            auto& owner = spec->application ? applications[spec->application - 1]->loader : primary.loader;
+            task->schedule(scheduler, spec->period, &owner);
         }
         started = true;
         return true;
@@ -207,7 +257,7 @@ public:
 
     bool ingest(std::string_view payload, unsigned bus, unsigned id,
                 unsigned flags, std::uint64_t stamp, bool require_match = false) {
-        if (!started || calibration_fault || stamp < time || stamp < last_rx || stamp - time > (!time ? project_period_ns : project_tick_ns) ||
+        if (!started || calibration_fault || (node && node != 1U + bus / 2) || stamp < time || stamp < last_rx || stamp - time > (!time ? project_period_ns : project_tick_ns) ||
             payload.empty() || payload.size() > 128 || payload.size() % 2) return false;
         const auto length = static_cast<std::uint8_t>(payload.size() / 2);
         const bool fd = (flags & 4) != 0;
@@ -231,15 +281,11 @@ public:
     bool frame(std::string_view payload, bool status_line, bool snapshot = false,
                unsigned bus = project_bus, unsigned id = project_rx_id,
                unsigned flags = project_rx_flags) {
-        if (!started || calibration_fault) return false;
+        if (node || !started || calibration_fault) return false;
         const auto next = time + (!time ? project_period_ns : project_tick_ns);
         if (payload != "-" && !ingest(payload, bus, id, flags, next, !snapshot)) return false;
         time = next;
-        const auto& releases = scheduler.run_until(time);
-        const bool scheduled = std::all_of(releases.begin(), releases.end(),
-            [](const auto& release) { return release.status == VCLP_OK; });
-        scheduler.clear_release_history();
-        if (!scheduled) return false;
+        if (!dispatch()) return false;
         if (snapshot && !tasks.empty() && time % project_period_ns != 0) {
             std::printf("delta %llu", static_cast<unsigned long long>(time));
             for (const auto& app : applications) export_outputs(*app);
@@ -250,7 +296,7 @@ public:
         vclp::signal_store::Value output;
         const auto& report = primary.latest;
         const auto primary_slots = std::span(primary.published).first(primary.published_count);
-        if (!scheduled || !report || report->dispatch_ns != time ||
+        if (!report || report->dispatch_ns != time ||
             std::find(primary_slots.begin(), primary_slots.end(), output_slot) == primary_slots.end() ||
             !store.read(output_slot, output)) return false;
         const auto value = std::bit_cast<double>(output.bits);
@@ -279,7 +325,7 @@ public:
 
     bool prepare(std::string_view base_hex, std::string_view target_hex, std::istream& input) {
         ParameterRevision base{}, target{};
-        if (calibration_fault || pending || !hex_bytes(base_hex, base) || !hex_bytes(target_hex, target) ||
+        if (node || calibration_fault || pending || !hex_bytes(base_hex, base) || !hex_bytes(target_hex, target) ||
             base != revision || target == base || !primary.prepare(input, base, target)) return false;
         for (const auto& app : applications) {
             if (!app->parameters.empty() && !app->prepare(input, base, target)) {
@@ -338,8 +384,8 @@ public:
     void show_lookups() const {
         std::printf("lookups");
         if (started && !calibration_fault) {
-            print_lookups(primary);
-            for (const auto& app : applications) print_lookups(*app);
+            if (local(project_core)) print_lookups(primary);
+            for (const auto& app : applications) if (app) print_lookups(*app);
             for (const auto& task : tasks) print_lookups(*task);
         }
         std::putchar('\n');
@@ -347,17 +393,27 @@ public:
 
     bool stop() {
         bool stopped = true;
-        while (aux_started)
-            stopped = applications[--aux_started]->stop() && stopped;
+        while (aux_started) {
+            const auto& app = applications[--aux_started];
+            if (app) stopped = app->stop() && stopped;
+        }
         return (!primary_started || primary.stop()) && stopped;
     }
 
 private:
+    bool dispatch() {
+        const auto& releases = scheduler.run_until(time);
+        const bool ok = std::all_of(releases.begin(), releases.end(),
+                                    [](const auto& release) { return release.status == VCLP_OK; });
+        scheduler.clear_release_history();
+        return ok;
+    }
+
     bool has_revision(const ParameterRevision& expected) const {
         const auto verified = [&](const auto& task) {
-            return task->parameters.empty() || task->loader.parameter_revision() == expected;
+            return !task || task->parameters.empty() || task->loader.parameter_revision() == expected;
         };
-        return primary.loader.parameter_revision() == expected &&
+        return (!local(project_core) || primary.loader.parameter_revision() == expected) &&
             std::all_of(applications.begin(), applications.end(), verified) &&
             std::all_of(tasks.begin(), tasks.end(), verified);
     }
@@ -422,7 +478,9 @@ private:
     std::vector<vclp::can::RxRoute> routes;
     ScheduledApplication primary;
     std::vector<std::unique_ptr<ScheduledApplication>> applications, tasks;
-    vclp::scheduler::HostScheduler scheduler{project_period_ns};
+    vclp::scheduler::HostScheduler scheduler;
+    unsigned node;
+    bool advanced = false;
     std::uint32_t sequence = 0;
     std::uint64_t time = 0, last_rx = 0;
     ParameterRevision revision = project_revision;
@@ -461,6 +519,13 @@ int serve(ProjectRuntime& project, bool deferred) {
         } else if (command == "sample" && request >> bus >> id >> flags >> base && !(request >> extra)) {
             if (bus >= 4 || (flags & ~13U) || id > ((flags & 1) ? 0x1fffffffU : 0x7ffU) ||
                 !project.frame(base, true, true, bus, id, flags)) std::puts("frame rejected");
+        } else if (command == "advance" && request >> bits && !(request >> extra)) {
+            if (!project.advance(bits)) std::puts("advance rejected");
+        } else if (command == "peer") {
+            unsigned source, generation, epoch, sequence;
+            const bool ok = request >> source >> generation >> epoch >> sequence &&
+                            project.peer(source, generation, epoch, sequence, request);
+            std::puts(ok ? "peer 0" : "peer rejected");
         } else if (command == "prepare-bank" && request >> base >> target) {
             std::puts(project.prepare(base, target, request) ? "cal 0" : "cal rejected");
         } else if (command == "activate" && !(request >> extra)) {
@@ -482,17 +547,27 @@ int serve(ProjectRuntime& project, bool deferred) {
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 2 || argc > 3) return 2;
+    if (argc < 2 || argc > 4) return 2;
     const std::string_view argument(argv[1]);
     SourceIdentity identity{.time_domain = 1, .node = 1, .core = project_core, .task = 9};
-    const bool deferred = argument == "--load";
+    unsigned node = 0;
+    std::uint64_t anchor = 0;
+    if (argument == "--rt-a" || argument == "--rt-b") {
+        if (!project_distributed || argc != 4) return 2;
+        node = argument == "--rt-a" ? 1 : 2;
+        identity.node = static_cast<std::uint8_t>(node);
+        const std::string_view stamp(argv[3]);
+        const auto result = std::from_chars(stamp.data(), stamp.data() + stamp.size(), anchor);
+        if (result.ec != std::errc{} || result.ptr != stamp.end()) return 2;
+    }
+    const bool deferred = argument == "--load" || node;
     const bool streaming = deferred || argument == "--stream";
     if (streaming) {
-        if (argc != 3 || !hex_bytes(argv[2], identity.boot)) return 2;
+        if (argc != (node ? 4 : 3) || !hex_bytes(argv[2], identity.boot)) return 2;
     } else if (argc != 2) {
         return 2;
     }
-    ProjectRuntime project(identity);
+    ProjectRuntime project(identity, node, anchor);
     if (!project.load()) return 5;
     if (!deferred && !project.start()) {
         project.stop();

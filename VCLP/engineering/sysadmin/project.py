@@ -82,7 +82,7 @@ def portable_placement(descriptor):
             'participants': participants, 'peer_edges': edges}
 
 
-def build(project, *, plan_only=False, distributed_plan=False):
+def build(project, *, plan_only=False, distributed_plan=False, placement_plan=None):
     """Compile one authored definition; optionally stop before the Host compiler."""
     if distributed_plan and not plan_only:
         raise ValueError('Distributed placement export requires plan_only')
@@ -293,6 +293,41 @@ def build(project, *, plan_only=False, distributed_plan=False):
     }
     if tasks:
         descriptor.update(tasks=tasks, owner_tick_ns=tick)
+    peer_imports = set()
+    if placement_plan is not None:
+        if plan_only:
+            raise ValueError('Native placement requires a Host build')
+        placement_plan = Path(placement_plan)
+        exported = json.loads(placement_plan.read_bytes())
+        graph = placement_plan.with_name('placement.json').read_bytes()
+        source_hashes = {
+            (f'app{index}/' if index else '') + f'source{app.suffix}': sha256(app.read_bytes()).hexdigest()
+            for index, app in enumerate([source, *application_sources])
+        }
+        if (exported['project_id'] != str(namespace)
+                or any(exported['sha256'].get(path) != digest for path, digest in source_hashes.items())
+                or exported['sha256']['catalog.json'] != catalog.sha256
+                or exported['sha256']['placement.json'] != sha256(graph).hexdigest()
+                or graph != canonical_bytes(portable_placement(descriptor))):
+            raise ValueError('Placement export does not match the admitted project')
+        placement = json.loads(graph)
+        nodes = {item['task']: item['node'] for item in placement['participants']}
+        if set(nodes.values()) != {1, 2}:
+            raise ValueError('Distributed execution requires applications on both RT nodes')
+        # Native imports use Catalog slots resolved at build time. The
+        # transport has no authority to open additional Store slots.
+        for edge in placement['peer_edges']:
+            slot = catalog.handle(edge['object_id']).index
+            peer_imports.add((nodes[edge['destination_task']], nodes[edge['source_task']], slot, edge['type']))
+        periods = {9 + index: item['period_ns'] for index, item in enumerate(app_resources)}
+        periods.update({item['id']: item['period_ns'] for item in tasks})
+        pairings = {(nodes[edge['source_task']], nodes[edge['destination_task']])
+                    for edge in placement['peer_edges']}
+        rates = {periods[edge['source_task']] for edge in placement['peer_edges']}
+        if len(pairings) != 1 or len(rates) != 1:
+            raise ValueError('Split Host profile requires one coincident cross-node publication group')
+        descriptor['placement'] = placement
+
     abi = {'major': 1, 'minor': 2 if layouts else 1}
     if plan_only:
         sources = []
@@ -344,6 +379,9 @@ def build(project, *, plan_only=False, distributed_plan=False):
 
     (directory / 'project_bindings.hpp').write_text(
         f'inline constexpr uint64_t project_tick_ns = {tick}ULL;\n' +
+        f'inline constexpr bool project_distributed = {str(placement_plan is not None).lower()};\n' +
+        f'inline constexpr std::array<ProjectPeerSpec,{len(peer_imports)}> project_peer_imports{{{{' +
+        ','.join('{' + ','.join(map(str, item)) + '}' for item in sorted(peer_imports)) + '}};\n' +
         f'inline constexpr unsigned project_trace_records = {4 if active_cell else 0};\n' +
         'using vclp::runtime::Binding;\n' + cpp_bindings('project_bindings', json.loads(bindings)) +
         cpp_parameters('project_parameters', json.loads(bindings)) +
