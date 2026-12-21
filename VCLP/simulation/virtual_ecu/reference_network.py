@@ -72,7 +72,9 @@ def remote_engineering(controls, root, model, deployment, catalog, generation):
     controls.deployment_status = deployment.session.deployment if deployment else None
     loop = asyncio.new_event_loop()
     capabilities = {'measurement', 'telemetry'}
-    if deployment:
+    if getattr(deployment, 'validation_scope', None):
+        capabilities.add('authored-staging')
+    elif deployment:
         capabilities.update(('calibration', 'recording', 'prelinked-deployment'))
     listener = listen_loopback(service, model, firmware='VCLP-SIL/1', generation=generation,
                                catalog_hash=catalog.sha256, node=0,

@@ -14,6 +14,9 @@ from unittest import TestCase
 
 from mdfreader import Mdf
 
+from engineering.common.deployment_review import stage_bundle
+from engineering.network.client import RemoteError
+from engineering.network.project_staging import ProjectStaging
 from engineering.sysadmin.project import build
 from engineering.sysadmin.project_process import verify_local_project
 from services.calibration.local import LocalCalibration
@@ -60,16 +63,27 @@ class AuthoredNodes(TestCase):
             consumer = next(key for key, name in objects.items() if name == 'Relay.Consumer')
             routes = {identity: definition.catalog.handle(identity).index for identity in objects
                       if definition.catalog.handle(identity).index in set().union(*(node.slots for node in runtimes.values()))}
-            authorize = lambda actor, action, resource: actor == 'reader'
+            authorize = lambda actor, action, resource: actor == 'operator' or action in {'open', 'read', 'subscribe'}
             acquisition = AcquisitionManager((model.nodes[0].boot_id, 1), routes.values(), authorize)
             controls = ReferenceControls(acquisition, routes, None, ())
             controls.service = LocalCalibration(definition.catalog, definition.dataset, runtimes[1],
                                                 authorize=lambda *_: False, journal=lambda _: None)
+            deployment = ProjectStaging(root / 'staging', authorize)
             loop, endpoint, credentials, _ = owners.enter_context(
-                remote_engineering(controls, root, model, None, definition.catalog, 1))
+                remote_engineering(controls, root, model, deployment, definition.catalog, 1))
 
             def call(action, *args, **kwargs):
                 return loop.run_until_complete(asyncio.to_thread(action, *args, **kwargs))
+
+            operator, _ = call(connect, endpoint, credentials, 'operator')
+            with operator:
+                staged = call(stage_bundle, operator, bundle['manifest'], declare_sizes=True)
+                self.assertEqual(staged['validation_scope'], 'HOST_METADATA_ONLY')
+                self.assertEqual(staged['identity'], manifest.identity)
+                self.assertFalse(staged['activation_available'])
+                with self.assertRaisesRegex(RemoteError, 'execution admission is unavailable'):
+                    call(operator.call, 'deploy-activate',
+                         manifest=Path(bundle['manifest']).read_text(), expected_generation=0)
 
             measurement, device = call(connect, endpoint, credentials, 'reader')
             telemetry, _ = call(connect, endpoint, credentials, 'reader')
@@ -144,13 +158,19 @@ class AuthoredNodes(TestCase):
             result = []
             for segment in sorted((root / 'recording').glob('*.mf4')):
                 mdf = Mdf(str(segment), convert_after_read=False)
-                result.extend(zip(*(mdf.get_channel_data(f'Relay.Consumer.{name}')
-                                    for name in ('DispatchNs', 'SourceNs', 'Quality', 'Commit'))))
-            self.assertEqual(result, [(row.dispatch_ns, row.source_ns, row.quality, row.commit) for row in rows])
+                names = ('DispatchNs', 'SourceNs', 'Quality', 'Commit', 'Boot0', 'Boot8',
+                         *(f'ParameterRevision{offset}' for offset in range(0, 32, 8)))
+                columns = (mdf.get_channel_data(f'Relay.Consumer.{name}') for name in names)
+                for stamp, source, quality, commit, lo, hi, *revision in zip(*columns):
+                    boot = b''.join(int(lane).to_bytes(8, 'big') for lane in (lo, hi))
+                    digest = b''.join(int(lane).to_bytes(8, 'big') for lane in revision)
+                    result.append((stamp, source, quality, commit, boot, digest))
+            self.assertEqual(result, [(row.dispatch_ns, row.source_ns, row.quality, row.commit,
+                                       row.boot, row.parameter_revision) for row in rows])
             if evidence := environ.get('VCLP_AUTHORED_NODE_EVIDENCE'):
                 Path(evidence).write_text(json.dumps({
                     'system_boot': device['boot'], 'owners': pids, 'deployment': manifest.identity,
-                    'dataset': definition.dataset.identity, 'consumer': [
+                    'dataset': definition.dataset.identity, 'stage_scope': staged['validation_scope'], 'consumer': [
                         asdict(row) | {'boot': row.boot.hex(), 'parameter_revision': row.parameter_revision.hex()}
                         for row in rows], 'mdf_windows': list(map(len, windows)),
                 }, indent=2) + '\n')
