@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+from struct import unpack
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 from unittest import TestCase
@@ -34,7 +35,9 @@ static vclp_status_t lifecycle(vclp_ctx_t* ctx) {
 }
 static vclp_status_t main_task(vclp_ctx_t* ctx) {
     vclp_value_t row = {0};
-    double value = state;
+    double value = state, lookup;
+    if (api->param_lookup(ctx, PROJECT_CURVE, .75, 0, PROJECT_LOOKUP_INSTANCE, &lookup) != VCLP_OK ||
+        lookup != 2.75) return VCLP_FAULT;
     memcpy(&row.bits, &value, sizeof(value));
     row.type = 10;
     row.generation = row.quality = 1;
@@ -44,10 +47,12 @@ static vclp_status_t main_task(vclp_ctx_t* ctx) {
 }
 static vclp_status_t fast_task(vclp_ctx_t* ctx) {
     vclp_value_t row = {0}, input = {0};
-    double gain;
+    double gain, lookup;
     if (api->read(ctx, PROJECT_INPUT, &input) != VCLP_NOT_FOUND ||
         api->read(ctx, PROJECT_OUTPUT, &input) != VCLP_OK ||
-        api->param_read(ctx, PROJECT_GAIN, &gain, sizeof(gain)) != VCLP_OK)
+        api->param_read(ctx, PROJECT_GAIN, &gain, sizeof(gain)) != VCLP_OK ||
+        api->param_lookup(ctx, PROJECT_CURVE, .5, 0, PROJECT_LOOKUP_INSTANCE, &lookup) != VCLP_OK ||
+        lookup != 2.5)
         return VCLP_FAULT;
     row.bits = ++state * (unsigned)gain;
     row.type = 5;
@@ -59,7 +64,7 @@ static vclp_status_t fast_task(vclp_ctx_t* ctx) {
 }
 static const vclp_task_entry_t tasks[] = {{9, main_task}, {32, fast_task}};
 static const vclp_app_desc_v1_t descriptor = {
-    sizeof(vclp_app_desc_v1_t), 1, 1, {12}, 2, tasks,
+    sizeof(vclp_app_desc_v1_t), 1, 2, {12}, 2, tasks,
     init, lifecycle, lifecycle, lifecycle
 };
 const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
@@ -74,7 +79,9 @@ class AuthoredMultiTaskTest(TestCase):
             (root / 'app.c').write_text(SOURCE)
             config = json.loads(project.read_bytes())
             config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
-                          message='Intel', signal='Value',
+                          message='Intel', signal='Value', active_cell=True,
+                          parameters=[{'token': 'CURVE', 'kind': 'curve',
+                                       'initial': {'x': [0, 1], 'values': [2, 3]}}],
                           period_ns=40_000_000, log_interval_ns=40_000_000,
                           outputs=[{'token': 'FAST', 'name': 'App.Fast', 'kind': 'u32'},
                                    {'token': 'COPY', 'name': 'App.Copy', 'kind': 'u32'}],
@@ -103,8 +110,8 @@ class AuthoredMultiTaskTest(TestCase):
             with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
                                      bytes.fromhex('0204000000000000')) as host:
                 initial = host.service.active.identity
-                host.call('record-start', {'path': str(capture)})
-                while host.tick < 75_000_000:
+                host.call('record-start', {'path': str(capture), 'record_lookups': True})
+                while host.tick < 80_000_000:
                     host.call('frame', {})
                 tx = str(uuid4())
                 host.call('scalar', {'tx': tx, 'base': initial, 'object': host.bank.gain, 'value': 2})
@@ -115,9 +122,13 @@ class AuthoredMultiTaskTest(TestCase):
                     host.call('frame', {})
                 report = host.stop_recording()
                 self.assertEqual(report['status'], 'COMPLETE', report)
-            observed, primary = [], {}
+            observed, primary, lookups = [], {}, set()
             for file in sorted(capture.glob('*.mf4')):
                 data = Mdf(str(file), convert_after_read=False)
+                if 'Calibration.Lookup.RecordV1' in data:
+                    for raw in data.get_channel_data('Calibration.Lookup.RecordV1'):
+                        revision, x, y, wx, wy, result, *cells = unpack('<32s5d6I', bytes(raw))
+                        lookups.add((revision.hex(), x, y, wx, wy, result, tuple(cells)))
                 if 'App.Fast' in data:
                     for field in ('SourceSeq', 'Commit', 'Release', 'SourceNs'):
                         self.assertEqual(list(data.get_channel_data(f'App.Fast.{field}')),
@@ -137,6 +148,11 @@ class AuthoredMultiTaskTest(TestCase):
                                             (208, 85, tuned), (210, 100, tuned), (212, 115, tuned)], 1)])
             self.assertEqual(primary, {40_000_000: 100, 80_000_000: 103, 120_000_000: 106})
 
+            self.assertEqual(lookups, {
+                (revision, x, 0, x, 0, result, (0, 1, 0, 0, 0, 1))
+                for revision in (initial, tuned) for x, result in ((.5, 2.5), (.75, 2.75))
+            })
+
             keys = {'operator': 'local-project-operator-key', 'reader': 'local-project-reader-test'}
             credentials = root / 'keys.json'
             credentials.write_text(json.dumps(keys))
@@ -145,7 +161,8 @@ class AuthoredMultiTaskTest(TestCase):
                 client.hello(device, keys['operator'])
                 self.assertEqual(stage_bundle(client, bundle['manifest'], declare_sizes=True)['validation']['scope'],
                                  'HOST_METADATA_ONLY')
-                fast = next(item['object_id'] for item in client.call('catalog') if item['name'] == 'App.Fast')
+                catalog = {item['name']: item['object_id'] for item in client.call('catalog')}
+                fast = catalog['App.Fast']
                 client.call('subscribe', object_id=fast, depth=16)
                 observed = []
                 deadline = monotonic() + 4
@@ -160,3 +177,7 @@ class AuthoredMultiTaskTest(TestCase):
                     self.assertEqual(current['commit'] - previous['commit'], 1)
                     self.assertEqual(current['task'], 32)
                     self.assertEqual(current['parameter_revision'], initial)
+
+                lookups = client.call('calibration-view', object=catalog['App.CURVE'])['lookups']
+                self.assertEqual({(item['task'], item['x'], item['result'], item['revision'])
+                                  for item in lookups}, {(9, .75, 2.75, initial), (32, .5, 2.5, initial)})
