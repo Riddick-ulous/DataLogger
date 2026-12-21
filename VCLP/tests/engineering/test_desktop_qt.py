@@ -33,6 +33,47 @@ class DesktopQtTest(unittest.TestCase):
             path.mkdir(parents=True, exist_ok=True)
             self.assertTrue(window.grab().save(str(path / f"{name}.png")))
 
+    def test_close_drains_both_workers_without_delivering_window_callbacks(self):
+        from threading import Event, get_ident
+
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        from engineering.ui.qt_shell import Shell
+
+        app = QApplication.instance() or QApplication([])
+        app.setQuitOnLastWindowClosed(False)
+        normal_started, transfer_started, release = Event(), Event(), Event()
+        worker_results, ui_results = [], []
+        gui_thread = get_ident()
+
+        def run(started):
+            started.set()
+            if not release.wait(5):
+                raise TimeoutError("test worker was not released")
+            worker_results.append(get_ident())
+
+        with TemporaryDirectory() as directory:
+            shell = Shell("Shutdown test", layout=Path(directory) / "shell.ini")
+            transfer = shell.worker_pool()
+            try:
+                shell.submit(lambda: run(normal_started), ui_results.append, ui_results.append)
+                shell.submit(lambda: run(transfer_started), ui_results.append, ui_results.append, pool=transfer)
+                self.assertTrue(normal_started.wait(2))
+                self.assertTrue(transfer_started.wait(2))
+                shell.close()
+                self.assertTrue(shell.closing)
+                self.assertFalse(shell.closed)
+                shell.submit(lambda: self.fail("closed window accepted work"))
+            finally:
+                release.set()
+                shell.close()
+                self.wait(app, lambda: shell.closed)
+            self.assertEqual(len(worker_results), 2)
+            self.assertNotIn(gui_thread, worker_results)
+            self.assertEqual(ui_results, [])
+            self.assertFalse(shell.pending)
+            self.assertFalse(shell._completions.isActive())
+
     def test_connected_workspaces_and_offline_mdf(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtCore import QItemSelectionModel, Qt

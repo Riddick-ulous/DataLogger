@@ -6,7 +6,7 @@ from pathlib import Path
 from services.session.library import discover
 from engineering.sysinspect.session_recording import SessionRecording, clock_identity
 
-from PySide6.QtCore import Qt, QThreadPool, QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QShortcut
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QFileDialog,
                                QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QScrollArea,
@@ -74,6 +74,7 @@ class SysInspect(Shell):
         self.mode = 'Local'
         self.open_generation = 0
         self.busy = False
+        self.queued_query = None
         self.channels = []
         self.views = {}
         self.pins = {}
@@ -128,8 +129,7 @@ class SysInspect(Shell):
         self.remote_rows = []
         self.remote_epoch = 0
         self.remote_busy = False
-        self.transfer_pool = QThreadPool(self)
-        self.transfer_pool.setMaxThreadCount(1)
+        self.transfer_pool = self.worker_pool()
         self.remote_address = QLineEdit(address)
         self.remote_address.setPlaceholderText('Engineering endpoint')
         self.remote_key = QLineEdit()
@@ -286,10 +286,6 @@ class SysInspect(Shell):
         if not self.remote_key.text():
             self.remote_address.setText(':'.join(map(str, address)))
             self.remote_key.setText(key)
-
-    def shutdown(self):
-        self.transfer_pool.waitForDone()
-        self.cleanup()
 
     def cleanup(self):
         if self.live is not None:
@@ -477,32 +473,47 @@ class SysInspect(Shell):
         return TimeWindow.parse(self.start.text(), self.end.text())
 
     def query(self, work, show, *, fail_closed=False):
+        generation = self.open_generation
         if self.busy:
-            self.statusBar().showMessage('MDF query in progress')
+            # One foreground request may wait behind the live poll. A
+            # newer request replaces it, and changing source discards it.
+            self.queued_query = (generation, work, show, fail_closed)
+            self.statusBar().showMessage('MDF query queued')
             return
         self.busy = True
-        generation = self.open_generation
+
+        def next_query():
+            self.busy = False
+            queued, self.queued_query = self.queued_query, None
+            if queued and queued[0] == self.open_generation and not self.closing:
+                _, queued_work, queued_show, queued_fail_closed = queued
+                self.query(queued_work, queued_show, fail_closed=queued_fail_closed)
 
         def done(result):
-            self.busy = False
-            if generation == self.open_generation:
-                show(result)
+            try:
+                if generation == self.open_generation:
+                    show(result)
+            finally:
+                next_query()
 
         def failed(error):
-            self.busy = False
-            if generation == self.open_generation:
-                if fail_closed:
-                    if self.mode == 'Live':
-                        self.path = None
-                        self.views.clear()
-                        self.selector.clear()
-                        self.axis_target.clear()
-                        self.scroll.setWidget(panel(QLabel('Live source unavailable')))
-                    for trace, (source, _, _) in self.pins.items():
-                        if isinstance(source, LiveRecording):
-                            trace.series([], '', trace.window)
-                    self.submit(self.cleanup)
-                self.report(error)
+            try:
+                if generation == self.open_generation:
+                    if fail_closed:
+                        self.queued_query = None
+                        if self.mode == 'Live':
+                            self.path = None
+                            self.views.clear()
+                            self.selector.clear()
+                            self.axis_target.clear()
+                            self.scroll.setWidget(panel(QLabel('Live source unavailable')))
+                        for trace, (source, _, _) in self.pins.items():
+                            if isinstance(source, LiveRecording):
+                                trace.series([], '', trace.window)
+                        self.submit(self.cleanup)
+                    self.report(error)
+            finally:
+                next_query()
 
         self.submit(work, done, failed)
 

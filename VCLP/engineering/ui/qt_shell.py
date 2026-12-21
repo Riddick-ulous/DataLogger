@@ -1,4 +1,5 @@
 """Shared Qt Widgets shell for the experimental Engineering applications."""
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
@@ -6,7 +7,7 @@ from pathlib import Path
 from engineering.ui.chart_format import Axis
 from engineering.ui.time_window import TimeWindow, finite, format_number
 
-from PySide6.QtCore import QByteArray, QObject, QPointF, QRectF, QRunnable, QSettings, Qt, QThreadPool, Signal
+from PySide6.QtCore import QByteArray, QPointF, QRectF, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QDockWidget, QFileDialog, QInputDialog, QLabel, QMainWindow
 
@@ -29,22 +30,6 @@ QStatusBar { background: #17263a; color: #b7c8df; }
 """
 
 
-class _Result(QObject):
-    done = Signal(object, object)
-
-
-class _Work(QRunnable):
-    def __init__(self, work, result):
-        super().__init__()
-        self.work, self.result = work, result
-
-    def run(self):
-        try:
-            self.result.done.emit(self.work(), None)
-        except Exception as error:
-            self.result.done.emit(None, error)
-
-
 class Shell(QMainWindow):
     def __init__(self, app, *, layout=None):
         super().__init__()
@@ -53,10 +38,13 @@ class Shell(QMainWindow):
         self.setDockNestingEnabled(True)
         self.setStyleSheet(STYLE)
         self.resize(1100, 740)
-        self.pool = QThreadPool(self)
-        self.pool.setMaxThreadCount(1)
+        self._workers = []
+        self.pool = self.worker_pool()
         self.settings = QSettings("VCLP", app) if layout is None else QSettings(str(layout), QSettings.IniFormat)
-        self.pending = set()
+        self.pending = {}
+        self._shutdown = None
+        self._completions = QTimer(self, interval=10)
+        self._completions.timeout.connect(self._deliver_completed)
         self.closing = False
         self.closed = False
         self.workspace_menu = self.menuBar().addMenu('Workspace')
@@ -146,26 +134,53 @@ class Shell(QMainWindow):
         code = getattr(error, "code", "UNAVAILABLE" if isinstance(error, OSError) else "REQUEST_FAILED")
         self.statusBar().showMessage(f"{code} · {error}")
 
-    def submit(self, work, success=lambda _: None, failure=None, *, pool=None):
-        result = _Result(self)
-        self.pending.add(result)
+    def worker_pool(self):
+        pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix=self.app_name)
+        self._workers.append(pool)
+        return pool
 
-        def finished(value, error):
-            self.pending.discard(result)
-            result.deleteLater()
-            if error is not None:
+    def submit(self, work, success=lambda _: None, failure=None, *, pool=None):
+        if self.closing:
+            return
+        future = (self.pool if pool is None else pool).submit(work)
+        self.pending[future] = (success, failure)
+        if not self._completions.isActive():
+            self._completions.start()
+
+    def _deliver_completed(self):
+        # Worker threads never emit a Qt signal or own a Qt reply object.
+        # Deliver and release callbacks only on the GUI thread.
+        for future in tuple(self.pending):
+            if not future.done():
+                continue
+            success, failure = self.pending.pop(future)
+            if self.closing:
+                continue
+            try:
+                value = future.result()
+            except Exception as error:
                 (failure or self.report)(error)
             else:
                 success(value)
-
-        result.done.connect(finished, Qt.ConnectionType.QueuedConnection)
-        (self.pool if pool is None else pool).start(_Work(work, result))
+        if self.pending:
+            return
+        if not self.closing:
+            self._completions.stop()
+        elif self._shutdown is None:
+            self._shutdown = self.pool.submit(self.cleanup)
+        elif self._shutdown.done():
+            self._completions.stop()
+            try:
+                self._shutdown.result()
+            except Exception as error:
+                self.report(error)
+            for pool in self._workers:
+                pool.shutdown()
+            self.closed = True
+            self.close()
 
     def cleanup(self):
         pass
-
-    def shutdown(self):
-        self.cleanup()
 
     def closeEvent(self, event):
         if self.closed:
@@ -178,11 +193,7 @@ class Shell(QMainWindow):
         self.settings.setValue("docks", self.saveState(1))
         self.settings.setValue("geometry", self.saveGeometry())
 
-        def finish(_):
-            self.closed = True
-            self.close()
-
-        self.submit(self.shutdown, finish, finish)
+        self._completions.start()
 
 
 def heading(text):
