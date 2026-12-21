@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "project": "116669e9-0880-460e-b28a-b7c720c7baa6",
+  "source": "producer.c",
+  "dbc": "body.dbc",
+  "bus": 0,
+  "message": "Body",
+  "signal": "Demand",
+  "core": 0,
+  "period_ns": 20000000,
+  "execution_budget_ns": 100000,
+  "gain": 1.0,
+  "outputs": [{"token": "FAST", "name": "Source.Fast", "kind": "f64"}],
+  "applications": [
+    {"source": "relay.c", "inputs": ["OUTPUT"], "output": "Relay.Local",
+     "core": 1, "period_ns": 20000000, "execution_budget_ns": 100000},
+    {"source": "relay.c", "inputs": ["AUX_1", "FAST"], "output": "Relay.Remote",
+     "core": 2, "period_ns": 40000000, "execution_budget_ns": 100000},
+    {"source": "relay.c", "inputs": ["AUX_2"], "output": "Relay.Consumer",
+     "core": 3, "period_ns": 40000000, "execution_budget_ns": 100000}
+  ],
+  "tasks": [{"id": 32, "application": 0, "inputs": ["OUTPUT"], "outputs": ["FAST"],
+             "period_ns": 20000000, "execution_budget_ns": 100000}],
+  "log_channels": ["OUTPUT", "FAST", "AUX_1", "AUX_2", "AUX_3"],
+  "log_interval_ns": 40000000
+}

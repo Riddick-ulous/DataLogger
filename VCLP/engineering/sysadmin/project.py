@@ -50,8 +50,42 @@ def _run(arguments, directory):
     return result.stdout
 
 
-def build(project, *, plan_only=False):
+def portable_placement(descriptor):
+    """Describe RT placement and application edges using admitted bindings."""
+    roots = [(0, 9, descriptor['primary_core'], descriptor['bindings']),
+             *((index, 9 + index, app['core'], app['bindings'])
+               for index, app in enumerate(descriptor['applications'], 1)),
+             *((task['application'], task['id'], task['core'], task['bindings'])
+               for task in descriptor.get('tasks', []))]
+    participants = [{'application': app, 'task': task, 'core': core, 'node': 1 + core // 2}
+                    for app, task, core, _ in roots]
+    writers = {}
+    for location, (_, _, _, definition) in zip(participants, roots):
+        for binding in definition['bindings']:
+            if not binding['writable']:
+                continue
+            identity = binding['object_id']
+            if identity in writers:
+                raise ValueError('Portable placement requires one writer per Catalog object')
+            writers[identity] = location
+    edges = []
+    for destination, (_, _, _, definition) in zip(participants, roots):
+        for binding in definition['bindings']:
+            identity = binding['object_id']
+            if not binding['readable'] or identity not in writers:
+                continue
+            source = writers[identity]
+            if source['node'] != destination['node']:
+                edges.append({'object_id': identity, 'type': binding['type'],
+                              'source_task': source['task'], 'destination_task': destination['task']})
+    return {'schema': 1, 'catalog_sha256': descriptor['bindings']['catalog_sha256'],
+            'participants': participants, 'peer_edges': edges}
+
+
+def build(project, *, plan_only=False, distributed_plan=False):
     """Compile one authored definition; optionally stop before the Host compiler."""
+    if distributed_plan and not plan_only:
+        raise ValueError('Distributed placement export requires plan_only')
     project = Path(project).resolve()
     spec = json.loads(project.read_text())
     if spec['schema'] != 1 or type(spec['core']) is not int or not 0 <= spec['core'] < 4:
@@ -274,6 +308,8 @@ def build(project, *, plan_only=False):
             'bindings.json': canonical_bytes({key: value for key, value in descriptor.items()
                                              if key not in {'independent_rx', 'deferred_start', 'parameter_bank'}}),
         }
+        if distributed_plan:
+            documents['placement.json'] = canonical_bytes(portable_placement(descriptor))
         for name, data in documents.items():
             (directory / name).write_bytes(data)
         files = {path.relative_to(directory).as_posix(): sha256(path.read_bytes()).hexdigest()
