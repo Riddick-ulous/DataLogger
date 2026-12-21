@@ -28,11 +28,21 @@ class AuthoredNode(ProjectProcess):
         result, *records = self.request(f'advance {now}').split('|')
         if result != f'node {now}':
             raise RuntimeError(f'Native RT-{self.node} rejected logical release: {result}')
+        return self._observations(records, now)
+
+    def publication_snapshot(self):
+        result, *records = self.request('snapshot').split('|')
+        if result != 'snapshot':
+            raise RuntimeError('Authored native publication snapshot unavailable')
+        return self._observations(records)
+
+    def _observations(self, records, now=None):
         rows = tuple(map(Observation.from_native_line, records))
         seen = set()
         for row in rows:
             if (row.slot in seen or self.slots.get(row.slot) != (row.task, row.core)
-                    or (row.boot.hex(), row.node, row.dispatch_ns, row.generation) != (self.boot, self.node, now, 1)):
+                    or (row.boot.hex(), row.node, row.generation) != (self.boot, self.node, 1)
+                    or (now is not None and row.dispatch_ns != now)):
                 raise RuntimeError('Native publication violates local task admission')
             seen.add(row.slot)
         return rows

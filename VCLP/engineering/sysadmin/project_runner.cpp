@@ -199,6 +199,16 @@ public:
         return true;
     }
 
+    bool snapshot() {
+        if (!node || !started || !advanced || calibration_fault) return false;
+        std::printf("snapshot");
+        if (local(project_core)) export_outputs(primary, UINT32_MAX, false);
+        for (const auto& app : applications) if (app) export_outputs(*app, UINT32_MAX, false);
+        for (const auto& task : tasks) export_outputs(*task, UINT32_MAX, false);
+        std::putchar('\n');
+        return true;
+    }
+
     bool controller(unsigned bus, bool off) {
         if (!node || !started || bus >= 4 || node != 1 + bus / 2) return false;
         each_tx([&](auto& app) { app.tx->controller(bus, off); });
@@ -546,8 +556,9 @@ private:
         }
     }
 
-    void export_outputs(const ScheduledApplication& app, unsigned excluded = UINT32_MAX) {
-        if (!app.latest || app.latest->dispatch_ns != time) return;
+    void export_outputs(const ScheduledApplication& app, unsigned excluded = UINT32_MAX,
+                        bool current_release = true) {
+        if (!app.latest || (current_release && app.latest->dispatch_ns != time)) return;
         for (auto slot : std::span(app.published).first(app.published_count)) {
             vclp::signal_store::Value value;
             if (slot != excluded && store.read(slot, value)) {
@@ -627,6 +638,8 @@ int serve(ProjectRuntime& project, bool deferred) {
                 !project.frame(base, true, true, bus, id, flags)) std::puts("frame rejected");
         } else if (command == "deployment" && !(request >> extra)) {
             project.show_deployment();
+        } else if (command == "snapshot" && !(request >> extra)) {
+            if (!project.snapshot()) std::puts("snapshot unavailable");
         } else if (command == "advance" && request >> bits && !(request >> extra)) {
             if (!project.advance(bits)) std::puts("advance rejected");
         } else if (command == "bus" && request >> bus >> flags && !(request >> extra)) {
