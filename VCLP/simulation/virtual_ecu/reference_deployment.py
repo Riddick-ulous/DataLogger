@@ -10,6 +10,7 @@ from core.diagnostics.profiles import logging_plan
 from engineering.common.native_deployment import EngineeringDeployment
 from projects.reference_vehicle.compile_profile import NS, resource_contract
 from services.deployment.manifest import DeploymentManifest
+from services.deployment.native import NativePublication
 
 
 STATE_SCHEMA = sha256(b'reference:Dynamics:release-sequence:u32le:v1').hexdigest()
@@ -193,6 +194,17 @@ class SplitReferenceDeployment:
         # The System process can be recreated. The evidence must still come
         # from the same pair of independently booted native participants.
         return sha256(canonical([node.deployment_incarnation() for node in self.nodes])).hexdigest()
+
+    def operating_state(self):
+        generations = [node.deployment_status()[0] for node in self.nodes]
+        state = 'RUNNING' if all(generations) else 'DEGRADED' if any(generations) else 'READY'
+        return {'local': 'RUNNING', 'aggregate': state}
+
+    def readback(self):
+        if not self.verify(self.package.manifest):
+            raise RuntimeError('Split native deployment readback is incomplete')
+        applications = tuple(app for node in self.nodes for app in node.readback()[1].values)
+        return 'reference-split-cold-start', NativePublication(self.verified_generation, applications)
 
     def check_candidate(self, manifest):
         if manifest != self.package.manifest:

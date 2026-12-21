@@ -48,8 +48,8 @@ def run_system(pipe, root, ecu, package, nodes, crash_after):
 
 def serve_system(pipe, root, ecu, package, nodes, runtime):
     catalog = Catalog.load((BUILD / 'reference.catalog.json').read_bytes(), 1)
-    service = package.service(root, None, 'operator', authorized,
-                              runtime=runtime(nodes, package))
+    runtime = runtime(nodes, package)
+    service = package.service(root, runtime, 'operator', authorized, runtime=runtime)
     controls = ReferenceControls(AcquisitionManager((ecu.nodes[0].boot_id, 1), (), authorized),
                                  {}, None, ())
     with remote_engineering(controls, root, ecu, service, catalog, 1) as (loop, endpoint, credentials, _):
@@ -120,6 +120,7 @@ class SplitReferenceDeploymentTest(unittest.TestCase):
                     if crash_after is None:
                         status = cli.call('deploy-activate', manifest=manifest, expected_generation=0)['status']
                         self.assertEqual((status['state'], status['active_generation']), ('COMMITTED', 1))
+                        self.assert_native_readback(cli, package)
                     else:
                         with self.assertRaises(ConnectionError):
                             cli.call('deploy-activate', manifest=manifest, expected_generation=0)
@@ -165,6 +166,7 @@ class SplitReferenceDeploymentTest(unittest.TestCase):
                     if crash_after == 2 and not reboot_rt:
                         state = cli.call('deploy-verify', manifest=manifest, expected_generation=0)['status']
                         self.assertEqual((state['state'], state['active_generation']), ('COMMITTED', 1))
+                        self.assert_native_readback(cli, package)
                         with self.assertRaisesRegex(RemoteError, 'not the pending deployment'):
                             cli.call('deploy-verify', manifest=manifest, expected_generation=1)
                     else:
@@ -173,6 +175,8 @@ class SplitReferenceDeploymentTest(unittest.TestCase):
                             cli.call('deploy-verify', manifest=manifest, expected_generation=0)
                         state = cli.call('deploy-status')
                         self.assertEqual(state, initial)
+                        with self.assertRaisesRegex(RemoteError, 'readback is incomplete'):
+                            cli.call('deploy-readback')
 
             self.assertEqual(b.process.pid, rt_pids[1])
             self.assertEqual([node.deployment_status()[0] for node in (a, b)],
@@ -184,3 +188,9 @@ class SplitReferenceDeploymentTest(unittest.TestCase):
                     'final_rt_pids': [a.process.pid, b.process.pid],
                     'final_rt_boots': [ecu.nodes[node].boot_id for node in (1, 2)],
                     'persisted_before_reconciliation': initial, 'final_deployment': state}
+
+    def assert_native_readback(self, cli, package):
+        readback = cli.call('deploy-readback')
+        self.assertEqual((readback['selector'], readback['generation']), ('reference-split-cold-start', 1))
+        self.assertEqual(tuple(app['task'] for app in readback['values']), package.tasks)
+        self.assertTrue(all(app['running'] for app in readback['values']))
