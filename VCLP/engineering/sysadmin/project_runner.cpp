@@ -172,7 +172,7 @@ public:
     explicit ProjectRuntime(const SourceIdentity& identity, unsigned node = 0, std::uint64_t anchor = 0,
                             std::uint32_t deployment_generation = 0)
         : primary(store, identity, 2, project_bindings, project_parameters),
-          scheduler(node ? anchor : project_period_ns), node(node), deployment_generation(deployment_generation), time(anchor) {}
+          scheduler(node ? anchor : project_period_ns), node(node), deployment_generation(deployment_generation), epoch_anchor(anchor), time(anchor) {}
 
     void show_deployment() const {
         if (!node || !started) {
@@ -185,8 +185,9 @@ public:
     bool local(std::uint8_t core) const { return !node || 1U + core / 2 == node; }
 
     bool advance(std::uint64_t stamp) {
-        if (!node || !started || stamp < time ||
-            stamp - time != (advanced ? project_tick_ns : 0)) return false;
+        if (!node || !started || calibration_fault || stamp < time ||
+            stamp - time != (advanced ? project_tick_ns : 0) ||
+            (armed && stamp >= *armed) || calibration_pause) return false;
         advanced = true;
         time = stamp;
         if (!dispatch()) return false;
@@ -381,10 +382,11 @@ public:
 
     bool prepare(std::string_view base_hex, std::string_view target_hex, std::istream& input) {
         ParameterRevision base{}, target{};
-        if (node || calibration_fault || pending || !hex_bytes(base_hex, base) || !hex_bytes(target_hex, target) ||
-            base != revision || target == base || !primary.prepare(input, base, target)) return false;
+        if (calibration_fault || calibration_pause || pending || !hex_bytes(base_hex, base) ||
+            !hex_bytes(target_hex, target) || base != revision || target == base ||
+            (local(project_core) && !primary.prepare(input, base, target))) return false;
         for (const auto& app : applications) {
-            if (!app->parameters.empty() && !app->prepare(input, base, target)) {
+            if (app && !app->parameters.empty() && !app->prepare(input, base, target)) {
                 calibration_fault = !abort_prepared() || !has_revision(revision);
                 return false;
             }
@@ -404,14 +406,50 @@ public:
         return true;
     }
 
-    bool activate() {
-        if (calibration_fault || !pending) return false;
+    bool at_task_boundary(std::uint64_t stamp) const {
+        if (!node || !started || !advanced || stamp <= time || (stamp - epoch_anchor) % project_tick_ns)
+            return false;
+        const auto elapsed = stamp - epoch_anchor;
+        if (local(project_core) && elapsed % project_period_ns) return false;
+        for (const auto& app : project_aux_specs)
+            if (local(app.core) && elapsed % app.period) return false;
+        for (const auto& spec : project_tasks)
+            if (local(spec.application ? project_aux_specs[spec.application - 1].core : project_core)
+                && elapsed % spec.period) return false;
+        return true;
+    }
+
+    bool arm(std::uint64_t stamp) {
+        if (!pending || armed || calibration_fault || !at_task_boundary(stamp)) return false;
+        armed = stamp;
+        return true;
+    }
+
+    bool apply_armed(std::uint64_t stamp) {
+        if (!armed || *armed != stamp || stamp <= time || stamp - time != project_tick_ns)
+            return false;
+        calibration_pause = true;
+        if (!activate(true)) return false;
+        armed.reset();
+        return true;
+    }
+
+    bool resume(std::string_view digest) {
+        ParameterRevision expected{};
+        if (!node || !calibration_pause || calibration_fault || !hex_bytes(digest, expected) ||
+            expected != revision || !has_revision(expected)) return false;
+        calibration_pause = false;
+        return true;
+    }
+
+    bool activate(bool scheduled = false) {
+        if (calibration_fault || !pending || bool(node) != scheduled) return false;
         // The pipe command and scheduler dispatch share one owner strand.
         // Fence the scheduler until every participating bank is verified.
         calibration_fault = true;
-        if (!primary.activate()) return false;
+        if (local(project_core) && !primary.activate()) return false;
         for (const auto& app : applications)
-            if (!app->parameters.empty() && !app->activate()) return false;
+            if (app && !app->parameters.empty() && !app->activate()) return false;
         for (const auto& task : tasks)
             if (!task->parameters.empty() && !task->activate()) return false;
         if (!has_revision(*pending)) return false;
@@ -424,6 +462,7 @@ public:
     bool abort() {
         if (calibration_fault || !pending) return false;
         pending.reset();
+        armed.reset();
         calibration_fault = !abort_prepared() || !has_revision(revision);
         return !calibration_fault;
     }
@@ -484,7 +523,7 @@ private:
     bool abort_prepared() {
         bool ok = primary.abort();
         for (const auto& app : applications)
-            ok = app->abort() && ok;
+            if (app) ok = app->abort() && ok;
         for (const auto& task : tasks)
             ok = task->abort() && ok;
         return ok;
@@ -544,11 +583,14 @@ private:
     vclp::scheduler::HostScheduler scheduler;
     unsigned node;
     std::uint32_t deployment_generation;
+    std::uint64_t epoch_anchor;
     bool advanced = false;
     std::uint32_t sequence = 0;
     std::uint64_t time = 0, last_rx = 0;
     ParameterRevision revision = project_revision;
     std::optional<ParameterRevision> pending;
+    std::optional<std::uint64_t> armed;
+    bool calibration_pause = false;
     bool calibration_fault = false;
     bool primary_started = false, started = false;
     std::size_t aux_started = 0;
@@ -598,6 +640,14 @@ int serve(ProjectRuntime& project, bool deferred) {
             std::puts(ok ? "peer 0" : "peer rejected");
         } else if (command == "prepare-bank" && request >> base >> target) {
             std::puts(project.prepare(base, target, request) ? "cal 0" : "cal rejected");
+        } else if (command == "cal-boundary" && request >> bits && !(request >> extra)) {
+            std::puts(project.at_task_boundary(bits) ? "cal 0" : "cal rejected");
+        } else if (command == "cal-arm" && request >> bits && !(request >> extra)) {
+            std::puts(project.arm(bits) ? "cal 0" : "cal rejected");
+        } else if (command == "cal-apply" && request >> bits && !(request >> extra)) {
+            std::puts(project.apply_armed(bits) ? "cal 0" : "cal rejected");
+        } else if (command == "cal-resume" && request >> base && !(request >> extra)) {
+            std::puts(project.resume(base) ? "cal 0" : "cal rejected");
         } else if (command == "activate" && !(request >> extra)) {
             std::puts(project.activate() ? "cal 0" : "cal rejected");
         } else if (command == "abort" && !(request >> extra)) {

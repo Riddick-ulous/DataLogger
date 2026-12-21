@@ -15,6 +15,10 @@ class AuthoredNode(ProjectProcess):
         self.node = node
         self.tasks = {entry['task']: entry['core'] for entry in self.configuration['placement']['participants']
                       if entry['node'] == node}
+        groups = [(9, project.descriptor), *enumerate(project.descriptor.get('applications', ()), 10),
+                  *((item['id'], item) for item in project.descriptor.get('tasks', ()))]
+        self.parameter_bindings = [binding for task, group in groups if task in self.tasks
+                                   for binding in group['bindings']['bindings'] if binding['parameter']]
         self.slots = {slot: (task, core) for slot, (_, task, core) in self.application_slots.items()
                       if task in self.tasks}
         if 9 in self.tasks:
