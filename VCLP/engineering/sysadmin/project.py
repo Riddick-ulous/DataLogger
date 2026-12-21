@@ -10,6 +10,7 @@ from core.admission.resources import RESOURCES
 from core.catalog.catalog import Catalog, canonical_bytes
 from core.config_compiler.runtime_bindings import compile_task_bindings
 from core.datasets.revision import Dataset
+from contracts.wire.format import EXT, MAX_PAYLOAD
 from engineering.sysadmin.application_profile import (
     APPLICATION_FIELDS, OPTIONAL_APPLICATION_FIELDS, admit_resources,
     extra_outputs, logging_limits, output_type, source_file, task_profiles, validate_applications,
@@ -83,6 +84,21 @@ def portable_placement(descriptor):
             'participants': participants, 'peer_edges': edges}
 
 
+def peer_groups(placement, task_periods):
+    """Admit one complete co-release group per direction and source cadence."""
+    nodes = {item['task']: item['node'] for item in placement['participants']}
+    groups = {}
+    for edge in placement['peer_edges']:
+        producer, consumer = edge['source_task'], edge['destination_task']
+        key = nodes[producer], nodes[consumer], task_periods[producer]
+        groups.setdefault(key, {})[edge['object_id']] = edge['type']
+    if not groups or len(groups) > 16 or any(len(group) * EXT.size > MAX_PAYLOAD for group in groups.values()):
+        raise ValueError('Split Host peer groups exceed the admitted transport profile')
+    return [{'stream': stream, 'source': source, 'destination': destination,
+             'period_ns': period, 'objects': objects}
+            for stream, ((source, destination, period), objects) in enumerate(sorted(groups.items()), 1)]
+
+
 def build(project, *, plan_only=False, distributed_plan=False, placement_plan=None):
     """Compile one authored definition; optionally stop before the Host compiler."""
     if distributed_plan and not plan_only:
@@ -124,7 +140,8 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
         raise ValueError('Application entries require source, inputs, output and task resources')
     applications = [{key: value for key, value in app.items() if key not in {'source', 'parameters'}} for app in authored]
     primary_outputs = extra_outputs(spec.get('outputs', []))
-    validate_applications(applications, period, spec['core'], inputs, primary_outputs)
+    validate_applications(applications, period, spec['core'], inputs, primary_outputs,
+                          distributed=distributed_plan or placement_plan is not None)
     output_groups = [primary_outputs, *(app.get('outputs', []) for app in applications)]
     application_sources = [source_file(project.parent, app['source']) for app in authored]
     auxiliaries = [f'AUX_{index}' for index in range(1, len(applications) + 1)]
@@ -327,18 +344,12 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
         nodes = {item['task']: item['node'] for item in placement['participants']}
         if set(nodes.values()) != {1, 2}:
             raise ValueError('Distributed execution requires applications on both RT nodes')
-        # Native imports use Catalog slots resolved at build time. The
-        # transport has no authority to open additional Store slots.
-        for edge in placement['peer_edges']:
-            slot = catalog.handle(edge['object_id']).index
-            peer_imports.add((nodes[edge['destination_task']], nodes[edge['source_task']], slot, edge['type']))
-        periods = {9 + index: item['period_ns'] for index, item in enumerate(app_resources)}
-        periods.update({item['id']: item['period_ns'] for item in tasks})
-        pairings = {(nodes[edge['source_task']], nodes[edge['destination_task']])
-                    for edge in placement['peer_edges']}
-        rates = {periods[edge['source_task']] for edge in placement['peer_edges']}
-        if len(pairings) != 1 or len(rates) != 1:
-            raise ValueError('Split Host profile requires one coincident cross-node publication group')
+        periods = {task: task_period for task, (_, task_period) in tx_tasks.items()}
+        descriptor['peer_groups'] = peer_groups(placement, periods)
+        for group in descriptor['peer_groups']:
+            for identity, scalar in group['objects'].items():
+                slot = catalog.handle(identity).index
+                peer_imports.add((group['destination'], group['source'], group['stream'], slot, scalar))
         descriptor['placement'] = placement
 
     abi = {'major': 1, 'minor': 2 if layouts else 1}

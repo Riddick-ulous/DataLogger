@@ -48,7 +48,7 @@ def output_type(app):
     return {'kind': kind}
 
 
-def validate_applications(applications, period, core, input_names, primary_outputs=()):
+def validate_applications(applications, period, core, input_names, primary_outputs=(), *, distributed=False):
     if not isinstance(applications, list) or len(applications) >= MAX_APPLICATIONS:
         raise ValueError('Host application count exceeds the admitted profile')
     # Dependency order agrees with HostScheduler ordering for coincident releases.
@@ -65,6 +65,7 @@ def validate_applications(applications, period, core, input_names, primary_outpu
             producers[item['token']] = producer
 
     add_outputs(list(primary_outputs), core)
+    consumers = []
     for index, app in enumerate(applications, 1):
         if not isinstance(app, dict) or not APPLICATION_FIELDS <= app.keys() <= APPLICATION_FIELDS | OPTIONAL_APPLICATION_FIELDS:
             raise ValueError('Invalid authored application profile')
@@ -76,14 +77,22 @@ def validate_applications(applications, period, core, input_names, primary_outpu
             raise ValueError('Application period must be an admitted multiple of the primary period')
         inputs, output = app['inputs'], app['output']
         if (not isinstance(inputs, list) or not inputs
-                or any(not isinstance(key, str) or key not in producers or producers[key] > app_core for key in inputs)
-                or len(inputs) != len(set(inputs))):
+                or any(not isinstance(key, str) for key in inputs) or len(inputs) != len(set(inputs))):
             raise ValueError('Application input or coincident-release dependency is not admitted')
+        consumers.append((app_core, inputs, dict(producers)))
         if not isinstance(output, str) or not output.strip() or len(output) > 64 or output in outputs:
             raise ValueError('Application output needs a distinct Catalog name')
         outputs.add(output)
         producers[f'AUX_{index}'] = app_core
         add_outputs(app.get('outputs', []), app_core)
+    for app_core, inputs, preceding in consumers:
+        for key in inputs:
+            if key in preceding and preceding[key] <= app_core:
+                continue
+            if (distributed and key not in input_names and key in producers
+                    and producers[key] // 2 != app_core // 2):
+                continue
+            raise ValueError('Application input or coincident-release dependency is not admitted')
 
 
 def source_file(root, source):

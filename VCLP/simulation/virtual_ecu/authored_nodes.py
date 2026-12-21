@@ -43,9 +43,10 @@ class AuthoredNode(ProjectProcess):
             raise RuntimeError('Native authored deployment generation unavailable')
         return int(message[2])
 
-    def mirror(self, source, generation, epoch, sequence, records):
+    def mirror(self, source, generation, epoch, sequence, records, *, stream=1):
         fields = ' '.join(f'{slot} {stamp} {quality} {bits}' for slot, stamp, quality, bits in records)
-        if self.request(f'peer {source} {generation} {epoch} {sequence} {fields}') != 'peer 0':
+        selector = f'{stream} ' if 'peer_groups' in self.configuration else ''
+        if self.request(f'peer {source} {selector}{generation} {epoch} {sequence} {fields}') != 'peer 0':
             raise RuntimeError('Native peer Store rejected the admitted group')
 
 
@@ -84,16 +85,19 @@ def open_authored_node(manifest_path, node, boot, start_ns, *, deployment_genera
 class AuthoredPeer:
     """Map a placement's complete RT-to-RT group through existing ICD-04 recovery."""
 
-    def __init__(self, model, source, destination, catalog, deployment, placement):
+    def __init__(self, model, source, destination, catalog, deployment, placement, *, group=None):
         task_nodes = {item['task']: item['node'] for item in placement['participants']}
         self.types = dict(sorted((catalog.handle(edge['object_id']).index, edge['type'])
                                  for edge in placement['peer_edges']
                                  if task_nodes[edge['source_task']] == source
                                  and task_nodes[edge['destination_task']] == destination))
+        self.stream = group['stream'] if group else 1
+        if group:
+            self.types = dict(sorted((catalog.handle(identity).index, scalar) for identity, scalar in group['objects'].items()))
         self.model, self.source, self.destination = model, source, destination
-        self.wire = VirtualWirePeer(source, destination, 1, 1, catalog.sha256, deployment, self.types,
+        self.wire = VirtualWirePeer(source, destination, self.stream, 1, catalog.sha256, deployment, self.types,
                                     self.invalid_group())
-        self.receiver = RecoveringReceiver(source + 1, destination + 1, 1, 1, catalog.sha256,
+        self.receiver = RecoveringReceiver(source + 1, destination + 1, self.stream, 1, catalog.sha256,
                                            deployment, self.types)
         self.baseline = self.receiver.receiver
         self.current = None
@@ -127,11 +131,18 @@ class AuthoredPeer:
         if current is None:
             epoch = self.model.nodes[self.source].clock_epoch
             runtime.mirror(self.source, 1, epoch, 0,
-                           [(slot, self.model.now_ns, 16, 0) for slot in self.types])
+                           [(slot, self.model.now_ns, 16, 0) for slot in self.types], stream=self.stream)
         else:
             header, records = current
             runtime.mirror(self.source, header.generation, header.epoch, header.sequence,
                            sorted((slot, header.base_time_ns + offset, quality | (16 if reset else 0), bits)
-                                  for slot, quality, _, offset, bits in records))
+                                  for slot, quality, _, offset, bits in records), stream=self.stream)
         self.baseline = self.receiver.receiver
         self.current, self.destination_boot = current, runtime.boot
+
+
+def open_authored_peers(model, project, manifest):
+    """Create each admitted stream from build metadata and the verified Catalog."""
+    placement = project.descriptor['placement']
+    return tuple(AuthoredPeer(model, group['source'], group['destination'], project.catalog, manifest.identity,
+                              placement, group=group) for group in project.descriptor['peer_groups'])

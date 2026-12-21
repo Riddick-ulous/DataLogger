@@ -18,7 +18,7 @@ struct ProjectTaskSpec {
     std::uint64_t period;
 };
 struct ProjectPeerSpec {
-    unsigned destination, source, slot;
+    unsigned destination, source, stream, slot;
     std::uint8_t type;
 };
 struct ProjectTxSpec {
@@ -224,12 +224,12 @@ public:
         std::putchar('\n');
     }
 
-    bool peer(unsigned source, unsigned generation, unsigned epoch, unsigned seq, std::istream& input) {
+    bool peer(unsigned source, unsigned stream, unsigned generation, unsigned epoch, unsigned seq, std::istream& input) {
         if (!node || !started || source == node || source < 1 || source > 2 || generation != 1) return false;
         std::array<vclp::signal_store::Store::Update, project_peer_imports.size()> batch{};
         std::size_t count = 0;
         for (const auto& spec : project_peer_imports) {
-            if (spec.destination != node || spec.source != source) continue;
+            if (spec.destination != node || spec.source != source || spec.stream != stream) continue;
             vclp::signal_store::Value value{.source_seq=seq, .epoch=epoch, .generation=generation, .type=spec.type};
             unsigned slot, quality;
             if (!(input >> slot >> value.source_ns >> quality >> value.bits) || slot != spec.slot ||
@@ -634,9 +634,9 @@ int serve(ProjectRuntime& project, bool deferred) {
         } else if ((command == "tx-drain" || command == "tx-stats") && !(request >> extra)) {
             project.transmit(command == "tx-drain");
         } else if (command == "peer") {
-            unsigned source, generation, epoch, sequence;
-            const bool ok = request >> source >> generation >> epoch >> sequence &&
-                            project.peer(source, generation, epoch, sequence, request);
+            unsigned source, stream, generation, epoch, sequence;
+            const bool ok = request >> source >> stream >> generation >> epoch >> sequence &&
+                            project.peer(source, stream, generation, epoch, sequence, request);
             std::puts(ok ? "peer 0" : "peer rejected");
         } else if (command == "prepare-bank" && request >> base >> target) {
             std::puts(project.prepare(base, target, request) ? "cal 0" : "cal rejected");

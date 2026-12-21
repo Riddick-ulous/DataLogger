@@ -253,7 +253,7 @@ def inspect_project_bundle(manifest, directory):
     primary_outputs = extra_outputs(configuration.get('outputs', []))
     if configuration.get('primary_core', core) != core or primary_outputs and 'primary_core' not in configuration:
         raise ValueError('Primary application core differs from admitted tasks')
-    validate_applications(applications, period, core, tokens, primary_outputs)
+    validate_applications(applications, period, core, tokens, primary_outputs, distributed='placement' in configuration)
     app_resources = task_profiles(core, period, budget, applications)
     expected_types = {name: 'f64' for name in [*input_names, 'App.Output', 'App.Gain']} | {
         app['output']: output_type(app)['kind'] for app in applications}
@@ -316,6 +316,15 @@ def inspect_project_bundle(manifest, directory):
     tx_routes = configuration.get('tx_routes', [])
     tx_tasks = {index + 9: (int(item['core']), item['period_ns']) for index, item in enumerate(app_resources)}
     tx_tasks.update({item['id']: (item['core'], item['period_ns']) for item in tasks})
+    if 'placement' in configuration:
+        from engineering.sysadmin.project import peer_groups
+
+        expected_groups = peer_groups(configuration['placement'], {task: interval for task, (_, interval) in tx_tasks.items()})
+        # Older trusted split descriptors carried only a single co-release group.
+        if (configuration.get('peer_groups', expected_groups) != expected_groups
+                or 'peer_groups' not in configuration and len(expected_groups) != 1):
+            raise ValueError('Split Host peer groups differ from the admitted bindings')
+
     if (configuration['can_tx'] is not bool(tx_routes)
             or tx_routes and 'placement' not in configuration
             or admit_routes(tx_routes, tx_tasks) != resources['resources'].get('can_bits_per_second', 0)):
