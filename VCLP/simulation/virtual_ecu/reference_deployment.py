@@ -72,7 +72,7 @@ class ReferencePackage:
         self.blobs[digest] = data
         return f'sha256:{digest}'
 
-    def service(self, root, native, principal, authorize):
+    def service(self, root, native, principal, authorize, *, runtime=None):
         root.mkdir(exist_ok=True)
         profile = {
             'manifest_digests': [sha256(raw).hexdigest() for raw in self.bundles.values()],
@@ -81,7 +81,7 @@ class ReferencePackage:
             'catalog': self.manifest.catalog, 'abi': self.manifest.abi,
         }
         return EngineeringDeployment(root, profile, native, principal, authorize,
-                                     runtime=ReferenceDeployment(native, self, root / 'dynamics-state'),
+                                     runtime=runtime if runtime is not None else ReferenceDeployment(native, self, root / 'dynamics-state'),
                                      extra_references=(self.manifest.catalog,))
 
     def stage(self, service, variant=0):
@@ -176,4 +176,64 @@ class ReferenceDeployment:
                 or self.native.executable_digest() != self.package.firmware):
             return False
         self.verified_generation = generation
+        return True
+
+
+class SplitReferenceDeployment:
+    """Trusted cold deployment of the prelinked reference on a pair of RT owners."""
+
+    def __init__(self, nodes, package):
+        self.nodes = tuple(nodes)
+        self.package = package
+        self.verified_generation = None
+        if tuple(plan['task'] for node in self.nodes for plan in node.plans) != package.tasks:
+            raise ValueError('RT owners do not match the admitted application placement')
+
+    def incarnation(self):
+        # The System process can be recreated. The evidence must still come
+        # from the same pair of independently booted native participants.
+        return sha256(canonical([node.deployment_incarnation() for node in self.nodes])).hexdigest()
+
+    def check_candidate(self, manifest):
+        if manifest != self.package.manifest:
+            raise ValueError('Split SIL only admits the cold-start reference manifest')
+
+    def prepare(self, manifest):
+        self.check_candidate(manifest)
+        if any(node.deployment_status() != (0, ()) or node.executable_digest() != self.package.firmware
+               for node in self.nodes):
+            raise ValueError('An admitted fresh RT owner is required for activation')
+        for node in self.nodes:
+            node.expect('deploy-prepare 0 0 0 0', 'prepared')
+        return manifest
+
+    def start_node(self, node):
+        node.expect('deploy-activate', 'activated')
+        for plan in node.plans:
+            row, _ = node.step(plan['user_core'], 0)
+            if (row is None or row.task != plan['task'] or row.node != plan['node'] or row.generation != 1
+                    or row.parameter_revision.hex() != self.package.dataset):
+                raise RuntimeError('Native startup publication did not match the admitted project')
+
+    def activate_at_boundary(self, manifest):
+        if manifest != self.package.manifest:
+            raise ValueError('Unexpected split SIL deployment')
+        for node in self.nodes:
+            self.start_node(node)
+
+    def verify(self, manifest):
+        self.verified_generation = None
+        if manifest != self.package.manifest:
+            return False
+        for node in self.nodes:
+            tasks = tuple(plan['task'] for plan in node.plans)
+            if (node.deployment_status() != (1, tasks)
+                    or node.applications() != (1, ((1, 0, 1),) * len(tasks))
+                    or node.revision() != self.package.dataset
+                    or node.executable_digest() != self.package.firmware):
+                return False
+            prefix, *commits = node.request('deploy-commits').split()
+            if prefix != 'commits' or len(commits) != len(tasks) or any(int(value) < 1 for value in commits):
+                return False
+        self.verified_generation = 1
         return True

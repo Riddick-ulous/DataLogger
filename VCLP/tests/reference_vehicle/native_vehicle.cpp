@@ -47,7 +47,7 @@ struct App {
     runtime::StaticLoader loader;
     std::optional<runtime::StoreReceiver> receiver;
     can::RxRoute rx;
-    std::uint64_t next_ns = 0;
+    std::uint64_t next_ns = 0, last_commit = 0;
     unsigned deadline_misses = 0;
     unsigned generation = 1, variant = 0, retired_tx = 0;
     std::uint32_t peer_generation = 1, peer_epoch = 0;
@@ -87,6 +87,7 @@ struct App {
         if (status == VCLP_TIMEOUT) ++deadline_misses;
         std::cout << "step " << plan.core << ' ' << status << '\n';
         const auto publish = [&](std::span<const runtime::Output> batch, const runtime::CommitIdentity& id) noexcept {
+            last_commit = id.commit_sequence;
             for (const auto& item : batch) {
                 std::cout << "data ";
                 hex(id.source.boot);
@@ -232,6 +233,13 @@ int main(int argc, char** argv) {
             for (const auto& app : apps)
                 if (app) std::cout << ' ' << app->generation << ':' << app->variant << ':'
                                   << (app->loader.app().state() == vclp::lifecycle::State::running);
+            std::cout << '\n' << std::flush;
+            continue;
+        }
+        if (command == "deploy-commits") {
+            std::cout << "commits";
+            for (const auto& app : apps)
+                if (app) std::cout << ' ' << app->last_commit;
             std::cout << '\n' << std::flush;
             continue;
         }

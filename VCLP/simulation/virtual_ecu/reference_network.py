@@ -71,7 +71,7 @@ def remote_engineering(controls, root, model, deployment, catalog, generation):
     controls.deployment_status = deployment.session.deployment
     loop = asyncio.new_event_loop()
     listener = listen_loopback(service, model, firmware='VCLP-SIL/1', generation=generation,
-                               catalog_hash=catalog.sha256,
+                               catalog_hash=catalog.sha256, node=0,
                                capabilities={'measurement', 'calibration', 'recording', 'prelinked-deployment'})
     endpoint = loop.run_until_complete(listener.__aenter__())
     try:

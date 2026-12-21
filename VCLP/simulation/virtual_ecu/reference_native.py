@@ -41,7 +41,8 @@ class NativeRequest:
 class NativeVehicle:
     def __init__(self, process, boot, plans):
         self.process, self.plans = process, plans
-        self.expect(' '.join((*boot, token_hex(32))), 'ready')
+        if boot is not None:
+            self.expect(' '.join((*boot, token_hex(32))), 'ready')
 
     def request(self, command):
         self.process.stdin.write(command + '\n')

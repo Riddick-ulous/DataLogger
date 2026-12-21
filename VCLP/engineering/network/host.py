@@ -386,11 +386,11 @@ class HostService:
 
 
 @asynccontextmanager
-async def listen_loopback(service, model, *, firmware, generation, catalog_hash, capabilities, port=0):
+async def listen_loopback(service, model, *, firmware, generation, catalog_hash, capabilities, port=0, node=1):
     server = await asyncio.start_server(service.client, "127.0.0.1", port, limit=LIMIT)
     endpoint = server.sockets[0].getsockname()
     async with server:
-        service.device = virtual_device(model, 1, firmware=firmware, generation=generation,
+        service.device = virtual_device(model, node, firmware=firmware, generation=generation,
                                         catalog_hash=catalog_hash, capabilities=capabilities, endpoint=endpoint)
         discovery, _ = await asyncio.get_running_loop().create_datagram_endpoint(
             lambda: DiscoveryEndpoint(lambda: identify(service.device)), local_addr=endpoint)
