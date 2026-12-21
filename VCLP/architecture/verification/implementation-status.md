@@ -46,10 +46,25 @@ sustained logging capacity.
 REG-14 remains PARTIAL. The next dependencies are authored per-node
 binding/admission, previous-good deployment across the split owners,
 scheduled calibration using fresh participant and clock receipts, and
-authored native CAN TX admission. Own-process tests use trusted local
-fixtures and loopback Engineering. Remote authored executable activation
+authored native CAN TX admission. The current scheduled calibration
+helper validates pre-arm receipts and has no participant arming or
+activation transport. The authored manifest continues to declare passive
+CAN. Own-process tests use trusted local fixtures and loopback Engineering. Remote authored executable activation
 remains fail-closed. R05 remains closed, Python remains the default
 recorder and physical qualification remains open.
+
+The full pinned runner passed at
+`79870f95436362747fc37ddb0135fd236b6152db` with 26 CTest cases
+with Function Library, 21 without it, 53 frozen-library tests and 186
+Python tests including Qt. Plan, policy, structured Calibration,
+resource admission, selective REG-14 and all three REG-16 paths passed.
+The subsequent participant placement fence and short logical storage
+boundary passed the 13-case Reference SIL suite. A full rerun at
+`371095da628a019c9d78f99c714ba43079b963d3` passed both native build suites,
+then hit an intermittent SIGSEGV in the existing authored desktop Qt
+test during QApplication event processing. The full qualification
+result for that exact revision remains failed. The same pinned Qt case
+passed in isolation. The evidence records both runs separately.
 
 [REG-14 matrix](sn01-mvp-readiness.md) ·
 [Machine-readable evidence](sn01-mvp-sprint12-linux.json) ·
