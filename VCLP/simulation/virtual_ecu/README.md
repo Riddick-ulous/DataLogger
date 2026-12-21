@@ -88,3 +88,31 @@ and recovery event times. Loopback Engineering stimulation is opt-in through
   quality as substituted. MDF retains selected IDs and original samples for
   decoded frames. Full owner/command audit history, multi-signal overrides
   and a deployed native TX API are open.
+
+### Independent Reference Vehicle owners
+
+The native reference executable accepts a Linux SIL node number (`1`
+for RT-A or `2` for RT-B) and a logical start timestamp in nanoseconds.
+It admits only that node's two User Cores. The no-argument executable
+continues to support the original four-app qualification. Use the existing
+Python `open_native_node` adapter for transport and lifecycle.
+
+The split cold-start Deployment test runs the existing authenticated,
+loopback Engineering service in a System process. A Host supervisor
+keeps the native RT owners alive across System failures and hands the
+replacement System process their local pipe endpoints. Only one System
+process uses those endpoints at a time. Verification reads the native
+participants and their executable, task, Dataset and first-commit
+identities. The separate peer test drives logical time and existing
+ICD-04 recovery while killing and recreating an RT owner.
+
+Run under the pinned Host MDF environment after building the host preset.
+
+```sh
+python -m unittest discover -s tests/sil -p 'test_independent_reference_owners.py' -v
+python -m unittest discover -s tests/sil -p 'test_split_reference_deployment.py' -v
+```
+
+Set `VCLP_REFERENCE_BUILD` to an alternate CMake build directory when
+needed. The tests can write machine-readable evidence to the paths in
+`VCLP_SPLIT_OWNER_EVIDENCE` and `VCLP_SPLIT_DEPLOY_EVIDENCE`.

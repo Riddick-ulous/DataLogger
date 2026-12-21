@@ -306,6 +306,18 @@ python -m simulation.virtual_ecu.reference_sil --build build/host --root /tmp/vc
 
 [Machine-readable tranche evidence](sn01-mvp-sprint11-linux.json)
 
+## Sprint 12 REG-14 acceptance matrix
+
+| Criterion | Executed evidence | Remaining gap |
+|---|---|---|
+| WP5.03 / SIL-001 and SIL-003, independent startup and recovery | **CONNECTED HOST PASS.** Two native RT processes partition their cores. An actual System/Engineering process restarts without restarting the RT processes. Separate peer fault execution kills RT-A, rejects the retired boot, resnapshots and independently verifies native invalidity and recovery in MDF. | The System and RT restart tests use separate scenarios on the prelinked reference. Authored per-node admission, packet and clock fault combinations, cross-peer recovery during an RT-B restart and physical validation remain open. |
+| WP3.12 / REG-14, build, stage, validate, prepare and activate | **CONNECTED HOST PASS** for the prelinked split reference and actual Engineering transfer, resource validation and cold activation. **HOST PASS** for portable authored placement and native local execution. | Generated cross-RT edges are placement evidence. Per-node authored executables, admitted receiver bindings and controlled activation of the same freshly built authored artifact remain open. |
+| WP3.12 / REG-14, fault, previous-good and reconcile | **CONNECTED HOST PASS** for true System termination at three boundaries, aggregate RT incarnation fencing, fresh readback reconciliation and no duplicate activation. Pre-start/partial activation and changed RT incarnation remain IN_DOUBT. | Split previous-good rollback, activation of a successor generation and fully scheduled distributed calibration remain open. |
+| WP5.06 / REG-14, measure, capture, download and replay | The prior selective prelinked reference remains the connected evidence for calibration, active download, the full logical trigger window and independent MDF. The new restart test separately verifies native quality and boot recovery in MDF. The authored fixture verifies native single-process outputs and active Dataset revisions before and after a scalar edit in MDF. | Combined independently owned authored build/deploy/calibrate/download/replay remains open. REG-14 stays **PARTIAL**. |
+| Timing and target gates | **HOST PASS** for 500 µs logical authored releases, coincident releases and cadence rejection. | Physical ARM/AMP, CAN-FD 1/4 Mbit/s, source-to-User-Store 500 µs, clock synchronization, WCET, storage, power loss and combined sustained load remain open. |
+
+[Sprint 12 evidence](sn01-mvp-sprint12-linux.json)
+
 ## Physical handoff and next vertical work
 
 The service boundary is the admitted Catalog, authenticated Engineering

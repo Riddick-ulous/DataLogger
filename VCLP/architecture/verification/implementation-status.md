@@ -1,5 +1,60 @@
 # Implementation status — Run 001
 
+## SN01 Sprint 12 — Independent SIL owners
+
+**CONNECTED HOST PASS — split prelinked Reference Vehicle.** The System
+Engineering owner and the two native RT owners ran as separate Linux
+processes. The native RT owners admit two cores each. In a connected
+peer test RT-A was killed and restarted at a defined logical boundary.
+RT-B retained its process and boot identity and committed all seven
+Energy releases. Remote-dependent output became invalid and later
+recovered. ICD-04 HELLO and resnapshot recovered the group and the
+transport rejected a delayed packet from the retired boot. Independent
+MDF readback joined the committed segments and preserved both RT-A
+boot identities, RT-B commit continuity and output quality. A second
+native restart case stopped RT-B while RT-A continued. Its replacement
+aligned to the configured task phase after a non-aligned restart.
+
+**CONNECTED HOST PASS — cold deployment and reconciliation.** The
+existing Engineering network service transferred and validated the
+prelinked package using existing component admission and deployment
+journaling. The System process was killed before starting either
+participant, after starting RT-A, and after starting both participants
+before acknowledgement. The restarted System process reused persisted
+identity and verified fresh lifecycle, generation, executable, Dataset
+and native publication readback. Full activation with the same RT
+incarnations reconciled to COMMITTED without reapplying. No/partial
+activation and an RT restart after full activation remained IN_DOUBT.
+Surviving participants continued committing while System was absent.
+The split deployment profile admits only cold start. Distributed
+previous-good activation and rollback remain open.
+
+**HOST PASS — authored compiler handoff and timing.** A new fixture
+compiles four C applications and five tasks, with placement on all four
+logical User Cores and two Catalog-derived cross-RT dependencies. The
+optional export adds a digest-bound placement graph. Native execution
+and MDF proof use the trusted local single-process authored runtime.
+A scalar edit changed the consumer from 11 to 12, and independent MDF
+verified both revisions and the unchanged upstream values.
+Binding the generated peer edges to independently restartable authored
+owners remains open. The separate 500 µs logical Host test verified
+nine native fast-task release pairs and three coincident primary
+releases. A period combination requiring a tighter owner cadence
+rejected before execution. This is separate from target timing and
+sustained logging capacity.
+
+REG-14 remains PARTIAL. The next dependencies are authored per-node
+binding/admission, previous-good deployment across the split owners,
+scheduled calibration using fresh participant and clock receipts, and
+authored native CAN TX admission. Own-process tests use trusted local
+fixtures and loopback Engineering. Remote authored executable activation
+remains fail-closed. R05 remains closed, Python remains the default
+recorder and physical qualification remains open.
+
+[REG-14 matrix](sn01-mvp-readiness.md) ·
+[Machine-readable evidence](sn01-mvp-sprint12-linux.json) ·
+[Authored fixture](../../examples/sn01_distributed/README.md)
+
 ## SN01 hardware-independent tranche
 
 **CONNECTED HOST PASS — MVP-R16 authored multi-task profile.** A compiled

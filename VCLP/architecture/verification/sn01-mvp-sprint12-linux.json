@@ -1,0 +1,414 @@
+{
+  "sprint": "SN01 Sprint 12 — Distributed Authored Runtime and Deployment",
+  "baseline": "10d1c08dcaa8b1c72babe7e6e2b80973912474a7",
+  "tested_source_revision": "371095da628a019c9d78f99c714ba43079b963d3",
+  "scope": "Linux Host, actual native processes, loopback Engineering and logical dispatch",
+  "commits": {
+    "independent_rt_owners": "153353bddfda5a1193674a240c23d3c0367c951a",
+    "split_deployment": "8f0526914415e77fd4386fd0615d5b4c92a5ff54",
+    "logical_cadence_500us": "893b1b3f79a63bf5849968775dd9d761fa6f58d4",
+    "authored_placement": "dcdd4032a74705cdf3fe5fe974a0b46dc09d4d8f",
+    "authoritative_engineering_readback": "0f83b3c30d9e198a836777301eacdf624f16d2b6",
+    "authored_calibration_mdf": "3d1fb94fbdc4d564505d4987f758b74e7c8ba716",
+    "independent_rt_b_restart": "79870f95436362747fc37ddb0135fd236b6152db",
+    "participant_placement_fence": "fd771010de7bf692a06c586301d70f5ab3e86fa5",
+    "functional_storage_boundary": "371095da628a019c9d78f99c714ba43079b963d3"
+  },
+  "independent_rt_restart": {
+    "status": "CONNECTED HOST PASS",
+    "loss_at_ns": 100000000,
+    "restart_at_ns": 200000000,
+    "seed": 32,
+    "process_and_mdf_readback": {
+      "initial_rt_a": {
+        "pid": 59186,
+        "boot": "6085ba1c3c0a398b77fb9231d801b0e3",
+        "exit": -9
+      },
+      "restarted_rt_a": {
+        "pid": 59188,
+        "boot": "7f6bf6d04ac5ead9ee489de8fc85fec4"
+      },
+      "rt_b": {
+        "pid": 59187,
+        "boot": "7bacf7dd9d21264ce9a8d4bfec55470c",
+        "energy_commits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "energy_valid": [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "packet_outcomes": {
+        "peer_hello": 2,
+        "peer_resnapshot_requested": 2,
+        "peer_snapshot_sent": 2,
+        "peer_synchronized": 2,
+        "peer_update": 17,
+        "stale_boot": 1
+      }
+    },
+    "rt_b_restart": {
+      "status": "HOST PASS",
+      "rt_b_start_ns": 51000000,
+      "first_restored_release_ns": 100000000,
+      "rt_a_commit_continued": true,
+      "targeted_log_sha256": "2bc2289796ab47a3d8910c25e0bc3acd0242e21deaf75db94cef2c1883a71560"
+    }
+  },
+  "system_restart_and_deployment": {
+    "status": "CONNECTED HOST PASS for trusted prelinked cold start",
+    "runtime": "two native RT processes and one separately started Engineering process",
+    "cases": [
+      {
+        "first_system": {
+          "pid": 60351,
+          "boot": "d76d07ec-0b00-82b5-0f4a-4583a95a7bd6"
+        },
+        "rt_pids": [
+          60345,
+          60347
+        ],
+        "rt_boots": [
+          "03590dcd4c1daeb48d905c56ebeda2ce",
+          "8b4185ec7b7c2defe1f09b5423911472"
+        ],
+        "deployment": {
+          "active": "1e2b9ac01e2567f7a720ffb5acf265022bde94c14239da965515bac4b7653e9c",
+          "active_generation": 1,
+          "active_incarnation": "44b9629d22a4f4c2aeb72a290c0dac99b419eabeb4d781091d717c7f6ea77f71",
+          "active_manifest_sha256": "d6c761f3fa2d032cb4e5a79b3ec2a120ed2ea93eb77e7ebe25890bee06335298",
+          "previous_good": null,
+          "state": "COMMITTED",
+          "target": null
+        }
+      },
+      {
+        "crash_after_started_nodes": 0,
+        "rt_a_restarted": false,
+        "first_system": {
+          "pid": 60487,
+          "boot": "d76d07ec-0b00-82b5-0f4a-4583a95a7bd6",
+          "exit": -9
+        },
+        "restarted_system": {
+          "pid": 60553,
+          "boot": "bc2375c2-1f25-8bec-b0bb-234a2a44eb52"
+        },
+        "rt_pids": [
+          60485,
+          60486
+        ],
+        "rt_boots": [
+          "03590dcd4c1daeb48d905c56ebeda2ce",
+          "8b4185ec7b7c2defe1f09b5423911472"
+        ],
+        "continued_native_commits": [],
+        "final_rt_pids": [
+          60485,
+          60486
+        ],
+        "final_rt_boots": [
+          "03590dcd4c1daeb48d905c56ebeda2ce",
+          "8b4185ec7b7c2defe1f09b5423911472"
+        ],
+        "persisted_before_reconciliation": {
+          "active": null,
+          "previous_good": null,
+          "state": "IN_DOUBT",
+          "target": "1e2b9ac01e2567f7a720ffb5acf265022bde94c14239da965515bac4b7653e9c",
+          "target_incarnation": "5684e7ff0a3dd0da2b5f9ae4a4d1c3a9133854c0367de994af77078dc29eab88",
+          "target_manifest_sha256": "d6c761f3fa2d032cb4e5a79b3ec2a120ed2ea93eb77e7ebe25890bee06335298"
+        },
+        "final_deployment": {
+          "active": null,
+          "previous_good": null,
+          "state": "IN_DOUBT",
+          "target": "1e2b9ac01e2567f7a720ffb5acf265022bde94c14239da965515bac4b7653e9c",
+          "target_incarnation": "5684e7ff0a3dd0da2b5f9ae4a4d1c3a9133854c0367de994af77078dc29eab88",
+          "target_manifest_sha256": "d6c761f3fa2d032cb4e5a79b3ec2a120ed2ea93eb77e7ebe25890bee06335298"
+        }
+      },
+      {
+        "crash_after_started_nodes": 1,
+        "rt_a_restarted": false,
+        "first_system": {
+          "pid": 60563,
+          "boot": "d76d07ec-0b00-82b5-0f4a-4583a95a7bd6",
+          "exit": -9
+        },
+        "restarted_system": {
+          "pid": 60693,
+          "boot": "bc2375c2-1f25-8bec-b0bb-234a2a44eb52"
+        },
+        "rt_pids": [
+          60561,
+          60562
+        ],
+        "rt_boots": [
+          "03590dcd4c1daeb48d905c56ebeda2ce",
+          "8b4185ec7b7c2defe1f09b5423911472"
+        ],
+        "continued_native_commits": [
+          {
+            "node": 1,
+            "task": 101,
+            "commit": 2
+          }
+        ],
+        "final_rt_pids": [
+          60561,
+          60562
+        ],
+        "final_rt_boots": [
+          "03590dcd4c1daeb48d905c56ebeda2ce",
+          "8b4185ec7b7c2defe1f09b5423911472"
+        ],
+        "persisted_before_reconciliation": {
+          "active": null,
+          "previous_good": null,
+          "state": "IN_DOUBT",
+          "target": "1e2b9ac01e2567f7a720ffb5acf265022bde94c14239da965515bac4b7653e9c",
+          "target_incarnation": "2733111ff77a7ec1ca66cd15e19bab5987fed5ee259aaf5144f26ff963a5b1af",
+          "target_manifest_sha256": "d6c761f3fa2d032cb4e5a79b3ec2a120ed2ea93eb77e7ebe25890bee06335298"
+        },
+        "final_deployment": {
+          "active": null,
+          "previous_good": null,
+          "state": "IN_DOUBT",
+          "target": "1e2b9ac01e2567f7a720ffb5acf265022bde94c14239da965515bac4b7653e9c",
+          "target_incarnation": "2733111ff77a7ec1ca66cd15e19bab5987fed5ee259aaf5144f26ff963a5b1af",
+          "target_manifest_sha256": "d6c761f3fa2d032cb4e5a79b3ec2a120ed2ea93eb77e7ebe25890bee06335298"
+        }
+      },
+      {
+        "crash_after_started_nodes": 2,
+        "rt_a_restarted": false,
+        "first_system": {
+          "pid": 60801,
+          "boot": "d76d07ec-0b00-82b5-0f4a-4583a95a7bd6",
+          "exit": -9
+        },
+        "restarted_system": {
+          "pid": 60842,
+          "boot": "bc2375c2-1f25-8bec-b0bb-234a2a44eb52"
+        },
+        "rt_pids": [
+          60798,
+          60800
+        ],
+        "rt_boots": [
+          "03590dcd4c1daeb48d905c56ebeda2ce",
+          "8b4185ec7b7c2defe1f09b5423911472"
+        ],
+        "continued_native_commits": [
+          {
+            "node": 1,
+            "task": 101,
+            "commit": 2
+          },
+          {
+            "node": 2,
+            "task": 103,
+            "commit": 2
+          }
+        ],
+        "final_rt_pids": [
+          60798,
+          60800
+        ],
+        "final_rt_boots": [
+          "03590dcd4c1daeb48d905c56ebeda2ce",
+          "8b4185ec7b7c2defe1f09b5423911472"
+        ],
+        "persisted_before_reconciliation": {
+          "active": null,
+          "previous_good": null,
+          "state": "IN_DOUBT",
+          "target": "1e2b9ac01e2567f7a720ffb5acf265022bde94c14239da965515bac4b7653e9c",
+          "target_incarnation": "62b9223d37f4504405237b26e018dddcb94e1c75b7452bc81bd6d3b70076954a",
+          "target_manifest_sha256": "d6c761f3fa2d032cb4e5a79b3ec2a120ed2ea93eb77e7ebe25890bee06335298"
+        },
+        "final_deployment": {
+          "active": "1e2b9ac01e2567f7a720ffb5acf265022bde94c14239da965515bac4b7653e9c",
+          "active_generation": 1,
+          "active_incarnation": "62b9223d37f4504405237b26e018dddcb94e1c75b7452bc81bd6d3b70076954a",
+          "active_manifest_sha256": "d6c761f3fa2d032cb4e5a79b3ec2a120ed2ea93eb77e7ebe25890bee06335298",
+          "previous_good": null,
+          "state": "COMMITTED",
+          "target": null
+        }
+      },
+      {
+        "crash_after_started_nodes": 2,
+        "rt_a_restarted": true,
+        "first_system": {
+          "pid": 60850,
+          "boot": "d76d07ec-0b00-82b5-0f4a-4583a95a7bd6",
+          "exit": -9
+        },
+        "restarted_system": {
+          "pid": 60859,
+          "boot": "bc2375c2-1f25-8bec-b0bb-234a2a44eb52"
+        },
+        "rt_pids": [
+          60848,
+          60849
+        ],
+        "rt_boots": [
+          "03590dcd4c1daeb48d905c56ebeda2ce",
+          "8b4185ec7b7c2defe1f09b5423911472"
+        ],
+        "continued_native_commits": [
+          {
+            "node": 1,
+            "task": 101,
+            "commit": 2
+          },
+          {
+            "node": 2,
+            "task": 103,
+            "commit": 2
+          }
+        ],
+        "final_rt_pids": [
+          60858,
+          60849
+        ],
+        "final_rt_boots": [
+          "81287097d2803c6a1e324db1245a554f",
+          "8b4185ec7b7c2defe1f09b5423911472"
+        ],
+        "persisted_before_reconciliation": {
+          "active": null,
+          "previous_good": null,
+          "state": "IN_DOUBT",
+          "target": "1e2b9ac01e2567f7a720ffb5acf265022bde94c14239da965515bac4b7653e9c",
+          "target_incarnation": "f13b09cde7a9c3f98f176f6f33d38b88402731c27e73413b9537f543a5a53f50",
+          "target_manifest_sha256": "d6c761f3fa2d032cb4e5a79b3ec2a120ed2ea93eb77e7ebe25890bee06335298"
+        },
+        "final_deployment": {
+          "active": null,
+          "previous_good": null,
+          "state": "IN_DOUBT",
+          "target": "1e2b9ac01e2567f7a720ffb5acf265022bde94c14239da965515bac4b7653e9c",
+          "target_incarnation": "f13b09cde7a9c3f98f176f6f33d38b88402731c27e73413b9537f543a5a53f50",
+          "target_manifest_sha256": "d6c761f3fa2d032cb4e5a79b3ec2a120ed2ea93eb77e7ebe25890bee06335298"
+        }
+      }
+    ],
+    "remaining": [
+      "successor generation",
+      "previous-good rollback",
+      "distributed authored activation"
+    ],
+    "targeted_log_sha256": "ccda86d434ef50d63fc7636358a2e124ccb23f262260e42221990be3f25779c2"
+  },
+  "authored_fixture": {
+    "status": "HOST PASS in single-process authored runtime",
+    "path": "examples/sn01_distributed",
+    "task_ids": [
+      9,
+      10,
+      11,
+      12,
+      32
+    ],
+    "cores": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "peer_edges": [
+      [
+        10,
+        11
+      ],
+      [
+        32,
+        11
+      ]
+    ],
+    "verified_consumer_output": {
+      "stock": 11,
+      "calibrated": 12
+    },
+    "evidence": {
+      "outcome": "PASS",
+      "log": "authored.log",
+      "executed_tests": 1,
+      "sha256": "a0cf1ca214f69fdf7b16df6430dac0d66d1ece9b5107f8773fa91a31c85de59d"
+    }
+  },
+  "host_timing": {
+    "status": "HOST PASS",
+    "logical_owner_cadence_ns": 500000,
+    "fast_release_pairs": 9,
+    "coincident_primary_releases": 3,
+    "evidence": {
+      "outcome": "PASS",
+      "log": "cadence.log",
+      "executed_tests": 2,
+      "sha256": "56d67a01a844a59e84cc7fba3ca88021363638550954b8b4fb8d9a4b5bb6f103"
+    }
+  },
+  "gates": {
+    "REG-14": "PARTIAL",
+    "REG-16": "HOST PASS",
+    "remote_authored_activation": "FAIL_CLOSED",
+    "FL01–FL07": "CLOSED / FROZEN",
+    "FL08": "HOST INTEGRATION COMPLETE",
+    "R05": "CLOSED",
+    "default_recorder": "Python",
+    "open": [
+      "authored per-node bindings and transport admission",
+      "split previous-good rollback and distributed scheduled calibration",
+      "authored CAN TX",
+      "combined independently owned REG-14 workflow",
+      "physical ARM/AMP, CAN, synchronization, WCET, storage and power-loss"
+    ]
+  },
+  "first_central_attempt": {
+    "source_revision": "dcdd4032a74705cdf3fe5fe974a0b46dc09d4d8f",
+    "status": "FAIL",
+    "reason": "Engineering test process exited with SIGSEGV after offscreen Qt cases.",
+    "engineering_log_sha256": "8e69121ee500e8e872998444ee28d4b28f41b3e13004dfd32b7ce5632d14bd01",
+    "targeted_repro": {
+      "status": "PASS",
+      "log_sha256": "0cd31459b00c037882b6ab21fce88631d246eb877be239ba8d0dee7d8caadd07"
+    }
+  },
+  "functional_storage_boundary": {
+    "status": "HOST PASS",
+    "sha256": "b8afdf977e22acec3f8ba4c509dfbadaf3b4097da68b3f91035419be6754098c",
+    "scope": "Reference logical driver drains at the existing storage boundaries outside native tasks. Queue capacities and acceptance assertions are unchanged."
+  },
+  "selective_reg14_host": {
+    "status": "CONNECTED HOST PASS",
+    "native_observations": 483,
+    "trigger_status": "AVAILABLE",
+    "observed_queue_peak_windows": 2,
+    "source_scope": "selective prelinked reference",
+    "sha256": "6633e5e28aaf4854b9b8be8440f7f553162d23c565a68f1f6a0abedd08058e7e"
+  },
+  "reference_sil_suite": {
+    "status": "PASS",
+    "executed_tests": 13,
+    "source_revision": "371095da628a019c9d78f99c714ba43079b963d3",
+    "sha256": "05da590b41567e1c5bad3f17e67b61e5d1327a65db1ea6c1d08542d22b1e0f74"
+  },
+  "frozen_library_blobs_verified": 88
+}
