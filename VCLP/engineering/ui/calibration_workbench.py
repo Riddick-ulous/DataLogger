@@ -4,11 +4,12 @@ import json
 
 from PySide6.QtCore import Qt, QSignalBlocker
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QApplication, QComboBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QPlainTextEdit, QPushButton, QTableWidget, QTableWidgetItem, QTabWidget,
                                QVBoxLayout, QWidget)
 
 from engineering.ui.qt_shell import Trace
+from engineering.ui.workspace import CalibrationView
 from services.calibration.patch import MAX_EDITS
 
 
@@ -34,8 +35,10 @@ class Workbench(QWidget):
         self.busy = False
         self.uncertain = False
         self.ticket = 0
+        self.restore_plane = None
         layout = QVBoxLayout(self)
         self.search = QLineEdit()
+        self.search.setMaxLength(160)
         self.search.setPlaceholderText('Find parameters by name, unit or UUID')
         self.search.textChanged.connect(self.filter)
         self.parameters = QListWidget()
@@ -62,7 +65,11 @@ class Workbench(QWidget):
         self.table.itemChanged.connect(self.changed)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.curve = Trace(x_unit="")
+        self.active_cell = QCheckBox('Highlight native Active Cell')
+        self.active_cell.setChecked(True)
+        self.active_cell.toggled.connect(self.render)
         edits.addWidget(self.plane)
+        edits.addWidget(self.active_cell)
         edits.addWidget(self.table)
         edits.addWidget(self.curve)
         self.operand = QLineEdit()
@@ -96,7 +103,7 @@ class Workbench(QWidget):
 
     def reset(self):
         self.ticket += 1
-        self.snapshot = self.comparison = None
+        self.snapshot = self.comparison = self.restore_plane = None
         self.drafts.clear()
         self.undo.clear()
         self.redo.clear()
@@ -129,6 +136,23 @@ class Workbench(QWidget):
         selection = self.parameters.currentItem()
         return selection.data(Qt.ItemDataRole.UserRole) if selection else None
 
+    def preferences(self, catalog_hash):
+        return CalibrationView(catalog_hash, self.key(), self.search.text(),
+                               self.plane.currentText(), self.active_cell.isChecked())
+
+    def restore_preferences(self, prefs):
+        self.reset()
+        self.active_cell.setChecked(prefs.active_cell)
+        self.search.setText(prefs.search)
+        for index in range(self.parameters.count()):
+            if self.parameters.item(index).data(Qt.ItemDataRole.UserRole) == prefs.object_id:
+                self.restore_plane = prefs.plane
+                with QSignalBlocker(self.parameters):
+                    self.parameters.setCurrentRow(index)
+                self.load_object()
+                return
+        self.parameters.setCurrentRow(-1)
+
     def load_object(self, *_):
         identity = self.key()
         if not identity or self.busy:
@@ -144,10 +168,9 @@ class Workbench(QWidget):
 
     def show_snapshot(self, snapshot):
         previous = self.snapshot
-        if previous is None or previous['revision'] != snapshot['revision']:
-            self.drafts.clear()
         if previous is None or previous['revision'] != snapshot['revision'] or (
                 previous['descriptor']['object_id'] != snapshot['descriptor']['object_id']):
+            self.drafts.clear()
             self.comparison = None
         self.snapshot = snapshot
         row = snapshot['descriptor']
@@ -159,7 +182,8 @@ class Workbench(QWidget):
         units = ', '.join(f"{field['name']}: {field.get('unit', '—')}" for field in fields if field['name'] in ('x', 'y'))
         self.metadata.setText(f"{row['name']} · {row['unit']}" + (f" · {units}" if units else '')
                               + ''.join(f' · {key} {value}' for key, value in limits.items() if value is not None))
-        selected = self.plane.currentText()
+        selected = self.restore_plane or self.plane.currentText()
+        self.restore_plane = None
         with QSignalBlocker(self.plane):
             self.plane.clear()
             self.plane.addItems({'parameter': ['scalar'], 'curve': ['cell', 'x'], 'map': ['cell', 'x', 'y']}[row['kind']])
@@ -198,7 +222,7 @@ class Workbench(QWidget):
                 if 'y' in value:
                     self.table.setHorizontalHeaderLabels([str(item) for item in value['y']])
             actual = {tuple(cell): trace for trace in self.snapshot['lookups']
-                      if trace['revision'] == self.snapshot['revision'] and not trace['status']
+                      if self.active_cell.isChecked() and trace['revision'] == self.snapshot['revision'] and not trace['status']
                       for cell in ((trace['cells'][0], trace['cells'][2]), (trace['cells'][1], trace['cells'][2]),
                                    (trace['cells'][0], trace['cells'][3]), (trace['cells'][1], trace['cells'][3]))}
             compared = self.grid(self.comparison) if self.comparison is not None else []

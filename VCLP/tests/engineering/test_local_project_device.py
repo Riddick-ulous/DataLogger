@@ -746,17 +746,7 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                 session, = client.call('session-list')
                 download(client, session, root / 'download')
                 if importlib.util.find_spec('PySide6') is not None:
-                    # Each desktop launch has its own Qt event loop and worker lifetimes.
-                    script = (
-                        "import json, runpy, sys; from pathlib import Path; "
-                        "case = runpy.run_path(sys.argv[1])['LocalProjectDeviceTest'](); "
-                        "case.edit_structured_in_sysadmin(Path(sys.argv[2]), Path(sys.argv[3]), "
-                        "*json.load(sys.stdin))"
-                    )
-                    desktop = subprocess.run(
-                        [sys.executable, '-X', 'faulthandler', '-c', script, __file__, str(root), str(project)],
-                        input=json.dumps([device, keys, objects, stock]), capture_output=True, text=True, timeout=40)
-                    self.assertEqual(desktop.returncode, 0, desktop.stdout + desktop.stderr)
+                    self.structured_desktop(root, project, device, keys, objects, stock)
                     observe((5, 4, 17, 4), stock)
 
             self.assertEqual(sha256(Path(bundle['executable']).read_bytes()).digest(), original_executable)
@@ -793,10 +783,10 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
             table = [history.at(stamp).read(objects['App1.TABLE'])['values'][0][1] for stamp, _ in checkpoints]
             self.assertEqual((curve, table), ([0, 4, 4, 0], [2, 2, 6, 2]))
 
-            self.exercise_working_restart(root, bundle, credentials, keys, objects, stock, map_revision)
+            self.exercise_working_restart(root, project, bundle, credentials, keys, objects, stock, map_revision)
             self.exercise_structured_activation_failure(root, project, bundle, credentials, keys, objects, stock)
 
-    def exercise_working_restart(self, root, bundle, credentials, keys, objects, stock, tuned):
+    def exercise_working_restart(self, root, project, bundle, credentials, keys, objects, stock, tuned):
         from core.datasets.revision import checkpoints_from_events
         from services.calibration.recovery import recover_requests
         from uuid import UUID
@@ -830,6 +820,8 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                     sleep(.01)
                 self.assertEqual({row['parameter_revision'] for row in rows}, {tuned})
                 self.assertEqual({row['bits'] for row in rows}, {0x4034000000000000})  # 20.0
+                if importlib.util.find_spec('PySide6') is not None:
+                    self.structured_desktop(root, project, restarted, keys, objects, tuned, restore_only=True)
                 self.assertEqual(client.call('record-stop')['status'], 'COMPLETE')
                 session = next(row for row in client.call('session-list') if row['name'] == 'restarted')
                 download(client, session, root / 'restart-download')
@@ -918,7 +910,21 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                                      startup_dataset='bundle')
         self.assert_startup_rejected(root, credentials, fault_bundle, 'different Catalog or deployment')
 
-    def edit_structured_in_sysadmin(self, root, project, device, keys, objects, stock):
+    def structured_desktop(self, root, project, device, keys, objects, revision, restore_only=False):
+        # Each desktop launch has its own Qt event loop and worker lifetimes.
+        script = (
+            "import json, runpy, sys; from pathlib import Path; "
+            "case = runpy.run_path(sys.argv[1])['LocalProjectDeviceTest'](); "
+            "case.edit_structured_in_sysadmin(Path(sys.argv[2]), Path(sys.argv[3]), "
+            "*json.load(sys.stdin))"
+        )
+        desktop = subprocess.run(
+            [sys.executable, '-X', 'faulthandler', '-c', script, __file__, str(root), str(project)],
+            input=json.dumps([device, keys, objects, revision, restore_only]),
+            capture_output=True, text=True, timeout=40)
+        self.assertEqual(desktop.returncode, 0, desktop.stdout + desktop.stderr)
+
+    def edit_structured_in_sysadmin(self, root, project, device, keys, objects, stock, restore_only):
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
         from PySide6.QtWidgets import QApplication
         from engineering.ui.qt_desktop import SysAdmin
@@ -945,6 +951,16 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
             wait(lambda: admin.device is not None and admin.model.by_id(objects['Chain.Map']) is not None)
             admin.load_project(project)
             wait(lambda: admin.project_path == project)
+            if restore_only:
+                admin.restore_project_workspace()
+                bench = admin.workbench
+                wait(lambda: bench.snapshot is not None and bench.key() == objects['App1.TABLE'])
+                self.assertEqual(bench.snapshot['revision'], stock)
+                self.assertEqual(bench.search.text(), 'App1.TABLE')
+                self.assertEqual(bench.plane.currentText(), 'x')
+                self.assertFalse(bench.active_cell.isChecked())
+                self.assertEqual(len(admin.workspace_displays()), 1)
+                return
             admin.save_project()
             wait(lambda: not admin.pending)
             display = DisplayConfig.create('Numeric', 'Native map result', [objects['Chain.Map']])
@@ -980,6 +996,17 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
             bench.target.setText('stock')
             bench.restore()
             wait(lambda: bench.snapshot['revision'] == stock and bench.snapshot['value']['values'][0][1] == 2)
+            bench.plane.setCurrentText('x')
+            bench.active_cell.setChecked(False)
+            admin.save_project_workspace()
+            wait(lambda: not admin.pending)
+            bench.search.setText('')
+            bench.active_cell.setChecked(True)
+            admin.restore_project_workspace()
+            wait(lambda: bench.snapshot is not None and bench.plane.currentText() == 'x' and not bench.active_cell.isChecked())
+            self.assertEqual(bench.key(), objects['App1.TABLE'])
+            self.assertEqual(bench.search.text(), 'App1.TABLE')
+
         finally:
             admin.close()
             wait(lambda: admin.closed)

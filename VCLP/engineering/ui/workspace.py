@@ -6,6 +6,7 @@ Source revision f3cbf1a75549f68ec392381976df2f613d8dfae4. Qt owns dock geometry.
 from base64 import b64decode, b64encode
 from dataclasses import asdict, dataclass
 import json
+import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import UUID, uuid4
@@ -62,12 +63,30 @@ class DisplayConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class CalibrationView:
+    catalog_sha256: str
+    object_id: str | None
+    search: str
+    plane: str
+    active_cell: bool
+
+    def __post_init__(self):
+        if (not isinstance(self.catalog_sha256, str) or re.fullmatch(r'[0-9a-f]{64}', self.catalog_sha256) is None
+                or not isinstance(self.search, str) or len(self.search) > 160
+                or self.plane not in ('', 'scalar', 'cell', 'x', 'y') or type(self.active_cell) is not bool):
+            raise ValueError('Invalid Calibration workspace preferences')
+        if self.object_id is not None:
+            catalog_id(self.object_id)
+
+
+@dataclass(frozen=True, slots=True)
 class Workspace:
     name: str
     application: str
     geometry: bytes
     docks: bytes
     displays: tuple[DisplayConfig, ...] = ()
+    calibration: CalibrationView | None = None
 
     def __post_init__(self):
         name_value(self.name)
@@ -77,8 +96,8 @@ class Workspace:
             raise ValueError('Invalid workspace layout payload')
         if len(self.displays) > MAX_DISPLAYS or len({display.id for display in self.displays}) != len(self.displays):
             raise ValueError('Invalid display count or duplicate display identity')
-        if self.displays and self.application != 'SysAdmin':
-            raise ValueError('Only SysAdmin profiles support live display definitions')
+        if (self.displays or self.calibration is not None) and self.application != 'SysAdmin':
+            raise ValueError('Only SysAdmin profiles support live displays or Calibration preferences')
 
 
 def _decode_layout(value):
@@ -93,10 +112,17 @@ def load_workspace(path):
     if len(encoded) > MAX_FILE:
         raise ValueError('Workspace file exceeds the size budget')
     data = json.loads(encoded)
-    if not isinstance(data, dict) or set(data) != {'version', 'name', 'application', 'geometry', 'docks', 'displays'}:
-        raise ValueError('Unexpected workspace fields')
-    if type(data['version']) is not int or data['version'] != 1:
+    if not isinstance(data, dict) or type(data.get('version')) is not int or data['version'] not in (1, 2):
         raise ValueError('Unsupported workspace version. Use an explicit migration.')
+    fields = {'version', 'name', 'application', 'geometry', 'docks', 'displays'}
+    if set(data) != (fields | {'calibration'} if data['version'] == 2 else fields):
+        raise ValueError('Unexpected workspace fields')
+    calibration = None
+    if data['version'] == 2:
+        raw = data['calibration']
+        if not isinstance(raw, dict) or set(raw) != set(CalibrationView.__dataclass_fields__):
+            raise ValueError('Unexpected Calibration workspace fields')
+        calibration = CalibrationView(**raw)
     displays = data['displays']
     if not isinstance(displays, list) or len(displays) > MAX_DISPLAYS:
         raise ValueError('Invalid workspace display count')
@@ -106,15 +132,18 @@ def load_workspace(path):
             raise ValueError('Unexpected display configuration fields')
         configs.append(DisplayConfig(**(raw | {'bindings': tuple(raw['bindings'])})))
     return Workspace(data['name'], data['application'], _decode_layout(data['geometry']),
-                     _decode_layout(data['docks']), tuple(configs))
+                     _decode_layout(data['docks']), tuple(configs), calibration)
 
 
 def save_workspace(path, profile):
     path = Path(path)
-    encoded = json.dumps({'version': 1, 'name': profile.name, 'application': profile.application,
-                          'geometry': b64encode(profile.geometry).decode('ascii'),
-                          'docks': b64encode(profile.docks).decode('ascii'),
-                          'displays': [asdict(display) for display in profile.displays]}, indent=2)
+    data = {'version': 1, 'name': profile.name, 'application': profile.application,
+            'geometry': b64encode(profile.geometry).decode('ascii'),
+            'docks': b64encode(profile.docks).decode('ascii'),
+            'displays': [asdict(display) for display in profile.displays]}
+    if profile.calibration is not None:
+        data.update(version=2, calibration=asdict(profile.calibration))
+    encoded = json.dumps(data, indent=2)
     with NamedTemporaryFile('w', encoding='utf-8', dir=path.parent, delete=False) as stream:
         temporary = Path(stream.name)
         try:

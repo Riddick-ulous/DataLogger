@@ -588,6 +588,8 @@ class SysAdmin(Shell):
             return
         try:
             profile = self.workspace(project_path.stem)
+            if self.device is not None:
+                profile = replace(profile, calibration=self.workbench.preferences(self.device.catalog_hash))
         except ValueError as error:
             self.report(error)
             return
@@ -608,7 +610,19 @@ class SysAdmin(Shell):
             try:
                 for display in profile.displays:
                     self.validate_display_bindings(display)
+                prefs = profile.calibration
+                if prefs is not None:
+                    if self.device is None or prefs.catalog_sha256 != self.device.catalog_hash:
+                        raise ValueError('Calibration workspace requires the saved Catalog revision')
+                    if self.workbench.busy or self.workbench.uncertain or self.workbench.drafts:
+                        raise ValueError('Resolve the pending Calibration edit before restoring preferences')
+                    if prefs.object_id is not None:
+                        parameter = self.model.by_id(prefs.object_id)
+                        if not parameter or parameter['kind'] not in {'parameter', 'curve', 'map'}:
+                            raise ValueError('Saved Calibration object is unavailable')
                 self.apply_workspace(profile)
+                if prefs is not None:
+                    self.workbench.restore_preferences(prefs)
             except ValueError as error:
                 self.report(error)
 
