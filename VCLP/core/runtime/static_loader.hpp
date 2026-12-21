@@ -113,6 +113,14 @@ public:
 
     lifecycle::HostApp& app() noexcept { return *app_; }
 
+    vclp_status_t dispatch_shared(StaticLoader& owner, std::uint32_t task, std::uint64_t time,
+                                  bool commit_allowed) noexcept {
+        if (!app_ || !owner.app_ || !app_->shares_descriptor(*owner.app_) ||
+            last_generation_ != owner.last_generation_)
+            return VCLP_INCOMPAT;
+        return owner.app_->step_in_context(task, context_->opaque(), time, commit_allowed);
+    }
+
     // The control owner supplies an independently admitted candidate and
     // calls at a quiescent dispatch boundary with the old ring drained.
     // Once hooks begin, a failure is reported for deployment reconciliation.

@@ -88,7 +88,7 @@ class ProjectStaging:
         project = inspect_project_bundle(manifest, staging.root)
         table = LoggingTable.compile(project.logging, project.catalog, **logging_limits(project.descriptor))
         if not 1_000_000 <= project.period <= 1_000_000_000 or any(
-                selection.interval_ns < project.period for selection in table.selections):
+                selection.interval_ns < project.descriptor.get('owner_tick_ns', project.period) for selection in table.selections):
             raise ValueError('Logging or release rate exceeds the authored loopback profile')
         receipt = staging.root / 'validation.json'
         evidence = canonical_bytes({

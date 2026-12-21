@@ -4,6 +4,7 @@ from core.admission.resources import RESOURCES, evaluate
 from core.config_compiler.runtime_bindings import SCALAR_CODES
 from engineering.sysadmin.calibration_profile import BANK_BYTES, MAX_PARAMETERS
 from engineering.sysadmin.rx_profile import MAX_RX_SIGNALS
+from engineering.sysadmin.task_profile import MAX_ADDITIONAL_TASKS
 
 MAX_APPLICATIONS = 4
 APPLICATION_FIELDS = {'core', 'period_ns', 'execution_budget_ns', 'inputs', 'output'}
@@ -100,10 +101,10 @@ def task_profiles(core, period, budget, applications):
 
 def admit_resources(resources):
     capacities = dict.fromkeys(RESOURCES, 0)
-    capacities.update(stack_bytes=4096 * MAX_APPLICATIONS,
+    capacities.update(stack_bytes=4096 * (MAX_APPLICATIONS + MAX_ADDITIONAL_TASKS),
                       signal_store_bytes=(MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_PARAMETERS + MAX_EXTRA_OUTPUTS + 1)) * 64,
                       recording_queue_bytes=8192, measurement_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1),
-                      telemetry_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1), calibration_bank_bytes=BANK_BYTES * MAX_APPLICATIONS)
+                      telemetry_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1), calibration_bank_bytes=BANK_BYTES * (MAX_APPLICATIONS + MAX_ADDITIONAL_TASKS))
     admission = evaluate({'capacity': capacities, 'mandatory_system': dict.fromkeys(RESOURCES, 0),
                           'core_budget_ppm': dict.fromkeys(map(str, range(4)), 1_000_000)}, resources)
     if not admission['admitted']:

@@ -28,7 +28,7 @@ class LocalProjectHost(HostClient):
         if not 1_000_000 <= process.period <= 1_000_000_000:
             raise ValueError('Loopback Host projects require a 1 ms to 1 s period')
         table = LoggingTable.compile(process.logging, process.catalog, **process.logging_limits)
-        if any(selection.object_id not in process.record_outputs or selection.interval_ns < process.period
+        if any(selection.object_id not in process.record_outputs or selection.interval_ns < process.owner_tick_ns
                for selection in table.selections):
             raise ValueError('Logging Table exceeds the admitted project bindings or release rate')
         super().__init__(process, dataset, process.boot, journal, 'operator',
@@ -51,14 +51,14 @@ class LocalProjectHost(HostClient):
         self.last_observed = {}
         if variable_rx and not self.independent_rx:
             self.rx_queue.append(self.primary_frame)
-        self.tick_interval = process.period / 1e9
+        self.tick_interval = process.owner_tick_ns / 1e9
 
     def core_diagnostics(self):
         return core_samples({}, self.tick)
 
     def ingress_time(self):
         elapsed = max(0, monotonic_ns() - self.release_wall_ns)
-        return self.tick + min(elapsed, self.bank.period - 1)
+        return self.tick + min(elapsed, self.bank.owner_tick_ns - 1)
 
     def capture_rx(self, bus, frame, stamp):
         self.seq += 1
@@ -110,11 +110,11 @@ class LocalProjectHost(HostClient):
                                                frame.payload if frame else None, flags)
             else:
                 row, inputs = self.bank.frame(frame.payload), ()
-            self.tick = row.dispatch_ns
+            self.tick = self.bank.sample_time if self.snapshots else row.dispatch_ns
             self.release_wall_ns = monotonic_ns()
-            if (row.boot.hex(), row.generation, row.slot) != (self.boot, 1, self.primary_slot):
+            if row is not None and (row.boot.hex(), row.generation, row.slot) != (self.boot, 1, self.primary_slot):
                 raise RuntimeError('Native project publication context changed')
-            self.last_samples = (row, *inputs)
+            self.last_samples = (row, *inputs) if row is not None else tuple(inputs)
             self.last_observed.update((sample.slot, sample) for sample in self.last_samples)
             for sample in inputs:
                 self.acquisition.publish((self.boot, 1), self.measurement_routes[sample.slot],
@@ -127,8 +127,12 @@ class LocalProjectHost(HostClient):
                 self.writer.fail_input(RuntimeError('Native Active Cell trace capacity exhausted'))
             for source, token, ordinal, payload in traces:
                 self.publish_lookup(source, token, ordinal, 0, payload)
-            self._publish_committed(row, inputs)
-            return row.commit
+            if row is not None:
+                self._publish_committed(row, inputs)
+                return row.commit
+            if self.logging_capture is not None:
+                self.log_publications(inputs)
+            return None
         if cmd == 'record-start':
             args = {'logging_table': self.bank.logging, **args}
             result = super().call(cmd, args, now=self.tick, engineering=engineering)

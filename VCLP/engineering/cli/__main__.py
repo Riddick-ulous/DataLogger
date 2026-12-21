@@ -536,16 +536,7 @@ class HostClient:
         extra = tuple(extra)
         if self.logging_capture is not None:
             observed = (row, *extra)
-            self._record_samples(self.logging_capture.observe(observed, self.tick))
-            self._advance_logging()
-            for sample in observed:
-                for rule in self.trigger_rules:
-                    if sample.slot == rule.slot and (request := rule.observe(sample, self.tick)):
-                        self.flush_recording()
-                        try:
-                            self.writer.request_retention(request)
-                        except ValueError:
-                            self.trigger_rejections += 1
+            self.log_publications(observed)
         elif self.writer is not None:
             self.acquisition.publish((row.boot.hex(), row.generation), self.record_source,
                                      row.source_ns, row, now_ns=self.tick)
@@ -555,6 +546,18 @@ class HostClient:
             self.record_rows.extend(sample for _, sample in pending)
             if len(self.record_rows) >= 8:
                 self.flush_recording()
+
+    def log_publications(self, observed):
+        self._record_samples(self.logging_capture.observe(observed, self.tick))
+        self._advance_logging()
+        for sample in observed:
+            for rule in self.trigger_rules:
+                if sample.slot == rule.slot and (request := rule.observe(sample, self.tick)):
+                    self.flush_recording()
+                    try:
+                        self.writer.request_retention(request)
+                    except ValueError:
+                        self.trigger_rejections += 1
 
     def publish_lookup(self, row, binding, ordinal, status, payload):
         revision, x, y, tx, ty, result, xlo, xhi, ylo, yhi, flags, instance = unpack(
@@ -566,7 +569,7 @@ class HostClient:
         trace.update(boot=row.boot.hex(), generation=row.generation, epoch=row.epoch,
                      domain=row.domain, node=row.node, core=row.core, task=row.task,
                      source_ns=row.dispatch_ns)
-        key = (trace['binding'], trace['instance'])
+        key = (trace['task'], trace['binding'], trace['instance'])
         if key in self.latest_lookups or len(self.latest_lookups) < 64:
             self.latest_lookups[key] = trace
         self.acquisition.publish((row.boot.hex(), row.generation), self.diagnostic,

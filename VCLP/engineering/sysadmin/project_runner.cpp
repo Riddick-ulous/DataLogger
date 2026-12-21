@@ -11,6 +11,12 @@ struct ProjectAppSpec {
     std::uint8_t core;
     std::uint64_t period;
 };
+struct ProjectTaskSpec {
+    std::span<const vclp::runtime::Binding> bindings;
+    std::span<const vclp::runtime::ParameterValue> parameters;
+    unsigned application, task;
+    std::uint64_t period;
+};
 #include "project_bindings.hpp"
 
 #include <bit>
@@ -93,21 +99,30 @@ public:
             if (loader.app().shutdown_after_failed_start() == VCLP_OK) loader.unload();
             return false;
         }
+        schedule(scheduler, period);
+        return true;
+    }
+
+    void schedule(vclp::scheduler::HostScheduler& scheduler, std::uint64_t period,
+                  StaticLoader* owner = nullptr) {
+        lifecycle = owner;
         scheduler.add({.id = source.task, .core = source.core, .period_ns = period,
                        .deadline_ns = period, .context = reinterpret_cast<vclp_ctx_t*>(this),
                        .dispatch = [](vclp_ctx_t* context, std::uint32_t task, std::uint64_t time,
                                       bool met) noexcept {
                            auto& app = *reinterpret_cast<ScheduledApplication*>(context);
-                           const auto status = app.loader.app().step(task, time, met);
+                           const auto status = app.lifecycle
+                               ? app.loader.dispatch_shared(*app.lifecycle, task, time, met)
+                               : app.loader.app().step(task, time, met);
                            if (status != VCLP_OK) return status;
-                           return app.receiver.receive_commit([&](auto batch, const CommitIdentity& identity) noexcept {
+                           const auto received = app.receiver.receive_commit([&](auto batch, const CommitIdentity& identity) noexcept {
                                app.latest = identity;
                                app.published_count = batch.size();
                                for (std::size_t i = 0; i < batch.size(); ++i)
                                    app.published[i] = batch[i].slot;
                            });
+                           return received == VCLP_NOT_FOUND ? VCLP_OK : received;
                        }});
-        return true;
     }
 
     bool stop() {
@@ -119,6 +134,7 @@ public:
     std::span<const ParameterValue> parameters;
     bool prepared = false;
     StaticLoader loader;
+    StaticLoader* lifecycle = nullptr;
     std::vector<std::uint16_t> published;
     std::size_t published_count = 0;
     BatchRing ring;
@@ -152,6 +168,23 @@ public:
             if (!loaded || !bind_freshness(app->loader, spec.bindings)) return false;
             applications.push_back(std::move(app));
         }
+        for (const auto& spec : project_tasks) {
+            auto& owner = spec.application ? *applications[spec.application - 1] : primary;
+            auto identity = owner.source;
+            identity.task = spec.task;
+            const auto tag = spec.application + 1;
+            const auto descriptor = spec.application ? project_aux_specs[spec.application - 1].descriptor : vclp_get_app_v1;
+            if (!ScheduledApplication::configure_outputs(store, tag + 1, spec.bindings)) return false;
+            auto task = std::make_unique<ScheduledApplication>(store, identity, tag + 1, spec.bindings, spec.parameters);
+            const StaticManifest manifest{1, static_cast<std::uint16_t>(tag)};
+            const TaskLimits limits{.outputs = task->ring.capacity(), .trace_records = project_trace_records};
+            const bool loaded = spec.parameters.empty()
+                ? task->loader.load(manifest, descriptor(), spec.bindings, store, task->ring, limits, identity)
+                : task->loader.load_initialized(manifest, descriptor(), spec.bindings, store, task->ring,
+                                                limits, identity, project_revision, spec.parameters) == VCLP_OK;
+            if (!loaded || !bind_freshness(task->loader, spec.bindings)) return false;
+            tasks.push_back(std::move(task));
+        }
         return true;
     }
 
@@ -163,13 +196,18 @@ public:
             if (!app->start(scheduler, project_aux_specs[aux_started].period)) return false;
             ++aux_started;
         }
+        for (std::size_t i = 0; i < tasks.size(); ++i) {
+            const auto& spec = project_tasks[i];
+            auto& owner = spec.application ? applications[spec.application - 1]->loader : primary.loader;
+            tasks[i]->schedule(scheduler, spec.period, &owner);
+        }
         started = true;
         return true;
     }
 
     bool ingest(std::string_view payload, unsigned bus, unsigned id,
                 unsigned flags, std::uint64_t stamp, bool require_match = false) {
-        if (!started || calibration_fault || stamp < time || stamp < last_rx || stamp - time > project_period_ns ||
+        if (!started || calibration_fault || stamp < time || stamp < last_rx || stamp - time > (!time ? project_period_ns : project_tick_ns) ||
             payload.empty() || payload.size() > 128 || payload.size() % 2) return false;
         const auto length = static_cast<std::uint8_t>(payload.size() / 2);
         const bool fd = (flags & 4) != 0;
@@ -194,13 +232,21 @@ public:
                unsigned bus = project_bus, unsigned id = project_rx_id,
                unsigned flags = project_rx_flags) {
         if (!started || calibration_fault) return false;
-        const auto next = time + project_period_ns;
+        const auto next = time + (!time ? project_period_ns : project_tick_ns);
         if (payload != "-" && !ingest(payload, bus, id, flags, next, !snapshot)) return false;
         time = next;
         const auto& releases = scheduler.run_until(time);
-        const bool scheduled = !releases.empty() && std::all_of(releases.begin(), releases.end(),
+        const bool scheduled = std::all_of(releases.begin(), releases.end(),
             [](const auto& release) { return release.status == VCLP_OK; });
         scheduler.clear_release_history();
+        if (!scheduled) return false;
+        if (snapshot && !tasks.empty() && time % project_period_ns != 0) {
+            std::printf("delta %llu", static_cast<unsigned long long>(time));
+            for (const auto& app : applications) export_outputs(*app);
+            for (const auto& task : tasks) export_outputs(*task);
+            std::putchar('\n');
+            return true;
+        }
         vclp::signal_store::Value output;
         const auto& report = primary.latest;
         const auto primary_slots = std::span(primary.published).first(primary.published_count);
@@ -222,6 +268,7 @@ public:
             if (snapshot) {
                 export_outputs(primary, output_slot);
                 for (const auto& app : applications) export_outputs(*app);
+                for (const auto& task : tasks) export_outputs(*task);
             }
             std::putchar('\n');
         } else {
@@ -236,6 +283,12 @@ public:
             base != revision || target == base || !primary.prepare(input, base, target)) return false;
         for (const auto& app : applications) {
             if (!app->parameters.empty() && !app->prepare(input, base, target)) {
+                calibration_fault = !abort_prepared() || !has_revision(revision);
+                return false;
+            }
+        }
+        for (const auto& task : tasks) {
+            if (!task->parameters.empty() && !task->prepare(input, base, target)) {
                 calibration_fault = !abort_prepared() || !has_revision(revision);
                 return false;
             }
@@ -257,6 +310,8 @@ public:
         if (!primary.activate()) return false;
         for (const auto& app : applications)
             if (!app->parameters.empty() && !app->activate()) return false;
+        for (const auto& task : tasks)
+            if (!task->parameters.empty() && !task->activate()) return false;
         if (!has_revision(*pending)) return false;
         revision = *pending;
         pending.reset();
@@ -285,6 +340,7 @@ public:
         if (started && !calibration_fault) {
             print_lookups(primary);
             for (const auto& app : applications) print_lookups(*app);
+            for (const auto& task : tasks) print_lookups(*task);
         }
         std::putchar('\n');
     }
@@ -298,16 +354,20 @@ public:
 
 private:
     bool has_revision(const ParameterRevision& expected) const {
+        const auto verified = [&](const auto& task) {
+            return task->parameters.empty() || task->loader.parameter_revision() == expected;
+        };
         return primary.loader.parameter_revision() == expected &&
-            std::all_of(applications.begin(), applications.end(), [&](const auto& app) {
-                return app->parameters.empty() || app->loader.parameter_revision() == expected;
-            });
+            std::all_of(applications.begin(), applications.end(), verified) &&
+            std::all_of(tasks.begin(), tasks.end(), verified);
     }
 
     bool abort_prepared() {
         bool ok = primary.abort();
         for (const auto& app : applications)
             ok = app->abort() && ok;
+        for (const auto& task : tasks)
+            ok = task->abort() && ok;
         return ok;
     }
 
@@ -361,7 +421,7 @@ private:
     vclp::signal_store::Store store{project_store_slots};
     std::vector<vclp::can::RxRoute> routes;
     ScheduledApplication primary;
-    std::vector<std::unique_ptr<ScheduledApplication>> applications;
+    std::vector<std::unique_ptr<ScheduledApplication>> applications, tasks;
     vclp::scheduler::HostScheduler scheduler{project_period_ns};
     std::uint32_t sequence = 0;
     std::uint64_t time = 0, last_rx = 0;

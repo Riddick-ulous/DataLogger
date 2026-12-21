@@ -18,10 +18,11 @@ from engineering.sysadmin.application_profile import (
     admit_resources, extra_outputs, logging_limits, output_type,
     task_profiles, validate_applications,
 )
-from engineering.sysadmin.calibration_profile import MAX_PARAMETERS, parameter_words, structured_layouts
+from engineering.sysadmin.calibration_profile import BANK_BYTES, MAX_PARAMETERS, parameter_words, structured_layouts
 from engineering.sysadmin.operation_profile import validate_operation
 from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, validate_rx_profile
 from engineering.sysadmin.streaming_profile import streaming_profile
+from engineering.sysadmin.task_profile import task_bindings, task_resources
 from services.mdf.committed import Observation
 
 
@@ -31,18 +32,26 @@ class ProjectProcess:
         self.boot, self.configuration, self.logging, self.period = boot, configuration, logging, period
         self.deployment_id = deployment_id
         self.logging_limits = logging_limits(configuration)
+        extra_tasks = configuration.get('tasks', [])
+        self.owner_tick_ns = configuration.get('owner_tick_ns', period)
+        self.sample_time = 0
         self.parameter_bindings = [
             row for artifact in [configuration['bindings'],
-                                 *(app['bindings'] for app in configuration.get('applications', []))]
+                                 *(app['bindings'] for app in configuration.get('applications', [])),
+                                 *(task['bindings'] for task in extra_tasks)]
             for row in artifact['bindings'] if row['parameter']
         ]
         self.bindings = [row for row in self.parameter_bindings if 'structured' in row]
         self.active_cell = configuration.get('active_cell', False)
         self.trace_bindings = {
-            binding['token']: 9 + index
+            binding['token']: {9 + index}
             for index, artifact in enumerate([configuration, *configuration.get('applications', [])])
             for binding in artifact['bindings']['bindings'] if 'structured' in binding
         }
+        for task in extra_tasks:
+            for binding in task['bindings']['bindings']:
+                if 'structured' in binding:
+                    self.trace_bindings.setdefault(binding['token'], set()).add(task['id'])
         self.input_slots = {row['object_id']: row['token'] & 0xFFFF
                             for row in configuration['bindings']['bindings'] if row['readable']}
         self.record_outputs = {row['object_id']: row['token'] & 0xFFFF
@@ -54,6 +63,10 @@ class ProjectProcess:
             for index, app in enumerate(configuration.get('applications', []), 1)
             for row in app['bindings']['bindings'] if row['writable']
         }
+        self.application_slots.update({
+            row['token'] & 0xFFFF: (row['object_id'], task['id'], task['core'])
+            for task in extra_tasks for row in task['bindings']['bindings'] if row['writable']
+        })
         self.application_slots.update({
             slot: (identity, 9, int(configuration.get('primary_core', 0)))
             for identity, slot in self.record_outputs.items() if slot != self.primary_slot
@@ -89,19 +102,32 @@ class ProjectProcess:
     def sample(self, bus, identifier, payload, flags=0):
         wire_flags = f'{flags} ' if 'rx_profile' in self.configuration else ''
         result = self.request(f'sample {bus} {identifier} {wire_flags}{payload.hex() if payload is not None else "-"}')
-        if not result.startswith('data '):
+        previous = self.sample_time
+        kind, _, payload = result.partition(' ')
+        first, *records = payload.split('|')
+        if kind == 'data':
+            output = Observation.from_native_line(first)
+            self.sample_time = output.dispatch_ns
+        elif kind == 'delta' and self.configuration.get('tasks'):
+            output = None
+            self.sample_time = int(first)
+        else:
             raise RuntimeError('Native project sampling rejected')
-        output, *inputs = map(Observation.from_native_line, result[5:].split('|'))
+        if self.configuration.get('tasks') and self.sample_time != (
+                previous + self.owner_tick_ns if previous else self.period):
+            raise RuntimeError('Native task release violates the admitted cadence')
+        inputs = list(map(Observation.from_native_line, records))
         inputs_seen = set()
         for row in inputs:
-            if row.slot in inputs_seen or row.boot.hex() != self.boot or row.generation != 1:
+            if (row.slot in inputs_seen or row.boot.hex() != self.boot or row.generation != 1
+                    or row.dispatch_ns != self.sample_time):
                 raise RuntimeError('Native observation differs from the admitted owner')
             inputs_seen.add(row.slot)
             if row.slot in self.application_slots:
                 _, task, core = self.application_slots[row.slot]
                 if (row.task, row.core) != (task, core):
                     raise RuntimeError('Native application output differs from admitted task')
-        expected = set(self.input_slots.values())
+        expected = set(self.input_slots.values()) if output else set()
         if not expected <= inputs_seen <= expected | self.application_slots.keys():
             raise RuntimeError('Native project input snapshot differs from admitted bindings')
         return output, inputs
@@ -124,7 +150,7 @@ class ProjectProcess:
                 continue
             ordinal, image = fields
             token, payload = int(binding), bytes.fromhex(image)
-            if (self.trace_bindings.get(token) != row.task or len(payload) != 96
+            if (row.task not in self.trace_bindings.get(token, ()) or len(payload) != 96
                     or payload[:32] != row.parameter_revision):
                 raise RuntimeError('Native project trace differs from its admitted binding or revision')
             traces.append((row, token, int(ordinal), payload))
@@ -213,8 +239,7 @@ def inspect_project_bundle(manifest, directory):
     if configuration.get('primary_core', core) != core or primary_outputs and 'primary_core' not in configuration:
         raise ValueError('Primary application core differs from admitted tasks')
     validate_applications(applications, period, core, tokens, primary_outputs)
-    if resources['tasks'] != task_profiles(core, period, budget, applications):
-        raise ValueError('Application resources differ from the admitted profile')
+    app_resources = task_profiles(core, period, budget, applications)
     expected_types = {name: 'f64' for name in [*input_names, 'App.Output', 'App.Gain']} | {
         app['output']: output_type(app)['kind'] for app in applications}
     for group in [primary_outputs, *(app.get('outputs', []) for app in applications)]:
@@ -239,20 +264,39 @@ def inspect_project_bundle(manifest, directory):
     gain = objects['App.Gain']
     bound = dict(zip(tokens, (objects[name] for name in input_names))) | {'OUTPUT': objects['App.Output']}
     bound.update({item['token']: objects[item['name']] for item in primary_outputs})
+    groups = [['OUTPUT', *(item['token'] for item in primary_outputs)]]
+    for index, app in enumerate(artifacts, 1):
+        bound[f'AUX_{index}'] = objects[app['output']]
+        bound.update({item['token']: objects[item['name']] for item in app.get('outputs', [])})
+        groups.append([f'AUX_{index}', *(item['token'] for item in app.get('outputs', []))])
+    parameters['App'].insert(0, gain)
+    declared = configuration.get('tasks', [])
+    if not isinstance(declared, list) or any(not isinstance(item, dict) for item in declared):
+        raise ValueError('Invalid authored task artifacts')
+    tasks, moved, tick = task_bindings(
+        [{key: value for key, value in item.items() if key not in {'bindings', 'core'}} for item in declared],
+        catalog=catalog, signals=bound, inputs=tokens, applications=applications, outputs=groups,
+        parameters=parameters, layouts=layouts, resources=app_resources)
+    if (tasks != declared or configuration.get('owner_tick_ns', period) != tick
+            or resources['tasks'] != app_resources + task_resources(tasks)):
+        raise ValueError('Task artifacts and admitted resources disagree')
+    if tasks and (resources['resources']['stack_bytes'] < 4096 * (len(app_resources) + len(tasks))
+                  or resources['resources']['calibration_bank_bytes'] < BANK_BYTES * len(tasks)):
+        raise ValueError('Authored task contexts exceed declared resource reservation')
     for index, app in enumerate(artifacts, 1):
         output = objects[app['output']]
         extras = app.get('outputs', [])
         keys = parameters[f'App{index}']
         expected = compile_task_bindings(catalog, 1, index + 1, f'App{index}',
-                                         inputs=[bound[key] for key in app['inputs']], outputs=[output, *(objects[item['name']] for item in extras)],
+                                         inputs=[bound[key] for key in app['inputs']], outputs=[output, *(objects[item['name']] for item in extras if item['token'] not in moved)],
                                          parameters=keys, structured={key: layouts[key] for key in keys if key in layouts})
         if canonical_bytes(app['bindings']) != expected:
             raise ValueError('Application bindings differ from the admitted Catalog')
         bound[f'AUX_{index}'] = output
         bound.update({item['token']: objects[item['name']] for item in extras})
-    keys = [gain, *parameters['App']]
+    keys = parameters['App']
     bindings = compile_task_bindings(catalog, 1, 1, 'App', inputs=[objects[name] for name in input_names],
-                                     outputs=[objects['App.Output'], *(objects[item['name']] for item in primary_outputs)], parameters=keys,
+                                     outputs=[objects['App.Output'], *(objects[item['name']] for item in primary_outputs if item['token'] not in moved)], parameters=keys,
                                      structured={key: layouts[key] for key in keys if key in layouts})
     if (configuration['schema'] != 1 or configuration['firmware'] != 'sha256:' + firmware
             or configuration['can_tx'] is not False or canonical_bytes(configuration['bindings']) != bindings
@@ -275,7 +319,7 @@ def inspect_project_bundle(manifest, directory):
             raise ValueError('Host project CAN route differs from its Catalog source')
         sources.add(expected_source)
     exports = {item['object_id']: item['token'] & 0xFFFF
-               for group in [configuration, *artifacts] for item in group['bindings']['bindings']
+               for group in [configuration, *artifacts, *tasks] for item in group['bindings']['bindings']
                if item['writable']}
     validate_operation(configuration.get('operation', {}), catalog, exports, active_cell=active_cell)
     return ProjectConfiguration(catalog, dataset, gain, configuration, logging, period)

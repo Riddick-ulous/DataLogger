@@ -19,6 +19,7 @@ from engineering.sysadmin.can_routes import preview_route
 from engineering.sysadmin.operation_profile import compile_operation
 from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, route_key, validate_rx_profile
 from engineering.sysadmin.streaming_profile import streaming_profile
+from engineering.sysadmin.task_profile import task_bindings, task_resources
 from services.deployment.manifest import DeploymentManifest
 from services.logging.plan import LoggingTable
 
@@ -133,7 +134,18 @@ def build(project, *, plan_only=False):
     values = {item['object_id']: value for _, item, value in [*primary_params, *sum(all_params, [])]}
     dataset = Dataset.create(catalog, {ids['GAIN']: spec['gain'], **values})
     parameter_ids = [ids['GAIN'], *(item['object_id'] for _, item, _ in primary_params)]
-    primary_output_ids = [ids['OUTPUT'], *(ids[item['token']] for item in primary_outputs)]
+    primary_tokens = ['OUTPUT', *(item['token'] for item in primary_outputs)]
+    groups = [primary_tokens, *([aux, *(item['token'] for item in app.get('outputs', []))]
+                                for aux, app in zip(auxiliaries, applications))]
+    app_resources = task_profiles(spec['core'], period, budget, applications)
+    declared_parameters = {'App': parameter_ids} | {
+        f'App{index}': [obj['object_id'] for _, obj, _ in params]
+        for index, params in enumerate(all_params, 1)
+    }
+    tasks, moved, tick = task_bindings(spec.get('tasks', []), catalog=catalog, signals=ids,
+                                      inputs=inputs, applications=applications, outputs=groups,
+                                      parameters=declared_parameters, layouts=layouts, resources=app_resources)
+    primary_output_ids = [ids[key] for key in primary_tokens if key not in moved]
     bindings = compile_task_bindings(catalog, 1, 1, 'App', inputs=[ids[key] for key in inputs],
                                      outputs=primary_output_ids, parameters=parameter_ids,
                                      structured={key: layouts[key] for key in parameter_ids if key in layouts})
@@ -142,20 +154,22 @@ def build(project, *, plan_only=False):
     if not isinstance(log_channels, list) or any(
             not isinstance(key, str) or key not in output_names for key in log_channels):
         raise ValueError('Logging selection requires generated INPUT or output tokens')
+    event_periods = {key: task['period_ns'] for task in tasks for key in task['outputs']}
     logging = {'schema': 1, 'generation': 1, 'selections': [
-        {'object_id': ids[key], 'mode': 'periodic', 'interval_ns': spec['log_interval_ns']}
+        {'object_id': ids[key], 'mode': 'source_event' if key in event_periods else 'periodic',
+         'interval_ns': event_periods.get(key, spec['log_interval_ns'])}
         for key in log_channels]}
     log_limits = logging_limits(spec)
     LoggingTable.compile(logging, catalog, **log_limits)
     operation = compile_operation(spec.get('operation', {}), catalog, {key: ids[key] for key in output_names},
                                   active_cell=active_cell)
     demand = dict.fromkeys(RESOURCES, 0)
-    demand.update(stack_bytes=4096 * (1 + len(applications)), signal_store_bytes=(len(ids) + len(parameter_objects)) * 64,
+    demand.update(stack_bytes=4096 * (1 + len(applications) + len(tasks)), signal_store_bytes=(len(ids) + len(parameter_objects)) * 64,
                   recording_queue_bytes=8192, measurement_slots=len(output_names),
                   telemetry_slots=len(output_names),
                   calibration_bank_bytes=BANK_BYTES * sum(bool(params) for params in all_params) +
-                  (BANK_BYTES if primary_params else 64))
-    resources = {'resources': demand, 'tasks': task_profiles(spec['core'], period, budget, applications)}
+                  (BANK_BYTES if primary_params else 64) + BANK_BYTES * len(tasks))
+    resources = {'resources': demand, 'tasks': app_resources + task_resources(tasks)}
     admit_resources(resources)
     directory = Path(mkdtemp(prefix='project-plan-' if plan_only else 'host-build-', dir=project.parent))
     tokens = {name: 65536 | catalog.handle(identity).index for name, identity in ids.items()}
@@ -205,7 +219,7 @@ def build(project, *, plan_only=False):
         outputs = [aux, *(item['token'] for item in app.get('outputs', []))]
         objects = [item['object_id'] for _, item, _ in params]
         definition = json.loads(compile_task_bindings(
-            catalog, 1, tag, f'App{index}', inputs=[ids[key] for key in app['inputs']], outputs=[ids[key] for key in outputs],
+            catalog, 1, tag, f'App{index}', inputs=[ids[key] for key in app['inputs']], outputs=[ids[key] for key in outputs if key not in moved],
             parameters=objects, structured={key: layouts[key] for key in objects if key in layouts}))
         aux_artifacts.append(app | {'bindings': definition})
         include = directory / f'app{index}'
@@ -228,6 +242,13 @@ def build(project, *, plan_only=False):
         aux_compiles.append([compiler, standard, '-I', str(include), '-I', str(ROOT / 'contracts/abi'),
                              f'-Dvclp_get_app_v1={symbol}', '-c', str(app_source), '-o', obj])
 
+    task_definitions = []
+    task_specs = []
+    for task in tasks:
+        name = f'project_task_{task["id"]}'
+        task_definitions.extend((cpp_bindings(name, task['bindings']), cpp_parameters(name + '_parameters', task['bindings'])))
+        task_specs.append(f'{{{name},{name}_parameters,{task["application"]},{task["id"]},{task["period_ns"]}ULL}}')
+
     descriptor = {
         'schema': 1, 'can_tx': False, 'rx_profile': profile, 'independent_rx': True,
         'parameter_bank': True, 'deferred_start': True,
@@ -236,6 +257,8 @@ def build(project, *, plan_only=False):
         'primary_core': spec['core'], 'streaming': streaming, 'applications': aux_artifacts,
         'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings),
     }
+    if tasks:
+        descriptor.update(tasks=tasks, owner_tick_ns=tick)
     abi = {'major': 1, 'minor': 2 if layouts else 1}
     if plan_only:
         sources = []
@@ -284,9 +307,13 @@ def build(project, *, plan_only=False):
     flags = int(first.extended) | (4 if first.fd else 0)
 
     (directory / 'project_bindings.hpp').write_text(
+        f'inline constexpr uint64_t project_tick_ns = {tick}ULL;\n' +
         f'inline constexpr unsigned project_trace_records = {4 if active_cell else 0};\n' +
         'using vclp::runtime::Binding;\n' + cpp_bindings('project_bindings', json.loads(bindings)) +
         cpp_parameters('project_parameters', json.loads(bindings)) +
+        ''.join(task_definitions) +
+        f'inline constexpr std::array<ProjectTaskSpec,{len(task_specs)}> project_tasks{{{{' +
+        ','.join(task_specs) + '}};\n' +
         ''.join(aux_definitions) + f'inline constexpr std::array<ProjectAppSpec,{len(aux_specs)}> project_aux_specs{{{{' +
         ','.join(aux_specs) + '}};\n' +
         'inline constexpr unsigned project_input_slots[]{' +

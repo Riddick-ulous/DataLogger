@@ -23,6 +23,10 @@ public:
 
     State state() const noexcept { return state_; }
 
+    bool shares_descriptor(const HostApp& other) const noexcept {
+        return descriptor_ && descriptor_ == other.descriptor_;
+    }
+
     vclp_status_t validate() const noexcept {
         if (!context_) return VCLP_INVALID;
         const auto status = vclp::check_descriptor(descriptor_);
@@ -49,10 +53,18 @@ public:
     }
     vclp_status_t step(std::uint32_t task_id, std::uint64_t start_ns = 0,
                        bool commit_allowed = true) noexcept {
+        return step_in_context(task_id, context_, start_ns, commit_allowed);
+    }
+
+    // Only the owning scheduler selects the admitted task context. All
+    // releases and lifecycle hooks still share this application state.
+    vclp_status_t step_in_context(std::uint32_t task_id, vclp_ctx_t* context,
+                                  std::uint64_t start_ns, bool commit_allowed) noexcept {
+        if (!context) return VCLP_INVALID;
         if (state_ != State::running) return VCLP_INVALID;
         for (std::uint32_t i = 0; i < descriptor_->task_count; ++i) {
             if (descriptor_->tasks[i].task_id == task_id)
-                return invoke(descriptor_->tasks[i].step, State::running, HookPhase::step, start_ns, commit_allowed);
+                return invoke(descriptor_->tasks[i].step, State::running, HookPhase::step, start_ns, commit_allowed, context);
         }
         return VCLP_NOT_FOUND;
     }
@@ -82,11 +94,13 @@ public:
 
 private:
     vclp_status_t invoke(vclp_hook_t hook, State next, HookPhase phase,
-                         std::uint64_t start_ns = 0, bool commit_allowed = true) noexcept {
+                         std::uint64_t start_ns = 0, bool commit_allowed = true,
+                         vclp_ctx_t* context = nullptr) noexcept {
+        if (!context) context = context_;
         vclp_status_t status = VCLP_FAULT;
         try {
-            status = adapter_ ? adapter_(context_, hook, phase, start_ns, commit_allowed)
-                              : hook(context_);
+            status = adapter_ ? adapter_(context, hook, phase, start_ns, commit_allowed)
+                              : hook(context);
         } catch (...) { status = VCLP_FAULT; }
         if (status == VCLP_OK) state_ = next;
         else if (!adapter_ || phase != HookPhase::step || (status != VCLP_TIMEOUT && status != VCLP_NO_RESOURCE)) {
