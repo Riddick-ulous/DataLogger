@@ -1,5 +1,80 @@
 # Implementation status — Run 001
 
+## SN01 Sprint 13 — Distributed authored execution
+
+**CONNECTED HOST PASS — initial split authored profile.** The Host build
+validated the compiler-independent placement digest and source identities
+for `examples/sn01_distributed`. Its trusted executable started two
+independent native RT owners on all four logical User Cores. The five
+tasks ran through the existing scheduler, StaticLoader and application
+ABI. The placement admits one coincident cross-node publication group.
+Catalog slots and scalar types are generated at build time. The
+existing ICD-04 HELLO, snapshot, epoch and stale-boot checks guard the
+native Store imports. The cross-node group enters the Store atomically.
+
+Both RT owners were killed and recreated across logical release
+boundaries. RT-B continued committing while RT-A was unavailable, with
+invalid dependent outputs until recovery. RT-A continued after RT-B
+stopped. After recovery the authored consumer published 11 again.
+Authenticated loopback Measurement and Telemetry agreed, and independent
+MDF readback matched the per-release source time, validity, commit,
+boot and Dataset digest. Metadata staging accepted the actual authored
+bundle, and the network activation path rejected it. Execution came
+from the verified trusted local artifact. The functional workload
+offered 50 task releases over 260 ms of logical time and observed all 50
+over 74.9 ms of Host wall time between first step and last reply.
+The three committed windows reached a queue peak of one with zero
+declared capture loss. The wall interval excludes build, staging and
+finalization. Sustained throughput and physical timing remain open.
+
+**Qt stability.** The Engineering Shell no longer uses Qt reply
+objects emitted by auto-deleted worker runnables. Each window owns its
+serialized Python workers and delivers completions on its GUI thread.
+Close drains both worker lanes, suppresses stale callbacks, stops the
+completion timer and joins the workers. SysInspect retains one pending
+foreground query while a live poll is in flight. The new test closes
+the window with normal and transfer work active. Existing offscreen
+workflow assertions are preserved.
+
+**HOST PASS — trusted authored Previous-Good.** The existing ICD-09
+coordinator staged two explicitly provisioned split bundles describing
+both RT groups. It activated A, activated B and restored A at deployment
+generations 1, 2 and 3. Fresh native readback confirmed the executable,
+participant boot, deployment generation, Dataset and commits. The
+consumer returned 11, 12 and 11. A lost acknowledgement after a later
+activation reconciled at generation 4 using both surviving native owners.
+A failure before preparation left the committed generation active.
+Starting only RT-A left the pending transaction IN_DOUBT, and
+reconciliation preserved the last committed manifest. Authored boot
+replacement starts a fresh task generation within each boot.
+
+**PARTIAL — production acceptance.** The split deployment is a trusted
+local Host profile. The System process interruption tests remain
+prelinked regression evidence. A combined authored System restart and
+deployment with active recording, cross-node scheduled calibration and
+authored CAN TX remain open. The scheduled
+calibration helper currently validates pre-arm receipts and has no
+participant arming or activation transport. REG-14 remains PARTIAL.
+Remote authored executable activation stays fail-closed. R05 remains
+closed, Python remains the default recorder and physical qualification
+remains open.
+
+The complete pinned central runner passed at
+`0fa9b89b5231f0cb38a04e580900ce975e415558`: 26 CTest cases
+with Function Library, 21 without it, 53 frozen-library tests and 189
+Python tests, including all 52 Engineering cases with pinned Qt. Plan,
+policy, structured Calibration, admission, all three REG-16 paths and
+selective REG-14 passed. Selective REG-14 verified 483 observations and
+the logical 60/60-second trigger window. All 88 frozen Function Library
+blobs matched. The Sprint 12 baseline Engineering run also passed on
+this attempt. Its earlier offscreen SIGSEGV was intermittent and its root
+cause could not be confirmed, so the report records the specific worker
+ownership changes and both full-suite outcomes.
+
+[REG-14 matrix](sn01-mvp-readiness.md) ·
+[Machine-readable evidence](sn01-mvp-sprint13-linux.json) ·
+[Authored fixture](../../examples/sn01_distributed/README.md)
+
 ## SN01 Sprint 12 — Independent SIL owners
 
 **CONNECTED HOST PASS — split prelinked Reference Vehicle.** The System

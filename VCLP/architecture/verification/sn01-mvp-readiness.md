@@ -318,6 +318,17 @@ python -m simulation.virtual_ecu.reference_sil --build build/host --root /tmp/vc
 
 [Sprint 12 evidence](sn01-mvp-sprint12-linux.json)
 
+## Sprint 13 REG-14 increment
+
+| Criterion | Executed evidence | Remaining gap |
+|---|---|---|
+| MVP-R17 / WP5.03 / SIL-001, SIL-003 | **CONNECTED HOST PASS** for the trusted cold-start authored placement. Four compiled applications and five tasks ran across four logical User Cores, with two Catalog-derived peer inputs. Both RT process restarts, HELLO, resnapshot and stale sender boot rejection were exercised. Measurement, Telemetry and independent MDF agreed on dependent quality, source time and identities. | One co-released peer group and logical time. No target execution, synchronization or throughput claims. |
+| MVP-R18 / Engineering offscreen integration | The worker teardown test, the unchanged connected Qt workflow and all 52 Engineering tests passed with pinned dependencies. Window callbacks run on the GUI thread and the worker lanes are drained on close. | The original crash was intermittent, and its root cause was not confirmed. The baseline and corrected run are tracked in the Sprint 13 report. |
+| WP3.12 / REG-14 authored project activation | The built split bundle was uploaded, verified and metadata-admitted over Engineering. The existing coordinator executed trusted A → B → previous-good A with generations 1–3, reconciled a lost acknowledgement at generation 4 and preserved IN_DOUBT after a partial activation. | A combined authored System process restart or participant loss during a pending transaction with ongoing recording remains open. Network uploads cannot activate executables. |
+| WP5.06 / REG-14 combined workload | Authored native CAN RX, independent Measurement and Telemetry, and controlled split MDF capture/replay were exercised. The prior selective Reference Vehicle covers calibration, prelinked deployment, 60/60-second logical trigger and active download. | One combined authored deployment/calibration/CAN TX/recording scenario, paced sustained load and physical verification. REG-14 stays **PARTIAL**. |
+
+[Sprint 13 evidence](sn01-mvp-sprint13-linux.json)
+
 ## Physical handoff and next vertical work
 
 The service boundary is the admitted Catalog, authenticated Engineering
