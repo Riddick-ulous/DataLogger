@@ -23,6 +23,39 @@ MS = 1_000_000
 
 @unittest.skipUnless((BUILD / 'vclp_reference_vehicle').is_file(), 'four-app host build required')
 class IndependentReferenceOwners(unittest.TestCase):
+    def test_rt_b_restarts_at_nonzero_time_without_resetting_rt_a(self):
+        plans = json.loads((BUILD / 'reference.profile.json').read_text())['apps']
+        ecu = VirtualECU(33)
+        ecu.boot()
+        with ExitStack() as owners:
+            def activate(node, time=0):
+                owner = owners.enter_context(open_native_node(BUILD, plans, node, ecu.nodes[node].boot_id, time))
+                owner.expect('deploy-prepare 0 0 0 0', 'prepared')
+                owner.expect('deploy-activate', 'activated')
+                return owner
+
+            a, b = activate(1), activate(2)
+            a_start, _ = a.step(1, 0)
+            b_start, _ = b.step(2, 0)
+            a_pid, b_pid = a.process.pid, b.process.pid
+            b.process.kill()
+            self.assertEqual(b.process.wait(timeout=5), -SIGKILL)
+            ecu.schedule_fault(1, 2, 'stop')
+            ecu.run_until(5 * MS)
+            a_during, _ = a.step(1, 5 * MS)
+            # Present an off-phase restart time and verify the first local
+            # RT-B release aligns to its existing 100 ms scheduler phase.
+            ecu.schedule_fault(51 * MS, 2, 'reboot')
+            ecu.run_until(51 * MS)
+            b = activate(2, 51 * MS)
+            self.assertNotEqual(b.process.pid, b_pid)
+            self.assertEqual(a.process.pid, a_pid)
+            b_restored, _ = b.step(2, 100 * MS)
+            self.assertEqual((b_restored.commit, b_restored.dispatch_ns, b_restored.boot.hex()),
+                             (1, 100 * MS, ecu.nodes[2].boot_id))
+            self.assertNotEqual(b_start.boot, b_restored.boot)
+            self.assertEqual((a_during.boot, a_during.commit), (a_start.boot, a_start.commit + 1))
+
     def test_native_rt_restart_keeps_peer_owner_executing(self):
         design = json.loads((BUILD / 'reference.profile.json').read_text())
         plans = design['apps']
