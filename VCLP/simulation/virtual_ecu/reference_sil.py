@@ -64,13 +64,14 @@ class Peer:
         self.source, self.destination = source, destination
         self.model, self.native = model, native
         self.slot = source['output_slot']
-        self.src, self.dst = source['node'] - 1, destination['node'] - 1
+        self.src, self.dst = source['node'], destination['node']
         self.types = {self.slot: 10}
         self.epoch = 0
         self.generation = GENERATION
         self.disconnected = False
         self.reset = True
         self.session = None
+        self.rejected = self.sequence_gaps = 0
 
     def send(self, row):
         if self.disconnected:
@@ -97,7 +98,12 @@ class Peer:
         fields = HEADER.unpack_from(wire)
         if (fields[8], fields[11]) != (self.generation, self.epoch):
             return
-        header, records, lost = self.receiver.accept(wire, self.types)
+        try:
+            header, records, lost = self.receiver.accept(wire, self.types)
+        except ValueError:
+            self.rejected += 1
+            return
+        self.sequence_gaps += lost
         _, quality, _, delta, bits = records[0]
         if lost:
             quality = (quality & ~1) | 4
@@ -210,7 +216,8 @@ class DownloadClient:
         return result
 
 
-def simulate(build, root, seed, *, multicast=False, full_window=False, network=False, selective=False):
+def simulate(build, root, seed, *, multicast=False, full_window=False, network=False, selective=False,
+             network_faults=False):
     if selective and not (network and full_window):
         raise ValueError('Selective qualification requires the connected full-window profile')
     design = json.loads((build / 'reference.profile.json').read_text())
@@ -223,9 +230,11 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
     dataset = Dataset.load(catalog, raw, sha256(raw).hexdigest())
     model = VirtualECU(seed)
     model.boot()
-    boots = [model.nodes[i].boot_id for i in (0, 1)]
-    for src, dst in ((0, 1), (1, 0)):
-        model.configure_network(src, dst, NetworkProfile(depth=4, jitter_ns=50_000))
+    boots = [model.nodes[i].boot_id for i in (1, 2)]
+    profile = (NetworkProfile(depth=8, jitter_ns=25*MS, loss_ppm=200_000, duplicate_ppm=500_000)
+               if network_faults else NetworkProfile(depth=4, jitter_ns=50_000))
+    for src, dst in ((1, 2), (2, 1)):
+        model.configure_network(src, dst, profile)
     plant_tx = [compile_tx((Path(__file__).parents[2] / f'projects/reference_vehicle/bus{i}.dbc').read_text(),
                            plan['owner'] + 'Plant') for i, plan in enumerate(plans)]
     owners = {(i, plan['tx_id'], False): plan['owner'] for i, plan in enumerate(plans)}
@@ -235,8 +244,8 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
         can.bind_generation(plan['owner'], GENERATION)
     can.schedule_bus_state(1, 140*MS, off=True)
     can.schedule_bus_state(1, 180*MS, off=False)
-    model.schedule_fault(210*MS, 1, 'link_down', peer=0)
-    model.schedule_fault(280*MS, 1, 'link_up', peer=0)
+    model.schedule_fault(210*MS, 2, 'link_down', peer=1)
+    model.schedule_fault(280*MS, 2, 'link_up', peer=1)
     trace, commits = [], []
     commit_counts, tx_counts = [0]*4, [0]*4
     active_download = {}
@@ -256,7 +265,7 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
 
         def start_recording(path):
             nonlocal capture
-            capture = owners.enter_context(Capture(Path(path), catalog, plans, dataset, boots[0], seed,
+            capture = owners.enter_context(Capture(Path(path), catalog, plans, dataset, model.nodes[0].boot_id, seed,
                                                    deployment_status['active'], journal, full_window=full_window))
             return capture
 
@@ -265,7 +274,7 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
 
         journal_transition.recovered_requests = journal.recovered_requests
         sources = {app['outputs'][0]: app['output_slot'] for app in plans}
-        acquisition = AcquisitionManager((boots[0], GENERATION), sources.values(), authorized)
+        acquisition = AcquisitionManager((model.nodes[0].boot_id, GENERATION), sources.values(), authorized)
         selections = [Selection() for _ in plans]
         if network:
             controls = ReferenceControls(acquisition, sources, start_recording, selections)
@@ -580,7 +589,7 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
                 row = replace(row, input_origin=InputOrigin(*map(int, source[1:4]), chosen[0] if chosen else 0,
                                                            *map(int, source[4:])))
                 capture.rows.append(row)
-                acquisition.publish((boots[0], GENERATION), row.slot, row.source_ns, row, now_ns=now)
+                acquisition.publish((model.nodes[0].boot_id, GENERATION), row.slot, row.source_ns, row, now_ns=now)
                 commits.append({'core': i, 'release': row.release, 'commit': row.commit, 'time_ns': now,
                                 'value': unpack('<d', row.bits.to_bytes(8, 'little'))[0],
                                 'quality': row.quality, 'revision': row.parameter_revision.hex(),
@@ -672,6 +681,9 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
                            if network or key != 'active_incarnation'},
             'native_tx_diagnostics': counters,
             'virtual_can': can.diagnostics(), 'wire': model.trace, 'can': trace,
+            **({'peer_network_faults': [{'source': peer.src, 'destination': peer.dst,
+                                        'rejected': peer.rejected, 'missing_sequences': peer.sequence_gaps}
+                                       for peer in peers]} if network_faults else {}),
             **({'selective_transitions': transitions} if selective else {}),
             **({'remote': remote_evidence} if network else {}),
             **({'commit_counts': commit_counts, 'active_download': active_download,
@@ -683,10 +695,11 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
                                                              'dropped_raw', 'dropped_core', 'dropped_observations')}}
 
 
-def run(build, root, seed, *, multicast=False, full_window=False, network=False, selective=False):
+def run(build, root, seed, *, multicast=False, full_window=False, network=False, selective=False,
+        network_faults=False):
     root.mkdir(exist_ok=True, parents=True)
     result = simulate(build, root, seed, multicast=multicast, full_window=full_window, network=network,
-                      selective=selective)
+                      selective=selective, network_faults=network_faults)
     if any(value for key, value in result['capture'].items() if key.startswith('dropped_')):
         raise RuntimeError(f"Unadmitted loss in the reference recorder: {result['capture']}")
     client = DownloadClient(root / 'recordings' if network else root)
@@ -718,9 +731,10 @@ def main():
     parser.add_argument('--full-window', action='store_true')
     parser.add_argument('--network', action='store_true')
     parser.add_argument('--selective', action='store_true')
+    parser.add_argument('--network-faults', action='store_true')
     args = parser.parse_args()
     print(json.dumps(run(args.build, args.root, args.seed, multicast=args.multicast, full_window=args.full_window,
-                         network=args.network, selective=args.selective),
+                         network=args.network, selective=args.selective, network_faults=args.network_faults),
                      indent=2, default=lambda raw: raw.hex()))
 
 

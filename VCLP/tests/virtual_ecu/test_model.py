@@ -3,6 +3,7 @@ import unittest
 
 from contracts.wire.format import Header
 from core.wire.codec import Session, encode
+from simulation.transports.network import NetworkProfile
 from simulation.virtual_ecu import VirtualECU
 
 
@@ -89,6 +90,23 @@ class VirtualECUFoundation(unittest.TestCase):
         self.assertEqual(first, replay())
         self.assertEqual([e["outcome"] for e in first if e["kind"] == "packet"],
                          ["delivered", "delivered"])
+
+    def test_injected_duplicates_share_the_link_queue_bound(self):
+        def replay():
+            ecu = VirtualECU(99)
+            ecu.boot()
+            ecu.configure_network(1, 2, NetworkProfile(depth=3, duplicate_ppm=1_000_000))
+            ecu.send(1, 2, b"one", 4)
+            ecu.send(1, 2, b"two", 4)
+            ecu.send(1, 2, b"three", 4)
+            ecu.run_until(4)
+            return ecu.trace[3:]
+        result = replay()
+        self.assertEqual(result, replay())
+        self.assertEqual([event['reason'] for event in result if event['kind'] == 'network_drop'],
+                         ['duplicate_overflow', 'overflow'])
+        self.assertEqual([bytes.fromhex(event['payload_hex']) for event in result if event['kind'] == 'packet'],
+                         [b'one', b'one', b'two'])
 
     def test_node_stop_does_not_stop_peer_or_sil_clock(self):
         ecu = VirtualECU(11)

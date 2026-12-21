@@ -164,6 +164,33 @@ class FourAppReference(unittest.TestCase):
                 self.assertEqual(reloaded.session.deployment()['state'], 'IN_DOUBT')
                 restarted.stdin.close()
 
+    def test_connected_peer_loss_duplicate_and_reorder_are_visible_in_native_recording(self):
+        from mdfreader import Mdf
+
+        with TemporaryDirectory() as parent:
+            root = Path(parent)
+            result = run(BUILD, root, 42, full_window=True, network=True, network_faults=True)
+            self.assertEqual(len(result['commits']), 4 * 121)
+            self.assertEqual({row['core'] for row in result['commits']}, {0, 1, 2, 3})
+            boots = {event['node']: event['boot_id'] for event in result['wire'] if event['kind'] == 'boot'}
+            self.assertEqual(len(set(boots.values())), 3)
+            self.assertTrue(all(row['boot'] == boots[row['node']] for row in result['commits']))
+            self.assertTrue(any(event.get('reason') == 'injected_loss' for event in result['wire']))
+            self.assertGreater(sum(peer['rejected'] for peer in result['peer_network_faults']), 0)
+            self.assertGreater(sum(peer['missing_sequences'] for peer in result['peer_network_faults']), 0)
+            closed = open_session(root / 'download')
+            self.assertEqual(closed.status, 'COMPLETE')
+            self.assertEqual(closed.manifest['context']['boot'], boots[0])
+            channel = 'Reference.Energy.PowerLimit.Quality'
+            quality = []
+            for entry in closed.manifest['segments']:
+                recording = Mdf(str(closed.segment(entry)), convert_after_read=False)
+                if channel in recording:
+                    quality.extend(map(int, recording.get_channel_data(channel)))
+            self.assertEqual(len(quality), 121)
+            self.assertTrue(any(not value & 1 for value in quality))
+            self.assertTrue(quality[-1] & 1)
+
     def test_60_second_trigger_windows_and_active_download_verify_all_native_rows(self):
         from mdfreader import Mdf
 

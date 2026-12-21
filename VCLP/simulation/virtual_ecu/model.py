@@ -15,6 +15,7 @@ class Node:
     boot_id: str = ""
     running: bool = False
     clock_offset_ns: int = 0
+    clock_epoch: int = 0
 
 
 class VirtualECU:
@@ -57,6 +58,7 @@ class VirtualECU:
             if node.running:
                 raise RuntimeError("already booted")
             node.boot_count += 1
+            node.clock_epoch += 1
             node.boot_id = self._boot_id(node)
             node.running = True
             node.clock_offset_ns = 0
@@ -121,6 +123,14 @@ class VirtualECU:
         self._schedule(self.now_ns + delay_ns, destination, -1, 0, "packet",
                        (source, sender.boot_id, payload, incarnation))
 
+        if incarnation is not None and profile.duplicate(self.seed, source, destination, state.sequence):
+            if state.pending >= profile.depth:
+                self._record("network_drop", source=source, destination=destination, reason="duplicate_overflow")
+                return
+            state.pending += 1
+            self._schedule(self.now_ns + delay_ns, destination, -1, 0, "packet",
+                           (source, sender.boot_id, payload, incarnation))
+
     def schedule_send(self, time_ns: int, source: int, destination: int,
                       payload: bytes, delay_ns: int) -> None:
         if destination not in self.nodes or destination == source or not isinstance(payload, bytes) or delay_ns < 0:
@@ -174,6 +184,7 @@ class VirtualECU:
         if kind == "reboot":
             self._invalidate_wire_ports(node_id)
             node.boot_count += 1
+            node.clock_epoch += 1
             node.boot_id = self._boot_id(node)
             node.running = True
             node.clock_offset_ns = 0
@@ -182,8 +193,11 @@ class VirtualECU:
         elif kind == "clock_step":
             previous_ns = self.source_time_ns(node_id)
             node.clock_offset_ns = data
+            node.clock_epoch += 1
+            self._invalidate_wire_ports(node_id)
+            self._refresh_recovery_links(node_id, restart=True)
             self._record("clock_step", node=node_id, previous_source_ns=previous_ns,
-                         source_ns=self.source_time_ns(node_id), offset_ns=data)
+                         source_ns=self.source_time_ns(node_id), offset_ns=data, epoch=node.clock_epoch)
         elif kind == "stop":
             self._invalidate_wire_ports(node_id)
             node.running = False

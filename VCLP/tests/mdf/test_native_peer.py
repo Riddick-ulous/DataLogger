@@ -26,6 +26,78 @@ FIXTURE = Path(__file__).resolve().parents[2] / "build/host/vclp_virtual_runtime
 
 @unittest.skipUnless(FIXTURE.is_file(), "build the native host fixture first")
 class NativePeer(unittest.TestCase):
+    def test_clock_discontinuity_resnapshots_native_input_and_records_both_epochs(self):
+        ecu = VirtualECU(73)
+        ecu.boot()
+        group = ((0, 1, 10, 0, int.from_bytes(pack("<d", 2), "little")),)
+        slots = {0: 10}
+        peer = VirtualWirePeer(1, 2, 1, 3, "catalog", "deployment", slots, group)
+        receiver = RecoveringReceiver(2, 3, 1, 3, "catalog", "deployment", slots)
+        ecu.attach_recovery_link(RecoveryLink(ecu, peer, receiver))
+        bridge = NativePeerInput(receiver, peer)
+        boot = ecu.nodes[1].boot_id
+        rows = []
+        locked = TimeStatus(UUID(int=1), 1, UUID(hex=boot), 1, "LOCKED", 100, 0)
+        clock = HostTimeCoordinator(ClockMapping(AffineMapping(locked, 0, 1000, 0)),
+                                    drift_bound_ppb=1_000_000)
+
+        with subprocess.Popen([FIXTURE], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as process:
+            def command(text):
+                process.stdin.write(text + "\n")
+                process.stdin.flush()
+                return process.stdout.readline().strip()
+
+            def sample(time):
+                ecu.run_until(time)
+                self.assertEqual(command(bridge.command(ecu)), "peer 0")
+                sample_line = command("2")
+                if sample_line == "drained":
+                    return None
+                self.assertTrue(sample_line.startswith("data "))
+                row = Observation.from_native_line(sample_line[5:])
+                self.assertEqual(process.stdout.readline().strip(), "drained")
+                rows.append(row)
+                return row
+
+            process.stdin.write(ecu.nodes[2].boot_id + "\n")
+            process.stdin.flush()
+            self.assertIsNotNone(sample(2))
+            ecu.run_until(9)
+            peer.publish(ecu, group)
+            self.assertEqual(sample(9).source_ns, 9)
+            peer.publish(ecu, group, delay_ns=12)
+            ecu.schedule_fault(10, 1, "clock_step", offset_ns=-10)
+            self.assertIsNone(sample(10))
+            self.assertIsNone(receiver.current)
+            clock.master_lost(10)
+            self.assertEqual(clock.observe(11)[1].quality, "PARTITIONED")
+            updated = sample(12)
+            self.assertEqual((updated.epoch, updated.source_ns, updated.quality), (2, 1, 17))
+            self.assertEqual(ecu.nodes[1].boot_id, boot)
+            clock.rejoin(AffineMapping(replace(locked, epoch=updated.epoch, last_sync_ns=12), 12, 1012, 0))
+            mapped, status = clock.observe(21)
+            self.assertEqual((mapped, status.epoch, status.quality), (1021, 2, "LOCKED"))
+            held = sample(21)
+            self.assertEqual((held.epoch, held.source_ns, held.source_seq),
+                             (updated.epoch, updated.source_ns, updated.source_seq))
+            self.assertTrue(any(event.get("outcome") == "peer_rejected" for event in ecu.trace))
+            process.stdin.write("3\n")
+            process.stdin.close()
+            self.assertEqual(process.wait(timeout=5), 0)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "recording"
+            writer = SegmentWriter(root, {1: "Derived"})
+            try:
+                self.assertTrue(writer.submit(Window(tuple(rows), end_ns=21)))
+            finally:
+                report = writer.close()
+            self.assertEqual(report["status"], "COMPLETE")
+            recording = mdfreader.Mdf(str(root / "segment_000000.mf4"))
+            self.assertEqual(recording.get_channel_data("Derived.SourceNs").tolist(), [1, 9, 1, 1])
+            self.assertEqual(recording.get_channel_data("Derived.Epoch").tolist(), [1, 1, 2, 2])
+            self.assertEqual(recording.get_channel_data("Derived.DispatchNs").tolist(), [2, 9, 12, 21])
+
     def test_native_task_and_recording_follow_resnapshot(self):
         for group in (False, True):
             with self.subTest(group=group):

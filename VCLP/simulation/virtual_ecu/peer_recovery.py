@@ -25,13 +25,13 @@ class VirtualWirePeer:
         node = model.nodes[self.source]
         header = Header(PacketType.EXT, 0, self.source + 1, self.destination + 1,
                         self.stream, self.generation, int(node.boot_id[:16], 16),
-                        self.sequence, node.boot_count, model.now_ns, len(self.records))
+                        self.sequence, node.clock_epoch, model.source_time_ns(self.source), len(self.records))
         return encode(header, self.records, self.slot_types)
 
     def respond(self, model, delay_ns, ticket):
         node = model.nodes[self.source]
         fields = [self.source + 1, self.destination + 1, self.stream, self.generation,
-                  int(node.boot_id[:16], 16), node.boot_count]
+                  int(node.boot_id[:16], 16), node.clock_epoch]
         hello = json.dumps([ticket, fields, self.catalog_hash, self.deployment_hash]).encode("ascii")
         model.send(self.source, self.destination, _HELLO + hello, delay_ns)
         model.send(self.source, self.destination, _SNAPSHOT + str(ticket).encode("ascii") + b" " + self._packet(model), delay_ns)
