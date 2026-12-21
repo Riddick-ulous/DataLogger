@@ -329,6 +329,18 @@ python -m simulation.virtual_ecu.reference_sil --build build/host --root /tmp/vc
 
 [Sprint 13 evidence](sn01-mvp-sprint13-linux.json)
 
+## Sprint 14 REG-14 increment
+
+| Criterion | Executed evidence | Remaining gap |
+|---|---|---|
+| WP1.11 / WP5.04 authored CAN TX | **HOST PASS.** Native C cyclic and event requests on four independent virtual buses. Independent Raw CAN MDF confirms Classical CAN and CAN FD payloads, standard and extended IDs, EDL/BRS/IDE, DLC, TX direction and exact logical timestamps. Ownership conflict, full queue, expired request, arbitration, bus-off and generation retirement were exercised. | Project Workspace exposes TX draft and build preview. Full connected GUI TX authoring and multiplexed TX qualification remain open. Physical CAN is a separate gate. |
+| WP3.07 / CAL-C and CAL-D scheduled Dataset activation | **HOST PASS.** Actual bank prepare, common logical boundary, mixed clock quality rejection, native release fence, lost acknowledgement reconciliation, previous Dataset restore and independent MDF/lookup readback. A partition and partial activation with RT-B restart exercised conservative outcomes. | Distributed Engineering/XCP control, coordinator restart, admitted target clock quality and combined stressed operation remain open. |
+| MVP-R19 / WP3.12 persistent recovery | **PARTIAL.** Existing prelinked System process SIGKILL regression and authored A → B → A plus in-process reconnect remain separate. The journal preserves immutable candidate and previous-good identities. | Authored RT ownership and fresh startup/release readback must survive System failure independently of the System process's pipes and cached observations. Actual SIGKILL with active recording, restart reconciliation and recovery remain open. |
+| MVP-R20 / WP1.04 and WP3.13 typed peer groups | **HOST PASS.** Builds admit Catalog-derived streams by direction and source cadence. Actual native 20/40 ms forwards and a 40 ms reverse dependency, UInt32 and Float64 data, a group-local sequence gap and resnapshot passed. | Full combined boot/generation, staleness and clock-quality fault campaign and physical timings remain open. |
+| WP5.06 / REG-14 combined operation | Functional authored CAN TX, calibration and peer group tests establish the individual paths. Selective prelinked REG-14 remains the reference for active download and 60/60-second logical triggering. | Single connected authored scenario with deployment restart, native RX/TX, calibration, simultaneous Measurement/Telemetry and active recording. Q4 sustained load, ARM/AMP, WCET, physical CAN and storage remain open. REG-14 remains **PARTIAL**. |
+
+[Sprint 14 evidence](sn01-mvp-sprint14-linux.json)
+
 ## Physical handoff and next vertical work
 
 The service boundary is the admitted Catalog, authenticated Engineering

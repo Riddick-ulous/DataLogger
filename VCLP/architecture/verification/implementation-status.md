@@ -1,5 +1,116 @@
 # Implementation status — Run 001
 
+## SN01 Sprint 14 — Distributed feature integration
+
+**HOST PASS — authored CAN TX.** A newly compiled split C project
+submitted cyclic and event-driven requests with the released Application
+ABI on four logical buses. The project admits one owner per message,
+bounds the request rate and queue, and retains passive operation as the
+default. The deterministic SIL test exercised bus-off, recovery,
+arbitration, full and expired queues, and retirement of queued requests
+after owner replacement. Independent Raw CAN MDF readback matched the
+directed frames, IDs, payloads, flags, DLC, and source and capture times.
+The generated encoders accept typed raw DBC fields for non-multiplexed
+TX messages.
+
+**HOST PASS — scheduled authored Calibration.** The existing journalled
+transaction service prepared separate native parameter banks. Both RT
+owners fenced releases at an admitted common logical boundary. Tests
+covered scalar, curve and map changes, loss of acknowledgement, a
+partition, partial activation and RT-B process loss before arming and
+after partial activation. Fresh native
+revision readback allowed reconciliation on surviving matching owners
+and previous Dataset restoration in a new transaction. Partial
+activation with changed boot stayed IN_DOUBT. Independent MDF
+readback verified 40 measurement observations and 25 lookup records
+with both Dataset revisions. Durable
+restart reconciliation of the calibration coordinator and physical
+clock admission remain open.
+
+**HOST PASS — independent typed peer groups.** Catalog-derived Store
+bindings carry independent 20 ms UInt32 and 40 ms Float64 streams from
+RT-A to RT-B, plus a 40 ms Float64 stream in the reverse direction. Both
+directions use existing ICD-04 HELLO and resnapshot. A sequence gap
+invalidated one stream and the unrelated streams stayed valid. Native
+task results verified the reverse input. The combined workload and
+physical throughput remain open.
+
+**PARTIAL — REG-14 and authored owner recovery.** Active recording during
+a System Owner SIGKILL of an authored deployment remains open (MVP-R19).
+The existing deployment service journals the target and verified
+manifest hashes. The authored adapter owns its participants' pipes and
+startup observations in the System process. The next increment must
+keep the RT control endpoints alive independently, persist the exact
+pending artifact and expected participant incarnation before activation,
+then reattach on restart and verify fresh native deployment generation,
+Dataset and committed task publications on both endpoints. Missing or
+conflicting readback retains IN_DOUBT. The prelinked System restart
+regression remains separately applicable. Multi-signal
+stimulation, distributed authored XCP/A2L and Q4 combined-load
+qualification remain open. R05 remains closed, Python remains the
+default recorder and remote authored activation remains fail-closed.
+
+### Qualification cadence
+
+| Level | Run when | What to keep |
+| --- | --- | --- |
+| Q1 | After each increment | Incremental build and directly affected functional tests, with source revision and elapsed times. |
+| Q2 | Before calling an integrated feature verified | Affected subsystem, downstream tests and connected SIL scenarios. Reuse an identified build and verified dependency artifacts. Expand scope when impact is uncertain. |
+| Q3 | At integration boundaries and before accepting changes to the ABI, scheduler, Store, core runtime, IPC or shared infrastructure | Run the existing clean pinned `ci/run_fl08.py` profile. Keep the two Python environments, both Central builds, the frozen Function Library and all existing suites. Record failures and unexecuted suites. |
+| Q4 | At dedicated workload qualification boundaries | Combine services and faults, and measure sustained offered and achieved load, queues, losses and time separately for logical and paced Host tests. Apply the original target acceptance gates. |
+
+`ci/run_host.py` records configure, build and CTest wall time separately.
+`ci/run_fl08.py` records the stage durations, pin checks, evidence
+generation, executed commands and omitted suites. Pin provisioning
+outside the runner is timed separately. A Q1 or Q2 pass covers only the
+tests executed. Run Q3 once per meaningful integration boundary and keep
+Q4 for workload and fault campaigns.
+
+From `VCLP/`, use the pinned MDF Python environment for the Q2 authored
+integration profile:
+
+```sh
+python -m unittest discover -s tests/sil -p 'test_authored*.py' -v
+python -m unittest discover -s tests/virtual_ecu -v
+python -m unittest discover -s tests/engineering -p 'test_distributed_authored_plan.py' -v
+```
+
+For Q3, supply the existing separate pinned FL and MDF/Qt interpreters,
+the pinned XCPlite checkout and the reference CDF DTD to
+`ci/run_fl08.py --out <new-directory-outside-repository>`. Offscreen Qt
+and both clean Central builds run under that profile.
+
+The corrected Q3 run passed on `8bad688ae852937a721a7b266ae1c9b9224fcf50`.
+It executed 26 CTest cases with Function Library, 21 without it,
+53 frozen-library tests and 193 Python tests, including
+52 pinned Engineering/Qt cases. Plan, policy,
+structured Calibration, admission, all three REG-16 paths and selective
+REG-14 passed. Selective REG-14 independently checked
+483 native observations and the complete logical
+60/60-second trigger window. The observed queue peak was 3 windows in
+this run. It is an OS-dependent measurement. All 88 frozen Function Library
+blobs matched and the XCPlite artifact matched the qualified hash.
+
+The first Q3 run stopped at the structured Calibration fault-injection
+test because its source match no longer found the activation statement.
+The repaired fixture still forces failure after the primary swap. It
+asserts IN_DOUBT, rejects reconciliation without native evidence and
+independently checks the incomplete MDF checkpoint. Both attempts are
+recorded in the evidence.
+
+The corrected Q3 used 289.3 s in the runner and
+23.0 s for separate dependency provisioning. Engineering
+test execution took 110.3 s, the two Central compile stages took
+36.2 s in total, and SIL took 49.8 s. Both Q3 attempts,
+including provisioning, used 534.9 s against 820.6 s of elapsed
+development windows (including Q1/Q2 and excluding work before the first
+commit). That comparison uses elapsed windows as a proxy for development
+effort. Apply Q1/Q2 between Q3 boundaries, with the full pinned Q3
+mandatory for shared runtime, ABI and IPC changes.
+
+[Sprint 14 evidence](sn01-mvp-sprint14-linux.json) ·
+[REG-14 matrix](sn01-mvp-readiness.md)
+
 ## SN01 Sprint 13 — Distributed authored execution
 
 **CONNECTED HOST PASS — initial split authored profile.** The Host build
