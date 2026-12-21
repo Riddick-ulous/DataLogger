@@ -1,0 +1,5 @@
+VERSION "1"
+BO_ 801 Body: 8 ECU
+ SG_ Demand : 8|8@1+ (0.25,1) [1|64.75] "" ECU
+BO_ 802 Brakes: 2 ECU
+ SG_ Pressure : 0|16@1+ (1,0) [0|65535] "" ECU

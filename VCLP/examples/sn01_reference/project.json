@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "project": "9c303eae-adc5-4765-abc8-e7bc6613c272",
+  "source": "control.c",
+  "dbc": "body.dbc",
+  "bus": 0,
+  "message": "Body",
+  "signal": "Demand",
+  "extra_rx": [
+    {"dbc": "body.dbc", "bus": 1, "message": "Brakes", "signal": "Pressure"},
+    {"dbc": "power.dbc", "bus": 2, "message": "Power", "signal": "Current"},
+    {"dbc": "power.dbc", "bus": 3, "message": "Auxiliary", "signal": "Level"}
+  ],
+  "core": 0,
+  "period_ns": 40000000,
+  "execution_budget_ns": 100000,
+  "rx_profile": {"signal_limit": 4, "max_age_ns": 2000000000, "invalidate_stale": true},
+  "gain": 2.0,
+  "parameters": [
+    {"token": "CURVE", "kind": "curve", "initial": {"x": [0, 8], "values": [0, 16]}}
+  ],
+  "applications": [
+    {
+      "core": 1,
+      "period_ns": 80000000,
+      "execution_budget_ns": 100000,
+      "source": "monitor.c",
+      "inputs": ["OUTPUT"],
+      "output": "Monitor.Load",
+      "outputs": [{"token": "TRIGGER", "name": "Monitor.Trigger", "kind": "bool"}],
+      "parameters": [
+        {"token": "MAP", "kind": "map", "initial": {"x": [0, 20], "y": [0, 2], "values": [[0, 2], [20, 22]]}}
+      ]
+    }
+  ],
+  "active_cell": true,
+  "log_interval_ns": 80000000,
+  "operation": {
+    "initial_dataset": "bundle",
+    "auto_record": {
+      "prefix": "sn01",
+      "record_lookups": true,
+      "retention": {"bytes": 67108864, "bytes_per_second": 524288, "event_slots": 2},
+      "trigger_rules": [
+        {"id": "load", "condition": "TRIGGER", "mode": "rising", "debounce_ns": 0, "holdoff_ns": 1000000000}
+      ]
+    }
+  },
+  "streaming": {"measurement_slots": 16, "measurement_cells": 256, "telemetry_streams": 2, "telemetry_channels": 8}
+}

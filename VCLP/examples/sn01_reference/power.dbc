@@ -1,0 +1,5 @@
+VERSION "1"
+BO_ 2147484512 Power: 12 ECU
+ SG_ Current : 64|8@1+ (1,0) [0|255] "" ECU
+BO_ 804 Auxiliary: 8 ECU
+ SG_ Level : 0|8@1+ (1,0) [0|255] "" ECU

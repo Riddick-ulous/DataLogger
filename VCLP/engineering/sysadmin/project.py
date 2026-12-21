@@ -49,7 +49,8 @@ def _run(arguments, directory):
     return result.stdout
 
 
-def build(project):
+def build(project, *, plan_only=False):
+    """Compile one authored definition; optionally stop before the Host compiler."""
     project = Path(project).resolve()
     spec = json.loads(project.read_text())
     if spec['schema'] != 1 or type(spec['core']) is not int or not 0 <= spec['core'] < 4:
@@ -156,7 +157,7 @@ def build(project):
                   (BANK_BYTES if primary_params else 64))
     resources = {'resources': demand, 'tasks': task_profiles(spec['core'], period, budget, applications)}
     admit_resources(resources)
-    directory = Path(mkdtemp(prefix='host-build-', dir=project.parent))
+    directory = Path(mkdtemp(prefix='project-plan-' if plan_only else 'host-build-', dir=project.parent))
     tokens = {name: 65536 | catalog.handle(identity).index for name, identity in ids.items()}
     tokens.update({token: 65536 | catalog.handle(item['object_id']).index
                    for token, item, _ in primary_params})
@@ -197,7 +198,7 @@ def build(project):
                 f'inline constexpr std::array<vclp::runtime::ParameterValue,{len(entries)}> {name}{{{{' +
                 ','.join(entries) + '}};\n')
 
-    aux_artifacts, aux_definitions, aux_specs, aux_links = [], [], [], []
+    aux_artifacts, aux_definitions, aux_specs, aux_compiles = [], [], [], []
     for index, (app, aux) in enumerate(zip(applications, auxiliaries), 1):
         tag = index + 1
         params = all_params[index - 1]
@@ -224,9 +225,39 @@ def build(project):
         app_source = application_sources[index - 1]
         compiler, standard = ('cc', '-std=c11') if app_source.suffix == '.c' else ('c++', '-std=c++20')
         obj = f'app{index}.o'
-        _run([compiler, standard, '-I', str(include), '-I', str(ROOT / 'contracts/abi'),
-              f'-Dvclp_get_app_v1={symbol}', '-c', str(app_source), '-o', obj], directory)
-        aux_links.append(obj)
+        aux_compiles.append([compiler, standard, '-I', str(include), '-I', str(ROOT / 'contracts/abi'),
+                             f'-Dvclp_get_app_v1={symbol}', '-c', str(app_source), '-o', obj])
+
+    descriptor = {
+        'schema': 1, 'can_tx': False, 'rx_profile': profile, 'independent_rx': True,
+        'parameter_bank': True, 'deferred_start': True, 'log_channel_limit': log_limit,
+        'operation': operation, 'active_cell': active_cell, 'outputs': primary_outputs,
+        'primary_core': spec['core'], 'streaming': streaming, 'applications': aux_artifacts,
+        'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings),
+    }
+    abi = {'major': 1, 'minor': 2 if layouts else 1}
+    if plan_only:
+        sources = []
+        for index, app_source in enumerate([source, *application_sources]):
+            include = directory / f'app{index}' if index else directory
+            relative = (include / f'source{app_source.suffix}').relative_to(directory)
+            (directory / relative).write_bytes(app_source.read_bytes())
+            sources.append({'source': relative.as_posix(), 'tokens': (include / 'project_tokens.h').relative_to(directory).as_posix(),
+                            'entry': f'project_application_{index}' if index else 'vclp_get_app_v1'})
+        documents = {
+            'catalog.json': catalog.export(), 'dataset.json': dataset.serialized,
+            'logging.json': canonical_bytes(logging), 'resources.json': canonical_bytes(resources),
+            'bindings.json': canonical_bytes({key: value for key, value in descriptor.items()
+                                             if key not in {'independent_rx', 'deferred_start', 'parameter_bank'}}),
+        }
+        for name, data in documents.items():
+            (directory / name).write_bytes(data)
+        files = {path.relative_to(directory).as_posix(): sha256(path.read_bytes()).hexdigest()
+                 for path in sorted(directory.rglob('*')) if path.is_file()}
+        plan = directory / 'project-plan.json'
+        plan.write_bytes(canonical_bytes({'schema': 1, 'project_id': str(namespace), 'abi': abi,
+                                          'applications': sources, 'sha256': files}))
+        return {'plan': str(plan)}
 
     def cpp_field(field):
         return 'vclp::can::Field{' + ','.join(str(field[key]).lower()
@@ -273,6 +304,9 @@ def build(project):
         ''.join(route_code) + '}\n' +
         'inline constexpr vclp::runtime::ParameterRevision project_revision{' +
         ','.join(map(str, bytes.fromhex(dataset.identity))) + '};\n')
+    for command in aux_compiles:
+        _run(command, directory)
+    aux_links = [command[-1] for command in aux_compiles]
     includes = ['-I', str(ROOT), '-I', str(ROOT / 'contracts/abi'), '-I', str(directory)]
     compiler, standard = ('cc', '-std=c11') if source.suffix == '.c' else ('c++', '-std=c++20')
     _run([compiler, standard, *includes, '-c', str(source), '-o', 'app.o'], directory)
@@ -287,11 +321,10 @@ def build(project):
         return 'sha256:' + digest
 
     firmware = artifact((directory / 'project-host').read_bytes())
-    configuration = canonical_bytes({'schema': 1, 'firmware': firmware, 'can_tx': False,
-                                     'rx_profile': profile, 'independent_rx': True, 'parameter_bank': True, 'deferred_start': True, 'log_channel_limit': log_limit, 'operation': operation, 'active_cell': active_cell, 'outputs': primary_outputs, 'primary_core': spec['core'], 'streaming': streaming, 'applications': aux_artifacts, 'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
+    configuration = canonical_bytes(descriptor | {'firmware': firmware})
     (directory / 'project-config.json').write_bytes(configuration)
     definition = {'project_id': str(namespace), 'variant_id': str(uuid5(namespace, 'host-passive')),
-                  'hardware_profile': 'SN01-HOST-LOCAL', 'abi': {'major': 1, 'minor': 2 if layouts else 1},
+                  'hardware_profile': 'SN01-HOST-LOCAL', 'abi': abi,
                   'catalog_hash': artifact(catalog.export()), 'dataset': artifact(dataset.serialized),
                   'logging': artifact(canonical_bytes(logging)), 'resources': artifact(canonical_bytes(resources)),
                   'components': {'RT_A' if spec['core'] < 2 else 'RT_B': {

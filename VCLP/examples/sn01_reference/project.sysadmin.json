@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "name": "SN01 reference",
+  "application": "SysAdmin",
+  "geometry": "",
+  "docks": "",
+  "displays": [
+    {
+      "id": "b0703df2-797d-5999-891f-bc08083004c3",
+      "kind": "Table",
+      "title": "SN01 inputs and native outputs",
+      "bindings": [
+        "2b03ecdf-d2ef-523b-9ee7-c03573d27e19",
+        "2af4af63-3f8d-5f02-93b6-ea8c7b7c7c67",
+        "317a8157-e402-5d94-8c5f-504428b71ec5",
+        "83180c49-18cb-5a1c-bfff-60ebf5736510",
+        "3a7bdb45-a478-5511-b1cb-d3ceccf2c945",
+        "59cd3166-d6da-529f-b0d2-6b7704542951",
+        "37544318-51ff-563d-b2e3-2bccd96f3368"
+      ],
+      "interval_ms": 0,
+      "gauge_min": 0,
+      "gauge_max": 100
+    }
+  ]
+}

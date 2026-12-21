@@ -1,0 +1,13 @@
+{
+  "frames": [
+    {"bus": 0, "id": 801, "dlc": 8, "flags": 0, "payload": "0204000000000000"},
+    {"bus": 1, "id": 802, "dlc": 2, "flags": 0, "payload": "2301"},
+    {"bus": 2, "id": 864, "dlc": 9, "flags": 5, "payload": "00000000000000002a000000"},
+    {"bus": 3, "id": 804, "dlc": 8, "flags": 0, "payload": "0c00000000000000"}
+  ],
+  "can": {"CAN.Input": 2.0, "CAN.Input2": 291.0, "CAN.Input3": 42.0, "CAN.Input4": 12.0},
+  "stock": {"App.Output": 8.0, "Monitor.Load": 9.0, "Monitor.Trigger": false},
+  "tuned_gain": 3.0,
+  "tuned": {"App.Output": 12.0, "Monitor.Load": 13.0, "Monitor.Trigger": true},
+  "map_result_tuned": 13.0
+}
