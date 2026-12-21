@@ -1,13 +1,32 @@
 """Virtual control-carrier adapter for HELLO and automatic snapshot recovery."""
 import json
 
-from contracts.wire.format import Header, PacketType
+from contracts.wire.format import HEADER, Header, PacketType
 from core.wire.codec import Session, encode
 
 _MARKER = b"SIM_CTL:"
 _REQUEST = _MARKER + b"REQUEST "
 _HELLO = _MARKER + b"HELLO "
 _SNAPSHOT = _MARKER + b"SNAPSHOT "
+
+
+def recovery_route(source, destination, payload):
+    """Select a stream without replacing its negotiated ICD-04 checks."""
+    for control in (_REQUEST, _HELLO, _SNAPSHOT):
+        if payload.startswith(control):
+            stream, separator, body = payload[len(control):].partition(b' ')
+            if not separator or not stream.isdigit() or len(stream) > 5:
+                raise ValueError('Malformed SIL recovery stream selector')
+            if control == _REQUEST:
+                return (destination, source, int(stream)), control + body
+            return (source, destination, int(stream)), control + body
+    if len(payload) < HEADER.size or not payload.startswith(b'VCLP'):
+        raise ValueError('No ICD-04 recovery stream in payload')
+    return (source, destination, HEADER.unpack_from(payload)[7]), payload
+
+
+def carrier(control, stream, body):
+    return control + str(stream).encode('ascii') + b' ' + body
 
 
 class VirtualWirePeer:
@@ -35,8 +54,10 @@ class VirtualWirePeer:
         fields = [self.source + 1, self.destination + 1, self.stream, self.generation,
                   int(node.boot_id[:16], 16), node.clock_epoch]
         hello = json.dumps([ticket, fields, self.catalog_hash, self.deployment_hash]).encode("ascii")
-        model.send(self.source, self.destination, _HELLO + hello, delay_ns)
-        model.send(self.source, self.destination, _SNAPSHOT + str(ticket).encode("ascii") + b" " + self._packet(model), delay_ns)
+        model.send(self.source, self.destination, carrier(_HELLO, self.stream, hello), delay_ns)
+        model.send(self.source, self.destination,
+                   carrier(_SNAPSHOT, self.stream, str(ticket).encode("ascii") + b" " + self._packet(model)),
+                   delay_ns)
 
     def publish(self, model, records, delay_ns=0, *, base_time_ns=None):
         self.records = tuple(records)
@@ -62,7 +83,7 @@ class RecoveryLink:
             self._ticket += 1
             self._pending = self._ticket
             model.send(peer.destination, peer.source,
-                       _REQUEST + str(self._ticket).encode("ascii"), self.delay_ns)
+                       carrier(_REQUEST, peer.stream, str(self._ticket).encode("ascii")), self.delay_ns)
 
     def invalidate(self):
         self.receiver.invalidate()

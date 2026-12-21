@@ -76,3 +76,26 @@ class RemoteRecovery(unittest.TestCase):
         self.assertTrue(any(event.get("outcome") == "peer_control_stale" for event in self.ecu.trace))
         self.ecu.run_until(4)
         self.assertIsNotNone(self.receiver.current)
+
+    def test_multiple_streams_and_reverse_direction_recover_independently(self):
+        def attach(source, destination, stream, slot):
+            types, records = {slot: 10}, ((slot, 1, 10, 0, 3),)
+            sender = VirtualWirePeer(source, destination, stream, 9, "catalog", "deployment", types, records)
+            receiver = RecoveringReceiver(source + 1, destination + 1, stream, 9, "catalog", "deployment", types)
+            self.ecu.attach_recovery_link(RecoveryLink(self.ecu, sender, receiver))
+            return sender, receiver
+
+        slow, slow_rx = attach(1, 2, 2, 8)
+        reverse, reverse_rx = attach(2, 1, 1, 10)
+        self.ecu.run_until(2)
+        for receiver in (self.receiver, slow_rx, reverse_rx):
+            self.assertIsNotNone(receiver.current)
+        self.sender.sequence = 0
+        self.sender.publish(self.ecu, self.group)
+        slow.publish(self.ecu, slow.records)
+        reverse.publish(self.ecu, reverse.records)
+        self.ecu.run_until(2)
+        self.assertIsNone(self.receiver.current)
+        self.assertEqual([receiver.current[0].sequence for receiver in (slow_rx, reverse_rx)], [0, 0])
+        self.ecu.run_until(4)
+        self.assertEqual(self.receiver.current[0].sequence, 1)

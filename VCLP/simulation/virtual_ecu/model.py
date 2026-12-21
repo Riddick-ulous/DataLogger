@@ -5,6 +5,7 @@ import hashlib
 import heapq
 
 from core.wire.codec import Receiver
+from simulation.virtual_ecu.peer_recovery import recovery_route
 from simulation.transports.network import NetworkLink, NetworkProfile
 
 
@@ -152,14 +153,15 @@ class VirtualECU:
         a, b = link.peer.source, link.peer.destination
         if a == b or a not in self.nodes or b not in self.nodes:
             raise ValueError("invalid recovery endpoints")
-        if (a, b) in self._recovery_links or (b, a) in self._recovery_links:
-            raise ValueError("recovery endpoints already assigned")
-        self._recovery_links[a, b] = self._recovery_links[b, a] = link
+        key = a, b, link.peer.stream
+        if key in self._recovery_links or len(self._recovery_links) >= 64:
+            raise ValueError("recovery stream already assigned or limit reached")
+        self._recovery_links[key] = link
         link.request()
 
     def _refresh_recovery_links(self, node_id, *, restart=False):
-        for (src, dst), link in self._recovery_links.items():
-            if src == link.peer.source and node_id in (src, dst):
+        for (src, dst, _), link in self._recovery_links.items():
+            if node_id in (src, dst):
                 link.invalidate()
                 if restart:
                     link.request()
@@ -210,11 +212,11 @@ class VirtualECU:
                 state.incarnation += 1
             self._links[endpoints] = is_up
             self._record(kind, node=node_id, peer=data)
-            recovery = self._recovery_links.get((node_id, data))
-            if recovery:
-                recovery.invalidate()
-                if kind == "link_up":
-                    recovery.request()
+            for (source, destination, _), recovery in self._recovery_links.items():
+                if endpoints in ((source, destination), (destination, source)):
+                    recovery.invalidate()
+                    if kind == "link_up":
+                        recovery.request()
         elif kind == "task":
             self._record("task" if node.running else "task_skipped",
                          node=node_id, core=core, task=task)
@@ -256,10 +258,14 @@ class VirtualECU:
                         outcome = "wire_reject"
                         self._record("wire_error", source=source, destination=node_id,
                                      reason=str(error))
-            recovery = self._recovery_links.get((source, node_id))
-            if recovery and outcome == "delivered":
+            recovery_pair = any((source, node_id) in ((a, b), (b, a)) for a, b, _ in self._recovery_links)
+            if recovery_pair and outcome == "delivered":
                 try:
-                    outcome = recovery.deliver(source, payload, source_boot)
+                    route, routed = recovery_route(source, node_id, payload)
+                    recovery = self._recovery_links.get(route)
+                    if recovery is None:
+                        raise ValueError("No admitted recovery stream")
+                    outcome = recovery.deliver(source, routed, source_boot)
                 except (ValueError, TypeError) as error:
                     outcome = "peer_rejected"
                     self._record("peer_error", source=source, destination=node_id,
