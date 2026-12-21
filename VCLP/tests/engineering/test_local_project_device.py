@@ -809,6 +809,18 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                 self.assertEqual(datasets['working'], tuned)
                 self.assertEqual(datasets['named'], {'stock': stock, 'tuned': tuned})
                 self.assertTrue({stock, tuned} <= set(datasets['history']))
+                exported = client.call('dataset-export-cdf', target='stock')
+                self.assertEqual(exported['revision'], stock)
+                with Client(restarted['endpoint']) as reader:
+                    reader.hello(restarted, keys['reader'])
+                    self.assertEqual(reader.call('dataset-export-cdf', target='working')['revision'], tuned)
+                    with self.assertRaises(RemoteError):
+                        reader.call('dataset-import-cdf', name='cdf-stock', base=tuned, hex=exported['hex'])
+                with self.assertRaisesRegex(RemoteError, 'Working calibration changed'):
+                    client.call('dataset-import-cdf', name='cdf-stock', base=stock, hex=exported['hex'])
+                imported = client.call('dataset-import-cdf', name='cdf-stock', base=tuned, hex=exported['hex'])
+                self.assertEqual(imported, {'revision': stock, 'working': tuned})
+                self.assertEqual(client.call('dataset-list')['named']['cdf-stock'], stock)
                 with self.assertRaisesRegex(RemoteError, 'outside this session'):
                     client.call('outcome', tx=tx)
                 client.call('record-start', name='restarted')

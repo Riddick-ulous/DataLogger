@@ -15,6 +15,7 @@ from time import monotonic_ns
 from uuid import UUID, uuid4
 
 from core.can.frame import CanFrame
+from core.datasets.cdf import export_cdf, import_cdf
 from core.diagnostics.core_samples import core_samples
 from engineering.cli.__main__ import open_host
 from engineering.cli.deployment import dispatch as deploy_dispatch, StaleGeneration
@@ -36,6 +37,7 @@ WRITES = frozenset({"calibration-reconcile", "calibration-patch", "cell", "scala
                     "record-start", "record-stop", "record-trigger", "record-release", "stim-start", "stim-stop"})
 LIMIT = 64 * 1024
 LEASE_NS = 60_000_000_000
+MAX_INLINE_CDF = 24 * 1024
 
 
 def json_value(value):
@@ -283,6 +285,28 @@ class HostService:
                 raise ValueError('Working calibration changed or requires reconciliation')
             self.datasets.freeze(request['name'], active)
             return active.identity
+        if command in {'dataset-export-cdf', 'dataset-import-cdf'}:
+            active = host.service.active
+            catalog = host.service.catalog
+            if command == 'dataset-export-cdf':
+                session._check('read', 'dataset')
+                revision = (active if request['target'] == 'working' else
+                            self.datasets.load(request['target'], host.service.history))
+                content = export_cdf(catalog, revision)
+                if len(content) > MAX_INLINE_CDF:
+                    raise ValueError('CDF exceeds the admitted inline Engineering transfer')
+                return {'revision': revision.identity, 'hex': content.hex()}
+            session._check('stage', 'dataset')
+            if request['base'] != active.identity or host.service.fault:
+                raise ValueError('Working calibration changed or requires reconciliation')
+            payload = request['hex']
+            if not isinstance(payload, str) or len(payload) > 2 * MAX_INLINE_CDF:
+                raise ValueError('CDF exceeds the admitted inline Engineering transfer')
+            revision = import_cdf(catalog, bytes.fromhex(payload), max_bytes=MAX_INLINE_CDF)
+            if json.loads(revision.serialized)['parameters'].keys() != json.loads(active.serialized)['parameters'].keys():
+                raise ValueError('CDF does not cover the active deployment parameter set')
+            self.datasets.freeze(request['name'], revision)
+            return {'revision': revision.identity, 'working': active.identity}
         if command in ('dataset-compare', 'dataset-restore', 'dataset-merge'):
             session._check('read', 'dataset')
             active = host.service.active
