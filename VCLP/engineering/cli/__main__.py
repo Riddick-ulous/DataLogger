@@ -59,6 +59,8 @@ class HostClient:
         self.native_writer = native_writer
         self.native_can_writer = native_can_writer
         self.record_rows = []
+        self.recorded_lookups = []
+        self.record_lookups = False
         self.record_raw = []
         self.can_observer = None
         self.logging_capture = None
@@ -171,7 +173,9 @@ class HostClient:
                 events, self.calibration_window = self.calibration_window, None
                 window = None
                 if events:
-                    window = Window(tuple(self.record_rows), tuple(self.record_raw), events=tuple(events), end_ns=now)
+                    window = Window(tuple(self.record_rows), tuple(self.record_raw), events=tuple(events),
+                                    lookups=tuple(self.recorded_lookups), end_ns=now)
+                    self.recorded_lookups.clear()
                     self.record_rows.clear()
                     self.record_raw.clear()
                 writer.finish_calibration(window)
@@ -266,6 +270,9 @@ class HostClient:
             return {"status": "OPEN", "backend": "native"}
         if backend != "python":
             raise ValueError("unknown recording backend")
+        record_lookups = args.get('record_lookups', False)
+        if type(record_lookups) is not bool or record_lookups and not getattr(self.bank, 'active_cell', False):
+            raise ValueError('Lookup recording requires admitted Active Cell support')
         retention = None
         if 'retention' in args:
             if 'logging_table' not in args:
@@ -279,6 +286,8 @@ class HostClient:
         context = {'boot': self.boot, 'catalog_generation': self.acquisition.incarnation[1], 'started_ns': self.tick}
         if (deployment_id := getattr(self.bank, 'deployment_id', None)) is not None:
             context['deployment_id'] = deployment_id
+        if record_lookups:
+            context['record_lookups'] = True
         if self.sil_transport is not None:
             context['virtual_can_seed'] = self.sil_transport.seed
         if 'logging_table' in args:
@@ -320,6 +329,7 @@ class HostClient:
                 self.acquisition.close(self.recorder)
                 self.recorder = None
             raise
+        self.record_lookups = record_lookups
         self.logging_capture = logging
         self.trigger_rules = rules
         self.trigger_rejections = 0
@@ -333,13 +343,14 @@ class HostClient:
         return {"status": "OPEN"}
 
     def flush_recording(self):
-        if self.record_rows or self.record_raw:
-            rows, raw = tuple(self.record_rows), tuple(self.record_raw)
+        if self.record_rows or self.record_raw or self.recorded_lookups:
+            rows, raw, lookups = tuple(self.record_rows), tuple(self.record_raw), tuple(self.recorded_lookups)
             self.record_rows.clear()
             self.record_raw.clear()
+            self.recorded_lookups.clear()
             last = max((row.capture_ns if row.capture_ns is not None else row.dispatch_ns for row in rows), default=0)
-            end = max(last, raw[-1].rx_ns if raw else 0)
-            self.writer.submit(Window(rows, raw, end_ns=end))
+            end = max(last, raw[-1].rx_ns if raw else 0, lookups[-1][0] if lookups else 0)
+            self.writer.submit(Window(rows, raw, end_ns=end, lookups=lookups))
 
     def _stop_group(self, group, *, invalidated=False):
         session, token, _ = self.record_groups.pop(group)
@@ -546,6 +557,31 @@ class HostClient:
             if len(self.record_rows) >= 8:
                 self.flush_recording()
 
+    def publish_lookup(self, row, binding, ordinal, status, payload):
+        revision, x, y, tx, ty, result, xlo, xhi, ylo, yhi, flags, instance = unpack(
+            "<32s5d6I", payload)
+        trace = {"revision": revision.hex(), "x": x, "y": y, "weights": [tx, ty],
+                 "result": result, "cells": [xlo, xhi, ylo, yhi], "flags": flags,
+                 "instance": instance, "binding": int(binding), "ordinal": int(ordinal),
+                 "release": row.release, "status": int(status)}
+        trace.update(boot=row.boot.hex(), generation=row.generation, epoch=row.epoch,
+                     domain=row.domain, node=row.node, core=row.core, task=row.task,
+                     source_ns=row.dispatch_ns)
+        key = (trace['binding'], trace['instance'])
+        if key in self.latest_lookups or len(self.latest_lookups) < 64:
+            self.latest_lookups[key] = trace
+        self.acquisition.publish((row.boot.hex(), row.generation), self.diagnostic,
+                                 row.dispatch_ns, trace, now_ns=self.tick)
+        point = {key: trace[key] for key in ("revision", "x", "y", "result", "instance",
+                                             "binding", "ordinal", "release", "status")}
+        self.acquisition.publish((row.boot.hex(), row.generation), self.operating_point,
+                                 row.dispatch_ns, point, now_ns=self.tick)
+        if self.writer is not None and self.record_lookups:
+            self.recorded_lookups.append((row.dispatch_ns, int(binding), int(ordinal),
+                                          int(status), row.release, payload))
+            if len(self.recorded_lookups) >= 128:
+                self.flush_recording()
+
     def _drain_committed(self, origin=None):
         self.bank.send("2")
         tag, _, raw = self.bank.reply().partition(" ")
@@ -566,24 +602,7 @@ class HostClient:
             if len(fields) != 5 or fields[0] != "trace":
                 raise RuntimeError("native trace drain failed")
             _, binding, ordinal, status, raw = fields
-            revision, x, y, tx, ty, result, xlo, xhi, ylo, yhi, flags, instance = unpack(
-                "<32s5d6I", bytes.fromhex(raw))
-            trace = {"revision": revision.hex(), "x": x, "y": y, "weights": [tx, ty],
-                     "result": result, "cells": [xlo, xhi, ylo, yhi], "flags": flags,
-                     "instance": instance, "binding": int(binding), "ordinal": int(ordinal),
-                     "release": row.release, "status": int(status)}
-            trace.update(boot=row.boot.hex(), generation=row.generation, epoch=row.epoch,
-                         domain=row.domain, node=row.node, core=row.core, task=row.task,
-                         source_ns=row.dispatch_ns)
-            key = (trace['binding'], trace['instance'])
-            if key in self.latest_lookups or len(self.latest_lookups) < 64:
-                self.latest_lookups[key] = trace
-            self.acquisition.publish((row.boot.hex(), row.generation), self.diagnostic,
-                                     row.dispatch_ns, trace, now_ns=self.tick)
-            point = {key: trace[key] for key in ("revision", "x", "y", "result", "instance",
-                                                 "binding", "ordinal", "release", "status")}
-            self.acquisition.publish((row.boot.hex(), row.generation), self.operating_point,
-                                     row.dispatch_ns, point, now_ns=self.tick)
+            self.publish_lookup(row, binding, ordinal, status, bytes.fromhex(raw))
         if self.native_recording:
             self.native_recording.sample_core(self.tick)
             self.native_recording.publish_ready()

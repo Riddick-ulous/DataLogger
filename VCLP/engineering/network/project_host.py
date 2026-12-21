@@ -121,6 +121,12 @@ class LocalProjectHost(HostClient):
                                          sample.source_ns, sample, now_ns=self.tick)
             if frame is not None:
                 self.capture_rx(bus, frame, self.tick)
+            drops, traces = self.bank.lookups(self.last_samples)
+            self.trace_losses += drops
+            if drops and self.writer is not None and self.record_lookups:
+                self.writer.fail_input(RuntimeError('Native Active Cell trace capacity exhausted'))
+            for source, token, ordinal, payload in traces:
+                self.publish_lookup(source, token, ordinal, 0, payload)
             self._publish_committed(row, inputs)
             return row.commit
         if cmd == 'record-start':

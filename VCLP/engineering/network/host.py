@@ -374,7 +374,7 @@ class HostService:
             path = self.root / "recordings" / name
             if path.exists() or path.is_symlink():
                 raise ValueError("recording name already exists")
-            request = {"path": str(path), **{key: request[key] for key in ("logging_table", "retention", "trigger_rules") if key in request}}
+            request = {"path": str(path), **{key: request[key] for key in ("logging_table", "retention", "trigger_rules", "record_lookups") if key in request}}
         if command in {'calibration-patch', 'cell', 'scalar', 'calibration-rollback'}:
             context = self.calibration_context()
             identity = str(UUID(transaction))

@@ -61,6 +61,9 @@ def build(project):
     if type(budget) is not int or not 1 <= budget <= period:
         raise ValueError('Declared execution budget must fit within the task period')
     source = source_file(project.parent, spec['source'])
+    active_cell = spec.get('active_cell', False)
+    if type(active_cell) is not bool:
+        raise ValueError('Active Cell admission must be Boolean')
     streaming = streaming_profile(spec.get('streaming', {}))
     profile = validate_rx_profile({
         'signal_limit': DEFAULT_RX_SIGNALS, 'max_age_ns': period, 'invalidate_stale': False,
@@ -124,6 +127,8 @@ def build(project):
         for key, name, owner, kind, source_key, capabilities in selected
     ] + parameter_objects, {'1': 'scalar'}, 1)
     layouts = structured_layouts(parameter_objects)
+    if active_cell and not layouts:
+        raise ValueError('Active Cell requires a structured parameter binding')
     values = {item['object_id']: value for _, item, value in [*primary_params, *sum(all_params, [])]}
     dataset = Dataset.create(catalog, {ids['GAIN']: spec['gain'], **values})
     parameter_ids = [ids['GAIN'], *(item['object_id'] for _, item, _ in primary_params)]
@@ -141,7 +146,8 @@ def build(project):
         for key in log_channels]}
     log_limit = log_channel_limit(spec.get('log_channel_limit', DEFAULT_LOG_CHANNELS))
     LoggingTable.compile(logging, catalog, channel_limit=log_limit, rate_limit=256)
-    operation = compile_operation(spec.get('operation', {}), catalog, {key: ids[key] for key in output_names})
+    operation = compile_operation(spec.get('operation', {}), catalog, {key: ids[key] for key in output_names},
+                                  active_cell=active_cell)
     demand = dict.fromkeys(RESOURCES, 0)
     demand.update(stack_bytes=4096 * (1 + len(applications)), signal_store_bytes=(len(ids) + len(parameter_objects)) * 64,
                   recording_queue_bytes=8192, measurement_slots=len(output_names),
@@ -154,7 +160,8 @@ def build(project):
     tokens = {name: 65536 | catalog.handle(identity).index for name, identity in ids.items()}
     tokens.update({token: 65536 | catalog.handle(item['object_id']).index
                    for token, item, _ in primary_params})
-    (directory / 'project_tokens.h').write_text('#pragma once\n' + ''.join(
+    header = f'#pragma once\n#define PROJECT_LOOKUP_INSTANCE {int(active_cell)}u\n'
+    (directory / 'project_tokens.h').write_text(header + ''.join(
         f'#define PROJECT_{name} {token}u\n' for name, token in tokens.items()))
     def cpp_bindings(name, definition):
         by_slot = {row['token'] & 65535: row for row in definition['bindings']}
@@ -168,6 +175,7 @@ def build(project):
                       ('token', 'type', 'readable', 'writable', 'allow_nan', 'allow_inf', 'parameter')]
             if layout := row.get('structured'):
                 fields.extend(str(layout[key]).lower() for key in ('kind', 'max_x', 'max_y', 'full_copy', 'fixed'))
+                fields.append('1' if active_cell else '0')
             rendered.append('{' + ','.join(fields) + '}')
         return 'inline constexpr Binding ' + name + '[]{\n' + ',\n'.join(rendered) + '};\n'
 
@@ -201,7 +209,7 @@ def build(project):
         aux_artifacts.append(app | {'bindings': definition})
         include = directory / f'app{index}'
         include.mkdir()
-        (include / 'project_tokens.h').write_text('#pragma once\n' +
+        (include / 'project_tokens.h').write_text(header +
             f'#define PROJECT_TASK_ID {9 + index}u\n' +
             ''.join(f'#define PROJECT_{key} {(tag << 16) | catalog.handle(ids[key]).index}u\n'
                     for key in [*app['inputs'], *outputs]) +
@@ -244,6 +252,7 @@ def build(project):
     flags = int(first.extended) | (4 if first.fd else 0)
 
     (directory / 'project_bindings.hpp').write_text(
+        f'inline constexpr unsigned project_trace_records = {4 if active_cell else 0};\n' +
         'using vclp::runtime::Binding;\n' + cpp_bindings('project_bindings', json.loads(bindings)) +
         cpp_parameters('project_parameters', json.loads(bindings)) +
         ''.join(aux_definitions) + f'inline constexpr std::array<ProjectAppSpec,{len(aux_specs)}> project_aux_specs{{{{' +
@@ -279,7 +288,7 @@ def build(project):
 
     firmware = artifact((directory / 'project-host').read_bytes())
     configuration = canonical_bytes({'schema': 1, 'firmware': firmware, 'can_tx': False,
-                                     'rx_profile': profile, 'independent_rx': True, 'parameter_bank': True, 'deferred_start': True, 'log_channel_limit': log_limit, 'operation': operation, 'outputs': primary_outputs, 'primary_core': spec['core'], 'streaming': streaming, 'applications': aux_artifacts, 'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
+                                     'rx_profile': profile, 'independent_rx': True, 'parameter_bank': True, 'deferred_start': True, 'log_channel_limit': log_limit, 'operation': operation, 'active_cell': active_cell, 'outputs': primary_outputs, 'primary_core': spec['core'], 'streaming': streaming, 'applications': aux_artifacts, 'rx_route': routes[0], 'extra_rx': routes[1:], 'bindings': json.loads(bindings)})
     (directory / 'project-config.json').write_bytes(configuration)
     definition = {'project_id': str(namespace), 'variant_id': str(uuid5(namespace, 'host-passive')),
                   'hardware_profile': 'SN01-HOST-LOCAL', 'abi': {'major': 1, 'minor': 2 if layouts else 1},

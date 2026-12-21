@@ -37,6 +37,12 @@ class ProjectProcess:
             for row in artifact['bindings'] if row['parameter']
         ]
         self.bindings = [row for row in self.parameter_bindings if 'structured' in row]
+        self.active_cell = configuration.get('active_cell', False)
+        self.trace_bindings = {
+            binding['token']: 9 + index
+            for index, artifact in enumerate([configuration, *configuration.get('applications', [])])
+            for binding in artifact['bindings']['bindings'] if 'structured' in binding
+        }
         self.input_slots = {row['object_id']: row['token'] & 0xFFFF
                             for row in configuration['bindings']['bindings'] if row['readable']}
         self.record_outputs = {row['object_id']: row['token'] & 0xFFFF
@@ -96,6 +102,30 @@ class ProjectProcess:
         if not expected <= inputs_seen <= expected | self.application_slots.keys():
             raise RuntimeError('Native project input snapshot differs from admitted bindings')
         return output, inputs
+
+    def lookups(self, rows):
+        if not self.active_cell:
+            return 0, ()
+        sources = {row.task: row for row in rows if row.task}
+        kind, *items = self.request('lookups').split('|')
+        if kind != 'lookups' or len(items) > 5 * len(sources):
+            raise RuntimeError('Native project trace admission exceeded')
+        drops, traces = 0, []
+        for item in items:
+            task, binding, *fields = item.split(',')
+            row = sources.get(int(task))
+            if row is None:
+                raise RuntimeError('Native project trace has no current commit')
+            if not fields:
+                drops += int(binding)
+                continue
+            ordinal, image = fields
+            token, payload = int(binding), bytes.fromhex(image)
+            if (self.trace_bindings.get(token) != row.task or len(payload) != 96
+                    or payload[:32] != row.parameter_revision):
+                raise RuntimeError('Native project trace differs from its admitted binding or revision')
+            traces.append((row, token, int(ordinal), payload))
+        return drops, traces
 
     def receive(self, bus, identifier, payload, flags, stamp):
         if self.request(f'rx {bus} {identifier} {flags} {stamp} {payload.hex()}') != 'rx 0':
@@ -194,6 +224,9 @@ def inspect_project_bundle(manifest, directory):
             row['kind'] == 'parameter' and row['type']['kind'] != 'f64' for row in additional)):
         raise ValueError('Host project requires the admitted CAN inputs, outputs and parameters')
     layouts = structured_layouts(additional)
+    active_cell = configuration.get('active_cell', False)
+    if type(active_cell) is not bool or active_cell and not layouts:
+        raise ValueError('Invalid Active Cell admission')
     if manifest.abi != ((1, 2) if layouts else (1, 1)):
         raise ValueError('Authored calibration ABI differs from the admitted profile')
     parameters = {owner: [row['object_id'] for row in additional if row['owner'] == owner] for owner in owners}
@@ -241,7 +274,7 @@ def inspect_project_bundle(manifest, directory):
     exports = {item['object_id']: item['token'] & 0xFFFF
                for group in [configuration, *artifacts] for item in group['bindings']['bindings']
                if item['writable']}
-    validate_operation(configuration.get('operation', {}), catalog, exports)
+    validate_operation(configuration.get('operation', {}), catalog, exports, active_cell=active_cell)
     return ProjectConfiguration(catalog, dataset, gain, configuration, logging, period)
 
 

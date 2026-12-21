@@ -605,7 +605,7 @@ static vclp_status_t step(vclp_ctx_t* ctx) {{
     vclp_value_t input = {{0}}, value = {{0}};
     double signal, lookup, bias, cell, axis;
     if (api->read(ctx, PROJECT_{input_name}, &input) != VCLP_OK ||
-        api->param_lookup(ctx, PROJECT_TABLE, {x}, {y}, 0, &lookup) != VCLP_OK ||
+        api->param_lookup(ctx, PROJECT_TABLE, {x}, {y}, PROJECT_LOOKUP_INSTANCE, &lookup) != VCLP_OK ||
         api->param_read(ctx, PROJECT_BIAS, &bias, sizeof(bias)) != VCLP_OK ||
         api->param_part(ctx, PROJECT_TABLE, 1, 1, 0, &axis, sizeof(axis)) != VCLP_OK ||
         api->param_part(ctx, PROJECT_TABLE, 3, 0, {iy}, &cell, sizeof(cell)) != VCLP_OK)
@@ -633,6 +633,7 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
             config = json.loads(project.read_bytes())
             config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
                           message='Intel', signal='Value', period_ns=40_000_000, log_interval_ns=40_000_000,
+                          active_cell=True,
                           outputs=[{'token': 'DETAIL', 'name': 'App.Detail', 'kind': 'f64'}],
                           streaming={'measurement_slots': 4, 'measurement_cells': 128,
                                      'telemetry_streams': 1, 'telemetry_channels': 1},
@@ -664,7 +665,7 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                     client.call('subscribe', object_id=objects[name], depth=32)
                 with self.assertRaisesRegex(RemoteError, 'Measurement subscription budget'):
                     client.call('subscribe', object_id=objects['CAN.Input'])
-                client.call('record-start', name='structured')
+                client.call('record-start', name='structured', record_lookups=True)
 
                 def bank():
                     return client.call('dataset-list')['working']
@@ -688,9 +689,17 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                     self.assertEqual(client.call('activate', tx=tx), 'APPLIED')
                     return bank()
 
+                def expect_lookup(name, revision, coordinates, cells, weights, result):
+                    lookups = client.call('calibration-view', object=objects[name])['lookups']
+                    match, = [item for item in lookups if item['revision'] == revision]
+                    self.assertEqual((match['x'], match['y']), coordinates)
+                    self.assertEqual((match['cells'], match['weights'], match['result']), (cells, weights, result))
+
                 stock = bank()
                 client.call('dataset-freeze', name='stock', base=stock)
                 rows = observe((5, 4, 17, 4), stock)
+                expect_lookup('App.TABLE', stock, (2, 0), [0, 1, 0, 0], [.5, 0], 2)
+                expect_lookup('App1.TABLE', stock, (1, 1), [0, 1, 0, 1], [.5, .5], 2)
                 self.assertEqual(rows['App.Output']['commit'], rows['App.Detail']['commit'])
                 self.assertEqual(rows['Chain.Map']['commit'], rows['Chain.Detail']['commit'])
                 with Client(device['endpoint']) as reader:
@@ -722,6 +731,7 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                             coordinates=[0, 1], value=6)
                 map_revision = activate(tx)
                 observe((7, 8, 20, 8), map_revision)
+                expect_lookup('App1.TABLE', map_revision, (1, 1), [0, 1, 0, 1], [.5, .5], 3)
                 self.assertEqual(client.call('parameter', object=objects['App1.BIAS']), 10)
                 self.assertEqual(client.call('parameter', object=objects['App.BIAS']), 1)
                 client.call('dataset-freeze', name='tuned', base=map_revision)
@@ -751,11 +761,15 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
 
             self.assertEqual(sha256(Path(bundle['executable']).read_bytes()).digest(), original_executable)
             expected = {(17, stock), (19, curve_revision), (20, map_revision)}
-            recorded, events = set(), []
+            recorded, events, lookups = set(), [], set()
             for segment in sorted((root / 'download').glob('*.mf4')):
                 data = Mdf(str(segment), convert_after_read=False)
                 if 'System.Event.RecordV1' in data:
                     events.extend(bytes(row) for row in data.get_channel_data('System.Event.RecordV1'))
+                if 'Calibration.Lookup.RecordV1' in data:
+                    for raw in data.get_channel_data('Calibration.Lookup.RecordV1'):
+                        revision, x, y, wx, wy, result, *cells = unpack('<32s5d6I', bytes(raw))
+                        lookups.add((revision.hex(), x, y, wx, wy, result, tuple(cells)))
                 if 'Chain.Map.ParameterRevisionPresent' not in data:
                     continue
                 lanes = [data.get_channel_data(f'Chain.Map.ParameterRevision{offset}')
@@ -765,6 +779,8 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
                     if present:
                         recorded.add((number, b''.join(int(word).to_bytes(8, 'big') for word in words).hex()))
             self.assertEqual(recorded, expected)
+            self.assertIn((stock, 2, 0, .5, 0, 2, (0, 1, 0, 0, 0, 1)), lookups)
+            self.assertIn((map_revision, 1, 1, .5, .5, 3, (0, 1, 0, 1, 0, 1)), lookups)
             checkpoints = checkpoints_from_events(events)
             self.assertEqual(tuple(digest for _, digest in checkpoints), (stock, curve_revision, map_revision, stock))
             download_root = root / 'download'
@@ -957,6 +973,7 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
             bench.search.setText('App1.TABLE')
             bench.parameters.setCurrentRow(0)
             wait(lambda: bench.snapshot is not None and bench.key() == objects['App1.TABLE'])
+            self.assertIn('Native lookup weights', bench.table.item(0, 1).toolTip())
             bench.table.item(0, 1).setText('6')
             bench.commit()
             wait(lambda: 'CONFIRMED' in bench.state.text() and bench.snapshot['value']['values'][0][1] == 6)

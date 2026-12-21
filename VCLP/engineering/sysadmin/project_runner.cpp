@@ -135,7 +135,7 @@ public:
         bind_project_routes(store, routes);
         if (!ScheduledApplication::configure_outputs(store, 2, project_bindings) ||
             primary.loader.load_initialized({1, 1}, vclp_get_app_v1(), project_bindings, store, primary.ring,
-                                            {.outputs = primary.ring.capacity()}, primary.source, project_revision, project_parameters) != VCLP_OK ||
+                                            {.outputs = primary.ring.capacity(), .trace_records = project_trace_records}, primary.source, project_revision, project_parameters) != VCLP_OK ||
             !bind_freshness(primary.loader, project_bindings)) return false;
         for (const auto& spec : project_aux_specs) {
             auto identity = primary.source;
@@ -146,9 +146,9 @@ public:
             auto app = std::make_unique<ScheduledApplication>(store, identity, owner, spec.bindings, spec.parameters);
             const StaticManifest manifest{1, static_cast<std::uint16_t>(spec.tag)};
             const bool loaded = spec.parameters.empty()
-                ? app->loader.load(manifest, spec.descriptor(), spec.bindings, store, app->ring, {.outputs = app->ring.capacity()}, identity)
+                ? app->loader.load(manifest, spec.descriptor(), spec.bindings, store, app->ring, {.outputs = app->ring.capacity(), .trace_records = project_trace_records}, identity)
                 : app->loader.load_initialized(manifest, spec.descriptor(), spec.bindings, store, app->ring,
-                                               {.outputs = app->ring.capacity()}, identity, project_revision, spec.parameters) == VCLP_OK;
+                                               {.outputs = app->ring.capacity(), .trace_records = project_trace_records}, identity, project_revision, spec.parameters) == VCLP_OK;
             if (!loaded || !bind_freshness(app->loader, spec.bindings)) return false;
             applications.push_back(std::move(app));
         }
@@ -280,6 +280,15 @@ public:
         print_revision(revision);
     }
 
+    void show_lookups() const {
+        std::printf("lookups");
+        if (started && !calibration_fault) {
+            print_lookups(primary);
+            for (const auto& app : applications) print_lookups(*app);
+        }
+        std::putchar('\n');
+    }
+
     bool stop() {
         bool stopped = true;
         while (aux_started)
@@ -307,6 +316,16 @@ private:
             if (slot < bindings.size() && bindings[slot].readable &&
                 !loader.set_input_freshness(slot, {project_max_age_ns, project_invalidate_stale})) return false;
         return true;
+    }
+
+    void print_lookups(const ScheduledApplication& app) const {
+        if (!app.latest || app.latest->dispatch_ns != time) return;
+        std::printf("|%u,%zu", app.source.task, app.loader.trace_drops());
+        for (const auto& observation : app.loader.lookup_observations()) {
+            std::printf("|%u,%u,%zu,", app.source.task, observation.token, observation.ordinal);
+            for (auto byte : std::as_bytes(std::span{&observation.trace, 1}))
+                std::printf("%02x", unsigned(byte));
+        }
     }
 
     void export_outputs(const ScheduledApplication& app, unsigned excluded = UINT32_MAX) {
@@ -388,6 +407,8 @@ int serve(ProjectRuntime& project, bool deferred) {
             std::puts(project.activate() ? "cal 0" : "cal rejected");
         } else if (command == "abort" && !(request >> extra)) {
             std::puts(project.abort() ? "cal 0" : "cal rejected");
+        } else if (command == "lookups" && !(request >> extra)) {
+            project.show_lookups();
         } else if (command == "revision" && !(request >> extra)) {
             project.show_revision();
         } else {

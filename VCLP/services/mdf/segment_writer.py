@@ -357,8 +357,9 @@ class SegmentWriter:
 
     @staticmethod
     def _start_ns(window):
-        return min((row.capture_ns if row.capture_ns is not None else row.dispatch_ns
-                    for row in window.observations), default=window.end_ns)
+        observation = min((row.capture_ns if row.capture_ns is not None else row.dispatch_ns
+                           for row in window.observations), default=window.end_ns)
+        return min(observation, window.lookups[0][0]) if window.lookups else observation
 
     def _loss(self, kind, window):
         # Each kind is updated by exactly one owner. Keep the aggregate span
