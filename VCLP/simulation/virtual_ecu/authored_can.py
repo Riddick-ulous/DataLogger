@@ -4,11 +4,15 @@ from simulation.virtual_ecu.reference_native import NativeRequest
 
 
 class AuthoredCan:
-    def __init__(self, seed, profiles, routes):
+    def __init__(self, seed, profiles, routes, *, restbus_owners=None):
         self.routes = {(route['bus'], route['identifier'], bool(route['flags'] & 1)): route['task']
                        for route in routes}
         self.tasks = {route['task']: 1 + route['bus'] // 2 for route in routes}
-        self.bus = VirtualCan(seed, profiles, {route: str(task) for route, task in self.routes.items()})
+        external = dict(restbus_owners or {})
+        if self.routes.keys() & external.keys() or any(
+                not isinstance(owner, str) or not owner.startswith('restbus:') for owner in external.values()):
+            raise ValueError('Restbus ownership conflicts with the authored CAN project')
+        self.bus = VirtualCan(seed, profiles, {route: str(task) for route, task in self.routes.items()} | external)
         self.identity = {}
         self.fences = {}
 
