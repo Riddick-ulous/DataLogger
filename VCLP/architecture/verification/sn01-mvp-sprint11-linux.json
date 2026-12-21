@@ -1,0 +1,396 @@
+{
+  "tranche": "SN01 hardware-independent development",
+  "baseline": "a575a11d068d6e56525117f53bfe267e69d8f306",
+  "tested_source_revision": "b49d8f790e0a19cda1d7a4e0b14fbc58501a3b65",
+  "storage_fault_test_revision": "916010407336f7c10ee744ca2f36bb3cdd91d166",
+  "scope": "Logical-time Linux Host, actual compiled native software and connected loopback Engineering. No physical target execution.",
+  "commits": {
+    "authored_multi_task": "d192f9c24335044978e4d463823ab8b2a9dd0472",
+    "peer_failure_and_clock_epoch": "6e1bee25c7af6bd8fd4f27db99ae6d642ecba89a",
+    "active_cell_test": "b49d8f790e0a19cda1d7a4e0b14fbc58501a3b65",
+    "authored_storage_fault_test": "916010407336f7c10ee744ca2f36bb3cdd91d166"
+  },
+  "mvp_r16": {
+    "status": "CONNECTED HOST PASS",
+    "task_ids": [
+      9,
+      32
+    ],
+    "period_ns": [
+      40000000,
+      15000000
+    ],
+    "calibration_activation_ns": 80000000,
+    "fast_source_ns": [
+      40000000,
+      55000000,
+      70000000,
+      85000000,
+      100000000,
+      115000000
+    ],
+    "fast_values": [
+      101,
+      102,
+      103,
+      208,
+      210,
+      212
+    ],
+    "atomic_output_channels": [
+      "App.Fast",
+      "App.Copy"
+    ],
+    "admission_rejections": [
+      "duplicate writer",
+      "CPU budget exceeded"
+    ],
+    "curve_inputs": [
+      0.75,
+      0.5
+    ],
+    "curve_outputs": [
+      2.75,
+      2.5
+    ],
+    "evidence": {
+      "status": "PASS",
+      "executed_tests": 1,
+      "log": "active-cell.log",
+      "sha256": "8ee56cb4524cea002957fda83bf0b14ce6385eeb8a16456124ade8065b4d3834"
+    }
+  },
+  "sprint10_reference_and_multitask": {
+    "status": "PASS",
+    "executed_tests": 2,
+    "log": "multitask-connected.log",
+    "sha256": "8ec440d2c2269e899d9ae7b620ae093895ae988ee7e78bd4678b846be8c7aa36"
+  },
+  "distributed_peer": {
+    "status": "CONNECTED HOST PASS",
+    "seed": 42,
+    "node_boot_identities": 3,
+    "native_user_cores": 4,
+    "native_observations": 484,
+    "energy_quality_observations": 121,
+    "profile": {
+      "queue_depth": 8,
+      "loss_ppm": 200000,
+      "duplicate_ppm": 500000,
+      "jitter_ns": 25000000
+    },
+    "evidence": {
+      "status": "PASS",
+      "executed_tests": 10,
+      "log": "fault.log",
+      "sha256": "322d9dca29efbc2bdacae8dec2316512431865d7e4bb300c14b9bbbb60601497"
+    }
+  },
+  "clock_rejoin": {
+    "status": "CONNECTED HOST PASS",
+    "mdf_source_ns": [
+      1,
+      9,
+      1,
+      1
+    ],
+    "mdf_epoch": [
+      1,
+      1,
+      2,
+      2
+    ],
+    "mdf_dispatch_ns": [
+      2,
+      9,
+      12,
+      21
+    ],
+    "mapping_states": [
+      "LOCKED",
+      "PARTITIONED",
+      "LOCKED"
+    ],
+    "evidence": {
+      "status": "PASS",
+      "executed_tests": 15,
+      "log": "clock.log",
+      "sha256": "b0bcbbd9e8b547516a7e4fdcc2d743aff98ddc00bb6963519160649dcf59d5ca"
+    }
+  },
+  "storage_publication_failure": {
+    "status": "CONNECTED HOST PASS",
+    "injected_error": "ENOSPC",
+    "injection_stage": "after_segment_rename",
+    "capture_status": "INCOMPLETE",
+    "unverified_orphans": 1,
+    "verified_history_retained": true,
+    "native_execution_continued": true,
+    "evidence": {
+      "status": "PASS",
+      "executed_tests": 1,
+      "log": "storage.log",
+      "sha256": "f83a255ce1e56c70b13c429d241522e8ecf8dfad4f7fe0fb355fe846ae50fe7d"
+    }
+  },
+  "reg14": {
+    "status": "PARTIAL",
+    "trigger_window_logical_s": {
+      "pre": 60,
+      "post": 60
+    },
+    "requires": [
+      "independent System and RT native owner process restart and recovery",
+      "authorized authored distributed prepare, activation and reconciliation",
+      "broader combined fault and sustained workloads",
+      "physical target qualification"
+    ],
+    "selective_four_app_host": {
+      "status": "CONNECTED HOST PASS",
+      "recorded_native_observations": 483,
+      "trigger_status": "AVAILABLE",
+      "capture_queue_peak_windows_observed": 3,
+      "queue_peak_classification": "OS-dependent high-water observation",
+      "valid_dynamics_samples_by_generation": {
+        "1": 29,
+        "2": 10,
+        "3": 5,
+        "5": 16,
+        "6": 1,
+        "7": 58
+      }
+    }
+  },
+  "hardware_handoff": {
+    "branch": "vclp-hardware-development",
+    "remote_head": "b1bfc51f19d43fba2130c25b946326feaa8d2370",
+    "physical_qualification": "OPEN"
+  },
+  "remote_authored_activation": "FAIL_CLOSED",
+  "default_mdf_recorder": "Python",
+  "r05": "CLOSED",
+  "central_regression": {
+    "runner": "ci/run_fl08.py",
+    "status": "PASS",
+    "toolchain": {
+      "gcc": "14.2.0",
+      "cmake": "4.5.1",
+      "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+      "rustc": "1.85.1",
+      "python": "3.12.14"
+    },
+    "pins": {
+      "function_library": {
+        "numpy": "2.3.5",
+        "scipy": "1.17.0"
+      },
+      "mdf_and_qt": {
+        "asammdf": "8.8.35",
+        "attrs": "26.1.0",
+        "canmatrix": "1.2",
+        "chardet": "7.7.0",
+        "click": "8.5.1",
+        "deflate": "0.9.0",
+        "isal": "1.9.1",
+        "lxml": "6.2.1",
+        "lz4": "4.4.5",
+        "mdfreader": "4.8.1",
+        "mpmath": "1.3.0",
+        "numexpr": "2.14.2",
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "python-dateutil": "4.0.0",
+        "sympy": "1.14.0",
+        "typing_extensions": "4.16.0",
+        "tzdata": "2026.6",
+        "zstd": "1.5.7.2",
+        "PySide6-Essentials": "6.8.3",
+        "shiboken6": "6.8.3"
+      }
+    },
+    "steps": {
+      "checkout": {
+        "exit_code": 0,
+        "sha256": "327ebd51fb20e5525f4fbc0047ad2c0a323d93e8b0be78084dee2171a23ae20b"
+      },
+      "frozen-library": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "plan": {
+        "exit_code": 0,
+        "sha256": "afde0017ad28e244235b1988697d015bc52c1d4a2e86d7b57c6c4d722c62ed3e"
+      },
+      "policy": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "structured": {
+        "exit_code": 0,
+        "sha256": "52d1dde9be043b5ec6dcdc65eb1cfc96aeecb9120777eff19815bd9f84f6fbe3"
+      },
+      "fl01-fl07": {
+        "exit_code": 0,
+        "sha256": "88ec323130f535326208d54570186363683cd750407d6188d1373a88bf81f272"
+      },
+      "xcplite-export": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "xcplite-configure": {
+        "exit_code": 0,
+        "sha256": "8d81fd8f206cf6ebda9e12730390adf41fc268f0da2afcb8c575f9f697e43b1d"
+      },
+      "xcplite-build": {
+        "exit_code": 0,
+        "sha256": "b390f08ef31d3ec41efe142e10790ff20e09627726cbed3867ebd57020f7e925"
+      },
+      "central-without-library": {
+        "exit_code": 0,
+        "sha256": "3750868386f338ba33fa564e24a100722306ab161ab3fa1e3371021f8825eacf"
+      },
+      "central": {
+        "exit_code": 0,
+        "sha256": "318ce1f701af23e17496c3dd27f25a65f98fc477c884a8b1eab5fe830a634ce1"
+      },
+      "app_state": {
+        "exit_code": 0,
+        "sha256": "423bd74f36ffddb40a49b759eda2620f1873325c8b6ba606cf81c33f19265432",
+        "executed_test_count": 2
+      },
+      "calibration": {
+        "exit_code": 0,
+        "sha256": "09116f155b3bcef5b74c385e9ea7cd632c40b7c205767e78c23b77279ee15dba",
+        "executed_test_count": 5
+      },
+      "catalog": {
+        "exit_code": 0,
+        "sha256": "454787cbe1939340e2bea7f192b91a9c19c7c39b21a6969e3cc6640c51b2a3ec",
+        "executed_test_count": 17
+      },
+      "deployment": {
+        "exit_code": 0,
+        "sha256": "ea8c1f8417fda56b4270280bb19e40ecd74e98ba56f9653d19fa9e38794ad6c1",
+        "executed_test_count": 7
+      },
+      "engineering": {
+        "exit_code": 0,
+        "sha256": "d74228a86b7f1c1df5e5b6763870d46b5352fd35330ab692a783edbeb742c5f9",
+        "executed_test_count": 48
+      },
+      "infrastructure": {
+        "exit_code": 0,
+        "sha256": "d44030b759227c931aa182852e9a434632c70dd63a5845375903f51521b4a831",
+        "executed_test_count": 4
+      },
+      "loader": {
+        "exit_code": 0,
+        "sha256": "e3601b1b1827254d65b3d5c64bc16e474c2e435877385ecedb81ad34481a427c",
+        "executed_test_count": 2
+      },
+      "logging": {
+        "exit_code": 0,
+        "sha256": "1ad583f86b1bf13254ef4c4ce7a6090ce2ea8d83c8c4894c23ad68d3683f2ae6",
+        "executed_test_count": 15
+      },
+      "mdf": {
+        "exit_code": 0,
+        "sha256": "8d074d9578c46c9080efac3f7e18a3640bd9110b4c6fd78924db549b85aa6907",
+        "executed_test_count": 32
+      },
+      "measurement": {
+        "exit_code": 0,
+        "sha256": "0816e174b97df3109a695f5d42ea3d80bc71d2eab24aba4c15eed15c91c12170",
+        "executed_test_count": 3
+      },
+      "runner": {
+        "exit_code": 0,
+        "sha256": "6fb7ea1ff7aa8d8e96df0a64b108301f0198b98e6034fd02ddc90e7b07255d66",
+        "executed_test_count": 3
+      },
+      "sil": {
+        "exit_code": 0,
+        "sha256": "434e2aabea54bc987e2da70ce49b339caac37d80cc08be714b7e7b11120ca2f4",
+        "executed_test_count": 20
+      },
+      "standards": {
+        "exit_code": 0,
+        "sha256": "7c9479e95a115d23a4f24accd027f92bc6cfc6504cfe168365b1c4cb877e7eee",
+        "executed_test_count": 2
+      },
+      "virtual_ecu": {
+        "exit_code": 0,
+        "sha256": "1f6a7840b55493d77cc05c62d064acb28e0ed5d1d35a37c731c21b08c0ab8d50",
+        "executed_test_count": 16
+      },
+      "wire": {
+        "exit_code": 0,
+        "sha256": "022c1d632f375ff0b7c595b9969576b180d10462f9cd454ca9a09e3a23871498",
+        "executed_test_count": 4
+      },
+      "admission": {
+        "exit_code": 0,
+        "sha256": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16"
+      },
+      "selective-reg14": {
+        "exit_code": 0,
+        "sha256": "1585ac14fa58ad981b80ef1a198b99920a9370cd5df1366ccc406b62eb855095"
+      }
+    },
+    "host_ctest": {
+      "pass": 26,
+      "fail": 0,
+      "skip": 0
+    },
+    "host_ctest_without_function_library": {
+      "pass": 21,
+      "fail": 0,
+      "skip": 0
+    },
+    "xcplite_source": "52c3d13f96a64a144e66cdb567e86cfa95dbfb32",
+    "xcplite_binary": {
+      "status": "PASS",
+      "profile": {
+        "CMAKE_GENERATOR": "Unix Makefiles",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON",
+        "XCPLITE_CONFIGURATION": "default",
+        "XCPLITE_CFG_OVERRIDE": "",
+        "CMAKE_C_FLAGS": "",
+        "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG",
+        "CMAKE_SHARED_LINKER_FLAGS": "",
+        "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "",
+        "system": "Linux",
+        "machine": "x86_64",
+        "cmake": "cmake version 4.5.1",
+        "c_compiler": "(Debian 14.2.0-19) 14.2.0",
+        "cxx_compiler": "(Debian 14.2.0-19) 14.2.0",
+        "linker": "GNU ld (GNU Binutils for Debian) 2.44"
+      },
+      "profile_differences": [],
+      "observed_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+      "qualified_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183"
+    },
+    "qualified_artifacts": {
+      "checkout/VCLP/out/host/report.json": "56b3b51e487b0beb0410277777e8ff2db3605a6d4b411a4f3183d55070e40ef8",
+      "host-without-library.json": "e30a18ecbab666fb2da42132a738fbe8bc39c392ad50af9541e03b79b3d4421d",
+      "host-without-library-ctest.xml": "75ccb6a98a009230a445da1551841b4d065c1879bc0a59b585335966bfdfd3dc",
+      "library/report.json": "28cf6bf71ad7baf43b086377078f7a62d19cc102de41cacac697d7d4533b74c2",
+      "library/resource-report.json": "901d5fa58f0f220241c226f9c3d7ac6523db0f068f24fcc4da555783d1e18a72",
+      "reg16-authorized.json": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+      "reg16-mdf.json": "eb1de7932e1cb84441107342aa4fe7c5f7cfc9badaa12c3613561f5c67c96452",
+      "selective-reg14.log": "1585ac14fa58ad981b80ef1a198b99920a9370cd5df1366ccc406b62eb855095",
+      "admission.log": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16",
+      "xcp-build/libxcplite.so": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+      "cdf_v2.0.0.sl.dtd": "06f9e28e00540e1c86e2a5dec5ade6f1e39bb77d3149938205ed869b45af88c2",
+      "checkout/VCLP/build/host/vclp_reference_vehicle": "0909478a2a53e5c97a0bf2637c4fc80b41d2a0814209759895757dfb8ade97e8",
+      "checkout/VCLP/build/host/vclp_fn_reg16_authorized": "dd37b77401abcc24c3a9dcae234b78e8bb7991975b3d0871397d1a989796123a"
+    },
+    "frozen_function_library": {
+      "FAIL": 0,
+      "PASS": 53,
+      "SKIP": 0
+    }
+  },
+  "frozen_library_blobs_verified": 88
+}

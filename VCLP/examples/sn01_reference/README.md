@@ -52,6 +52,16 @@ connected test verifies that the Catalog, Dataset, Logging Table and resource
 bytes match the Host deployment. The plan contains no Host executable and
 does not authorize target deployment.
 
+For a project with additional native tasks, the same export adds the
+task declarations and binding tables under `tasks` in `bindings.json`.
+Each entry identifies its owning application, descriptor task ID, User
+Core, period, input and output tokens, and execution budget. Import the
+task budgets from `resources.json` alongside the application's primary
+task. The plan's `owner_tick_ns` describes the Host dispatch cadence.
+The ARM runner must schedule the declared per-task periods through the
+admitted target scheduler. The checked-in Sprint 10 fixture keeps its
+original one-task-per-application configuration.
+
 The reviewed worker uses the Luckfox SDK's Arm GNU 10.2.1 toolchain
 (`gcc-arm-none-eabi-10-2020-q4-major`) for Cortex-A7 ARM state and hard-float
 (`-mcpu=cortex-a7 -marm -mfpu=neon-vfpv4 -mfloat-abi=hard`). The compiler and

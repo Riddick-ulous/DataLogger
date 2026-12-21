@@ -272,18 +272,39 @@ REG-14 remains partial.
 | Finding or area | Trusted local Host verification | Remaining boundary |
 | --- | --- | --- |
 | MVP-R15 / WP4.06 | Authored native curve and map lookups report operating points, cells, weights, task commit and active revision. SysAdmin renders native evidence for the selected parameter. Optional CAL-D lookup recording uses the existing MDF record and independent readers recovered both stock and edited results. | Host diagnostics are bounded at four observations per application release. Physical target admission, timing and long-run loss qualification are open. |
-| MVP-R16 / WP1.07 and WP2.09 | The reference runs two independently admitted native applications at 40 and 80 ms. Existing publication, ownership and Dataset fencing remain active. | Multiple tasks within one application remain open. The authored runtime still couples application lifecycle, task identity and one binding context. Its owner also exports one current publication per task at each primary sampling boundary. Independent task contexts and intermediate release delivery require the existing scheduler, Application ABI and Capture lifecycle to be wired together before acceptance. |
+| MVP-R16 / WP1.07 and WP2.09 | The reference runs two independently admitted native applications at 40 and 80 ms. Existing publication, ownership and Dataset fencing remain active. | Sprint 10 had one task per application and exported at primary sampling boundaries. The hardware-independent tranche below records the additional Host profile. |
 | MVP-R11 / WP1.10 and WP3.03 | The wider fixture independently admits 32 decoded inputs, a 33-channel table and 660 values/s of declared logging demand. It rejects the same workload with default channel or rate budgets. Live Measurement and independent MDF verified the FD values when a second Measurement subscription exceeded its budget. | Authored Host bounds are 32 decodes, 48 channel slots and 1,024 logging values/s. These are configuration caps. The test did not establish sustained or physical throughput. |
 | WP4.04 / WP4.06 | An offscreen SysAdmin process persisted the selected parameter, search, editor plane, display layout and Active Cell visibility. Another SysAdmin process restored them against the restarted owner. Preferences validate the Catalog digest. | SysInspect/VPE dashboard and multimedia policy remain outside this increment. |
 | WP5.06 / Target boundary | The checked-in passive fixture qualifies the linked Host workflow. The compiler-independent export contains stable source and token headers and byte-equivalent Catalog, Dataset, Logging Table, bindings, decoded CAN routes and resource data. | The fixture currently uses one task per application. WP2.09 must produce and verify real static ARM/FIT artifacts on the admitted endpoint. Production project activation, physical CAN and timestamp paths, dual-node recovery and storage are open. |
 
-Freeze the qualified Host workflows and the portable fixture format for
-hardware integration. Keep the product feature-freeze open until MVP-R16
-and the static ARM passive-CAN vertical slice pass. REG-14 remains PARTIAL.
+Retain the qualified Sprint 10 Host fixture for hardware integration. The
+product feature-freeze remains open pending the static ARM passive-CAN
+vertical slice. REG-14 remains PARTIAL.
 Remote authored executable activation stays fail-closed.
 
 [SN01 fixture and Hardware handoff](../../examples/sn01_reference/README.md) ·
 [Sprint 10 evidence](sn01-mvp-sprint10-linux.json)
+
+## Hardware-independent tranche
+
+The Sprint 10 reference remains the fixed regression baseline. Central
+development continues with additional multi-task and distributed profiles.
+
+| Requirement | Executed Host evidence | Open scope |
+|---|---|---|
+| MVP-R16 / WP1.07 and WP2.09 | **CONNECTED HOST PASS.** Two actual authored tasks share one application lifecycle and state. Task-specific bindings, release and commit identities, atomic two-output publication, coherent calibration, Active Cell and independent MDF readback passed. The portable export includes task metadata and budgets. Duplicate writers and excess CPU budget reject during admission. | Eight additional task descriptors within the current Host profile, serialized on their owning application core with a minimum 1 ms owner cadence. Actual ARM scheduling, admitted physical placement and resource qualification are open. |
+| WP1.04 / WP3.13 / WP5.03 | **CONNECTED HOST PASS** for the three boot identities, native execution on four logical cores, packet-loss/duplicate/reorder handling, and peer clock-epoch reconnect. The native peer bridge and independent MDF verified original source time, epoch, local dispatch time and recovered quality. | Independent System and RT owner-process lifecycles, remaining connected fault combinations, cross-node authored-project deployment and timestamp synchronization on the target. |
+| REG-14 / WP5.06 — build and deploy | **CONNECTED HOST PASS** for the actual four prelinked native applications, Engineering transfer, admitted activation, selective restore and authoritative readback. The authored fixture independently builds, stages and validates, then runs in its trusted local owner. | Remotely controlled activation of the same freshly built authored artifact remains fail-closed pending executable trust/isolation qualification. Actual authored prepare, startup rollback and reconciliation through a distributed endpoint remain open. |
+| REG-14 — record, download and verify | **CONNECTED HOST PASS** for the selective prelinked scenario. Two Engineering roles, calibration, deployment and Dataset metadata, actual commit progression, complete 60/60-second logical capture, active download, independent MDF read and historical replay were exercised. An independent seed-42 fault scenario read back all 121 Energy quality observations with invalidity and final recovery. A connected ENOSPC injection preserved prior readable MDF, excluded the orphan and left native publications running. | Broader combined fault/regression matrix and Engineering workflow against independently restartable distributed owners. AC-5.06-01 and REG-14 remain **PARTIAL**. |
+| Sustained and physical requirements | Logical-time, sparse functional evidence only for this tranche. | Pinned paced and logical workload campaigns for four saturated buses, concurrent Measurement/Telemetry/Recording and calibration, 32,768 channels at 1 Hz and 1,024 at 2 kHz. Physical CAN timing, WCET, ARM/AMP, target storage and power-loss remain open. |
+
+Use the same reference scenario with its bounded peer fault profile:
+
+```sh
+python -m simulation.virtual_ecu.reference_sil --build build/host --root /tmp/vclp-peer-faults --full-window --network --network-faults --seed 42
+```
+
+[Machine-readable tranche evidence](sn01-mvp-sprint11-linux.json)
 
 ## Physical handoff and next vertical work
 

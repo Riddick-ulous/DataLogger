@@ -1,5 +1,81 @@
 # Implementation status — Run 001
 
+## SN01 hardware-independent tranche
+
+**CONNECTED HOST PASS — MVP-R16 authored multi-task profile.** A compiled
+application with a single init/start lifecycle ran at 40 and 15 ms on the
+same admitted User Core. Its tasks shared native application state, used
+separate binding contexts and published distinct outputs. At each fast
+release the two outputs carried the same native commit and release
+identity. A live calibration change took effect at the boundary, and
+independent MDF readback matched all six fast samples, their timestamps,
+publication sequences and Dataset revisions. Engineering received
+consecutive fast samples without loss. Curve Active Cell data from both
+tasks was visible through Engineering and independently matched MDF cells,
+weights, outputs and revisions. Admission rejected duplicate writers and
+a CPU budget overrun. The Sprint 10 reference project remains a separate
+qualified regression.
+
+The portable project plan exports the additional task descriptors, binding
+assignments, budgets and owner cadence. The authored Host owner caps this
+increment at eight additional tasks, reserves a separate task ID range
+starting at 32, schedules tasks on the parent application's admitted core,
+and requires a scheduling cadence of at least 1 ms. The same-core rule
+serializes access to application-owned mutable state. Physical task
+scheduling and ARM export/loader qualification remain open.
+
+**CONNECTED HOST PASS — Distributed SIL fault increments.** The networked
+four-app reference uses one System boot and two distinct RT boots, with
+native tasks on all four logical User Cores. A seed-42 campaign exercised
+loss, duplication and jitter over the existing peer path. Independent MDF
+readback found invalid remote-dependent Energy output during disruption
+and valid output after recovery. A connected native peer clock step
+invalidated the receive baseline, exchanged HELLO and a fresh snapshot,
+and rejected an old epoch. Independent MDF readback preserved epoch and
+source timestamps across the discontinuity while local dispatch time
+advanced monotonically. A separate live authored-owner fault test injected
+ENOSPC after segment rename and before manifest publication. The native
+application continued committing valid values, the writer reported failed
+observations and an INCOMPLETE session, and recovery retained the verified
+MDF history without promoting the orphan.
+
+**PARTIAL — REG-14 and authored deployment.** The existing connected
+selective Reference Vehicle workflow transfers prelinked components,
+verifies actual publication after activation and restoration, reports
+IN_DOUBT when evidence is unavailable, preserves unaffected application
+commits, and records across logical deployment boundaries. It covers an
+active download and a complete 60/60-second logical trigger window. A
+newly compiled authored bundle can be staged and validated over the
+network and started through the trusted local owner. Candidate
+activation/reconciliation for that same bundle via the network remains
+gated by the separate executable trust and isolation profile. The
+reference simulator models node incarnations inside a Host scenario.
+Independent System/RT owner-process restarts and cross-node authored
+deployment and recovery remain open.
+
+Next dependencies are independent owner-process fault campaigns,
+cross-node authored scheduling and deployment, and paced integrated
+workloads at all admitted rates. The current evidence leaves physical
+ARM/AMP, CAN-FD 1/4 Mbit/s, 500 µs, WCET, storage and power-loss gates
+open. R05 remains closed. Python remains the default recorder.
+
+The pinned central runner passed at
+`b49d8f790e0a19cda1d7a4e0b14fbc58501a3b65`: 26 CTest cases with the
+Function Library, 21 without it, 53 frozen-library tests, and 180
+Python regressions including offscreen Qt. Plan, policy, structured
+calibration, admission, the qualified XCPlite binary and all three
+REG-16 paths passed. Selective REG-14 independently checked 483 native
+observations and valid Dynamics samples in all six recorded
+generations. The OS-dependent Capture peak in this run was three
+windows. The separate test-only storage increment
+`916010407336f7c10ee744ca2f36bb3cdd91d166` passed with the pinned MDF
+environment. All 88 frozen Function Library blobs matched the frozen
+revision. The hardware branch was observed at
+`b1bfc51f19d43fba2130c25b946326feaa8d2370`.
+
+[SN01 readiness and REG-14 criteria](sn01-mvp-readiness.md) ·
+[Machine-readable evidence](sn01-mvp-sprint11-linux.json)
+
 ## SN01 MVP Sprint 10
 
 Authored curve and map Active Cell evidence is connected to the existing
@@ -38,16 +114,13 @@ beyond both earlier limits. The ordinary Measurement quota rejected a
 second subscription while MDF retained the 31 wide FD inputs. Sustained
 capture capacity and physical throughput remain unqualified.
 
-MVP-R16 remains open. The current authored lifecycle owns a single task
-context per application, and the sample pipe is coupled to the main release.
-The shared scheduler and ABI need task-specific contexts and capture of
-intermediate releases without splitting application lifecycle or emulating
-the target. Keep the qualified Host interface and fixture stable while
-implementing that path. Hold the product feature-freeze until MVP-R16
-and the physical passive CAN static ARM slice pass. REG-14 stays PARTIAL.
-Remote authored activation remains fail-closed. Python remains the default
-recorder. R05 and the FL01–FL07 freeze remain in effect. FL08 remains
-HOST INTEGRATION COMPLETE.
+At the Sprint 10 baseline MVP-R16 remained open. The authored lifecycle
+owned one task context per application and its sample pipe was coupled
+to the primary release. The hardware-independent tranche above records
+the later Host resolution. REG-14 remains PARTIAL. Remote authored
+activation remains fail-closed. Python remains the default recorder.
+R05 and the FL01–FL07 freeze remain in effect. FL08 remains HOST
+INTEGRATION COMPLETE.
 
 The full pinned runner passed on `4a3021bb276e67589b2b259eb7c275c69d912b73`.
 It executed 176 Python tests including 47 Engineering tests and Qt,
