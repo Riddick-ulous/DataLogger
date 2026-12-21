@@ -198,6 +198,7 @@ class SysAdmin(Shell):
         self.dbc_dock = self.make_dbc_manager()
         self.project_path = None
         self.project_editor = QPlainTextEdit()
+        self.project_editor.textChanged.connect(self.refresh_tx_routes)
         self.project_report = details()
         self.project_result = None
         self.dock("Project", panel(button("Create project…", self.new_project),
@@ -207,6 +208,7 @@ class SysAdmin(Shell):
                                    button("Save project workspace", self.save_project_workspace),
                                    button("Restore project workspace", self.restore_project_workspace),
                                    button("Build Host bundle", self.build_project),
+                                   button("Build split Host bundle", lambda: self.build_project(distributed=True)),
                                    button("Run local Host smoke…", self.smoke_project),
                                    self.project_report)).hide()
         self.can_monitor = CanMonitor(self)
@@ -473,11 +475,21 @@ class SysAdmin(Shell):
         self.dbc_signal.setPlaceholderText('DBC signal name')
         self.dbc_fd = QCheckBox('CAN FD for TX')
         self.dbc_brs = QCheckBox('Bit-rate switching for TX')
+        self.tx_name = QLineEdit()
+        self.tx_name.setPlaceholderText('TX binding name')
+        self.tx_task = QSpinBox()
+        self.tx_task.setRange(1, 65535)
+        self.tx_task.setValue(9)
+        self.tx_routes = QComboBox()
+        self.tx_routes.activated.connect(self.select_tx_route)
         self.dbc_result = details()
         return self.dock('DBC Manager', panel(self.dbc_path, button('Open project DBC…', self.choose_dbc),
                          QLabel('Bus / direction'), self.dbc_bus, self.dbc_direction, self.dbc_message,
                          self.dbc_signal, self.dbc_fd, self.dbc_brs,
-                         button('Validate route draft', self.validate_dbc), self.dbc_result))
+                         button('Validate route draft', self.validate_dbc), QLabel('Project TX routes'),
+                         self.tx_routes, self.tx_name, QLabel('Owning task ID'), self.tx_task,
+                         button('Add or update TX route', self.edit_tx_route),
+                         button('Remove selected TX route', self.remove_tx_route), self.dbc_result))
 
     def choose_dbc(self):
         path, _ = QFileDialog.getOpenFileName(self, 'Open project DBC', filter='DBC (*.dbc)')
@@ -502,6 +514,87 @@ class SysAdmin(Shell):
                 'status': 'Validated TX draft. Trusted split Host task and bus admission required.'}
 
         self.submit(validate, display)
+
+    def refresh_tx_routes(self):
+        try:
+            routes = json.loads(self.project_editor.toPlainText()).get('tx', [])
+        except (ValueError, AttributeError):
+            routes = []
+        self.tx_routes.clear()
+        if isinstance(routes, list):
+            for entry in routes:
+                if isinstance(entry, dict) and isinstance(entry.get('name'), str):
+                    self.tx_routes.addItem(entry['name'], entry)
+
+    def select_tx_route(self, row):
+        entry = self.tx_routes.itemData(row)
+        if not entry or self.project_path is None:
+            return
+        try:
+            self.dbc_path.setText(str(self.project_path.parent / entry['dbc']))
+            self.dbc_bus.setCurrentIndex(entry['bus'])
+            self.dbc_direction.setCurrentText('TX')
+            self.dbc_message.setText(entry['message'])
+            self.dbc_fd.setChecked(entry['fd'])
+            self.dbc_brs.setChecked(entry['brs'])
+            self.tx_name.setText(entry['name'])
+            self.tx_task.setValue(entry['task'])
+        except (TypeError, KeyError) as error:
+            self.report(error)
+
+    def edit_tx_route(self):
+        from engineering.sysadmin.tx_profile import compile_routes
+
+        path = self.project_path
+        if path is None or self.dbc_direction.currentText() != 'TX':
+            self.report(ValueError('Open a project and select the TX direction first'))
+            return
+        original = self.project_editor.toPlainText()
+        source = Path(self.dbc_path.text())
+        fields = {'name': self.tx_name.text().strip(), 'task': self.tx_task.value(),
+                  'bus': self.dbc_bus.currentIndex(), 'message': self.dbc_message.text().strip(),
+                  'fd': self.dbc_fd.isChecked(), 'brs': self.dbc_brs.isChecked()}
+
+        def validate():
+            spec = json.loads(original)
+            if not isinstance(spec, dict):
+                raise ValueError('Project requires a JSON object')
+            root = path.parent.resolve()
+            dbc = (root / source).resolve().relative_to(root).as_posix()
+            routes = spec.get('tx', [])
+            if not isinstance(routes, list) or not all(isinstance(item, dict) for item in routes):
+                raise ValueError('Project TX declarations must be a list of routes')
+            routes = [item for item in routes if item.get('name') != fields['name']] + [fields | {'dbc': dbc}]
+            tasks = {9: (spec['core'], spec['period_ns'])}
+            for index, app in enumerate(spec.get('applications', ()), 10):
+                tasks[index] = app['core'], app['period_ns']
+            for row in spec.get('tasks', ()):
+                tasks[row['id']] = tasks[9 + row['application']][0], row['period_ns']
+            compiled = compile_routes(routes, root, tasks)
+            return spec | {'tx': routes}, compiled[-1]
+
+        def applied(result):
+            if self.project_path == path and self.project_editor.toPlainText() == original:
+                spec, route = result
+                self.project_result = None
+                self.project_editor.setPlainText(json.dumps(spec, indent=2) + "\n")
+                show_json(self.dbc_result, route)
+                self.statusBar().showMessage('TX route validated. Save the project to keep the change.')
+
+        self.submit(validate, applied)
+
+    def remove_tx_route(self):
+        selected = self.tx_routes.currentData()
+        if not selected or self.project_path is None:
+            return
+        try:
+            spec = json.loads(self.project_editor.toPlainText())
+            spec['tx'] = [item for item in spec.get('tx', []) if item['name'] != selected['name']]
+        except (ValueError, TypeError, KeyError, AttributeError) as error:
+            self.report(error)
+            return
+        self.project_result = None
+        self.project_editor.setPlainText(json.dumps(spec, indent=2) + "\n")
 
     def make_calibration(self):
         self.parameter = details()
@@ -640,7 +733,7 @@ class SysAdmin(Shell):
 
         self.submit(lambda: load_workspace(project_path.with_suffix('.sysadmin.json')), loaded)
 
-    def build_project(self):
+    def build_project(self, *, distributed=False):
         if self.project_path is None:
             self.report(ValueError("Open or create a project first"))
             return
@@ -649,6 +742,9 @@ class SysAdmin(Shell):
         def run():
             if path.read_text() != text:
                 raise ValueError("Save the project before building")
+            if distributed:
+                placement = project.build(path, plan_only=True, distributed_plan=True)
+                return project.build(path, placement_plan=placement['plan'])
             return project.build(path)
 
         def built(result):
