@@ -157,7 +157,23 @@ struct Replacement {
 };
 }
 
-int main() {
+int main(int argc, char** argv) {
+    // The existing controller owns all four cores when no node is selected.
+    // A standalone SIL owner admits only its two local cores.
+    unsigned first_core = 0, end_core = std::size(reference_apps);
+    std::uint64_t start_ns = 0;
+    if (argc != 1) {
+        if (argc != 3) return 1;
+        const std::string_view node{argv[1]}, stamp{argv[2]};
+        if (node != "1" && node != "2") return 1;
+        const auto result = std::from_chars(stamp.data(), stamp.data() + stamp.size(), start_ns);
+        if (result.ec != std::errc{} || result.ptr != stamp.data() + stamp.size()) return 1;
+        first_core = node == "1" ? 0 : 2;
+        end_core = first_core + 2;
+        // Leave headroom for the first scheduled release of every local task.
+        for (auto i = first_core; i < end_core; ++i)
+            if (start_ns > UINT64_MAX - reference_apps[i].period) return 1;
+    }
     std::string first, second, owner_id;
     std::array<std::array<std::uint8_t, 16>, 2> boots{};
     std::array<std::uint8_t, 32> incarnation{};
@@ -171,7 +187,7 @@ int main() {
     unsigned generation = 0;
     std::cout << "ready\n" << std::flush;
     std::string command;
-    std::uint64_t last_step = 0;
+    std::uint64_t last_step = start_ns;
     while (std::cin >> command) {
         if (command == "quit") break;
         if (command == "deploy-prepare") {
@@ -181,7 +197,7 @@ int main() {
             prepared = false;
             replacement.reset();
             if (expected == generation && generation == 0 && variant == 0 && !recovery) prepared = true;
-            if (expected == generation && generation && generation < 8 &&
+            if (first_core == 0 && expected == generation && generation && generation < 8 &&
                 (recovery ? variant != 2 : apps[0]->variant != variant)) {
                 replacement = std::make_unique<Replacement>(generation + 1, variant, recovery != 0, state);
                 prepared = replacement->prepare(*apps[0]);
@@ -197,8 +213,12 @@ int main() {
             if (generation == 0) {
                 const std::array descriptors{reference_dynamics(1, 0), reference_traction(),
                                              reference_thermal(), reference_energy()};
-                for (unsigned i = 0; i < apps.size(); ++i)
+                for (unsigned i = first_core; i < end_core; ++i) {
                     apps[i] = std::make_unique<App>(i, stores[i / 2], boots[i / 2], descriptors[i]);
+                    const auto period = apps[i]->plan.period;
+                    const auto phase = start_ns % period;
+                    apps[i]->next_ns = phase ? start_ns + period - phase : start_ns;
+                }
             } else {
                 running = replacement->activate(*apps[0], last_step);
                 replacement.reset();
@@ -230,15 +250,15 @@ int main() {
             continue;
         }
         if (!generation) return 1;
-        if (command == "state-read") {
+        if (command == "state-read" && first_core == 0) {
             std::cout << "state " << generation << ' ' << reference_dynamics_state(generation, nullptr)
                       << ' ' << apps[0]->retired_tx << '\n' << std::flush;
             continue;
         }
         if (command == "revision") {
-            const auto revision = apps[0]->loader.parameter_revision();
-            for (const auto& app : apps)
-                if (app->loader.parameter_revision() != revision) return 1;
+            const auto revision = apps[first_core]->loader.parameter_revision();
+            for (unsigned i = first_core; i < end_core; ++i)
+                if (apps[i]->loader.parameter_revision() != revision) return 1;
             std::cout << "revision ";
             hex(*revision);
             std::cout << '\n' << std::flush;
@@ -253,7 +273,7 @@ int main() {
             for (auto& value : values) if (!(std::cin >> value)) return 1;
             vclp_status_t status = VCLP_OK;
             unsigned prepared = 0;
-            for (unsigned i = 0; i < apps.size(); ++i) {
+            for (unsigned i = first_core; i < end_core; ++i) {
                 auto& app = *apps[i];
                 const vclp::runtime::ParameterValue gain{(app.tag() << 16) | app.plan.gain, 10, values[i]};
                 status = app.loader.prepare_parameters(before, after, std::span{&gain, 1});
@@ -262,12 +282,13 @@ int main() {
                 ++prepared;
             }
             if (status != VCLP_OK)
-                for (unsigned i = 0; i < prepared; ++i) apps[i]->loader.abort_parameters();
+                for (unsigned i = first_core; i < first_core + prepared; ++i) apps[i]->loader.abort_parameters();
             std::cout << "cal " << status << '\n' << std::flush;
             continue;
         }
         if (command == "activate" || command == "abort") {
-            for (const auto& app : apps) {
+            for (unsigned i = first_core; i < end_core; ++i) {
+                const auto& app = apps[i];
                 const auto status = command == "activate" ? app->loader.activate_parameters() : app->loader.abort_parameters();
                 if (status != VCLP_OK) return 1;
                 if (command == "activate") app->gain_bits = app->pending_gain;
@@ -276,7 +297,7 @@ int main() {
             continue;
         }
         unsigned index;
-        if (!(std::cin >> index) || index >= apps.size()) return 1;
+        if (!(std::cin >> index) || index < first_core || index >= end_core) return 1;
         auto& app = *apps[index];
         if (command == "rx") {
             vclp::can::Frame frame{.id = app.plan.rx, .length = 8, .extended = false};

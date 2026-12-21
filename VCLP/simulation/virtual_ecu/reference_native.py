@@ -1,4 +1,5 @@
 """Private host adapter for the four-app native coordinator and ICD-05 TX bytes."""
+from contextlib import contextmanager
 from dataclasses import dataclass
 from hashlib import file_digest
 from pathlib import Path
@@ -138,3 +139,26 @@ class NativeVehicle:
 def open_native(build):
     return subprocess.Popen([build / 'vclp_reference_vehicle'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             text=True, bufsize=1)
+
+
+@contextmanager
+def open_native_node(build, plans, node, boot, start_ns=0):
+    """Start one trusted prelinked SIL owner with only its local User Cores."""
+    local = [plan for plan in plans if plan['node'] == node]
+    if node not in (1, 2) or len(local) != 2 or not 0 <= start_ns < 1 << 64:
+        raise ValueError('Invalid native reference node placement or start time')
+    boots = ['0' * 32, '0' * 32]
+    boots[node - 1] = boot
+    with subprocess.Popen([build / 'vclp_reference_vehicle', str(node), str(start_ns)],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1) as process:
+        native = NativeVehicle(process, boots, local)
+        try:
+            yield native
+        finally:
+            if process.poll() is None:
+                process.stdin.close()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
