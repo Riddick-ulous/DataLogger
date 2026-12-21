@@ -425,12 +425,13 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
     firmware = artifact((directory / 'project-host').read_bytes())
     configuration = canonical_bytes(descriptor | {'firmware': firmware})
     (directory / 'project-config.json').write_bytes(configuration)
+    component = {'firmware': firmware, 'apps': [artifact(configuration)]}
+    targets = ('RT_A', 'RT_B') if placement_plan is not None else ('RT_A' if spec['core'] < 2 else 'RT_B',)
     definition = {'project_id': str(namespace), 'variant_id': str(uuid5(namespace, 'host-passive')),
                   'hardware_profile': 'SN01-HOST-LOCAL', 'abi': abi,
                   'catalog_hash': artifact(catalog.export()), 'dataset': artifact(dataset.serialized),
                   'logging': artifact(canonical_bytes(logging)), 'resources': artifact(canonical_bytes(resources)),
-                  'components': {'RT_A' if spec['core'] < 2 else 'RT_B': {
-                      'firmware': firmware, 'apps': [artifact(configuration)]}}}
+                  'components': dict.fromkeys(targets, component)}
     identity = sha256(canonical_bytes(definition)).hexdigest()
     raw = canonical_bytes(dict(definition, deployment_id='sha256:' + identity))
     manifest = DeploymentManifest.parse(raw)

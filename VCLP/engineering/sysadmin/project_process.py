@@ -190,9 +190,12 @@ class ProjectProcess:
 
 def check_project_profile(manifest):
     if (manifest.hardware != 'SN01-HOST-LOCAL' or manifest.abi not in {(1, 1), (1, 2)}
-            or len(manifest.components) != 1 or manifest.components[0][0] not in {'RT_A', 'RT_B'}
-            or len(manifest.components[0][2]) != 1):
+            or len(manifest.components) not in (1, 2)
+            or any(target not in {'RT_A', 'RT_B'} or len(apps) != 1
+                   for target, _, apps in manifest.components)
+            or len({(firmware, apps) for _, firmware, apps in manifest.components}) != 1):
         raise ValueError('Expected a local Host project bundle')
+
 
 
 @dataclass(frozen=True)
@@ -208,7 +211,8 @@ class ProjectConfiguration:
 def inspect_project_bundle(manifest, directory):
     """Check declared metadata from hash-verified files, without executing code."""
     check_project_profile(manifest)
-    target, firmware, (descriptor,) = manifest.components[0]
+    _, firmware, (descriptor,) = manifest.components[0]
+    targets = {target for target, _, _ in manifest.components}
     catalog = Catalog.load((directory / manifest.catalog).read_bytes(), 1)
     dataset = Dataset.load(catalog, (directory / manifest.dataset).read_bytes(), manifest.dataset)
     descriptors = {row['name']: row for row in json.loads(catalog.export())['objects']}
@@ -216,8 +220,12 @@ def inspect_project_bundle(manifest, directory):
     if 'placement' in configuration:
         from engineering.sysadmin.project import portable_placement
 
-        if configuration['placement'] != portable_placement(configuration):
+        graph = portable_placement(configuration)
+        if (configuration['placement'] != graph or targets != {'RT_A', 'RT_B'}
+                or {item['node'] for item in graph['participants']} != {1, 2}):
             raise ValueError('Host placement differs from admitted bindings')
+    elif len(targets) != 1:
+        raise ValueError('A dual-RT Host bundle requires admitted placement')
     extra = configuration.get('extra_rx', [])
     streaming_profile(configuration.get('streaming', {}))
     logging_limits(configuration)
@@ -305,7 +313,7 @@ def inspect_project_bundle(manifest, directory):
                                      structured={key: layouts[key] for key in keys if key in layouts})
     if (configuration['schema'] != 1 or configuration['firmware'] != 'sha256:' + firmware
             or configuration['can_tx'] is not False or canonical_bytes(configuration['bindings']) != bindings
-            or task['id'] != 'App' or target != ('RT_A' if int(task['core']) < 2 else 'RT_B')
+            or task['id'] != 'App' or ('RT_A' if int(task['core']) < 2 else 'RT_B') not in targets
             or not 1_000 <= period <= 10_000_000_000):
         raise ValueError('Host project descriptor does not match the admitted profile')
     sources = set()

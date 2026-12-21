@@ -47,6 +47,8 @@ class AuthoredNodes(TestCase):
             bundle = build(source, placement_plan=plan)
             manifest, definition, _ = verify_local_project(bundle['manifest'])
             placement = definition.descriptor['placement']
+            self.assertEqual(tuple(target for target, _, _ in manifest.components), ('RT_A', 'RT_B'))
+            self.assertEqual(manifest.components[0][1:], manifest.components[1][1:])
             model = VirtualECU(13)
             model.boot()
             peer = AuthoredPeer(model, 1, 2, definition.catalog, manifest.identity, placement)
