@@ -35,7 +35,10 @@ static vclp_status_t step(vclp_ctx_t* ctx) {
     value += addition;
     row.quality &= fast.quality;
 #endif
-    value += 1.0;
+    double increment;
+    status = api->param_read(ctx, PROJECT_STEP, &increment, sizeof(increment));
+    if (status != VCLP_OK) return status;
+    value += increment;
     memcpy(&row.bits, &value, sizeof(value));
     return api->publish(ctx, OUTPUT, &row);
 }

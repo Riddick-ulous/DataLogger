@@ -6,6 +6,9 @@ from shutil import copytree
 from struct import unpack
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from uuid import uuid4
+
+from mdfreader import Mdf
 
 from engineering.network.project_host import open_project_device
 from engineering.sysadmin.project import build
@@ -39,3 +42,39 @@ class DistributedAuthoredPlanTest(TestCase):
                 observed = {row.task: (unpack('<d', row.bits.to_bytes(8, 'little'))[0], row.quality & 1)
                             for row in host.last_samples if row.task in (9, 10, 11, 12, 32)}
                 self.assertEqual(observed, {9: (3., 1), 10: (4., 1), 11: (10., 1), 12: (11., 1), 32: (5., 1)})
+                dataset = host.service.active.identity
+                host.call('record-start', {'path': str(root / 'recording')})
+                host.call('frame', {})
+                tx = str(uuid4())
+                parameter, = [identity for identity, name in names.items() if name == 'App3.STEP']
+                host.call('scalar', {'tx': tx, 'base': dataset, 'object': parameter, 'value': 2.})
+                self.assertEqual(host.call('prepare', {'tx': tx}), 'PREPARED')
+                self.assertEqual(host.call('activate', {'tx': tx}), 'APPLIED')
+                tuned = host.service.active.identity
+                self.assertNotEqual(tuned, dataset)
+                for _ in range(4):
+                    host.call('frame', {})
+                self.assertEqual(host.stop_recording()['status'], 'COMPLETE')
+
+            expected = {'App.Output': 3., 'Relay.Local': 4., 'Relay.Remote': 10.,
+                        'Relay.Consumer': 11., 'Source.Fast': 5.}
+            captured, consumer_revisions = set(), set()
+            for segment in sorted((root / 'recording').glob('*.mf4')):
+                mdf = Mdf(str(segment), convert_after_read=False)
+                for name, value in expected.items():
+                    if name not in mdf:
+                        continue
+                    self.assertTrue(all(quality & 1 for quality in mdf.get_channel_data(f'{name}.Quality')))
+                    words = (mdf.get_channel_data(f'{name}.ParameterRevision{offset}')
+                             for offset in range(0, 32, 8))
+                    for observed, *identifiers in zip(mdf.get_channel_data(name), *words):
+                        revision = b''.join(int(word).to_bytes(8, 'big') for word in identifiers).hex()
+                        self.assertIn(revision, (dataset, tuned))
+                        if name == 'Relay.Consumer':
+                            consumer_revisions.add(revision)
+                            self.assertEqual(observed, 12. if revision == tuned else 11.)
+                        else:
+                            self.assertEqual(observed, value)
+                    captured.add(name)
+            self.assertEqual(captured, expected.keys())
+            self.assertEqual(consumer_revisions, {dataset, tuned})

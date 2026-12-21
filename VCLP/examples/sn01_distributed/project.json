@@ -13,11 +13,14 @@
   "outputs": [{"token": "FAST", "name": "Source.Fast", "kind": "f64"}],
   "applications": [
     {"source": "relay.c", "inputs": ["OUTPUT"], "output": "Relay.Local",
-     "core": 1, "period_ns": 20000000, "execution_budget_ns": 100000},
+     "core": 1, "period_ns": 20000000, "execution_budget_ns": 100000,
+     "parameters": [{"token": "STEP", "kind": "parameter", "initial": 1.0}]},
     {"source": "relay.c", "inputs": ["AUX_1", "FAST"], "output": "Relay.Remote",
-     "core": 2, "period_ns": 40000000, "execution_budget_ns": 100000},
+     "core": 2, "period_ns": 40000000, "execution_budget_ns": 100000,
+     "parameters": [{"token": "STEP", "kind": "parameter", "initial": 1.0}]},
     {"source": "relay.c", "inputs": ["AUX_2"], "output": "Relay.Consumer",
-     "core": 3, "period_ns": 40000000, "execution_budget_ns": 100000}
+     "core": 3, "period_ns": 40000000, "execution_budget_ns": 100000,
+     "parameters": [{"token": "STEP", "kind": "parameter", "initial": 1.0}]}
   ],
   "tasks": [{"id": 32, "application": 0, "inputs": ["OUTPUT"], "outputs": ["FAST"],
              "period_ns": 20000000, "execution_budget_ns": 100000}],
