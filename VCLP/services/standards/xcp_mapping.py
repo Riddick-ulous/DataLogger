@@ -21,18 +21,19 @@ class XcpObject:
 
 
 class XcpAddressMap:
-    def __init__(self, catalog: Catalog, generation: int):
+    def __init__(self, catalog: Catalog, generation: int, *, measurement_ids=None):
         if type(generation) is not int or generation < 0:
             raise ValueError("invalid catalog generation")
         self.catalog_hash = catalog.sha256
         self.generation = generation
         self._objects = {}
+        selected = frozenset(measurement_ids) if measurement_ids is not None else None
         for descriptor in json.loads(catalog.export())["objects"]:
             handle = catalog.handle(descriptor["object_id"])
             if handle.generation != generation:
                 raise ValueError("catalog generation mismatch")
             capabilities = set(descriptor.get("capabilities", []))
-            readable = "measurable" in capabilities
+            readable = "measurable" in capabilities and (selected is None or descriptor["object_id"] in selected)
             writable = "calibratable" in capabilities
             if readable or writable:
                 address = handle.index + 1  # zero is never a valid mapped object
