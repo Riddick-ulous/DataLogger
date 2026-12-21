@@ -18,12 +18,15 @@ class ReferenceControls:
         self.tick = 0
         self.providers = {}
         self.deployment_status = None
+        self.stimulation = None
 
     @property
     def writer(self):
         return self.capture.writer if self.capture else None
 
     def cancel_stimulation(self, session):
+        if self.stimulation is not None:
+            self.stimulation.disconnect(session)
         for selection in self.selections:
             selection.disable(session)
 
@@ -34,6 +37,18 @@ class ReferenceControls:
         if cmd in {'scalar', 'prepare', 'activate'} and (self.deployment_status is None or
                 self.deployment_status()['state'] != 'COMMITTED'):
             raise RuntimeError('Calibration requires a verified Reference deployment')
+        if cmd in {'stim-start', 'stim-stop', 'stim-status'} and self.stimulation is not None:
+            identity = request['object']
+            engineering._check('read' if cmd == 'stim-status' else 'stimulate', identity)
+            if cmd == 'stim-start':
+                source = self.stimulation.enable(engineering, identity, self.tick, priority=request['priority'],
+                                                 ttl_ns=request['ttl_ns'], points=request['points'],
+                                                 linear=request.get('linear', False))
+                return {'source_id': source}
+            if cmd == 'stim-stop':
+                return {'cancelled': self.stimulation.disable(engineering, identity)}
+            selected = self.stimulation.selected(engineering, identity, self.tick)
+            return {'source_id': selected[0] if selected else None}
         if cmd == 'catalog':
             return engineering.catalog_search(request.get('filter', ''),
                                               parameters_only=request.get('parameters_only', False))

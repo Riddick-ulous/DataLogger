@@ -158,6 +158,15 @@ static bool valid_bits(const Binding& binding, std::uint64_t bits) noexcept {
     }
 }
 
+bool HostContext::select_input(std::uint16_t slot,
+                               const std::optional<signal_store::Replacement>& replacement) noexcept {
+    if (slot >= bindings_.size() || !bindings_[slot].readable) return false;
+    if (replacement && (replacement->value.type != bindings_[slot].type ||
+                        replacement->value.source_ns > replacement->valid_until_ns ||
+                        !valid_bits(bindings_[slot], replacement->value.bits))) return false;
+    return snapshot_.select(slot, replacement);
+}
+
 vclp_status_t HostContext::prepare_parameters(const ParameterRevision& expected,
                                                const ParameterRevision& revision,
                                                std::span<const ParameterValue> values) noexcept {

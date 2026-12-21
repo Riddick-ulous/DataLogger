@@ -27,7 +27,7 @@ class AuthoredNode(ProjectProcess):
     def advance(self, now):
         result, *records = self.request(f'advance {now}').split('|')
         if result != f'node {now}':
-            raise RuntimeError(f'Native RT-{self.node} rejected logical release: {result}')
+            raise RuntimeError(f'Native RT-{self.node} rejected logical release at {now}: {result}')
         return self._observations(records, now)
 
     def publication_snapshot(self):

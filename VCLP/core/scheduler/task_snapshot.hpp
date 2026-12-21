@@ -22,7 +22,7 @@ public:
     TaskSnapshot(const signal_store::Store& store, std::uint32_t generation,
                  std::vector<std::uint16_t> slots)
         : store_(store), slots_(std::move(slots)), generations_(slots_.size(), generation),
-          values_(slots_.size()), freshness_(slots_.size()) {
+          values_(slots_.size()), replacements_(slots_.size()), freshness_(slots_.size()) {
         std::sort(slots_.begin(), slots_.end());
         if ((!slots_.empty() && slots_.back() >= store_.size()) ||
             std::adjacent_find(slots_.begin(), slots_.end()) != slots_.end())
@@ -41,9 +41,9 @@ public:
     }
 
     bool select(std::uint16_t slot, const std::optional<signal_store::Replacement>& replacement) noexcept {
-        if (active_ || !std::binary_search(slots_.begin(), slots_.end(), slot)) return false;
-        selected_slot_ = slot;
-        replacement_ = replacement;
+        const auto position = std::lower_bound(slots_.begin(), slots_.end(), slot);
+        if (active_ || position == slots_.end() || *position != slot) return false;
+        replacements_[position - slots_.begin()] = replacement;
         return true;
     }
 
@@ -59,18 +59,19 @@ public:
         for (std::size_t i = 0; i < slots_.size(); ++i) {
             signal_store::Value value;
             if (store_.read(slots_[i], value) && value.generation == generations_[i]) {
-                if (replacement_ && slots_[i] == selected_slot_) {
-                    auto candidate = *replacement_;
-                    candidate.value.generation = value.generation;
-                    candidate.value.epoch = value.epoch;
-                    candidate.value.source_seq = value.source_seq;
-                    values_[i] = signal_store::evaluate_replacement(value, candidate, now_ns).effective;
-                } else {
-                    values_[i] = value;
+                auto replacement = replacements_[i];
+                if (replacement && replacement->value.source_ns > now_ns) replacement.reset();
+                if (replacement) {
+                    replacement->value.generation = value.generation;
+                    replacement->value.epoch = value.epoch;
+                    replacement->value.source_seq = value.source_seq;
                 }
-                auto& effective = *values_[i];
+                values_[i] = signal_store::evaluate_replacement(value, replacement, now_ns);
+                auto& effective = values_[i]->effective;
                 const auto& policy = freshness_[i];
-                if (policy && now_ns >= effective.source_ns &&
+                // An admitted substitution has its own lifetime. Source
+                // freshness applies again as soon as the override is absent.
+                if (policy && !values_[i]->substituted && now_ns >= effective.source_ns &&
                     now_ns - effective.source_ns > policy->max_age_ns) {
                     effective.quality |= signal_store::kQualityStale;
                     if (policy->invalidate_stale)
@@ -92,6 +93,11 @@ public:
     // Internal capture by the dispatch owner after the hook. The SDK read
     // remains inaccessible outside the active snapshot.
     std::optional<signal_store::Value> captured(std::uint16_t slot) const noexcept {
+        const auto view = captured_view(slot);
+        return view ? std::optional{view->effective} : std::nullopt;
+    }
+
+    std::optional<signal_store::EffectiveView> captured_view(std::uint16_t slot) const noexcept {
         const auto position = std::lower_bound(slots_.begin(), slots_.end(), slot);
         if (position == slots_.end() || *position != slot) return std::nullopt;
         return values_[position - slots_.begin()];
@@ -101,10 +107,9 @@ private:
     const signal_store::Store& store_;
     std::vector<std::uint16_t> slots_;
     std::vector<std::uint32_t> generations_;
-    std::vector<std::optional<signal_store::Value>> values_;
-    std::optional<signal_store::Replacement> replacement_;
+    std::vector<std::optional<signal_store::EffectiveView>> values_;
+    std::vector<std::optional<signal_store::Replacement>> replacements_;
     std::vector<std::optional<InputFreshness>> freshness_;
-    std::uint16_t selected_slot_ = 0;
     bool active_ = false;
 };
 

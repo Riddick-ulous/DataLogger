@@ -175,9 +175,15 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
         if len(names) != len(parameters) or names & reserved:
             raise ValueError('Duplicate or reserved authored parameter token')
     parameter_objects = [item for _, item, _ in [*primary_params, *sum(all_params, [])]]
+    stimulated = spec.get('stimulation', [])
+    if (not isinstance(stimulated, list) or len(stimulated) > 32
+            or any(not isinstance(key, str) or key not in ids or key == 'GAIN' for key in stimulated)
+            or len(set(stimulated)) != len(stimulated)):
+        raise ValueError('Stimulation requires distinct admitted signal tokens')
     catalog = Catalog([
         {'object_id': ids[key], 'name': name, 'owner': owner, 'unit': '1', 'dimension': 'scalar',
-         'type': declared_types.get(key, scalar), 'kind': kind, 'source_key': source_key, 'capabilities': capabilities}
+         'type': declared_types.get(key, scalar), 'kind': kind, 'source_key': source_key,
+         'capabilities': capabilities + (['override'] if key in stimulated else [])}
         for key, name, owner, kind, source_key, capabilities in selected
     ] + parameter_objects, {'1': 'scalar'}, 1)
     layouts = structured_layouts(parameter_objects)

@@ -124,8 +124,9 @@ public:
     // commit_allowed is the scheduler's deadline decision in the host model.
     vclp_status_t invoke(vclp_hook_t hook, Phase phase, std::uint64_t time_ns,
                          bool commit_allowed = true) noexcept;
-    bool select_input(std::uint16_t slot, const std::optional<signal_store::Replacement>& replacement) noexcept {
-        return snapshot_.select(slot, replacement);
+    bool select_input(std::uint16_t slot, const std::optional<signal_store::Replacement>& replacement) noexcept;
+    std::optional<signal_store::EffectiveView> captured_input_view(std::uint16_t slot) const noexcept {
+        return snapshot_.captured_view(slot);
     }
     bool bind_input_generation(std::uint16_t slot, std::uint32_t generation) noexcept {
         return snapshot_.bind_generation(slot, generation);

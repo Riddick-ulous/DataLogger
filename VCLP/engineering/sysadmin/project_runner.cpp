@@ -209,6 +209,32 @@ public:
         return true;
     }
 
+    bool substitute(unsigned task, unsigned slot, unsigned type, const vclp::signal_store::Replacement& value) {
+        auto* app = local_task(task);
+        if (!app || slot > UINT16_MAX || type < 1 || type > 12) return false;
+        auto typed = value;
+        typed.value.type = static_cast<std::uint8_t>(type);
+        return app->loader.select_input(static_cast<std::uint16_t>(slot),
+                                        value.source_id ? std::optional{typed} : std::nullopt);
+    }
+
+    bool input_view(unsigned task, unsigned slot) {
+        const auto* app = local_task(task);
+        if (!app || slot > UINT16_MAX || !app->latest || app->latest->dispatch_ns != time) return false;
+        const auto view = app->loader.captured_input_view(static_cast<std::uint16_t>(slot));
+        if (!view) return false;
+        const auto& original = view->original;
+        const auto& effective = view->effective;
+        std::printf("input-view %llu %llu %u %u %u %llu %llu %u %llu\n",
+                    static_cast<unsigned long long>(original.bits),
+                    static_cast<unsigned long long>(original.source_ns), unsigned(original.quality),
+                    original.source_seq, original.epoch,
+                    static_cast<unsigned long long>(effective.bits),
+                    static_cast<unsigned long long>(effective.source_ns), unsigned(effective.quality),
+                    static_cast<unsigned long long>(view->replacement_source_id));
+        return true;
+    }
+
     bool controller(unsigned bus, bool off) {
         if (!node || !started || bus >= 4 || node != 1 + bus / 2) return false;
         each_tx([&](auto& app) { app.tx->controller(bus, off); });
@@ -506,6 +532,14 @@ public:
     }
 
 private:
+    ScheduledApplication* local_task(unsigned task) {
+        if (!node || !started || calibration_fault) return nullptr;
+        if (local(project_core) && primary.source.task == task) return &primary;
+        for (auto& app : applications) if (app && app->source.task == task) return app.get();
+        for (auto& entry : tasks) if (entry->source.task == task) return entry.get();
+        return nullptr;
+    }
+
     template<class Visit>
     void each_tx(Visit visit) {
         if (primary.tx) visit(primary);
@@ -642,6 +676,16 @@ int serve(ProjectRuntime& project, bool deferred) {
             if (!project.snapshot()) std::puts("snapshot unavailable");
         } else if (command == "advance" && request >> bits && !(request >> extra)) {
             if (!project.advance(bits)) std::puts("advance rejected");
+        } else if (command == "stim") {
+            unsigned task, slot, kind;
+            vclp::signal_store::Replacement value{};
+            value.value.quality = vclp::signal_store::kQualityValid;
+            const bool ok = request >> task >> slot >> kind >> value.source_id >> value.value.source_ns
+                                    >> value.valid_until_ns >> value.value.bits && !(request >> extra) &&
+                            project.substitute(task, slot, kind, value);
+            std::puts(ok ? "stim 0" : "stim rejected");
+        } else if (command == "input-view" && request >> bus >> id && !(request >> extra)) {
+            if (!project.input_view(bus, id)) std::puts("input-view unavailable");
         } else if (command == "bus" && request >> bus >> flags && !(request >> extra)) {
             std::puts(flags <= 1 && project.controller(bus, flags) ? "bus 0" : "bus rejected");
         } else if ((command == "tx-drain" || command == "tx-stats") && !(request >> extra)) {
