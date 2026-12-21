@@ -9,6 +9,7 @@ import platform
 import shutil
 import subprocess
 import sys
+from time import perf_counter_ns
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,10 +74,14 @@ def main():
         ["ctest", "--preset", "host", "--output-junit", str(REPORT / "ctest.xml")],
     ]
     exit_code = 1
+    started_ns = perf_counter_ns()
     try:
         for index, command in enumerate(commands):
+            step_start = perf_counter_ns()
             result = subprocess.run(command, cwd=ROOT, env=environment)
-            report["steps"].append({"command": command, "exit_code": result.returncode})
+            report["steps"].append({"command": command, "exit_code": result.returncode,
+                                    "phase": ("configure", "build", "test")[index],
+                                    "duration_ns": perf_counter_ns() - step_start})
             if index == 0 and result.returncode == 0:
                 report["toolchain"] = json.loads((BUILD / "toolchain.json").read_text(encoding="utf-8"))
                 rust_version = BUILD / "rust-version.txt"
@@ -110,6 +115,7 @@ def main():
         report["error"] = str(error)
         exit_code = 1
     finally:
+        report["duration_ns"] = perf_counter_ns() - started_ns
         (REPORT / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return exit_code
 

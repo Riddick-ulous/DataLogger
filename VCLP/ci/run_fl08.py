@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
+from time import perf_counter_ns
 
 ROOT = Path(__file__).resolve().parents[1]
 FROZEN = "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493"
@@ -100,7 +101,9 @@ def main():
     if out.resolve().is_relative_to(repo):
         parser.error("--out must be outside the repository")
     out.mkdir(parents=True, exist_ok=False)
-    report = {"status": "BLOCKED", "steps": [], "frozen_library": FROZEN}
+    started_ns = perf_counter_ns()
+    report = {"qualification_level": "Q3", "status": "BLOCKED", "steps": [],
+              "frozen_library": FROZEN, "omitted_suites": list(SUITES)}
     source = checkout / "VCLP"
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", QT_QPA_PLATFORM="offscreen")
     attached = False
@@ -108,21 +111,27 @@ def main():
     def run(name, *command, cwd=source):
         command = list(map(str, command))
         log = out / f"{name}.log"
+        step_start = perf_counter_ns()
         with log.open("wb") as stream:
             result = subprocess.run(command, cwd=cwd, env=env, stdout=stream, stderr=subprocess.STDOUT)
         report["steps"].append({"name": name, "command": command, "cwd": str(cwd),
-                                "exit_code": result.returncode, "log": log.name})
+                                "exit_code": result.returncode, "log": log.name,
+                                "duration_ns": perf_counter_ns() - step_start})
+        if name in report["omitted_suites"]:
+            report["omitted_suites"].remove(name)
         result.check_returncode()
         return log
 
     try:
         # Keep interpreter symlinks inside their original venvs.
+        preparation_start = perf_counter_ns()
         fl, mdf = args.fl_python.absolute(), args.mdf_python.absolute()
         env["VCLP_CDF_DTD"] = str(args.cdf_dtd.resolve(strict=True))
         report["dependencies"] = {
             "function_library": pins(fl, [ROOT / "sdk/functions/requirements-fl03.txt"]),
             "mdf_and_qt": pins(mdf, [ROOT / "ci/mdf-poc-requirements.txt", ROOT / "engineering/ui/requirements.txt"]),
         }
+        report["environment_check_duration_ns"] = perf_counter_ns() - preparation_start
         run("checkout", "git", "worktree", "add", "--detach", checkout, "HEAD", cwd=repo)
         attached = True
         report["source_revision"] = subprocess.check_output(
@@ -182,6 +191,7 @@ def main():
         run("selective-reg14", mdf, "-m", "simulation.virtual_ecu.reference_sil", "--build", build,
             "--root", out / "reg14-session", "--network", "--full-window", "--selective", "--multicast")
 
+        evidence_start = perf_counter_ns()
         for file in ("reg16-authorized.json", "reg16-mdf.json"):
             shutil.copyfile(build / file, out / file)
         mdf_report = json.loads((out / "reg16-mdf.json").read_bytes())
@@ -192,6 +202,7 @@ def main():
                                        out / "reg16-mdf.json", out / "selective-reg14.log", out / "admission.log",
                                        xcp_library, args.cdf_dtd,
                                        build / "vclp_reference_vehicle", build / "vclp_fn_reg16_authorized"])
+        report["evidence_duration_ns"] = perf_counter_ns() - evidence_start
         report["status"] = "PASS"
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         report["error"] = str(error)
@@ -199,6 +210,7 @@ def main():
     finally:
         if attached:
             subprocess.run(["git", "worktree", "remove", "--force", str(checkout)], cwd=repo, check=True)
+        report["duration_ns"] = perf_counter_ns() - started_ns
         (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     return 0 if report["status"] == "PASS" else 1
 
