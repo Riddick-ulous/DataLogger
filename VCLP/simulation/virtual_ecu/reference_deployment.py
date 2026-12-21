@@ -187,7 +187,10 @@ class SplitReferenceDeployment:
         self.nodes = tuple(nodes)
         self.package = package
         self.verified_generation = None
-        if tuple(plan['task'] for node in self.nodes for plan in node.plans) != package.tasks:
+        if (len(self.nodes) != 2 or len({node.process.pid for node in self.nodes}) != 2
+                or any(len(node.plans) != 2 or any(plan['node'] != index for plan in node.plans)
+                       for index, node in enumerate(self.nodes, 1))
+                or tuple(plan['task'] for node in self.nodes for plan in node.plans) != package.tasks):
             raise ValueError('RT owners do not match the admitted application placement')
 
     def incarnation(self):
@@ -196,8 +199,10 @@ class SplitReferenceDeployment:
         return sha256(canonical([node.deployment_incarnation() for node in self.nodes])).hexdigest()
 
     def operating_state(self):
-        generations = [node.deployment_status()[0] for node in self.nodes]
-        state = 'RUNNING' if all(generations) else 'DEGRADED' if any(generations) else 'READY'
+        actual = [node.deployment_status() for node in self.nodes]
+        running = all(generation and tasks == tuple(plan['task'] for plan in node.plans)
+                      for (generation, tasks), node in zip(actual, self.nodes))
+        state = 'RUNNING' if running else 'DEGRADED' if any(generation for generation, _ in actual) else 'READY'
         return {'local': 'RUNNING', 'aggregate': state}
 
     def readback(self):

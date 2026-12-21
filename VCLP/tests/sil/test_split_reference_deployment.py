@@ -107,6 +107,10 @@ class SplitReferenceDeploymentTest(unittest.TestCase):
                 return owners.enter_context(open_native_node(BUILD, plans, node, ecu.nodes[node].boot_id))
 
             a, b = open_node(1), open_node(2)
+            with self.assertRaisesRegex(ValueError, 'admitted application placement'):
+                SplitReferenceDeployment((a, a), package)
+            with self.assertRaisesRegex(ValueError, 'admitted application placement'):
+                SplitReferenceDeployment((b, a), package)
             rt_pids = [a.process.pid, b.process.pid]
             rt_boots = [ecu.nodes[node].boot_id for node in (1, 2)]
             with system_owner(root, ecu, package, (a, b), crash_after) as (system, endpoint, keys):
