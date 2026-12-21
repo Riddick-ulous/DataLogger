@@ -1,0 +1,397 @@
+{
+  "sprint": "SN01 MVP Sprint 10",
+  "baseline": "cde2dfb5b568c6bbb6d44845130c3237884bbb57",
+  "previously_qualified": "72c7aa7067c8bfe5e1c1df67b4d3bad2d485cc61",
+  "tested_source_revision": "4a3021bb276e67589b2b259eb7c275c69d912b73",
+  "scope": "Local Linux Host-only. Passive synthetic input and authenticated loopback Engineering. No physical target execution.",
+  "increments": {
+    "authored_active_cell": "cd28f78663e67cbee13eb08df9775f4b6bbd5737",
+    "connected_fixture_and_portable_plan": "e5c64db811654721140e34ab932ffc4b39a944ba",
+    "calibration_preferences": "0fe79ffa5a0dcc71caf6c685d10bd432371359af",
+    "wider_logging": "4a3021bb276e67589b2b259eb7c275c69d912b73"
+  },
+  "mvp_r15": {
+    "status": "CONNECTED HOST PASS",
+    "runtime": "Actual curve and map lookup and commit-bound native observations with Dataset revision.",
+    "qt": "Existing Workbench highlights interpolated cells and weights.",
+    "capture": "Admitted Python MDF Calibration.Lookup.RecordV1 independently decoded by mdfreader.",
+    "limits": "Four records per native application release, only releases that publish, target diagnostic capture unqualified.",
+    "targeted_log_sha256": "c1d46c2a92b651bf129cfe66437340474fda41861a6ab9c765750989cff09f90"
+  },
+  "mvp_r16": {
+    "status": "OPEN",
+    "reference_tasks": "Two native applications, one task each at 40 and 80 ms.",
+    "dependencies": [
+      "Shared lifecycle with task-specific source identity and bindings",
+      "Bounded intermediate release delivery through the existing scheduler and Capture",
+      "Coherent application parameter bank generation and task-level resource admission"
+    ]
+  },
+  "connected_reference": {
+    "status": "CONNECTED HOST PASS in the one-task-per-application profile",
+    "fixture": "examples/sn01_reference",
+    "expected": "examples/sn01_reference/expected.json",
+    "completed": [
+      "loopback discovery",
+      "author and build checked-in project",
+      "stage and verify metadata",
+      "verify remote activation rejection",
+      "trusted local start",
+      "measure",
+      "native calibration activation",
+      "named Dataset persistence",
+      "telemetry",
+      "automatic recording",
+      "native trigger",
+      "session download",
+      "MDF inspection",
+      "owner restart",
+      "recover tuned Dataset"
+    ],
+    "logical_passive_buses": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "decoded_can_values": [
+      2,
+      291,
+      42,
+      12
+    ],
+    "modes": [
+      "Classical CAN",
+      "Extended CAN FD"
+    ],
+    "stock_native": [
+      8,
+      9,
+      false
+    ],
+    "tuned_native": [
+      12,
+      13,
+      true
+    ],
+    "early_close": "INCOMPLETE, early trigger retained together with independent MDF and stock/tuned checkpoint evidence.",
+    "targeted_log_sha256": "5a5fc543cc0cac0899f91e8e13579edd1e205998a79e3ff0f9215baa8971176e"
+  },
+  "mvp_r11": {
+    "status": "PARTIAL",
+    "channels_admitted_in_wide_test": 33,
+    "declared_rate_per_second": 660,
+    "independently_verified_wide_fd_values": 31,
+    "maximum_configurable_decode_channels": 32,
+    "maximum_configurable_logging_channels": 48,
+    "maximum_configurable_logging_rate": 1024,
+    "rejection": "Default channel and rate limits rejected the build; the live Measurement quota rejected a second subscription without losing the recording.",
+    "throughput": "Declared configuration demand checked in a functional Host test; sustained and physical throughput unqualified.",
+    "targeted_log_sha256": "d253a91aa02fea02acca704c6818096a5236d92fb29f3c85a9df807195a76bff"
+  },
+  "workspace": {
+    "status": "QT HOST PASS",
+    "verified": [
+      "project display bindings",
+      "Calibration search",
+      "selected parameter",
+      "axis plane",
+      "Active Cell visibility",
+      "separate SysAdmin client and owner restart"
+    ],
+    "schema": "V1 readable, Catalog-bound Calibration preferences require V2.",
+    "targeted_log_sha256": "1d9a2edc1c5db6a0f4c4b661d1dca1ba18e88563b240f1df34acbb9b4820c8ea"
+  },
+  "handoff": {
+    "reviewed_hardware_source": "b1bfc51f19d43fba2130c25b946326feaa8d2370",
+    "reviewed_hardware_evidence": "BUILD-011D-03A build-only report",
+    "artifact_scope": "Source, token headers, Catalog, Dataset, bindings, decoded CAN selections, Logging Table, resource declarations. No compiler invocation or executable in plan-only mode.",
+    "hardware_open": [
+      "Pinned SDK ARMv7-A hard-float static link and admitted FIT",
+      "WP2.09 per-core lifecycle and scheduling",
+      "Passive CAN HAL and timestamp/IPC qualification",
+      "RT-A/RT-B startup and recovery",
+      "Linux ECU coordinator project activation and readback",
+      "Target storage and power-loss",
+      "WP2.10 independent ELF loading"
+    ],
+    "worker_toolchain": {
+      "compiler": "Luckfox SDK Arm GNU 10.2.1 / gcc-arm-none-eabi-10-2020-q4-major",
+      "flags": [
+        "-mcpu=cortex-a7",
+        "-marm",
+        "-mfpu=neon-vfpv4",
+        "-mfloat-abi=hard"
+      ],
+      "compiler_available_in_this_host": false,
+      "arm_reference_build": "NOT RUN"
+    },
+    "portable_host_compile": {
+      "status": "PASS",
+      "scope": "Linux Host object and symbols only",
+      "plan_sha256": "83b2fa201ac322247559a401d4875ecaf352fdae1a10830622fc5980a0886c87",
+      "objects": [
+        {
+          "entry": "vclp_get_app_v1",
+          "sha256": "be13ba51d667a6dcad7e430ccc2986c22a3c734fd92d67423ddd5693d48acd11"
+        },
+        {
+          "entry": "project_application_1",
+          "sha256": "7090cb26810111c42abde8419121f1de0eda50ed4d43c61625e06985148fddc0"
+        }
+      ]
+    }
+  },
+  "guards": {
+    "FL01-FL07": "CLOSED / FROZEN",
+    "FL08": "HOST INTEGRATION COMPLETE",
+    "R05": "CLOSED",
+    "default_recorder": "Python",
+    "REG-14": "PARTIAL",
+    "remote_authored_activation": "FAIL-CLOSED"
+  },
+  "central_regression": {
+    "runner": "ci/run_fl08.py",
+    "status": "PASS",
+    "toolchain": {
+      "gcc": "14.2.0",
+      "cmake": "4.5.1",
+      "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+      "rustc": "1.85.1",
+      "python": "3.12.14"
+    },
+    "pins": {
+      "function_library": {
+        "numpy": "2.3.5",
+        "scipy": "1.17.0"
+      },
+      "mdf_and_qt": {
+        "asammdf": "8.8.35",
+        "attrs": "26.1.0",
+        "canmatrix": "1.2",
+        "chardet": "7.7.0",
+        "click": "8.5.1",
+        "deflate": "0.9.0",
+        "isal": "1.9.1",
+        "lxml": "6.2.1",
+        "lz4": "4.4.5",
+        "mdfreader": "4.8.1",
+        "mpmath": "1.3.0",
+        "numexpr": "2.14.2",
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "python-dateutil": "4.0.0",
+        "sympy": "1.14.0",
+        "typing_extensions": "4.16.0",
+        "tzdata": "2026.6",
+        "zstd": "1.5.7.2",
+        "PySide6-Essentials": "6.8.3",
+        "shiboken6": "6.8.3"
+      }
+    },
+    "steps": {
+      "checkout": {
+        "exit_code": 0,
+        "sha256": "8fa61eb7191d009b9e724381f33fb26c91f18d996d7f33f2a34ec85e6e4c5318"
+      },
+      "frozen-library": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "plan": {
+        "exit_code": 0,
+        "sha256": "afde0017ad28e244235b1988697d015bc52c1d4a2e86d7b57c6c4d722c62ed3e"
+      },
+      "policy": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "structured": {
+        "exit_code": 0,
+        "sha256": "52d1dde9be043b5ec6dcdc65eb1cfc96aeecb9120777eff19815bd9f84f6fbe3"
+      },
+      "fl01-fl07": {
+        "exit_code": 0,
+        "sha256": "3456cefb528d4972337800c334149828d176e1c0e0de0db82a97334346b4f4eb"
+      },
+      "xcplite-export": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "xcplite-configure": {
+        "exit_code": 0,
+        "sha256": "ccc93bec3c3b039d17ca587eece91207551b1901ec88e44e8f5bbe3a6849cbbd"
+      },
+      "xcplite-build": {
+        "exit_code": 0,
+        "sha256": "b390f08ef31d3ec41efe142e10790ff20e09627726cbed3867ebd57020f7e925"
+      },
+      "central-without-library": {
+        "exit_code": 0,
+        "sha256": "7ad62e984cc3aa0c442a728bd394652d9e97944555bdc9cb4d259ca79324a345"
+      },
+      "central": {
+        "exit_code": 0,
+        "sha256": "9614084fbb3e3ed48fa40d4a5cd82ab933d5a468effe73a80d0a8091cd91f037"
+      },
+      "app_state": {
+        "exit_code": 0,
+        "sha256": "2adae5b917759ad98e7abb5c5b7383dc68aeba99e6f09c2ffe07ee268ee3b9aa",
+        "executed_test_count": 2
+      },
+      "calibration": {
+        "exit_code": 0,
+        "sha256": "b4bf002f9078fcadc75c9436782404dfd240c9633c4aa6ef129c7ffddff04626",
+        "executed_test_count": 5
+      },
+      "catalog": {
+        "exit_code": 0,
+        "sha256": "d10a04f92d38460bd2e71babbc9b12c4c7428c7932604e67e4cc60bf7e6621d1",
+        "executed_test_count": 17
+      },
+      "deployment": {
+        "exit_code": 0,
+        "sha256": "5c553662a42197deefd18a6683ae53c3ec831c403f13b8cb3c8ad729b3978835",
+        "executed_test_count": 7
+      },
+      "engineering": {
+        "exit_code": 0,
+        "sha256": "f46285f691a76b21ac2a3a602493b8b729d69f91922d398bb775997ff07bb92b",
+        "executed_test_count": 47
+      },
+      "infrastructure": {
+        "exit_code": 0,
+        "sha256": "1e905ee69222261f5baa815666726b6a5ac5c16e88bc2beec6c4eae426e9da09",
+        "executed_test_count": 4
+      },
+      "loader": {
+        "exit_code": 0,
+        "sha256": "e3601b1b1827254d65b3d5c64bc16e474c2e435877385ecedb81ad34481a427c",
+        "executed_test_count": 2
+      },
+      "logging": {
+        "exit_code": 0,
+        "sha256": "5c35d4a5f9efac28e6b8e495253364831d1a7b8e3867e28a69773d51ba3a0ac9",
+        "executed_test_count": 15
+      },
+      "mdf": {
+        "exit_code": 0,
+        "sha256": "cb07bbe7580acb6ae14edf6b07f7af6798cccbce7008a847a9908765d0b1abe4",
+        "executed_test_count": 31
+      },
+      "measurement": {
+        "exit_code": 0,
+        "sha256": "44e805f6d7aac1eaba0ff38298543b146a11eb5ab39cd073944af5be893040c0",
+        "executed_test_count": 3
+      },
+      "runner": {
+        "exit_code": 0,
+        "sha256": "9d28dafe5d341fe4a3bda8f561410ca66c15128f9272de3c65b52456454801a0",
+        "executed_test_count": 3
+      },
+      "sil": {
+        "exit_code": 0,
+        "sha256": "ce7edd4dacf14eff1f510c4b1feea3c4ad7e582aadbe4a0d09df384d3a50af7a",
+        "executed_test_count": 19
+      },
+      "standards": {
+        "exit_code": 0,
+        "sha256": "7c9479e95a115d23a4f24accd027f92bc6cfc6504cfe168365b1c4cb877e7eee",
+        "executed_test_count": 2
+      },
+      "virtual_ecu": {
+        "exit_code": 0,
+        "sha256": "f430f5ec28f09aa4149a6de061c2900e0c305419ded978eeb7547de3169f901d",
+        "executed_test_count": 15
+      },
+      "wire": {
+        "exit_code": 0,
+        "sha256": "022c1d632f375ff0b7c595b9969576b180d10462f9cd454ca9a09e3a23871498",
+        "executed_test_count": 4
+      },
+      "admission": {
+        "exit_code": 0,
+        "sha256": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16"
+      },
+      "selective-reg14": {
+        "exit_code": 0,
+        "sha256": "3ff2cd5b21b3314ef2a25aae0b374ebb1399743e16ad30ab6d2090567b2795ef"
+      }
+    },
+    "host_ctest": {
+      "pass": 26,
+      "fail": 0,
+      "skip": 0
+    },
+    "host_ctest_without_function_library": {
+      "pass": 21,
+      "fail": 0,
+      "skip": 0
+    },
+    "xcplite_source": "52c3d13f96a64a144e66cdb567e86cfa95dbfb32",
+    "xcplite_binary": {
+      "status": "PASS",
+      "profile": {
+        "CMAKE_GENERATOR": "Unix Makefiles",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON",
+        "XCPLITE_CONFIGURATION": "default",
+        "XCPLITE_CFG_OVERRIDE": "",
+        "CMAKE_C_FLAGS": "",
+        "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG",
+        "CMAKE_SHARED_LINKER_FLAGS": "",
+        "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "",
+        "system": "Linux",
+        "machine": "x86_64",
+        "cmake": "cmake version 4.5.1",
+        "c_compiler": "(Debian 14.2.0-19) 14.2.0",
+        "cxx_compiler": "(Debian 14.2.0-19) 14.2.0",
+        "linker": "GNU ld (GNU Binutils for Debian) 2.44"
+      },
+      "profile_differences": [],
+      "observed_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+      "qualified_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183"
+    },
+    "qualified_artifacts": {
+      "checkout/VCLP/out/host/report.json": "3cea922f519f95f503bed43d5c1ec4538a3c4b64850fbd0b847393750c05bcb4",
+      "host-without-library.json": "f1f99e0e936641b089f2b4e2e545099ce997432014b40a77cd8a65f17ace136d",
+      "host-without-library-ctest.xml": "1d6cf8943520d9c5bd7cacc1048d2732edf5d7494fc60cfc78f4cef4e47c22ba",
+      "library/report.json": "e98300bc0300a5908f438be74b1a153dd81b557ea2fe29ab370e093c939c5cd0",
+      "library/resource-report.json": "ac543cdf9f67d138b31004564ef6ca80a35526d057b2f68a5842d6563e2cbf7c",
+      "reg16-authorized.json": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+      "reg16-mdf.json": "f3f5256b1ef3b82f24d4a4f4c7cac0478ad3208f2bd47396048709af1173e361",
+      "selective-reg14.log": "3ff2cd5b21b3314ef2a25aae0b374ebb1399743e16ad30ab6d2090567b2795ef",
+      "admission.log": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16",
+      "xcp-build/libxcplite.so": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+      "cdf_v2.0.0.sl.dtd": "06f9e28e00540e1c86e2a5dec5ade6f1e39bb77d3149938205ed869b45af88c2",
+      "checkout/VCLP/build/host/vclp_reference_vehicle": "e0741b3a555cd45df68c069847284ede1e3224d6a8fdbcd77cff3102f67304a4",
+      "checkout/VCLP/build/host/vclp_fn_reg16_authorized": "8b4452e3c83d6b2ac5960376f5562ff07ebc70a912ca0f125d98686f39b35f4e"
+    },
+    "frozen_function_library": {
+      "FAIL": 0,
+      "PASS": 53,
+      "SKIP": 0
+    },
+    "reg16_independent_mdf": {
+      "status": "PASS",
+      "mdf_rows": 35,
+      "commits": 13,
+      "observations_sha256": "7fac894e3aa67503d8d01ede43fe286f6341c83246c81e3a7cdab04dba2e0651"
+    },
+    "selective_reg14": {
+      "seed": 42,
+      "capture": {
+        "status": "COMPLETE",
+        "segments": 271,
+        "bytes_committed": 11927520,
+        "dropped_windows": 0,
+        "dropped_raw": 0,
+        "dropped_core": 0,
+        "dropped_observations": 0
+      },
+      "observed_capture_queue_peak": 3,
+      "queue_peak_scope": "Observed host run, depends on scheduling",
+      "product_status": "PARTIAL"
+    }
+  }
+}

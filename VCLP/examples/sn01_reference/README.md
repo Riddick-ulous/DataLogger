@@ -52,6 +52,14 @@ connected test verifies that the Catalog, Dataset, Logging Table and resource
 bytes match the Host deployment. The plan contains no Host executable and
 does not authorize target deployment.
 
+The reviewed worker uses the Luckfox SDK's Arm GNU 10.2.1 toolchain
+(`gcc-arm-none-eabi-10-2020-q4-major`) for Cortex-A7 ARM state and hard-float
+(`-mcpu=cortex-a7 -marm -mfpu=neon-vfpv4 -mfloat-abi=hard`). The compiler and
+SDK image composition artifacts were unavailable in this Host environment.
+The worker owns the GCC 10-compatible scalar helper and the target link
+audit. Preserve its Core1 hard-float and private load-segment checks and the
+R04 reference payload checks when composing the first reference image.
+
 Hardware review used `vclp-hardware-development` revision
 `b1bfc51f19d43fba2130c25b946326feaa8d2370`. The branch's 011D03A report
 provides build-only evidence for a Core1 static task probe. It still needs

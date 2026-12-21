@@ -267,6 +267,24 @@ REG-14 remains partial.
 [Sprint 09 evidence](sn01-mvp-sprint09-linux.json) ·
 [Startup and recording profile](../../engineering/network/README.md)
 
+## Sprint 10 reference project and static ARM handoff
+
+| Finding or area | Trusted local Host verification | Remaining boundary |
+| --- | --- | --- |
+| MVP-R15 / WP4.06 | Authored native curve and map lookups report operating points, cells, weights, task commit and active revision. SysAdmin renders native evidence for the selected parameter. Optional CAL-D lookup recording uses the existing MDF record and independent readers recovered both stock and edited results. | Host diagnostics are bounded at four observations per application release. Physical target admission, timing and long-run loss qualification are open. |
+| MVP-R16 / WP1.07 and WP2.09 | The reference runs two independently admitted native applications at 40 and 80 ms. Existing publication, ownership and Dataset fencing remain active. | Multiple tasks within one application remain open. The authored runtime still couples application lifecycle, task identity and one binding context. Its owner also exports one current publication per task at each primary sampling boundary. Independent task contexts and intermediate release delivery require the existing scheduler, Application ABI and Capture lifecycle to be wired together before acceptance. |
+| MVP-R11 / WP1.10 and WP3.03 | The wider fixture independently admits 32 decoded inputs, a 33-channel table and 660 values/s of declared logging demand. It rejects the same workload with default channel or rate budgets. Live Measurement and independent MDF verified the FD values when a second Measurement subscription exceeded its budget. | Authored Host bounds are 32 decodes, 48 channel slots and 1,024 logging values/s. These are configuration caps. The test did not establish sustained or physical throughput. |
+| WP4.04 / WP4.06 | An offscreen SysAdmin process persisted the selected parameter, search, editor plane, display layout and Active Cell visibility. Another SysAdmin process restored them against the restarted owner. Preferences validate the Catalog digest. | SysInspect/VPE dashboard and multimedia policy remain outside this increment. |
+| WP5.06 / Target boundary | The checked-in passive fixture qualifies the linked Host workflow. The compiler-independent export contains stable source and token headers and byte-equivalent Catalog, Dataset, Logging Table, bindings, decoded CAN routes and resource data. | The fixture currently uses one task per application. WP2.09 must produce and verify real static ARM/FIT artifacts on the admitted endpoint. Production project activation, physical CAN and timestamp paths, dual-node recovery and storage are open. |
+
+Freeze the qualified Host workflows and the portable fixture format for
+hardware integration. Keep the product feature-freeze open until MVP-R16
+and the static ARM passive-CAN vertical slice pass. REG-14 remains PARTIAL.
+Remote authored executable activation stays fail-closed.
+
+[SN01 fixture and Hardware handoff](../../examples/sn01_reference/README.md) ·
+[Sprint 10 evidence](sn01-mvp-sprint10-linux.json)
+
 ## Physical handoff and next vertical work
 
 The service boundary is the admitted Catalog, authenticated Engineering

@@ -1,5 +1,65 @@
 # Implementation status — Run 001
 
+## SN01 MVP Sprint 10
+
+Authored curve and map Active Cell evidence is connected to the existing
+SysAdmin Calibration editor. The Host runtime independently associated
+native cells, weights, result and release with the active Dataset. The
+admitted optional MDF recording was read independently after Calibration
+changes. Project Calibration preferences and display bindings were
+restored after both SysAdmin and the Owner restarted.
+
+The checked-in SN01 reference uses two native applications at 40 and
+80 ms, four passive CAN buses, two DBC files and Classic/FD vectors.
+The connected qualification performed discovery, authenticated
+metadata staging, trusted local start, Measurement, Working
+Calibration, named Datasets, Live Telemetry, automatic recording,
+a native trigger, download, independent MDF inspection and verified
+restart. The rapid capture correctly closed with an incomplete
+post-trigger window. The separate retention regression verified a
+complete 60-second pre/post window in logical time.
+
+The Builder can stop after producing source and token headers, Catalog,
+Dataset, canonical CAN selections, bindings, Logging Table and resource
+records. The compiler-independent plan is deterministic and does not
+invoke the Host compiler. Host and portable plan agree on the shared
+artifact bytes. The RK3506 handoff reviewed Hardware branch
+`b1bfc51f19d43fba2130c25b946326feaa8d2370`. That revision documents a
+build-only one-shot Core1 probe. The reference project still requires
+pinned ARMv7-A hard-float compilation, static Core1/2 admission and
+FIT integration via WP2.09, physical passive CAN and timestamp validation,
+IPC, dual-node startup and restoration, ECU-side coordination and
+target storage verification. WP2.10 is the separate ELF loading step.
+
+MVP-R11 advanced to independently bounded 32 decoded inputs, 48 logging
+channel slots and 1,024 values/s of configuration admission. The wider
+fixture checked 33 admitted channels at 660 values/s of declared demand,
+beyond both earlier limits. The ordinary Measurement quota rejected a
+second subscription while MDF retained the 31 wide FD inputs. Sustained
+capture capacity and physical throughput remain unqualified.
+
+MVP-R16 remains open. The current authored lifecycle owns a single task
+context per application, and the sample pipe is coupled to the main release.
+The shared scheduler and ABI need task-specific contexts and capture of
+intermediate releases without splitting application lifecycle or emulating
+the target. Keep the qualified Host interface and fixture stable while
+implementing that path. Hold the product feature-freeze until MVP-R16
+and the physical passive CAN static ARM slice pass. REG-14 stays PARTIAL.
+Remote authored activation remains fail-closed. Python remains the default
+recorder. R05 and the FL01–FL07 freeze remain in effect. FL08 remains
+HOST INTEGRATION COMPLETE.
+
+The full pinned runner passed on `4a3021bb276e67589b2b259eb7c275c69d912b73`.
+It executed 176 Python tests including 47 Engineering tests and Qt,
+26 CTests with the Function Library, 21 without it, and all 53 frozen
+FL01–FL07 tests. The pinned XCPlite check, all three REG-16 paths and
+independent MDF readback, selective REG-14 Host, plan and policy,
+structured Calibration and resource-admission checks passed.
+
+[Readiness matrix](sn01-mvp-readiness.md) ·
+[Machine-readable evidence](sn01-mvp-sprint10-linux.json) ·
+[Reproducible reference project](../../examples/sn01_reference/README.md)
+
 ## SN01 MVP Sprint 09
 
 **CONNECTED HOST PASS** for the MVP-R13 and MVP-R14 cases in the trusted

@@ -92,7 +92,7 @@ The application can use the generated
 exposes these as `CAN.Input`, `CAN.Input2` and subsequent signal names.
 `log_channels` can select generated token names without the `PROJECT_`
 prefix. It defaults to `OUTPUT` and all generated inputs. For larger projects,
-set `rx_profile.signal_limit` to an admitted budget of up to 15 signals, plus
+set `rx_profile.signal_limit` to an admitted budget of up to 32 decoded signals, plus
 the native output. The default budget is four. The existing Logging Table
 channel and rate admission also apply.
 
@@ -166,12 +166,21 @@ an operator to edit a cell, freeze the Working Calibration under a name,
 compare with another Dataset or restore a saved Dataset. Confirmation
 requires native revision readback. The existing session artifacts preserve
 initial and activated Datasets and the authored deployment identity.
-Authored Active Cell subscriptions are outside this Host profile.
+Set `active_cell: true` in the project to admit up to four native lookup
+observations per application release. Pass the generated
+`PROJECT_LOOKUP_INSTANCE` to the ABI lookup call. SysAdmin reads the bounded
+native evidence for published task releases. Enable the separate
+`record_lookups` option in an admitted recording or the automatic recording
+profile to store it alongside measurement and Calibration checkpoints.
+Trace overflow during an admitted diagnostic recording makes the capture
+incomplete.
 
 Use **Save project workspace** and **Restore project workspace** on the
 SysAdmin Project tab to persist display bindings and dock layout alongside
 the project. Restore validates Catalog UUIDs against the connected device
-before applying the layout. Logging selections stay in `project.json`
+before applying the layout. Version 2 saves Calibration search, selected
+object, editor plane and Active Cell visibility against the connected
+Catalog digest. Logging selections stay in `project.json`
 and are independent of the display subscriptions. The optional
 `streaming` object independently budgets `measurement_slots`,
 `measurement_cells`, `telemetry_streams` and `telemetry_channels` inside
@@ -206,9 +215,9 @@ authorized Dataset activation to change established Working Calibration.
 
 ### Persisting automatic recording
 
-Set `log_channel_limit` to independently admit up to 31 decoded/native
-channels in this Host profile. The default is 16. The existing limit of 256
-recorded values per second still applies. This setting does not increase RX,
+Set `log_channel_limit` and `log_rate_limit` to independently admit up to 48
+decoded/native channels and 1,024 values/s in this Host profile. Defaults
+remain 16 channels and 256 values/s. These settings do not increase RX,
 Measurement or Telemetry resources. For unattended, triggered recording across
 restarts, include an optional `auto_record` block in `operation`:
 
