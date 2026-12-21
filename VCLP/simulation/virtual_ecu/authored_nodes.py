@@ -33,6 +33,12 @@ class AuthoredNode(ProjectProcess):
             seen.add(row.slot)
         return rows
 
+    def deployment_generation(self):
+        message = self.request('deployment').split()
+        if len(message) != 3 or message[:2] != ['deployment', str(self.node)]:
+            raise RuntimeError('Native authored deployment generation unavailable')
+        return int(message[2])
+
     def mirror(self, source, generation, epoch, sequence, records):
         fields = ' '.join(f'{slot} {stamp} {quality} {bits}' for slot, stamp, quality, bits in records)
         if self.request(f'peer {source} {generation} {epoch} {sequence} {fields}') != 'peer 0':
@@ -40,19 +46,24 @@ class AuthoredNode(ProjectProcess):
 
 
 @contextmanager
-def open_authored_node(manifest_path, node, boot, start_ns):
+def open_authored_node(manifest_path, node, boot, start_ns, *, deployment_generation=1,
+                       expected_manifest=None):
     """Run a local project executable already trusted by the SIL operator."""
     manifest, project, executable = verify_local_project(manifest_path)
+    if expected_manifest is not None and manifest != expected_manifest:
+        raise ValueError('Trusted local manifest changed after admission')
     if node not in (1, 2) or not any(item['node'] == node
                                      for item in project.descriptor.get('placement', {}).get('participants', [])):
         raise ValueError('No admitted authored tasks on this RT node')
-    with subprocess.Popen([executable, '--rt-a' if node == 1 else '--rt-b', boot, str(start_ns)],
+    with subprocess.Popen([executable, '--rt-a' if node == 1 else '--rt-b', boot, str(start_ns),
+                           str(deployment_generation)],
                           cwd=executable.parent, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           text=True) as process:
         runtime = AuthoredNode(process, project, manifest.identity, node, boot)
         try:
             if (runtime.reply() != 'loaded' or runtime.revision() != project.dataset.identity
-                    or runtime.request('begin') != 'ready'):
+                    or runtime.request('begin') != 'ready'
+                    or runtime.deployment_generation() != deployment_generation):
                 raise RuntimeError('Native authored RT startup failed')
             yield runtime
             if process.poll() is None:

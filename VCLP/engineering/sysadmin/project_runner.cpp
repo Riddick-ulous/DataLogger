@@ -148,9 +148,18 @@ public:
 
 class ProjectRuntime {
 public:
-    explicit ProjectRuntime(const SourceIdentity& identity, unsigned node = 0, std::uint64_t anchor = 0)
+    explicit ProjectRuntime(const SourceIdentity& identity, unsigned node = 0, std::uint64_t anchor = 0,
+                            std::uint32_t deployment_generation = 0)
         : primary(store, identity, 2, project_bindings, project_parameters),
-          scheduler(node ? anchor : project_period_ns), node(node), time(anchor) {}
+          scheduler(node ? anchor : project_period_ns), node(node), deployment_generation(deployment_generation), time(anchor) {}
+
+    void show_deployment() const {
+        if (!node || !started) {
+            std::puts("deployment unavailable");
+            return;
+        }
+        std::printf("deployment %u %u\n", node, deployment_generation);
+    }
 
     bool local(std::uint8_t core) const { return !node || 1U + core / 2 == node; }
 
@@ -480,6 +489,7 @@ private:
     std::vector<std::unique_ptr<ScheduledApplication>> applications, tasks;
     vclp::scheduler::HostScheduler scheduler;
     unsigned node;
+    std::uint32_t deployment_generation;
     bool advanced = false;
     std::uint32_t sequence = 0;
     std::uint64_t time = 0, last_rx = 0;
@@ -519,6 +529,8 @@ int serve(ProjectRuntime& project, bool deferred) {
         } else if (command == "sample" && request >> bus >> id >> flags >> base && !(request >> extra)) {
             if (bus >= 4 || (flags & ~13U) || id > ((flags & 1) ? 0x1fffffffU : 0x7ffU) ||
                 !project.frame(base, true, true, bus, id, flags)) std::puts("frame rejected");
+        } else if (command == "deployment" && !(request >> extra)) {
+            project.show_deployment();
         } else if (command == "advance" && request >> bits && !(request >> extra)) {
             if (!project.advance(bits)) std::puts("advance rejected");
         } else if (command == "peer") {
@@ -547,27 +559,31 @@ int serve(ProjectRuntime& project, bool deferred) {
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 2 || argc > 4) return 2;
+    if (argc < 2 || argc > 5) return 2;
     const std::string_view argument(argv[1]);
     SourceIdentity identity{.time_domain = 1, .node = 1, .core = project_core, .task = 9};
     unsigned node = 0;
     std::uint64_t anchor = 0;
+    std::uint32_t deployment_generation = 0;
     if (argument == "--rt-a" || argument == "--rt-b") {
-        if (!project_distributed || argc != 4) return 2;
+        if (!project_distributed || argc != 5) return 2;
         node = argument == "--rt-a" ? 1 : 2;
         identity.node = static_cast<std::uint8_t>(node);
-        const std::string_view stamp(argv[3]);
+        const std::string_view stamp(argv[3]), generation(argv[4]);
         const auto result = std::from_chars(stamp.data(), stamp.data() + stamp.size(), anchor);
-        if (result.ec != std::errc{} || result.ptr != stamp.end()) return 2;
+        const auto deploy = std::from_chars(generation.data(), generation.data() + generation.size(),
+                                            deployment_generation);
+        if (result.ec != std::errc{} || result.ptr != stamp.end() ||
+            deploy.ec != std::errc{} || deploy.ptr != generation.end() || deployment_generation == 0) return 2;
     }
     const bool deferred = argument == "--load" || node;
     const bool streaming = deferred || argument == "--stream";
     if (streaming) {
-        if (argc != (node ? 4 : 3) || !hex_bytes(argv[2], identity.boot)) return 2;
+        if (argc != (node ? 5 : 3) || !hex_bytes(argv[2], identity.boot)) return 2;
     } else if (argc != 2) {
         return 2;
     }
-    ProjectRuntime project(identity, node, anchor);
+    ProjectRuntime project(identity, node, anchor, deployment_generation);
     if (!project.load()) return 5;
     if (!deferred && !project.start()) {
         project.stop();
