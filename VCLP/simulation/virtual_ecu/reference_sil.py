@@ -624,9 +624,11 @@ def simulate(build, root, seed, *, multicast=False, full_window=False, network=F
                 capture.flush(now)
                 if full_window:
                     core_window(now)
-                    # SIL advances its driver clock after the storage boundary. This wait
-                    # belongs to the test driver and is outside native task execution.
-                    capture.writer.queue.join()
+                # Functional SIL advances the driver clock after the storage
+                # boundary, outside native execution. Keep the short and
+                # endurance profiles independent of filesystem scheduling.
+                capture.writer.queue.join()
+                if full_window:
                     if now == TRIGGER_NS:
                         capture.trigger(now)
                     if now == TRIGGER_NS + SECOND:
