@@ -3994,15 +3994,19 @@ Capture emitted 64 metadata bytes while the Profile A writer layout reserved
 uses the contract's `u32 SourceSeq`, `u32 LostBefore`, and `u32 RevisionRef`
 fields; values whose source sequence does not fit are explicitly rejected.
 The corrected Q2 path produced 3 native authored commits (70 bytes each), with
-3 accepted, 0 lost, commit sequences 1–3, timestamps 100000–300000 ns, values
-285/5/7 and quality 1. Pinned mdflib commit
+3 accepted, 0 lost, an admitted four-block / 280-byte pool and high-water of 2,
+commit sequences 1–3, timestamps 100000–300000 ns, values 285/5/7 and quality
+1. Pinned mdflib commit
 `2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16` wrote the captured bytes; an
 independent `mdfreader 4.8.1` read back Commit, CaptureNs, App.Output and
-App.Output.Quality exactly. The affected 14-test Capture/session/authored
-regression passed in 15.731 seconds. Plan validation and the release build of
-`vclp_virtual_runtime` passed.
+App.Output.Quality exactly. The focused 14-test Capture/session/authored
+regression passed in 15.731 seconds. After merging the latest capacity and
+hardware baseline, the broader 26-test authored acquisition, logging, Capture,
+session and Engineering regression passed in 60.626 seconds. Plan and policy
+validation, structured Calibration checks, the release build, and the
+independent MDF readback passed.
 
-**MDF-001/MDF-002 and Q3 remain OPEN.** This is a short functional connected
+**MDF-001/MDF-002 remain OPEN; the new Capture delta is not Q3-qualified.** This is a short functional connected
 test, not a paced 60-second capacity qualification. Authored direct Capture
 currently admits one coherent task group; multi-group fanout and Profile B
 authored integration are outstanding. The existing authored Acquisition

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "qualification": "Q1/Q2 targeted host evidence",
-  "source_revision": "912ebd5ef1d6feebb06e84af384d8a06d52e46f0",
-  "source_state": "working tree changes present; native Profile A record-width correction is uncommitted",
+  "source_revision": "19e047bd3b5c5c1d3be6133d94188825a5096920",
+  "source_state": "published on vclp-development; source tree at tested merge revision",
   "host": {
     "system": "Linux",
     "architecture": "x86_64",
@@ -59,6 +59,9 @@
         "capture_row_bytes": 70,
         "accepted": 3,
         "lost": 0,
+        "capture_pool_blocks": 4,
+        "capture_pool_bytes": 280,
+        "capture_pool_high_water": 2,
         "commit_sequences": [1, 2, 3],
         "capture_timestamps_ns": [100000, 200000, 300000],
         "values": [285.0, 5.0, 7.0],
