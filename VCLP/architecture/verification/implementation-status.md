@@ -3891,3 +3891,46 @@ interface concurrency remain unverified. See [P1 blockers](../../hardware/p1/BLO
 2. Extend WP3.08 to VCLP catalog mapping and independent XCP/A2L/CDF interoperability tests.
 3. Advance WP1.04 Signal Store after the WP1.01/1.02/1.05 contracts are reviewed; measure RAM and instrument the target fast path separately.
 4. Resume WP2.01 inventory when exact boards and carrier revisions are known.
+
+## Native Capture integration increment
+
+**PARTIAL — authored native commit Capture is connected and independently
+read back.** The authorized native ProjectProcess now starts Capture on one
+actual task publication origin. At the successful native commit callback,
+`HostProfileB` maps output slots into admitted Catalog selection order and
+publishes complete binary Profile A rows through preallocated bounded blocks.
+The writer runs outside the cyclic callback. Block depth is admitted from 1 to
+64, with a 512 KiB maximum row. No Python `Observation` objects are constructed
+for this recording path. The Python recorder remains the default.
+
+The first mdflib integration attempt revealed a real record-contract defect:
+Capture emitted 64 metadata bytes while the Profile A writer layout reserved
+60 bytes, overrunning the fixed row and shifting the scalar. Serialization now
+uses the contract's `u32 SourceSeq`, `u32 LostBefore`, and `u32 RevisionRef`
+fields; values whose source sequence does not fit are explicitly rejected.
+The corrected Q2 path produced 3 native authored commits (70 bytes each), with
+3 accepted, 0 lost, commit sequences 1–3, timestamps 100000–300000 ns, values
+285/5/7 and quality 1. Pinned mdflib commit
+`2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16` wrote the captured bytes; an
+independent `mdfreader 4.8.1` read back Commit, CaptureNs, App.Output and
+App.Output.Quality exactly. The affected 14-test Capture/session/authored
+regression passed in 15.731 seconds. Plan validation and the release build of
+`vclp_virtual_runtime` passed.
+
+**MDF-001/MDF-002 and Q3 remain OPEN.** This is a short functional connected
+test, not a paced 60-second capacity qualification. Authored direct Capture
+currently admits one coherent task group; multi-group fanout and Profile B
+authored integration are outstanding. The existing authored Acquisition
+Manager remains bounded to 4,099 source slots and 8,192 queue cells, and no
+32,768-channel authored multi-producer source was exercised. Mandatory Core,
+CAL-D and raw CAN co-recording through this new route is also unverified.
+Therefore no exact MDF-001 or MDF-002 sample-count acceptance is claimed.
+
+The full pinned Q3 runner was invoked and stopped at its dependency preflight.
+The Function Library environment lacks `numpy==2.3.5` and `scipy==1.17.0`;
+the MDF environment has `numpy==2.5.5` rather than the pinned 2.3.5 and lacks
+`scipy==1.17.0`, `PySide6-Essentials==6.8.3`, and `shiboken6==6.8.3`. The ASAM
+CDF DTD is present. The workspace filesystem has no free bytes; builds were
+kept in `/dev/shm` and no existing ignored evidence or recording artifacts
+were removed. Detailed commands, outcomes, and remaining bottlenecks are
+recorded in [native commit Capture evidence](native-commit-capture-linux.json).

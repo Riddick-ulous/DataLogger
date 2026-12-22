@@ -466,7 +466,8 @@ async def run(args, credentials):
 
             host = owners.enter_context(open_project_device(args.trusted_local_project, args.root / "calibration.journal",
                                                             authorize, bytes.fromhex(args.project_rx_payload),
-                                                            args.project_variable_rx, args.project_startup_dataset))
+                                                            args.project_variable_rx, args.project_startup_dataset,
+                                                            args.project_native_writer, args.project_native_can_writer))
             model.nodes[1].boot_id = host.boot
         else:
             host = owners.enter_context(open_host(args.build, args.root / "calibration.journal", model.nodes[1].boot_id,
@@ -557,6 +558,10 @@ def main():
                         help="local startup recording retention and trigger settings")
     parser.add_argument("--project-variable-rx", action="store_true",
                         help="use startup payload once and accept admitted loopback CAN RX frames")
+    parser.add_argument("--project-native-writer", type=Path,
+                        help="opt in to experimental native MDF Profile A capture for authored projects")
+    parser.add_argument("--project-native-can-writer", type=Path,
+                        help="optional bounded native Raw CAN writer for authored project recording")
     args = parser.parse_args()
     if args.project_recording_profile and not args.project_recording:
         parser.error("--project-recording-profile requires --project-recording")
@@ -565,7 +570,8 @@ def main():
     if args.trusted_local_project:
         if not args.project_rx_payload or args.deployment_profile or args.peer_demo or args.passive_can_demo or args.enable_stimulation:
             parser.error("Choose a project RX payload and use the local project owner on its own")
-    elif args.project_rx_payload or args.project_variable_rx or args.project_recording or args.project_startup_dataset:
+    elif (args.project_rx_payload or args.project_variable_rx or args.project_recording or
+          args.project_startup_dataset or args.project_native_writer or args.project_native_can_writer):
         parser.error("Authored project options require --trusted-local-project")
     credentials = json.loads(args.credentials.read_bytes())
     if (not isinstance(credentials, dict) or set(credentials) != {"operator", "reader"}

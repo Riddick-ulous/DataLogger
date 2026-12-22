@@ -26,6 +26,55 @@ from engineering.ui.desktop_services import DesktopServices, device_record
 
 
 class LocalProjectDeviceTest(unittest.TestCase):
+    def test_authored_task_capture_uses_native_commit_blocks(self):
+        from struct import unpack_from
+        from engineering.sysadmin.project_process import open_local_project
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'authored'
+            source.mkdir()
+            project = create(source)
+            spec = json.loads(project.read_bytes())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()), message='Intel',
+                        signal='Value', gain=2, period_ns=20_000_000, log_interval_ns=40_000_000)
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            with open_local_project(bundle['manifest']) as (process, dataset):
+                output_id = next(row['object_id'] for row in json.loads(process.catalog.export())['objects']
+                                 if row['name'] == 'App.Output')
+                task, selected = process.capture_task_for((process.catalog.handle(output_id),))
+                fifo = root / 'authored-capture.fifo'
+                os.mkfifo(fifo, 0o600)
+                reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+                try:
+                    process.capture_start(task, fifo, selected, dataset.identity, 4)
+                    observations = [process.frame(bytes.fromhex(value)) for value in (
+                        '0204000000000000', '0208000000000000', '020c000000000000')]
+                    accepted, lost, high_water, pool_bytes = process.capture_status(task, stop=True)
+                    raw = bytearray()
+                    while True:
+                        try:
+                            chunk = os.read(reader, 1024 * 1024)
+                        except BlockingIOError:
+                            break
+                        if not chunk:
+                            break
+                        raw.extend(chunk)
+                finally:
+                    os.close(reader)
+            self.assertEqual((accepted, lost), (3, 0))
+            self.assertGreaterEqual(high_water, 1)
+            self.assertEqual(pool_bytes, 4 * 70)
+            self.assertEqual(len(raw), 3 * 70)
+            rows = [raw[offset:offset + 70] for offset in range(0, len(raw), 70)]
+            self.assertEqual([unpack_from('<Q', row, 8)[0] for row in rows],
+                             [item.dispatch_ns for item in observations])
+            self.assertEqual([unpack_from('<Q', row, 32)[0] for row in rows], [1, 2, 3])
+            self.assertEqual([unpack_from('<Q', row, 60)[0] for row in rows],
+                             [item.bits for item in observations])
+            self.assertTrue(all(row[68] & 1 for row in rows))
+
     def test_authored_catalog_calibration_measurement_and_recording_over_loopback(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

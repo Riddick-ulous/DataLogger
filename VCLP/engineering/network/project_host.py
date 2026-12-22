@@ -19,7 +19,8 @@ from services.mdf.segment_writer import Window
 
 
 class LocalProjectHost(HostClient):
-    def __init__(self, process, dataset, journal, authorize, payload, variable_rx=False):
+    def __init__(self, process, dataset, journal, authorize, payload, variable_rx=False,
+                 native_writer=None, native_can_writer=None):
         slot = process.primary_slot
         self.streaming = streaming_profile(process.configuration.get('streaming', {}))
         self.snapshots = 'extra_rx' in process.configuration
@@ -32,7 +33,8 @@ class LocalProjectHost(HostClient):
                for selection in table.selections):
             raise ValueError('Logging Table exceeds the admitted project bindings or release rate')
         super().__init__(process, dataset, process.boot, journal, 'operator',
-                         editable=True, authorize=authorize, primary_slot=slot, generation=1)
+                         editable=True, authorize=authorize, primary_slot=slot, generation=1,
+                         native_writer=native_writer, native_can_writer=native_can_writer)
         self.service.history.update(journal.history)
         self.can_observer = CanObserver()
         primary = process.configuration['rx_route']
@@ -134,9 +136,12 @@ class LocalProjectHost(HostClient):
                 self.log_publications(inputs)
             return None
         if cmd == 'record-start':
-            args = {'logging_table': self.bank.logging, **args}
+            if args.get('backend', 'python') != 'native':
+                args = {'logging_table': self.bank.logging, **args}
             result = super().call(cmd, args, now=self.tick, engineering=engineering)
             self.recording_rx_drops = 0
+            if args.get('backend') == 'native':
+                return result
             samples = tuple(row for row in self.last_observed.values() if not row.parameter_revision
                             or row.parameter_revision.hex() == self.service.active.identity)
             self._record_samples(self.logging_capture.observe(samples, self.tick))
@@ -159,12 +164,14 @@ class LocalProjectHost(HostClient):
 
 
 @contextmanager
-def open_project_device(manifest, journal, authorize, payload, variable_rx=False, startup_dataset=None):
+def open_project_device(manifest, journal, authorize, payload, variable_rx=False, startup_dataset=None,
+                        native_writer=None, native_can_writer=None):
     working = WorkingCalibration(journal, startup_dataset)
     with journal.with_name(journal.name + '.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         with open_local_project(Path(manifest), startup=working.startup) as (process, dataset):
-            host = LocalProjectHost(process, dataset, working, authorize, payload, variable_rx)
+            host = LocalProjectHost(process, dataset, working, authorize, payload, variable_rx,
+                                    native_writer, native_can_writer)
             # Verify the first scheduled native publication before advertising HELLO.
             host.call('frame', {})
             if not host.last_samples[0].quality & 1:

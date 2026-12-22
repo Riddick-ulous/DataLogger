@@ -11,6 +11,7 @@ import subprocess
 from uuid import uuid4
 
 from core.catalog.catalog import Catalog, canonical_bytes, dbc_source_key
+from core.config_compiler.runtime_bindings import SCALAR_CODES
 from core.config_compiler.runtime_bindings import compile_task_bindings
 from core.datasets.revision import Dataset
 from engineering.common.deployment_review import read_manifest
@@ -92,6 +93,48 @@ class ProjectProcess:
         self.process.stdin.write(command + '\n')
         self.process.stdin.flush()
         return self.reply()
+
+    def capture_task_for(self, handles):
+        selected = []
+        tasks = set()
+        for handle in handles:
+            descriptor = self.catalog.resolve(handle)
+            slot = self.record_outputs.get(descriptor['object_id'])
+            if slot is None:
+                raise ValueError('Native Capture selection is not an authored application output')
+            if slot == self.primary_slot:
+                identity, task = descriptor['object_id'], 9
+            elif slot in self.application_slots:
+                identity, task, _ = self.application_slots[slot]
+            else:
+                raise ValueError('Native Capture selection is not an authored application output')
+            if identity != descriptor['object_id']:
+                raise ValueError('Native Capture binding changed during admission')
+            tasks.add(task)
+            selected.append((slot, SCALAR_CODES[descriptor['type']['kind']]))
+        if len(tasks) != 1:
+            raise ValueError('Profile A Native Capture requires one actual publication origin')
+        return tasks.pop(), tuple(selected)
+
+    def capture_core_for(self, task):
+        if task == 9:
+            return int(self.configuration.get('primary_core', 0))
+        return next(core for _, candidate, core in self.application_slots.values() if candidate == task)
+
+    def capture_start(self, task, path, selected, revision, block_count):
+        if len(selected) == 0 or not 1 <= block_count <= 64:
+            raise ValueError('Native Capture resource admission rejected')
+        selection = ' '.join(f'{slot} {kind}' for slot, kind in selected)
+        result = self.request(f'capture-start {task} {path.resolve().as_posix().encode().hex()} '
+                              f'{block_count} {revision} {len(selected)} {selection}')
+        if result != 'capture 1':
+            raise RuntimeError(f'Native Capture start rejected: {result}')
+
+    def capture_status(self, task, stop=False):
+        result = self.request(f'capture-{"stop" if stop else "status"} {task}').split()
+        if len(result) != 5 or result[0] != 'capture':
+            raise RuntimeError('Native Capture status unavailable')
+        return tuple(map(int, result[1:]))
 
     def frame(self, payload):
         if not isinstance(payload, bytes) or len(payload) != 8:

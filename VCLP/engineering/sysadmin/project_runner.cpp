@@ -2,6 +2,7 @@
 #include "core/runtime/static_loader.hpp"
 #include "core/runtime/store_receiver.hpp"
 #include "core/scheduler/host.hpp"
+#include "services/capture/host_profile_b.hpp"
 
 struct ProjectAppSpec {
     const vclp_app_desc_v1_t* (*descriptor)();
@@ -56,7 +57,26 @@ public:
                          std::span<const Binding> bindings, std::span<const ParameterValue> parameters)
         : source(source), parameters(parameters),
           published(std::count_if(bindings.begin(), bindings.end(), [](const auto& entry) { return entry.writable; })),
-          ring(2, published.size()), receiver(store, ring, owner, 1, source) {}
+          ring(2, published.size()), receiver(store, ring, owner, 1, source) {
+        outputs.reserve(published.size());
+        for (const auto& binding : bindings)
+            if (binding.writable) outputs.emplace_back(binding.token & 65535, binding.type);
+    }
+
+    bool start_capture(const char* fifo, std::span<const vclp::capture::HostProfileB::Binding> selection,
+                       unsigned block_count, const ParameterRevision& revision) {
+        if (capture || selection.empty() || selection.size() > outputs.size()) return false;
+        for (const auto& selected : selection)
+            if (selected.context != 1 || std::find(outputs.begin(), outputs.end(),
+                    std::pair{selected.slot, selected.type}) == outputs.end()) return false;
+        auto candidate = std::make_unique<vclp::capture::HostProfileB>();
+        if (!candidate->start(fifo, 0, source, {}, 1, selection, 65536, true, block_count) ||
+            !candidate->revision(revision)) return false;
+        capture = std::move(candidate);
+        return true;
+    }
+
+    void stop_capture() noexcept { if (capture) capture->stop(); }
 
     TaskLimits limits() const {
         const auto admitted = std::any_of(project_tx_routes.begin(), project_tx_routes.end(),
@@ -140,6 +160,7 @@ public:
                                : app.loader.app().step(task, time, met);
                            if (status != VCLP_OK) return status;
                            const auto received = app.receiver.receive_commit([&](auto batch, const CommitIdentity& identity) noexcept {
+                               if (app.capture) (void)app.capture->capture_commit(batch, identity);
                                app.latest = identity;
                                app.published_count = batch.size();
                                for (std::size_t i = 0; i < batch.size(); ++i)
@@ -165,6 +186,8 @@ public:
     BatchRing ring;
     StoreReceiver receiver;
     std::optional<CommitIdentity> latest;
+    std::vector<std::pair<std::uint16_t, std::uint8_t>> outputs;
+    std::unique_ptr<vclp::capture::HostProfileB> capture;
 };
 
 class ProjectRuntime {
@@ -232,6 +255,37 @@ public:
                     static_cast<unsigned long long>(effective.bits),
                     static_cast<unsigned long long>(effective.source_ns), unsigned(effective.quality),
                     static_cast<unsigned long long>(view->replacement_source_id));
+        return true;
+    }
+
+    bool capture_start(unsigned task, const char* fifo,
+                       std::span<const vclp::capture::HostProfileB::Binding> selection,
+                       unsigned block_count, const ParameterRevision& revision) {
+        if (calibration_fault) return false;
+        auto* app = find_task(task);
+        return app && app->start_capture(fifo, selection, block_count, revision);
+    }
+
+    bool capture_stop(unsigned task) {
+        auto* app = find_task(task);
+        if (!app || !app->capture) return false;
+        app->stop_capture();
+        return true;
+    }
+
+    bool capture_revision(unsigned task, const ParameterRevision& revision) {
+        auto* app = find_task(task);
+        return app && app->capture && app->capture->revision(revision);
+    }
+
+    bool capture_stats(unsigned task, std::uint64_t& accepted, std::uint64_t& lost,
+                       unsigned& high_water, std::size_t& pool_bytes) const {
+        const auto* app = find_task(task);
+        if (!app || !app->capture) return false;
+        accepted = app->capture->accepted;
+        lost = app->capture->lost;
+        high_water = app->capture->pool_peak();
+        pool_bytes = app->capture->block_bytes;
         return true;
     }
 
@@ -532,6 +586,20 @@ public:
     }
 
 private:
+    ScheduledApplication* find_task(unsigned task) {
+        if (!started) return nullptr;
+        if (primary.source.task == task) return &primary;
+        for (auto& app : applications) if (app && app->source.task == task) return app.get();
+        for (auto& entry : tasks) if (entry->source.task == task) return entry.get();
+        return nullptr;
+    }
+    const ScheduledApplication* find_task(unsigned task) const {
+        if (!started) return nullptr;
+        if (primary.source.task == task) return &primary;
+        for (const auto& app : applications) if (app && app->source.task == task) return app.get();
+        for (const auto& entry : tasks) if (entry->source.task == task) return entry.get();
+        return nullptr;
+    }
     ScheduledApplication* local_task(unsigned task) {
         if (!node || !started || calibration_fault) return nullptr;
         if (local(project_core) && primary.source.task == task) return &primary;
@@ -642,7 +710,7 @@ private:
 };
 
 int serve(ProjectRuntime& project, bool deferred) {
-    std::vector<char> line(128 * 1024);
+    std::vector<char> line(1024 * 1024);
     std::puts(deferred ? "loaded" : "ready");
     std::fflush(stdout);
     while (std::fgets(line.data(), line.size(), stdin)) {
@@ -713,6 +781,52 @@ int serve(ProjectRuntime& project, bool deferred) {
             project.show_lookups();
         } else if (command == "revision" && !(request >> extra)) {
             project.show_revision();
+        } else if (command == "capture-start") {
+            unsigned task, depth, count;
+            std::string hex, digest;
+            if (!(request >> task >> hex >> depth >> digest >> count) ||
+                count == 0 || count > vclp::capture::HostProfileB::max_channels || hex.size() > 8192) {
+                std::puts("capture rejected");
+            } else {
+                vclp::runtime::ParameterRevision revision{};
+                std::vector<vclp::capture::HostProfileB::Binding> selection;
+                selection.reserve(count);
+                unsigned slot, type;
+                bool valid = hex_bytes(digest, revision);
+                for (unsigned index = 0; index < count && valid; ++index) {
+                    valid = static_cast<bool>(request >> slot >> type) && slot <= UINT16_MAX && type <= UINT8_MAX;
+                    if (valid) selection.push_back({static_cast<std::uint16_t>(slot), static_cast<std::uint8_t>(type), 1});
+                }
+                valid = valid && !(request >> extra);
+                std::string path(hex.size() / 2, '\0');
+                valid = valid && hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
+                        path.find('\0') == std::string::npos;
+                std::puts(valid && depth > 0 && depth <= 64 &&
+                          project.capture_start(task, path.c_str(), selection, depth, revision)
+                              ? "capture 1" : "capture rejected");
+            }
+        } else if (command == "capture-status" || command == "capture-stop") {
+            unsigned task;
+            std::uint64_t accepted = 0, lost = 0;
+            unsigned high_water = 0;
+            std::size_t pool_bytes = 0;
+            const bool valid = static_cast<bool>(request >> task) && !(request >> extra) &&
+                               project.capture_stats(task, accepted, lost, high_water, pool_bytes);
+            if (valid && command == "capture-stop") {
+                project.capture_stop(task);
+                project.capture_stats(task, accepted, lost, high_water, pool_bytes);
+            }
+            if (valid) std::printf("capture %llu %llu %u %zu\n",
+                                   static_cast<unsigned long long>(accepted),
+                                   static_cast<unsigned long long>(lost), high_water, pool_bytes);
+            else std::puts("capture rejected");
+        } else if (command == "capture-revision") {
+            unsigned task;
+            std::string digest;
+            ParameterRevision revision{};
+            const bool valid = static_cast<bool>(request >> task >> digest) && !(request >> extra) &&
+                               hex_bytes(digest, revision) && project.capture_revision(task, revision);
+            std::puts(valid ? "capture 1" : "capture rejected");
         } else {
             std::puts("invalid request");
         }

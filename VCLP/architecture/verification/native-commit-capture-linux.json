@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "qualification": "Q1/Q2 targeted host evidence",
+  "source_revision": "912ebd5ef1d6feebb06e84af384d8a06d52e46f0",
+  "source_state": "working tree changes present; native Profile A record-width correction is uncommitted",
+  "host": {
+    "system": "Linux",
+    "architecture": "x86_64",
+    "compiler": "GNU 14.2.0",
+    "cmake": "4.5.1",
+    "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+    "python": "3.12.14",
+    "mdf_reader": "mdfreader 4.8.1"
+  },
+  "implementation": {
+    "capture_path": "Authored ProjectProcess StoreReceiver commit callback -> preallocated HostProfileB capture blocks -> bounded binary FIFO -> pinned native MDF writer",
+    "profile_a_order": "selection order restored using a preallocated slot-to-index map",
+    "record_size_admission_bytes": 524288,
+    "capture_block_depth_max": 64,
+    "default_python_recorder_preserved": true,
+    "limitations": [
+      "Authored direct capture currently admits one coherent task publication group per recording session; multi-group fanout and Profile B authored integration remain outstanding.",
+      "No 32,768-channel or 1,024-channel paced end-to-end authored workload passed.",
+      "No MDF-001 or MDF-002 acceptance result is claimed.",
+      "Mandatory System Core/CAL-D stream integration for authored direct capture is not demonstrated.",
+      "No full pinned Q3 regression was run: the FL environment lacks pinned numpy/scipy; the MDF environment has a NumPy pin mismatch and lacks scipy, PySide6-Essentials, and shiboken6."
+    ]
+  },
+  "tests": [
+    {
+      "name": "vclp_virtual_runtime build",
+      "level": "Q1",
+      "result": "PASS",
+      "command": "cmake -S . -B /dev/shm/vclp-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE=/workspace/.vclp-venv/bin/python; cmake --build /dev/shm/vclp-build --target vclp_virtual_runtime -j2"
+    },
+    {
+      "name": "Profile A native commit FIFO and pinned MDF pipeline",
+      "level": "Q2",
+      "result": "PASS",
+      "observed": {
+        "accepted_rows": 3,
+        "lost_rows": 0,
+        "row_bytes": 70,
+        "values": [285.0, 5.0, 7.0],
+        "dispatch_timestamps_ns": [100000, 200000, 300000],
+        "commit_sequences": [1, 2, 3],
+        "quality": [1, 1, 1]
+      },
+      "command": "Build vclp_virtual_runtime and pinned mdflib Profile B writer; invoke three actual native commits, verify binary FIFO rows, write MDF, independently read with mdfreader 4.8.1"
+    },
+    {
+      "name": "Authored native commit to pinned mdflib and independent MDF readback",
+      "level": "Q2",
+      "result": "PASS",
+      "mdflib_commit": "2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16",
+      "reader": "mdfreader 4.8.1",
+      "observed": {
+        "actual_authored_native_commits": 3,
+        "capture_row_bytes": 70,
+        "accepted": 3,
+        "lost": 0,
+        "commit_sequences": [1, 2, 3],
+        "capture_timestamps_ns": [100000, 200000, 300000],
+        "values": [285.0, 5.0, 7.0],
+        "quality": [1, 1, 1],
+        "independent_mdf_channels_verified": ["Commit", "CaptureNs", "App.Output", "App.Output.Quality"]
+      },
+      "details": "The first integration attempt exposed a 4-byte Profile A metadata overrun (64 serialized metadata bytes versus the 60-byte admitted layout). Serialization now matches the existing u32 SourceSeq/LostBefore/RevisionRef layout; source sequence overflow is explicitly rejected."
+    },
+    {
+      "name": "Capture and authored logging focused regression",
+      "level": "Q2",
+      "result": "PASS",
+      "passed": 14,
+      "wall_seconds": 15.731,
+      "command": "python -m unittest tests.mdf.test_capture_queue tests.mdf.test_stream_profile tests.mdf.test_session_probe tests.engineering.test_large_authored_logging tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_task_capture_uses_native_commit_blocks"
+    },
+    {
+      "name": "Native runtime and MDF-related regressions",
+      "level": "Q2",
+      "result": "PASS",
+      "passed": 9,
+      "details": "Two native runtime MDF tests and seven continuous-runtime tests were invoked against the newly built host executable; all assertions passed."
+    },
+    {
+      "name": "Capture, session and wide authored admission regressions",
+      "level": "Q2",
+      "result": "PASS",
+      "passed": 13,
+      "command": "python -m unittest tests.mdf.test_capture_queue tests.mdf.test_stream_profile tests.mdf.test_session_probe tests.engineering.test_large_authored_logging"
+    },
+    {
+      "name": "Profile A 32,768-channel layout admission calculation",
+      "level": "Q1",
+      "result": "PASS",
+      "observed_record_bytes": 327740,
+      "note": "Schema/admission arithmetic only; used an in-memory Catalog stub and is not end-to-end signal production or recording evidence."
+    },
+    {
+      "name": "Plan validator",
+      "level": "Q1",
+      "result": "PASS",
+      "command": "python validate_plan.py"
+    }
+  ],
+  "acceptance": {
+    "MDF-001": "OPEN; full 60-second paced authored workload not executed or passed",
+    "MDF-002": "OPEN; full 60-second paced authored workload not executed or passed",
+    "MDF-003": "OPEN",
+    "MDF-004": "OPEN",
+    "Q3": "BLOCKED before suite execution by pinned dependency profiles: FL environment lacks numpy==2.3.5 and scipy==1.17.0; MDF environment has numpy==2.5.5 instead of 2.3.5 and lacks scipy==1.17.0, PySide6-Essentials==6.8.3, and shiboken6==6.8.3. The ASAM CDF DTD is present."
+  },
+  "remaining_first_limiters": [
+    "Authored user recording now captures native successful commits directly; non-recording Engineering text observation/control paths remain for compatibility, but are not used in this native recording path.",
+    "Authored direct Capture currently has one coherent publication-group endpoint. Shared multi-group fanout and independent consumer budgets are not connected.",
+    "The authored AcquisitionManager still admits a bounded 4,099 source slots and 8,192 queue cells; it is not a demonstrated 32,768-channel static production plan.",
+    "No admitted authored production Catalog and multiple native producer workload for the exact MDF-001/MDF-002 channel shapes was executed.",
+    "Authored mandatory System Core, CAL-D and raw CAN co-recording with this new direct endpoint remains unverified."
+  ],
+  "physical_qualification": "OPEN; no target Ethernet, AMP, RT timing, SSD or power qualification implied"
+}

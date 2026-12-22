@@ -17,9 +17,15 @@ from services.mdf.session_probe import publish_manifest
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None):
         self.bank = bank
         self.group = group
+        self.authored_task = authored_task
+        self.authored_bindings = None
+        if authored_task is not None:
+            actual_task, self.authored_bindings = bank.capture_task_for(handles)
+            if actual_task != authored_task or profile != "A" or periodic or group:
+                raise ValueError("Authored direct Capture requires one coherent task group")
         self.fifo_bytes = fifo_bytes
         self.binary = binary
         self.event_file_sha256 = None
@@ -32,7 +38,7 @@ class NativeSession:
         self.can_result = None
         self.diagnostic_results = {}
         self.diagnostics = {}
-        self.core = NativeCore(path, binary) if group == 0 else None
+        self.core = NativeCore(path, binary) if group == 0 and authored_task is None else None
         self.core_result = None
         self.start_ns = now
         self.period_ns = interval if periodic else 0
@@ -54,8 +60,10 @@ class NativeSession:
             raise ValueError("native recording row exceeds atomic FIFO write capacity")
         objects = [bank.catalog.resolve(handle)["object_id"] for handle in handles]
         slots = " ".join(str(bank.record_outputs[identity]) for identity in objects)
-        self.context = {"boot": boot, "generation": 3, "node": 1, "domain": 10,
-                        "core": 0, "task": 9, "epoch": 0, "id": 1,
+        task_core = bank.capture_core_for(authored_task) if authored_task is not None else 0
+        self.context = {"boot": boot, "generation": 1 if authored_task is not None else 3,
+                        "node": 1, "domain": 1 if authored_task is not None else 10,
+                        "core": task_core, "task": authored_task or 9, "epoch": 0, "id": 1,
                         "catalog": plan.catalog_sha256, "interval_ns": interval,
                         "objects": objects, "profile": profile,
                         "capture_phase_ns": self.next_sample_ns if periodic else None}
@@ -79,9 +87,17 @@ class NativeSession:
                     command.append(str(self.segment_rows))
                 self.writer = subprocess.Popen(command, stdin=capture)
             try:
-                self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {0 if periodic else interval} {fifo_bytes} {int(profile == 'A')} {int(periodic)} {block_count} {len(handles)} {slots}", "record 1")
+                if authored_task is not None:
+                    bank.capture_start(authored_task, fifo, self.authored_bindings,
+                                       active.identity, block_count or 32)
+                    opened = True
+                    self.references[active.identity] = 1
+                    persist(path / f"dataset-{active.identity}.json", active.serialized)
+                    self._persist_context()
+                else:
+                    self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {0 if periodic else interval} {fifo_bytes} {int(profile == 'A')} {int(periodic)} {block_count} {len(handles)} {slots}", "record 1")
+                    self.add_dataset(active)
                 opened = True
-                self.add_dataset(active)
                 self._events([self.encoder.checkpoint(now, active.identity)])
             except BaseException:
                 if opened:
@@ -109,6 +125,18 @@ class NativeSession:
         persist(path / "recording-status.json", json.dumps(self.status).encode())
 
     def _command(self, command, expected=None):
+        if self.authored_task is not None:
+            if command == "13":
+                accepted, lost, high_water, pool_bytes = self.bank.capture_status(self.authored_task)
+                return list(map(str, (accepted, lost, 0, 0, high_water, pool_bytes)))
+            if command == "14":
+                accepted, lost, high_water, pool_bytes = self.bank.capture_status(self.authored_task, stop=True)
+                return list(map(str, (accepted, lost, 0, 0, high_water, pool_bytes)))
+            if command.startswith("15 "):
+                digest = command.split(" ", 1)[1]
+                self.bank.capture_revision(self.authored_task, digest)
+                return ["1"]
+            raise RuntimeError("Unsupported authored direct-capture control command")
         action, _, args = command.partition(" ")
         self.bank.send(f"{action} {self.group} {args}".rstrip())
         reply = self.bank.reply()
@@ -123,7 +151,10 @@ class NativeSession:
         if len(self.references) >= 32 or hashlib.sha256(dataset.serialized).hexdigest() != digest:
             raise ValueError("native recording revision admission failed")
         persist(self.path / f"dataset-{digest}.json", dataset.serialized)
-        self._command(f"15 {digest}", "record 1")
+        if self.authored_task is not None:
+            self.bank.capture_revision(self.authored_task, digest)
+        else:
+            self._command(f"15 {digest}", "record 1")
         self.references[digest] = len(self.references) + 1
         self._persist_context()
 
@@ -298,8 +329,10 @@ class NativeSession:
                 rc = self.writer.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 self.writer.kill()
-                self.writer.wait()
+                rc = self.writer.wait()
+                self.status["native_writer_exit"] = rc
                 raise
+            self.status["native_writer_exit"] = rc
             if self.core:
                 try:
                     self.core_result = self.core.finalize()

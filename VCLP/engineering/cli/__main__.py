@@ -198,7 +198,7 @@ class HostClient:
             if self.native_writer is None:
                 raise ValueError("native backend was not configured by the host")
             selection = args["objects"]
-            if (not isinstance(selection, list) or not 1 <= len(selection) <= 1024 or
+            if (not isinstance(selection, list) or not 1 <= len(selection) <= 32768 or
                     any(not isinstance(obj, str) or obj not in self.native_sources for obj in selection) or
                     len(set(selection)) != len(selection)):
                 raise ValueError("invalid or unadmitted native Catalog selection")
@@ -230,6 +230,11 @@ class HostClient:
             interval = args.get("interval_ns", 0)
             periodic = args.get("periodic", False)
             phase = args.get("phase_ns", 0)
+            authored_task = None
+            if hasattr(self.bank, "capture_task_for"):
+                if args.get("profile", "B") != "A" or periodic or group:
+                    raise ValueError("Authored direct Capture requires one coherent task group")
+                authored_task, _ = self.bank.capture_task_for(handles)
             if (type(periodic) is not bool or type(phase) is not int or
                     periodic and (args.get("profile", "B") != "B" or type(interval) is not int or
                                   not 1_000_000 <= interval <= 10**12 or not 0 <= phase < interval) or
@@ -248,15 +253,22 @@ class HostClient:
             token = self.acquisition.open(eng.principal, expires_ns=self._recording_deadline(lease),
                                           now_ns=self.tick)
             try:
-                for route in routes:
-                    self.acquisition.subscribe(token, route, interval_ns=interval, depth=1)
+                if authored_task is not None:
+                    # The native commit path has one admitted group endpoint;
+                    # reserving an idle Python queue cell per signal would
+                    # both waste memory and reintroduce per-value Python work.
+                    self.acquisition.subscribe(token, self.record_source, interval_ns=interval, depth=1)
+                else:
+                    for route in routes:
+                        self.acquisition.subscribe(token, route, interval_ns=interval, depth=1)
                 if interval > (1 << 64) - 1:
                     raise ValueError("recording interval out of range")
                 session = NativeSession(path, self.native_writer, self.bank, handles,
                                                       active, self.boot, interval, self.tick, segment_rows, event_capacity,
                                                       self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase, group=group, diagnostics=diagnostics, block_count=block_count,
                                                       diagnostic_segment_rows=diagnostic_segment_rows,
-                                                      can_segment_rows=can_segment_rows, online_events=online_events)
+                                                      can_segment_rows=can_segment_rows, online_events=online_events,
+                                                      authored_task=authored_task)
             except BaseException:
                 self.acquisition.close(token)
                 raise

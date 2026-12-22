@@ -23,7 +23,9 @@ int main(int argc, char** argv) try {
     require(argc == 3 || argc == 4 || argc == 7, "usage: profile_b FILE LAYOUT [ROWS | FD HZ TICKS INTERVAL]");
     const auto rows = argc == 4 ? std::stoull(argv[3]) : 0;
     require(argc != 4 || rows > 0, "invalid segment size");
-    std::array<std::byte, 65536> block{};
+    // One complete Profile A row may contain 32,768 f64 user channels plus
+    // coherent metadata (327,740 bytes). The block is fixed at admission time.
+    std::array<std::byte, 524288> block{};
     std::size_t width = 0;
     const auto open_writer = [&](const std::string& path) {
         std::ifstream layout(argv[2]);

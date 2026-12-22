@@ -1,4 +1,8 @@
 from pathlib import Path
+from hashlib import sha256
+import os
+import struct
+import subprocess
 import tempfile
 import unittest
 
@@ -79,3 +83,47 @@ class VirtualRuntimeMdf(unittest.TestCase):
             self.assertEqual(unpack_from("<H", encoded, 2), (19,))
             self.assertEqual(unpack_from("<QQ", encoded, 112), (1, 1))
             self.assertEqual(encoded[32:48], bytes.fromhex(replay.boot))
+
+    @unittest.skipUnless(FIXTURE.is_file(), "build the pinned host runtime fixture first")
+    def test_profile_a_capture_writes_each_native_commit_in_release_order(self):
+        """The coherent Capture record is emitted at the native commit boundary."""
+        with tempfile.TemporaryDirectory() as directory:
+            fifo = Path(directory) / "capture.fifo"
+            os.mkfifo(fifo, 0o600)
+            reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+            boot = "01" + "00" * 15
+            dataset = Path(__file__).resolve().parents[2] / "build/host/generated_virtual_bindings.dataset.json"
+            revision = sha256(dataset.read_bytes()).hexdigest()
+            commands = [
+                boot,
+                f"12 0 {os.fsencode(fifo).hex()} 0 65536 1 0 4 1 1",
+                f"15 0 {revision}",
+                f"1 0 1 0 100000 100000 1 {boot} 0234f2a000000000",
+                f"1 0 2 0 200000 200000 1 {boot} 0204000000000000",
+                f"1 0 3 0 300000 300000 1 {boot} 0208000000000000",
+                "14 0",
+                "3",
+            ]
+            try:
+                result = subprocess.run([str(FIXTURE)], input="\n".join(commands) + "\n",
+                                        text=True, capture_output=True, check=True, timeout=10)
+                self.assertIn("record 1", result.stdout)
+                self.assertIn("record 3 0", result.stdout)
+                data = bytearray()
+                while True:
+                    try:
+                        chunk = os.read(reader, 1024 * 1024)
+                    except BlockingIOError:
+                        break
+                    if not chunk:
+                        break
+                    data.extend(chunk)
+                self.assertEqual(len(data), 3 * 70)
+                rows = [data[offset:offset + 70] for offset in range(0, len(data), 70)]
+                self.assertEqual([struct.unpack_from("<Q", row, 8)[0] for row in rows],
+                                 [100_000, 200_000, 300_000])
+                self.assertEqual([struct.unpack_from("<Q", row, 32)[0] for row in rows], [1, 2, 3])
+                self.assertEqual([struct.unpack_from("<d", row, 60)[0] for row in rows], [285., 5., 7.])
+                self.assertEqual([row[68] for row in rows], [1, 1, 1])
+            finally:
+                os.close(reader)

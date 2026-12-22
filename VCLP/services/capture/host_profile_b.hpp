@@ -17,21 +17,36 @@
 namespace vclp::capture {
 class HostProfileB {
 public:
-    static constexpr unsigned max_channels = 1024;
+    // Admission ceiling for one statically configured capture group. Runtime
+    // storage is allocated once by start(), never resized on publication.
+    static constexpr unsigned max_channels = 32768;
     struct Binding { std::uint16_t slot; std::uint8_t type, context; };
 
     ~HostProfileB() { stop(); }
 
     bool start(const char* fifo, std::uint64_t interval, runtime::SourceIdentity source, runtime::SourceIdentity slow_source,
                std::uint32_t generation, std::span<const Binding> selection, unsigned fifo_bytes, bool coherent, unsigned block_count) {
-        if (fd_ >= 0 || selection.empty() || selection.size() > bindings_.size()) return false;
+        if (fd_ >= 0 || selection.empty() || selection.size() > max_channels) return false;
         std::size_t row_bytes = coherent ? 60 : 16;
         for (auto item : selection) {
             if (!item.type || item.type > widths.size()) return false;
             row_bytes += widths[item.type - 1] + (coherent ? 2 : 50);
         }
-        if ((!block_count && row_bytes > 4096) || block_count > 64 || row_bytes > 65536) return false;
-        std::copy(selection.begin(), selection.end(), bindings_.begin());
+        if ((!block_count && row_bytes > 4096) || block_count > 64 || row_bytes > 524288) return false;
+        try {
+            bindings_.assign(selection.begin(), selection.end());
+            snapshots_.assign(selection.size(), Snapshot{});
+            selected_outputs_.assign(selection.size(), nullptr);
+            slot_to_index_.assign(65536, -1);
+            for (std::size_t i = 0; i < selection.size(); ++i) {
+                if (slot_to_index_[selection[i].slot] >= 0) return false;
+                slot_to_index_[selection[i].slot] = static_cast<std::int32_t>(i);
+            }
+            row_.resize(row_bytes);
+        } catch (...) {
+            bindings_.clear(); snapshots_.clear(); selected_outputs_.clear(); slot_to_index_.clear(); row_.clear();
+            return false;
+        }
         selected_ = selection.size();
         coherent_ = coherent;
         fd_ = ::open(fifo, O_NOFOLLOW | O_WRONLY | O_NONBLOCK | O_CLOEXEC);
@@ -47,7 +62,7 @@ public:
         }
         source_ = source;
         slow_source_ = slow_source;
-        snapshots_ = {};
+        std::fill(snapshots_.begin(), snapshots_.end(), Snapshot{});
         generation_ = generation;
         interval_ = interval;
         next_ = accepted = lost = 0;
@@ -76,7 +91,83 @@ public:
         return true;
     }
 
+    // Called at the accepted StoreReceiver commit boundary. A coherent row is
+    // emitted only when this one committed publication contains every member;
+    // no latest-value polling can erase an intermediate release.
+    bool capture_commit(std::span<const runtime::Output> values,
+                        const runtime::CommitIdentity& id) noexcept {
+        if (fd_ < 0 || invalidated_ || !coherent_) return false;
+        // Other admitted producers share the receiver callback. They are not
+        // this Profile A group's source and must not poison its lifecycle.
+        if (id.source != source_) return false;
+        if (id.generation != generation_) {
+            ++lost;
+            invalidated_ = true;
+            return false;
+        }
+        std::uint32_t reference = 0;
+        if (id.parameter_revision) {
+            for (std::uint32_t i = 0; i < revisions_; ++i)
+                if (references_[i] == *id.parameter_revision) { reference = i + 1; break; }
+            if (!reference) { ++lost; return false; }
+        }
+        if (values.size() < selected_) { ++lost; return false; }
+        static_assert(std::endian::native == std::endian::little);
+        auto* cursor = row_.data();
+        const auto put = [&](auto field) {
+            std::memcpy(cursor, &field, sizeof field);
+            cursor += sizeof field;
+        };
+        put(static_cast<double>(id.dispatch_ns) / 1e9);
+        put(id.dispatch_ns);
+        put(id.dispatch_ns);
+        std::fill(selected_outputs_.begin(), selected_outputs_.end(), nullptr);
+        for (const auto& output : values) {
+            if (output.slot >= slot_to_index_.size()) { ++lost; return false; }
+            const auto mapped = slot_to_index_[output.slot];
+            if (mapped >= 0) {
+                auto*& target = selected_outputs_[static_cast<std::size_t>(mapped)];
+                if (target) { ++lost; return false; }
+                target = &output;
+            }
+        }
+        for (const auto* output : selected_outputs_)
+            if (!output) { ++lost; return false; }
+        const auto& first = selected_outputs_.front()->value;
+        if (first.source_seq > UINT32_MAX) { ++lost; return false; }
+        put(first.source_ns);
+        put(id.commit_sequence);
+        put(id.release_sequence);
+        // Profile A's fixed wire layout stores SourceSeq, LostBefore and
+        // RevisionRef as three u32 fields at offsets 48, 52 and 56.
+        put(static_cast<std::uint32_t>(first.source_seq));
+        put(std::uint32_t{0});
+        put(reference);
+        for (std::size_t index = 0; index < selected_; ++index) {
+            const auto& output = *selected_outputs_[index];
+            const auto& binding = bindings_[index];
+            const auto& value = output.value;
+            if (value.type != binding.type || value.epoch != 0 || value.source_ns != first.source_ns ||
+                value.source_seq != first.source_seq || (id.parameter_revision && !reference)) {
+                ++lost; return false;
+            }
+            const auto width = widths[binding.type - 1];
+            std::memcpy(cursor, &value.bits, width);
+            cursor += width;
+            put(value.quality);
+            put(std::uint8_t{0});
+        }
+        if (static_cast<std::size_t>(cursor - row_.data()) != row_.size()) {
+            ++lost; return false;
+        }
+        const bool queued = blocks_ ? blocks_->submit(row_) : ::write(fd_, row_.data(), row_.size()) ==
+                                                                    static_cast<ssize_t>(row_.size());
+        if (queued) ++accepted; else ++lost;
+        return queued;
+    }
+
     void observe(std::span<const runtime::Output> values, const runtime::CommitIdentity& id) noexcept {
+        if (coherent_) { (void)capture_commit(values, id); return; }
         if (fd_ < 0 || invalidated_) return;
         const unsigned context = id.source == source_ ? 1 : id.source == slow_source_ ? 2 : 0;
         if (!context || id.generation != generation_) {
@@ -125,8 +216,7 @@ public:
         }
         next_ = time + std::min(interval_, UINT64_MAX - time);
         static_assert(std::endian::native == std::endian::little);
-        std::array<std::byte, 60 + max_channels * 58> row;
-        auto* cursor = row.data();
+        auto* cursor = row_.data();
         const auto put = [&](auto field) {
             std::memcpy(cursor, &field, sizeof field);
             cursor += sizeof field;
@@ -163,9 +253,9 @@ public:
             put(value.quality);
             put(std::uint8_t(id.dispatch_ns != time));
         }
-        const auto size = cursor - row.data();
-        const bool queued = blocks_ ? blocks_->submit(std::span(row).first(size))
-                                    : ::write(fd_, row.data(), size) == size;
+        const auto size = static_cast<std::size_t>(cursor - row_.data());
+        const bool queued = blocks_ ? blocks_->submit(std::span(row_).first(size))
+                                    : ::write(fd_, row_.data(), size) == static_cast<ssize_t>(size);
         if (queued) ++accepted;
         else ++lost;
     }
@@ -207,9 +297,12 @@ private:
         bool valid;
     };
     runtime::SourceIdentity source_{}, slow_source_{};
-    std::array<Snapshot, max_channels> snapshots_{};
+    std::vector<Snapshot> snapshots_;
+    std::vector<const runtime::Output*> selected_outputs_;
     std::uint32_t generation_ = 0;
-    std::array<Binding, max_channels> bindings_{};
+    std::vector<Binding> bindings_;
+    std::vector<std::int32_t> slot_to_index_;
+    std::vector<std::byte> row_;
     std::size_t selected_ = 0;
     bool coherent_ = false;
     std::array<runtime::ParameterRevision, 32> references_{};

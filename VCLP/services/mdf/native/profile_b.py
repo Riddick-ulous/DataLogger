@@ -29,10 +29,10 @@ class Plan:
         return "".join(f"{field.kind}\t{field.width}\t{field.name}\n" for field in self.fields)
 
 
-def compile_group(catalog, handles, block_bytes=65536, *, profile="B"):
+def compile_group(catalog, handles, block_bytes=524288, *, profile="B"):
     """Compile periodic selection in explicit subscription order."""
     handles = tuple(handles)
-    if not handles or len(set(handles)) != len(handles) or not 1 <= block_bytes <= 262144:
+    if not handles or len(set(handles)) != len(handles) or not 1 <= block_bytes <= 524288:
         raise ValueError("invalid recording selection or block size")
     fields = [Field("time", "f", 8, 0), Field("CaptureNs", "u", 8, 8)]
     if profile == "A":
