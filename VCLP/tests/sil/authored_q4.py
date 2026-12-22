@@ -1,6 +1,7 @@
 """Dedicated authored workload. From VCLP: PYTHONPATH=.:tests/virtual_ecu python tests/sil/authored_q4.py --help."""
 import argparse
 import asyncio
+from errno import ENOSPC
 from collections import Counter
 from contextlib import ExitStack
 from hashlib import sha256
@@ -151,13 +152,13 @@ def words(values):
     return b''.join(int(value).to_bytes(8, 'little') for value in values)
 
 
-def readback(directory, names, expected, expected_signals):
+def readback(session, names, expected, expected_signals):
     counts = Counter()
     streams = {channel: sha256() for channel in names}
     revisions = set()
     raw_digest = sha256()
-    for path in sorted(directory.glob('segment_*.mf4')):
-        mdf = Mdf(str(path), convert_after_read=False)
+    for entry in session.manifest['segments']:
+        mdf = Mdf(str(session.segment(entry)), convert_after_read=False)
         for channel in names:
             if channel in mdf:
                 data = mdf.get_channel_data(channel)
@@ -191,13 +192,20 @@ def raw_bytes(row):
     return words(fields) + bytes(payload)[:int(fields[3])]
 
 
-def run(root, duration, interval, mode, cadence=20 * MS, extra_outputs=0):
+def run(root, duration, interval, mode, cadence=20 * MS, extra_outputs=0, faults=False):
+    if faults and not 4 * SECOND <= duration <= 6 * SECOND:
+        raise ValueError('Fault qualification uses the bounded 4–6 s injected scenario')
     path = fixture_for(root, interval, cadence, extra_outputs)
     plan = build(path, plan_only=True, distributed_plan=True)['plan']
     bundle = build(path, placement_plan=plan)
     manifest, project, _ = verify_local_project(bundle['manifest'])
     model = VirtualECU(97)
     model.boot()
+    if faults:
+        model.schedule_fault(1400 * MS, 1, 'link_down', peer=2)
+        model.schedule_fault(1600 * MS, 1, 'link_up', peer=2)
+        model.schedule_fault(1400 * MS, 2, 'link_down', peer=1)
+        model.schedule_fault(1600 * MS, 2, 'link_up', peer=1)
     with ExitStack() as owners:
         nodes = {index: owners.enter_context(open_authored_node(
             bundle['manifest'], index, model.nodes[index].boot_id, cadence)) for index in (1, 2)}
@@ -253,12 +261,23 @@ def run(root, duration, interval, mode, cadence=20 * MS, extra_outputs=0):
         names = {project.catalog.handle(key).index: name for name, key in objects.items()} | stim.names
         retention = RetentionProfile.admit({'bytes': 1024**3, 'bytes_per_second': 4 * 1024**2, 'event_slots': 2}, root)
         recording = root / 'recording'
+        successful_before_fault = 10
+        opened = 0
+
+        def inject_storage(stage):
+            nonlocal opened
+            if stage == 'after_open_sync':
+                opened += 1
+                if opened > successful_before_fault:
+                    raise OSError(ENOSPC, 'injected capacity exhaustion before manifest commitment')
+
         writer = SegmentWriter(recording, names, depth=8, window_limit=8192, catalog=project.catalog,
                                datasets=(base, tuned), dataset_group=UUID(int=97), retention_profile=retention,
+                               stage_hook=inject_storage if faults else None,
                                session_context={'boot': model.nodes[0].boot_id, 'started_ns': cadence,
                                                 'catalog_generation': 1, 'deployment': manifest.identity})
         owners.callback(lambda: None if writer.closed else writer.close())
-        controls.authored_diagnostics = AuthoredDiagnostics(nodes, model, can, writer)
+        controls.authored_diagnostics = AuthoredDiagnostics(nodes, model, can, writer, calibration=cal)
         raw_hash = sha256()
         signals = {name: sha256() for name in names.values()}
         raw, outputs, losses, deliveries = [], [], Counter(), Counter()
@@ -266,7 +285,8 @@ def run(root, duration, interval, mode, cadence=20 * MS, extra_outputs=0):
         expiry_reasons = Counter()
         parties = {node: cpu_and_rss(owner) for node, owner in nodes.items()}
         peak_rss = {node: sample[1] for node, sample in parties.items()}
-        offered_rows = raw_count = late_peak = committed_rows = 0
+        offered_rows = raw_count = late_peak = committed_rows = admitted_windows = 0
+        fault_outcomes = Counter()
         native_rx = Counter()
         rx_views = Counter()
         task_samples, task_commits = Counter(), Counter()
@@ -305,10 +325,13 @@ def run(root, duration, interval, mode, cadence=20 * MS, extra_outputs=0):
                                     request.application_request_id or 0))
 
         def flush(stamp):
-            nonlocal offered_rows, committed_rows
+            nonlocal offered_rows, committed_rows, admitted_windows
             offered_rows += len(outputs)
-            if writer.submit(Window(tuple(outputs), raw=tuple(raw), end_ns=stamp)):
+            admitted = writer.submit(Window(tuple(outputs), raw=tuple(raw), end_ns=stamp))
+            if admitted:
+                admitted_windows += 1
                 committed_rows += len(outputs)
+            if admitted and (not faults or admitted_windows <= successful_before_fault):
                 for row in outputs:
                     values = (row.bits, *(getattr(row, field) for field in OBS_FIELDS.values()))
                     signals[names[row.slot]].update(words(values) + row.boot + row.parameter_revision)
@@ -350,6 +373,14 @@ def run(root, duration, interval, mode, cadence=20 * MS, extra_outputs=0):
                 controls.authored_diagnostics.observe(batch)
                 task_samples.update(row.task for row in batch)
                 task_commits.update({row.task for row in batch})
+                if faults:
+                    for row in batch:
+                        if row.task == 12 and 1400 * MS <= stamp < 1600 * MS and not row.quality & 1:
+                            fault_outcomes['rt_b_invalid_while_partitioned'] += 1
+                        if row.task == 12 and stamp >= 1800 * MS and row.quality & 1:
+                            fault_outcomes['rt_b_valid_after_rejoin'] += 1
+                        if row.task == 9 and stamp >= 2400 * MS and row.quality & 1:
+                            fault_outcomes['rt_a_valid_after_storage_error'] += 1
                 for peer in peers:
                     if peer.source == index:
                         peer.publish(batch)
@@ -374,10 +405,23 @@ def run(root, duration, interval, mode, cadence=20 * MS, extra_outputs=0):
             if stamp % (200 * MS) == 0:
                 remote = call(telemetry.call, 'telemetry-poll')['observations']
                 for identity in identities:
-                    measured = call(measurement.call, 'measure', object_id=identity)
-                    assert remote[identity]['samples'] == measured['samples']
-                    deliveries[identity] += len(measured['samples'])
-                    losses[identity] += measured['dropped'] + remote[identity]['dropped']
+                    losses[identity] += remote[identity]['dropped']
+                    if measurement is not None:
+                        measured = call(measurement.call, 'measure', object_id=identity)
+                        assert remote[identity]['samples'] == measured['samples']
+                        deliveries[identity] += len(measured['samples'])
+                        losses[identity] += measured['dropped']
+                    else:
+                        fault_outcomes['telemetry_delivered_without_measurement'] += len(remote[identity]['samples'])
+                if faults and stamp == 1600 * MS:
+                    measurement.__exit__()
+                    measurement = None
+                if faults and stamp == 2 * SECOND:
+                    measurement, _ = call(connect, endpoint, credentials, 'reader')
+                    owners.enter_context(measurement)
+                    for key in identities:
+                        call(measurement.call, 'subscribe', object_id=key, depth=64, interval_ns=20 * MS)
+                    fault_outcomes['measurement_reconnected'] += 1
                 for node, owner in nodes.items():
                     peak_rss[node] = max(peak_rss[node], cpu_and_rss(owner)[1])
         wall_ns = monotonic_ns() - start
@@ -394,17 +438,25 @@ def run(root, duration, interval, mode, cadence=20 * MS, extra_outputs=0):
             flush(duration + settle_ns)
         recorded = writer.close()
         drain_ns = monotonic_ns() - shutdown
-        verified = readback(recording, names.values(), raw_hash, signals)
-        assert not recorded.get('error'), recorded
+        session = open_session(recording)
+        verified = readback(session, names.values(), raw_hash, signals)
+        if faults:
+            assert writer.failure.errno == ENOSPC and recorded['status'] == 'INCOMPLETE', recorded
+            assert recorded['failed_windows'] and not recorded['dropped_windows'], recorded
+            assert len(session.scan['complete']) == successful_before_fault and len(session.scan['open']) == 1
+            assert not session.scan['missing'] and not session.scan['checksum_mismatch'] and not session.scan['orphan']
+            assert all(fault_outcomes[label] > 0 for label in ('rt_b_invalid_while_partitioned', 'rt_b_valid_after_rejoin',
+                        'rt_a_valid_after_storage_error', 'telemetry_delivered_without_measurement', 'measurement_reconnected'))
+        else:
+            assert not recorded.get('error'), recorded
+            assert not any(items for category, items in session.scan.items() if category != 'complete')
         assert verified['all_raw_fields_match'] and verified['all_native_fields_match'], verified
-        assert verified['native_rows'] == offered_rows - recorded['dropped_observations']
-        assert verified['raw_rows'] == raw_count - recorded['dropped_raw']
+        assert verified['native_rows'] == offered_rows - recorded['dropped_observations'] - recorded['failed_observations']
+        assert verified['raw_rows'] == raw_count - recorded['dropped_raw'] - recorded['failed_raw']
         assert set(verified['dataset_revisions']) == {base.identity, tuned.identity}
         assert all(deliveries.values())
         if interval >= 750_000:
             assert set(rx_views) == set(native_rx) == {0, 1, 2, 3}
-        session = open_session(recording)
-        assert not any(items for category, items in session.scan.items() if category != 'complete')
         for dataset in (base, tuned):
             assert Dataset.load(project.catalog, canonical_bytes(session.dataset(dataset.identity)),
                                 dataset.identity) == dataset
@@ -420,7 +472,7 @@ def run(root, duration, interval, mode, cadence=20 * MS, extra_outputs=0):
             assert all(right['start_ns'] <= left['end_ns'] + cadence for left, right in zip(pinned, pinned[1:]))
             assert session.status == 'COMPLETE'
         return {'source': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
-                'profile': 'Q4', 'mode': mode, 'logical_ns': duration, 'wall_ns': wall_ns,
+                'profile': 'Q4', 'mode': mode, 'fault_outcomes': fault_outcomes, 'logical_ns': duration, 'wall_ns': wall_ns,
                 'owner_cadence_ns': cadence, 'extra_native_outputs': extra_outputs,
                 'authored_logging_selection_count': len(project.logging['selections']), 'native_rx_delivered': native_rx, 'native_rx_views_verified': rx_views,
                 'observations_writer_admitted': committed_rows, 'native_task_samples': task_samples,
@@ -447,10 +499,11 @@ def main():
     parser.add_argument('--cadence-us', type=int, default=20_000,
                         choices=(500, 1000, 2000, 4000, 5000, 10000, 20000))
     parser.add_argument('--extra-outputs', type=int, default=0, choices=range(31), metavar='0..30')
+    parser.add_argument('--faults', action='store_true', help='Inject partition, reconnect and writer exhaustion')
     parser.add_argument('--mode', choices=('logical', 'paced'), default='paced')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
-    report = run(args.out, args.duration_s * SECOND, args.interval_us * 1000, args.mode, args.cadence_us * 1000, args.extra_outputs)
+    report = run(args.out, args.duration_s * SECOND, args.interval_us * 1000, args.mode, args.cadence_us * 1000, args.extra_outputs, args.faults)
     (args.out / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report, indent=2))
 

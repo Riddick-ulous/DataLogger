@@ -75,6 +75,7 @@ class Bus:
     off: bool = False
     counters: Counter = field(default_factory=Counter)
     high_water: int = 0
+    occupied_ns: int = 0
 
 
 @dataclass
@@ -230,6 +231,7 @@ class VirtualCan:
                 if bus.in_flight:
                     _, started, request = bus.in_flight
                     bus.in_flight = None
+                    bus.occupied_ns += due - started
                     yield self._event(index, 'BUS_OFF', request, started)
                 while bus.waiting:
                     yield self._event(index, 'BUS_OFF', bus.waiting.pop(0))
@@ -237,6 +239,7 @@ class VirtualCan:
                 if bus.in_flight and bus.in_flight[0] == due:
                     _, started, request = bus.in_flight
                     bus.in_flight = None
+                    bus.occupied_ns += due - started
                     rx = ('RX_STALE' if request.generation != self.generations.get(request.owner)
                           else self._receive(index, request))
                     yield self._event(index, 'SENT', request, started, rx)
@@ -262,7 +265,12 @@ class VirtualCan:
         self.now_ns = through_ns
 
     def diagnostics(self):
-        return tuple(dict(bus=index, off=bus.off, depth=bus.profile.depth,
-                          queued=len(bus.waiting), transmitting=bus.in_flight is not None,
-                          high_water=bus.high_water, outcomes=dict(bus.counters))
-                     for index, bus in enumerate(self.buses))
+        snapshots = []
+        for index, bus in enumerate(self.buses):
+            elapsed = self.now_ns - bus.in_flight[1] if bus.in_flight else 0
+            occupied = bus.occupied_ns + elapsed
+            snapshots.append(dict(bus=index, off=bus.off, depth=bus.profile.depth,
+                                  queued=len(bus.waiting), transmitting=bus.in_flight is not None,
+                                  high_water=bus.high_water, outcomes=dict(bus.counters), occupied_ns=occupied,
+                                  utilization_ppm=occupied * 1_000_000 // self.now_ns if self.now_ns else None))
+        return tuple(snapshots)

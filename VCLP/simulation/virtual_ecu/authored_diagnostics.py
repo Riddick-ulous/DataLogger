@@ -3,8 +3,9 @@ from collections import Counter
 
 
 class AuthoredDiagnostics:
-    def __init__(self, participants, model, can, writer=None):
+    def __init__(self, participants, model, can, writer=None, *, calibration=None, deployment=None):
         self.participants, self.model, self.can, self.writer = participants, model, can, writer
+        self.calibration, self.deployment = calibration, deployment
         self.commits = {}
         self.outcomes = Counter()
         self.trace_cursor = 0
@@ -37,8 +38,27 @@ class AuthoredDiagnostics:
             nodes[node] = {'health': 'RUNNING' if live else 'STOPPED', 'boot': owner.boot, 'tasks': tasks}
         recording = None
         if self.writer is not None:
+            retained = self.writer.retention
+            started = retained.started_ns if retained is not None else None
+            elapsed = self.model.now_ns - started if started is not None else 0
+            committed = self.writer.bytes_committed
             recording = {'open': not self.writer.closed, 'fault': self.writer.failure is not None,
                          'committed_segments': self.writer.segments, 'queue_peak': self.writer.peak_depth,
-                         'dropped_windows': self.writer.dropped, 'dropped_raw': self.writer.dropped_raw}
+                         'queue_depth': self.writer.queue.qsize(), 'queue_capacity': self.writer.queue.maxsize,
+                         'committed_bytes': committed, 'committed_bytes_per_logical_second':
+                         committed * 10**9 // elapsed if elapsed > 0 else None,
+                         'retention_capacity_bytes': retained.profile.bytes if retained else None,
+                         'retained_bytes': retained.status['retained_bytes'] if retained else None,
+                         'dropped_windows': self.writer.dropped, 'dropped_raw': self.writer.dropped_raw,
+                         'failed_windows': self.writer.failed_windows, 'failed_raw': self.writer.failed_raw}
+        calibration = None
+        if self.calibration is not None:
+            service = self.calibration.service
+            tx = service.pending
+            calibration = {'active_dataset': service.active.identity, 'fault': service.fault,
+                           'pending': str(tx.identity) if tx else None,
+                           'outcome': service.transactions[tx.identity][1] if tx else None,
+                           'scheduled_boundary_ns': self.calibration.stamp}
         return {'logical_ns': self.model.now_ns, 'nodes': nodes, 'can': self.can.bus.diagnostics(),
-                'transport_outcomes': dict(self.outcomes), 'recording': recording}
+                'transport_outcomes': dict(self.outcomes), 'recording': recording, 'calibration': calibration,
+                'deployment': self.deployment() if self.deployment is not None else None}
