@@ -87,7 +87,7 @@ def compile_rx_signal(source, message, signal, *, fd=None):
 
 def compile_route(source, message, signal):
     """Select one standard DLC8 RX scalar for the legacy Host fixture."""
-    frame, selector, field = compile_rx_signal(source, message, signal, fd=False)
+    frame, selector, field = compile_rx_signal(source, message, signal)
     if frame.extended or frame.dlc != 8:
         raise ValueError("this generator supports standard DLC8 destinations")
     return frame.identifier, selector, field

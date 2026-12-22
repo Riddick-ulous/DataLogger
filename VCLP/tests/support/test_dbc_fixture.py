@@ -1,7 +1,7 @@
 from pathlib import Path
 import unittest
 
-from core.can.dbc_rx import compile_route
+from core.can.dbc_rx import compile_route, compile_rx_signal
 from core.can.dbc_tx import compile_tx
 
 SOURCE = (Path(__file__).parent / 'dbc/mixed.dbc').read_text(encoding='ascii')
@@ -38,6 +38,10 @@ class DbcFixtureTests(unittest.TestCase):
         self.assertEqual((frame.identifier, frame.extended, frame.fd, frame.brs, frame.dlc),
                          (0x123, True, True, True, 15))
         self.assertEqual(frame.payload, b'\xff\xff' + bytes(60) + b'\xcd\xab')
+        rx, selector, tail = compile_rx_signal(SOURCE, 'ExtendedFD', 'Tail', fd=True)
+        self.assertEqual((rx.identifier, rx.extended, rx.fd, rx.dlc), (0x123, True, True, 15))
+        self.assertIsNone(selector)
+        self.assertEqual((tail.start, tail.width), (496, 16))
         with self.assertRaisesRegex(ValueError, 'standard DLC8'):
             compile_route(SOURCE, 'ExtendedFD', 'Tail')
         with self.assertRaisesRegex(ValueError, 'admitted DLC'):
