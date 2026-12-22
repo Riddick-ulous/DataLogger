@@ -1,3 +1,4 @@
+#include "core/compat/scalar_bit_cast.hpp"
 #include "core/runtime/parameter_image.hpp"
 #include "core/runtime/host.hpp"
 
@@ -146,11 +147,11 @@ static bool valid_bits(const Binding& binding, std::uint64_t bits) noexcept {
     case 7: case 8: return true;
     case 9: {
         if (bits > UINT32_MAX) return false;
-        const auto f = std::bit_cast<float>(static_cast<std::uint32_t>(bits));
+        const auto f = vclp::compat::scalar_bit_cast<float>(static_cast<std::uint32_t>(bits));
         return std::isfinite(f) || (std::isnan(f) ? binding.allow_nan : binding.allow_inf);
     }
     case 10: {
-        const auto f = std::bit_cast<double>(bits);
+        const auto f = vclp::compat::scalar_bit_cast<double>(bits);
         return std::isfinite(f) || (std::isnan(f) ? binding.allow_nan : binding.allow_inf);
     }
     case 11: return bits <= 1;

@@ -1,0 +1,23 @@
+test_changed_verified_boot_is_not_current_success (test_rk3506_transport.TestTransport.test_changed_verified_boot_is_not_current_success) ... ok
+test_heartbeat_stall (test_rk3506_transport.TestTransport.test_heartbeat_stall) ... ok
+test_lost_ack_uncertain (test_rk3506_transport.TestTransport.test_lost_ack_uncertain) ... ok
+test_lost_ack_verified (test_rk3506_transport.TestTransport.test_lost_ack_verified) ... ok
+test_old_boot (test_rk3506_transport.TestTransport.test_old_boot) ... ok
+test_original_fit_validation (test_rk3506_transport.TestTransport.test_original_fit_validation) ... ok
+test_receipt_wrong_uuid (test_rk3506_transport.TestTransport.test_receipt_wrong_uuid) ... ok
+test_reconcile_read_only (test_rk3506_transport.TestTransport.test_reconcile_read_only) ... ok
+test_repeated_activation_refused (test_rk3506_transport.TestTransport.test_repeated_activation_refused) ... ok
+test_restart_recovery (test_rk3506_transport.TestTransport.test_restart_recovery) ... ok
+test_subprocess_server_exit_before_ready (test_rk3506_transport.TestTransport.test_subprocess_server_exit_before_ready) ... ok
+test_subprocess_server_lifecycle (test_rk3506_transport.TestTransport.test_subprocess_server_lifecycle) ... ok
+test_success (test_rk3506_transport.TestTransport.test_success) ... ok
+test_tftp_not_ready (test_rk3506_transport.TestTransport.test_tftp_not_ready) ... ok
+test_transfer_log_missing_but_runtime_verified (test_rk3506_transport.TestTransport.test_transfer_log_missing_but_runtime_verified) ... ok
+test_transfer_timeout_no_runtime (test_rk3506_transport.TestTransport.test_transfer_timeout_no_runtime) ... ok
+test_wrong_fit (test_rk3506_transport.TestTransport.test_wrong_fit) ... ok
+test_wrong_transaction (test_rk3506_transport.TestTransport.test_wrong_transaction) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 1.657s
+
+OK
