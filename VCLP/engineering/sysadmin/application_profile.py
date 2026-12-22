@@ -2,34 +2,32 @@
 import re
 from core.admission.resources import RESOURCES, evaluate
 from core.config_compiler.runtime_bindings import SCALAR_CODES
-from engineering.sysadmin.calibration_profile import BANK_BYTES, MAX_PARAMETERS
-from engineering.sysadmin.rx_profile import MAX_RX_SIGNALS
+from core.catalog.catalog import MAX_SLOTS
+from engineering.sysadmin.calibration_profile import BANK_BYTES
 from engineering.sysadmin.task_profile import MAX_ADDITIONAL_TASKS
 from engineering.sysadmin.tx_profile import TX_BUS_BUDGET
+from services.logging.plan import MAX_USER_CHANNELS, MAX_USER_RATE, authored_queue_payload
 
 MAX_APPLICATIONS = 4
 APPLICATION_FIELDS = {'core', 'period_ns', 'execution_budget_ns', 'inputs', 'output'}
 OPTIONAL_APPLICATION_FIELDS = {'output_type', 'outputs'}
-MAX_EXTRA_OUTPUTS = 31
 DEFAULT_LOG_CHANNELS = 16
 DEFAULT_LOG_RATE = 256
-MAX_LOG_RATE = 4096
-MAX_LOG_CHANNELS = MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1)
 
 
 def logging_limits(declaration):
     channels = declaration.get('log_channel_limit', DEFAULT_LOG_CHANNELS)
     rate = declaration.get('log_rate_limit', DEFAULT_LOG_RATE)
-    if type(channels) is not int or not 1 <= channels <= MAX_LOG_CHANNELS:
+    if type(channels) is not int or not 1 <= channels <= MAX_USER_CHANNELS:
         raise ValueError('Logging channel budget outside the authored Host envelope')
-    if type(rate) is not int or not 1 <= rate <= MAX_LOG_RATE:
+    if type(rate) is not int or not 1 <= rate <= MAX_USER_RATE:
         raise ValueError('Logging rate budget outside the authored Host envelope')
     return {'channel_limit': channels, 'rate_limit': rate}
 
 
 def extra_outputs(items):
-    if not isinstance(items, list) or len(items) > MAX_EXTRA_OUTPUTS:
-        raise ValueError('Additional output count exceeds the authored profile')
+    if not isinstance(items, list) or len(items) > MAX_SLOTS:
+        raise ValueError('Additional output count exceeds the Catalog slot space')
     for item in items:
         if (not isinstance(item, dict) or set(item) != {'token', 'name', 'kind'}
                 or not isinstance(item['token'], str) or not re.fullmatch(r'[A-Z][A-Z_0-9]{0,23}', item['token'])
@@ -112,9 +110,10 @@ def task_profiles(core, period, budget, applications):
 def admit_resources(resources):
     capacities = dict.fromkeys(RESOURCES, 0)
     capacities.update(can_bits_per_second=4 * TX_BUS_BUDGET, stack_bytes=4096 * (MAX_APPLICATIONS + MAX_ADDITIONAL_TASKS),
-                      signal_store_bytes=(MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_PARAMETERS + MAX_EXTRA_OUTPUTS + 1)) * 64,
-                      recording_queue_bytes=8192, measurement_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1),
-                      telemetry_slots=MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1), calibration_bank_bytes=BANK_BYTES * (MAX_APPLICATIONS + MAX_ADDITIONAL_TASKS))
+                      signal_store_bytes=MAX_SLOTS * 64,
+                      recording_queue_bytes=authored_queue_payload(MAX_USER_CHANNELS, MAX_USER_RATE),
+                      measurement_slots=MAX_SLOTS, telemetry_slots=MAX_SLOTS,
+                      calibration_bank_bytes=BANK_BYTES * (MAX_APPLICATIONS + MAX_ADDITIONAL_TASKS))
     admission = evaluate({'capacity': capacities, 'mandatory_system': dict.fromkeys(RESOURCES, 0),
                           'core_budget_ppm': dict.fromkeys(map(str, range(4)), 1_000_000)}, resources)
     if not admission['admitted']:

@@ -53,6 +53,7 @@ class LoggingCapture:
         self.table = table
         self.sources = {outputs[item.object_id]: Source(item, started_ns)
                         for item in table.selections}
+        self.periodic = tuple(source for source in self.sources.values() if source.selection.mode == 'periodic')
         self.conditions = {outputs[item.condition]: None for item in table.selections if item.condition}
         self.output_slots = frozenset(self.sources.keys() | self.conditions.keys())
         self.catalog_slots = outputs
@@ -92,8 +93,7 @@ class LoggingCapture:
 
     @property
     def deadline(self):
-        return min((source.deadline for source in self.sources.values()
-                    if source.selection.mode == 'periodic'), default=None)
+        return min((source.deadline for source in self.periodic), default=None)
 
     def start_burst(self, confirmed_timestamp_ns, now_ns):
         for source in self.sources.values():
@@ -105,9 +105,7 @@ class LoggingCapture:
                     source.burst_end_ns = end_ns
 
     def advance(self, now_ns):
-        for source in self.sources.values():
-            if source.selection.mode != 'periodic':
-                continue
+        for source in self.periodic:
             burst = now_ns < source.burst_end_ns
             if (source.selection.burst_interval_ns is not None and not burst
                     and source.deadline < source.burst_end_ns <= now_ns):

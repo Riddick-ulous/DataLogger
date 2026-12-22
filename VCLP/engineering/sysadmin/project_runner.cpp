@@ -61,7 +61,8 @@ public:
     TaskLimits limits() const {
         const auto admitted = std::any_of(project_tx_routes.begin(), project_tx_routes.end(),
                                           [&](const auto& decl) { return decl.task == source.task; });
-        return {.outputs = ring.capacity(), .trace_records = project_trace_records,
+        return {.outputs = ring.capacity(), .attempts = std::max(TaskLimits{}.attempts, ring.capacity()),
+                .trace_records = project_trace_records,
                 .can_requests = admitted ? 1U : 0U};
     }
 
