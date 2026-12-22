@@ -4000,7 +4000,10 @@ commit sequences 1–3, timestamps 100000–300000 ns, values 285/5/7 and qualit
 `2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16` wrote the captured bytes; an
 independent `mdfreader 4.8.1` read back Commit, CaptureNs, App.Output and
 App.Output.Quality exactly. The focused 14-test Capture/session/authored
-regression passed in 15.731 seconds. After merging the latest capacity and
+regression passed in 15.731 seconds. An additional focused run fed bytes from
+the actual authored `ProjectProcess` Capture FIFO into the pinned writer and
+independently read back the same commit sequence, values (4/6/8), and quality;
+it passed. After merging the latest capacity and
 hardware baseline, the broader 26-test authored acquisition, logging, Capture,
 session and Engineering regression passed in 60.626 seconds. Plan and policy
 validation, structured Calibration checks, the release build, and the

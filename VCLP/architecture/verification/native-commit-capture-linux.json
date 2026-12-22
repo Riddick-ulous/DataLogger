@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "qualification": "Q1/Q2 targeted host evidence",
-  "source_revision": "19e047bd3b5c5c1d3be6133d94188825a5096920",
-  "source_state": "published on vclp-development; source tree at tested merge revision",
+  "source_revision": "6d915c7671c2a1b4a6f6df54a68da740725a6d06",
+  "source_state": "published on vclp-development; authored native capture test and runtime correction verified",
   "host": {
     "system": "Linux",
     "architecture": "x86_64",
@@ -54,6 +54,7 @@
       "result": "PASS",
       "mdflib_commit": "2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16",
       "reader": "mdfreader 4.8.1",
+      "mdflib_build": "services/mdf/native/build_shadow.sh, source commit 2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16",
       "observed": {
         "actual_authored_native_commits": 3,
         "capture_row_bytes": 70,
@@ -69,6 +70,26 @@
         "independent_mdf_channels_verified": ["Commit", "CaptureNs", "App.Output", "App.Output.Quality"]
       },
       "details": "The first integration attempt exposed a 4-byte Profile A metadata overrun (64 serialized metadata bytes versus the 60-byte admitted layout). Serialization now matches the existing u32 SourceSeq/LostBefore/RevisionRef layout; source sequence overflow is explicitly rejected."
+    },
+    {
+      "name": "Actual authored ProjectProcess capture blocks to pinned mdflib and MDF readback",
+      "level": "Q2",
+      "result": "PASS",
+      "mdflib_commit": "2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16",
+      "reader": "mdfreader 4.8.1",
+      "observed": {
+        "actual_authored_native_commits": 3,
+        "accepted": 3,
+        "lost": 0,
+        "capture_row_bytes": 70,
+        "capture_pool_blocks": 4,
+        "capture_pool_bytes": 280,
+        "capture_pool_high_water": 2,
+        "commit_sequences": [1, 2, 3],
+        "values_independently_read": [4.0, 6.0, 8.0],
+        "quality_independently_read": [1, 1, 1]
+      },
+      "command": "VCLP_NATIVE_PROFILE_B_WRITER=/dev/shm/mdf-authored/profile-b python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_task_capture_uses_native_commit_blocks"
     },
     {
       "name": "Capture and authored logging focused regression",
