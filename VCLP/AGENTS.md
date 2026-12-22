@@ -59,3 +59,20 @@ Für neuen und geänderten First-Party-Code gilt [CODING_STANDARD.md](CODING_STA
 Korrektheit, Verständlichkeit, überprüfbare Grenzen und Wartbarkeit haben Vorrang vor spekulativer Optimierung. Freigegebene RT-, Speicher- und Performanceanforderungen bleiben verbindlich. Legacy nur lesen und im bestätigten Architekturrahmen wiederverwenden. Abweichungen nicht eigenmächtig genehmigen.
 
 Für den automatisierten AutoWorker gelten dessen engeren Controller-Policies zusätzlich: genau ein Implementierungskontext pro Arbeitspaket, keine direkten Commits oder Pushes nach vclp-development, getrennte Hybrid- und Local-Only-Branches, bestätigte Architekturentscheidungen als Voraussetzung, neue Entscheidungen als pfadbezogene Holds. Die obigen Anweisungen zu direkten Commits/Pushes gelten weiterhin für den bisherigen manuell gesteuerten Entwicklungsprozess, nicht für den AutoWorker.
+
+## Implementation maturity and architecture ownership
+
+Before selecting a development task, check `architecture/component-classification.md`.
+Prefer integration of existing product components over parallel implementations.
+Do not optimize prototypes beyond their explicitly defined experimental purpose,
+or derive new product requirements from benchmark implementation details.
+Temporary Host limits do not define mandatory Target architecture. Do not add a
+second implementation of an existing product responsibility without a documented,
+approved reason. Optimize against approved requirements, not arbitrary intermediate
+metrics. Keep implementation classification independent from qualification status.
+
+The approved 500 microsecond requirement is CAN RX-end to local or remote User
+Store availability under its specified physical CAN load. It does not impose that
+cadence on asynchronous MDF serialization or SSD persistence. Preserve the RT
+requirement and report acquisition timing separately from scheduler deviations,
+Capture admission, bulk transport, writer throughput, drain, persistence and recovery.

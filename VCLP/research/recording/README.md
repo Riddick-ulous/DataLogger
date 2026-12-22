@@ -50,3 +50,9 @@ and delete it after independent readback. Durations labeled `logical`
 vary only the count of samples in a file. The raw sink prototype polls on
 the consumer thread. There is no deployed native IPC protocol or runtime
 activation step here.
+
+> Classification: **REFERENCE**. This directory preserves R05 experiments and
+> historical research evidence. Product Capture and MDF responsibilities are
+> owned by `services/capture/` and `services/mdf/`; do not derive new product
+> limits or requirements from these benchmark helpers. See
+> `architecture/component-classification.md`.
