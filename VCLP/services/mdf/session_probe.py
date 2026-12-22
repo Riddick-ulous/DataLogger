@@ -7,8 +7,6 @@ from pathlib import Path
 import re
 from typing import Callable
 
-from services.mdf.poc import write_probe
-
 
 def _sync_directory(path: Path) -> None:
     descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
@@ -84,6 +82,8 @@ def publish_manifest(root, manifest, *, stage_hook=None):
 def commit_probe_segment(root: Path, number: int, *, interrupt_after_segment: bool = False,
                          stage_hook: Callable[[str], None] | None = None) -> Path:
     """Existing small writer probe using the common segment commit path."""
+    from services.mdf.poc import write_probe
+
     return commit_segment(root, number, write_probe,
                           interrupt_after_segment=interrupt_after_segment,
                           stage_hook=stage_hook)

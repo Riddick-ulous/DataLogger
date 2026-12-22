@@ -85,14 +85,27 @@ class DeploymentManifest:
             yield from apps
 
 
+def compatibility_issues(manifest, *, hardware, catalog, abi):
+    """Necessary host compatibility checks; not authentication or admission."""
+    issues = []
+    if hardware != manifest.hardware:
+        issues.append("HARDWARE_PROFILE_MISMATCH")
+    if catalog != manifest.catalog:
+        issues.append("CATALOG_MISMATCH")
+    if abi[0] != manifest.abi[0]:
+        issues.append("ABI_MAJOR_MISMATCH")
+    if abi[1] < manifest.abi[1]:
+        issues.append("ABI_MINOR_UNSUPPORTED")
+    return tuple(issues)
+
+
 def admit_deployment(raw, *, actor, authorize, hardware, catalog, abi,
                      staging, verify_bundle, admit_resources, extra_references=()):
     """Return a parsed manifest only after authorization and all local checks."""
     manifest = DeploymentManifest.parse(raw)
     if not authorize(actor, "validate", manifest.identity):
         raise PermissionError("deployment validation denied")
-    if (hardware != manifest.hardware or catalog != manifest.catalog or
-            abi[0] != manifest.abi[0] or abi[1] < manifest.abi[1]):
+    if compatibility_issues(manifest, hardware=hardware, catalog=catalog, abi=abi):
         raise ValueError("incompatible deployment hardware, Catalog or ABI")
     # Verification hooks belong to the configured security and admission
     # providers. No implicit successful provider is available.
