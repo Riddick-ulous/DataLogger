@@ -31,20 +31,28 @@ from simulation.virtual_ecu.reference_sil import authorized
 MS = 1_000_000
 
 
-def probe(participants, project, manifest):
+def driver(participants, project, manifest):
     model = VirtualECU(13)
     model.boot()
     for node, participant in participants.items():
         model.nodes[node].boot_id = participant.boot
     peer = AuthoredPeer(model, 1, 2, project.catalog, manifest.identity, project.descriptor['placement'])
-    for now in range(20 * MS, 61 * MS, 20 * MS):
+    def step(now):
         model.run_until(now)
         participants[1].receive(0, 801, bytes.fromhex('0004000000000000'), 0, now)
         local = participants[1].advance(now)
         peer.publish(local)
         peer.update(participants[2])
-        remote = participants[2].advance(now)
-    return local + remote
+        return local + participants[2].advance(now)
+
+    return step
+
+
+def probe(participants, project, manifest):
+    step = driver(participants, project, manifest)
+    for now in range(20 * MS, 61 * MS, 20 * MS):
+        rows = step(now)
+    return rows
 
 
 def fixtures(root):
@@ -183,8 +191,13 @@ class AuthoredDeploymentTest(TestCase):
                                                     'catalog_generation': 1, 'deployment': manifest.identity})
             owners.callback(lambda: None if writer.closed else writer.close())
 
+            step = None
+
             def record_initial(participants, project, manifest):
-                rows = probe(participants, project, manifest)
+                nonlocal step
+                step = driver(participants, project, manifest)
+                for now in range(20 * MS, 61 * MS, 20 * MS):
+                    rows = step(now)
                 if participants[1].deployment_generation() == 1:
                     if not writer.submit(Window(rows, end_ns=60 * MS)):
                         raise RuntimeError('Initial authored recording window rejected')
@@ -231,13 +244,11 @@ class AuthoredDeploymentTest(TestCase):
             self.assertEqual((persisted['deployment'], persisted['generation']), (b[0].identity, 2))
             surviving = {node: (owner.process.pid, owner.boot) for node, owner in runtime.participants.items()}
             # The logical dispatch owner can continue while System is absent.
-            a_owner, b_owner = runtime.participants[1], runtime.participants[2]
+            b_owner = runtime.participants[2]
             prior_commit = next(row.commit for row in b_owner.publication_snapshot() if row.task == 12)
             for now in (80 * MS, 100 * MS):
-                a_owner.receive(0, 801, bytes.fromhex('0004000000000000'), 0, now)
-                a_owner.advance(now)
-                b_rows = b_owner.advance(now)
-            advanced = next(row for row in b_rows if row.task == 12)
+                rows = step(now)
+            advanced = next(row for row in rows if row.task == 12)
             self.assertEqual(advanced.commit, prior_commit + 1)
             self.assertEqual(advanced.parameter_revision.hex(), b[3])
 
