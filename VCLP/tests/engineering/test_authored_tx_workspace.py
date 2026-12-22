@@ -36,6 +36,13 @@ class AuthoredTxWorkspace(TestCase):
             fixture = root / 'fixture'
             copytree('examples/sn01_distributed', fixture)
             path = fixture / 'project.json'
+            config = json.loads(path.read_bytes())
+            config['restbus'] = [
+                {'name': 'Sensor', 'bus': 0, 'dbc': 'body.dbc', 'message': 'Body', 'fd': False, 'brs': False,
+                 'values': {'Demand': 2.}, 'start_ns': 19_000_000, 'deadline_ns': 1_000_000,
+                 'interval_ns': 20_000_000, 'jitter_ns': 0, 'min_event_ns': 0},
+            ]
+            path.write_text(json.dumps(config))
             source = fixture / 'producer.c'
             source.write_text(source.read_text().replace('#include "project_tokens.h"',
                 '#include "project_tokens.h"\n#include "project_tx.h"').replace(
@@ -49,6 +56,8 @@ class AuthoredTxWorkspace(TestCase):
             try:
                 window.load_project(path)
                 until(lambda: window.project_path == path)
+                window.validate_restbus()
+                until(lambda: 'restbus:Sensor' in window.dbc_result.toPlainText())
                 window.dbc_path.setText(str(fixture / 'body.dbc'))
                 window.dbc_direction.setCurrentText('TX')
                 window.dbc_message.setText('Brakes')
@@ -57,7 +66,8 @@ class AuthoredTxWorkspace(TestCase):
                 window.edit_tx_route()
                 until(lambda: window.tx_routes.count() == 1)
                 window.save_project()
-                until(lambda: 'tx' in json.loads(path.read_text()))
+                until(lambda: window.statusBar().currentMessage() == 'Project saved')
+                self.assertEqual(json.loads(path.read_text())['tx'][0]['name'], 'BRAKES')
                 window.remove_tx_route()
                 self.assertEqual(window.tx_routes.count(), 0)
                 window.load_project(path)

@@ -19,6 +19,7 @@ from core.can.frame import CanFrame
 from engineering.network.client import RemoteError
 from engineering.sysadmin.project import build
 from engineering.sysadmin.project_process import verify_local_project
+from engineering.ui.desktop_services import DesktopServices, device_record
 from services.calibration.local import LocalCalibration
 from services.capture.raw import RawFrame
 from services.mdf.segment_writer import SegmentWriter, Window
@@ -81,27 +82,31 @@ class AuthoredStimulationTest(TestCase):
             def call(action, *args, **kwargs):
                 return loop.run_until_complete(asyncio.to_thread(action, *args, **kwargs))
 
-            operator, _ = call(connect, endpoint, credentials, 'operator')
-            reader, _ = call(connect, endpoint, credentials, 'reader')
+            desktop = DesktopServices()
+            owners.callback(desktop.close_stimulation)
+            reader, device = call(connect, endpoint, credentials, 'reader')
             competing, _ = call(connect, endpoint, credentials, 'operator')
-            for client in (operator, reader, competing):
+            for client in (reader, competing):
                 owners.enter_context(client)
             objects = {row['name']: row['object_id'] for row in json.loads(project.catalog.export())['objects']}
             controls.tick = 20 * MS
 
             def start(client, name, points, *, priority=1, ttl=110, linear=False):
-                return call(client.call, 'stim-start', object=objects[name], priority=priority,
-                            points=points, ttl_ns=ttl * MS, linear=linear)['source_id']
+                fields = dict(object=objects[name], priority=priority, points=points, ttl_ns=ttl * MS, linear=linear)
+                if client is desktop:
+                    return call(desktop.stimulation_request, device_record(device), credentials['operator'],
+                                'stim-start', **fields)['source_id']
+                return call(client.call, 'stim-start', **fields)['source_id']
 
             with self.assertRaises(RemoteError):
                 start(reader, 'CAN.Input', [[0, 9.0]])
-            ramp = start(operator, 'CAN.Input', [[0, 8.], [40 * MS, 12.]], linear=True)
-            fixed = start(operator, 'Source.Fast', [[0, 7], [40 * MS, 10]], ttl=55)
-            piecewise = start(operator, 'Relay.Local', [[0, 12.], [40 * MS, 14.]])
+            ramp = start(desktop, 'CAN.Input', [[0, 8.], [40 * MS, 12.]], linear=True)
+            fixed = start(desktop, 'Source.Fast', [[0, 7], [40 * MS, 10]], ttl=55)
+            piecewise = start(desktop, 'Relay.Local', [[0, 12.], [40 * MS, 14.]])
             with self.assertRaisesRegex(RemoteError, 'Equal-priority'):
                 start(competing, 'Relay.Local', [[0, 1.]])
             with self.assertRaises(RemoteError):
-                start(operator, 'Source.Fast', [[0, -1]])
+                start(desktop, 'Source.Fast', [[0, -1]])
             override = start(competing, 'Relay.Local', [[0, 18.]], priority=2)
 
             codec = compile_tx((fixture / 'body.dbc').read_text(), 'Body')
@@ -209,7 +214,7 @@ class AuthoredStimulationTest(TestCase):
             self.assertEqual([event.request.frame for event in replayed], [item.frame for item in restored])
 
             controls.tick = 280 * MS
-            start(operator, 'Relay.Local', [[0, 15.]])
+            start(desktop, 'Relay.Local', [[0, 15.]])
             stim.apply(nodes, 280 * MS)
             retired = nodes[2].process
             retired.kill()

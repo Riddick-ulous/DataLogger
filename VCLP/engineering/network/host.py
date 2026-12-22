@@ -346,6 +346,12 @@ class HostService:
                 raise RuntimeError("Raw CAN observation unavailable for this profile")
             return host.can_observer.read(request.get("after", 0), request.get("bus"), request.get("identifier"))
         if command == "diagnostics":
+            if request.get('scope') == 'authored':
+                session._check('read', 'runtime')
+                provider = getattr(host, 'authored_diagnostics', None)
+                if provider is None:
+                    raise RuntimeError('Authored SIL diagnostics unavailable')
+                return provider.snapshot()
             return self.diagnostics(session)
         if command == "peer-fault":
             session._check("fault", "peer")

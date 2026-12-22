@@ -19,6 +19,7 @@ class ReferenceControls:
         self.providers = {}
         self.deployment_status = None
         self.stimulation = None
+        self.authored_diagnostics = None
 
     @property
     def writer(self):

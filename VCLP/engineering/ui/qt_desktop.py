@@ -173,7 +173,9 @@ class SysAdmin(Shell):
         self.dock('Properties', self.properties)
         self.catalog.selectionModel().currentChanged.connect(self.show_properties)
         self.diagnostic = details()
-        self.dock('Diagnostics', panel(button('Read System Core', self.read_diagnostics), self.diagnostic)).hide()
+        self.dock('Diagnostics', panel(button('Read System Core', self.read_diagnostics),
+                                       button('Read authored SIL state', self.read_authored_diagnostics),
+                                       self.diagnostic)).hide()
         self.recording_name = QLineEdit("engineering-session")
         self.record_state = QLabel("Recording status unavailable")
         self.record_interval = QSpinBox()
@@ -194,6 +196,7 @@ class SysAdmin(Shell):
         self.workbench_dock.hide()
         self.centralWidget().layout().insertWidget(2, button("Calibration Workbench", self.workbench_dock.show))
         self.calibration_dock = self.make_calibration()
+        self.dock('Signal stimulation', self.make_stimulation()).hide()
         self.deployment_dock = self.make_deployment()
         self.dbc_dock = self.make_dbc_manager()
         self.project_path = None
@@ -225,6 +228,7 @@ class SysAdmin(Shell):
 
     def cleanup(self):
         self.service.close_live()
+        self.service.close_stimulation()
 
     def connect_device(self):
         if self.connecting:
@@ -240,6 +244,7 @@ class SysAdmin(Shell):
         address, key, expected = self.endpoint_input.text(), self.key.text(), self.expected
 
         def work():
+            self.service.close_stimulation()
             device = self.service.identify(endpoint(address))
             if expected and identity(device) != expected:
                 raise ValueError("Device changed since discovery")
@@ -276,6 +281,7 @@ class SysAdmin(Shell):
             return
         self.stop_displays()
         self.connection_version += 1
+        self.submit(self.service.close_stimulation, lambda _: None)
         self.device = None
         self.credential = ""
         self.can_monitor.reset()
@@ -317,6 +323,44 @@ class SysAdmin(Shell):
 
     def read_diagnostics(self):
         self.request("diagnostics", lambda samples: show_json(self.diagnostic, samples))
+
+    def read_authored_diagnostics(self):
+        self.request("diagnostics", lambda result: show_json(self.diagnostic, result), scope='authored')
+
+    def make_stimulation(self):
+        self.stim_points = QLineEdit('[[0, 0]]')
+        self.stim_ttl = QSpinBox()
+        self.stim_ttl.setRange(1, 60000)
+        self.stim_ttl.setSuffix(' ms')
+        self.stim_ttl.setValue(1000)
+        self.stim_priority = QSpinBox()
+        self.stim_priority.setRange(0, 255)
+        self.stim_linear = QCheckBox('Linear interpolation for floating-point signals')
+        self.stim_result = details()
+        return panel(QLabel('Select an override-enabled signal in the Channel Browser'),
+                     QLabel('Points as [offset in ns, value] pairs'), self.stim_points,
+                     QLabel('Time to live'), self.stim_ttl, QLabel('Priority'), self.stim_priority,
+                     self.stim_linear, button('Start stimulation', lambda: self.run_stimulation('stim-start')),
+                     button('Stop stimulation', lambda: self.run_stimulation('stim-stop')),
+                     button('Read stimulation status', lambda: self.run_stimulation('stim-status')),
+                     self.stim_result)
+
+    def run_stimulation(self, operation):
+        row, device, key = self.selection(), self.device, self.credential
+        if not device or not row or 'override' not in row['capabilities']:
+            self.report(ValueError('Connect and select an override-enabled Catalog signal'))
+            return
+        fields = {'object': row['object_id']}
+        if operation == 'stim-start':
+            try:
+                points = json.loads(self.stim_points.text())
+            except ValueError as error:
+                self.report(error)
+                return
+            fields.update(points=points, ttl_ns=self.stim_ttl.value() * 1_000_000,
+                          priority=self.stim_priority.value(), linear=self.stim_linear.isChecked())
+        self.submit_connected(lambda: self.service.stimulation_request(device, key, operation, **fields),
+                              lambda result: show_json(self.stim_result, result))
 
     def filter_catalog(self, text):
         self.filtered.setFilterFixedString(text)
@@ -489,7 +533,8 @@ class SysAdmin(Shell):
                          button('Validate route draft', self.validate_dbc), QLabel('Project TX routes'),
                          self.tx_routes, self.tx_name, QLabel('Owning task ID'), self.tx_task,
                          button('Add or update TX route', self.edit_tx_route),
-                         button('Remove selected TX route', self.remove_tx_route), self.dbc_result))
+                         button('Remove selected TX route', self.remove_tx_route),
+                         button('Validate project restbus profile', self.validate_restbus), self.dbc_result))
 
     def choose_dbc(self):
         path, _ = QFileDialog.getOpenFileName(self, 'Open project DBC', filter='DBC (*.dbc)')
@@ -595,6 +640,26 @@ class SysAdmin(Shell):
             return
         self.project_result = None
         self.project_editor.setPlainText(json.dumps(spec, indent=2) + "\n")
+
+    def validate_restbus(self):
+        from engineering.sysadmin.restbus_profile import compile_profile
+
+        path, text = self.project_path, self.project_editor.toPlainText()
+        if path is None:
+            self.report(ValueError('Open a project and edit its restbus route list first'))
+            return
+
+        def validate():
+            profile = compile_profile(json.loads(text)['restbus'], path.parent)
+            return [{'owner': row.route.owner, 'bus': row.route.bus, 'identifier': row.route.codec.identifier,
+                     'period_ns': row.route.interval_ns, 'start_ns': row.start_ns} for row in profile]
+
+        def display(result):
+            if self.project_path == path and self.project_editor.toPlainText() == text:
+                show_json(self.dbc_result, result)
+                self.statusBar().showMessage('Restbus profile validated for trusted Host SIL.')
+
+        self.submit(validate, display)
 
     def make_calibration(self):
         self.parameter = details()

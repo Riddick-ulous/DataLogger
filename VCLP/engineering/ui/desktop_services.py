@@ -39,6 +39,7 @@ class DesktopServices:
     def __init__(self):
         self.discovery = Discovery(lease_ns=30_000_000_000)
         self.live = {}
+        self.stimulation = None
 
     def discover(self, addresses):
         replies, failures = [], []
@@ -82,6 +83,23 @@ class DesktopServices:
     def request(self, device, key, command, **fields):
         with self.connect(device, key) as client:
             return client.call(command, **fields)
+
+    def stimulation_request(self, device, key, command, **fields):
+        if self.stimulation and self.stimulation[0] != device:
+            self.close_stimulation()
+        if self.stimulation is None:
+            self.stimulation = device, self.connect(device, key)
+        try:
+            return self.stimulation[1].call(command, **fields)
+        except (OSError, ConnectionError):
+            self.close_stimulation()
+            raise
+
+    def close_stimulation(self):
+        if self.stimulation:
+            _, client = self.stimulation
+            self.stimulation = None
+            client.__exit__()
 
     def start_live(self, view_id, device, key, objects, interval_ms):
         self.close_live(view_id)
