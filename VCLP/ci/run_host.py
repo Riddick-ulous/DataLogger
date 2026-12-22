@@ -36,14 +36,37 @@ def summarize_junit(path):
                        for state in ("pass", "fail", "skip")}, "cases": cases}
 
 
+def configure_command(args):
+    configure = ["cmake", "--preset", "host"]
+    if args.compatibility:
+        configure.append("-DVCLP_HOST_COMPATIBILITY=ON")
+    if args.native_library_integration and not args.compatibility:
+        raise ValueError("native-only library integration requires --compatibility")
+    if args.function_library_integration or args.native_library_integration:
+        configure.extend(("-DVCLP_FN_LINK_PROBES=ON", "-DVCLP_FN_REG16_NATIVE_PREFIX=ON"))
+        if args.function_library_integration:
+            configure.append("-DVCLP_FN_REG16_MDF=ON")
+    elif args.without_function_library:
+        configure.append("-DVCLP_ENABLE_FUNCTION_LIBRARY=OFF")
+    return configure
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compatibility", action="store_true",
+                        help="explicit unqualified Linux GNU host profile")
     library = parser.add_mutually_exclusive_group()
     library.add_argument("--function-library-integration", action="store_true",
                          help="include the FL08 link probes and connected REG-16 tests")
     library.add_argument("--without-function-library", action="store_true",
                          help="configure the central build with the optional library disabled")
+    library.add_argument("--native-library-integration", action="store_true",
+                         help="compatibility only: FL links and native/authorized REG-16, no MDF")
     args = parser.parse_args()
+    try:
+        configure = configure_command(args)
+    except ValueError as error:
+        parser.error(str(error))
     if BUILD.exists():
         shutil.rmtree(BUILD)
     REPORT.mkdir(parents=True, exist_ok=True)
@@ -62,12 +85,9 @@ def main():
         "artifacts": {},
         "outcome": "fail",
     }
-    configure = ["cmake", "--preset", "host"]
-    if args.function_library_integration:
-        configure.extend(("-DVCLP_FN_LINK_PROBES=ON", "-DVCLP_FN_REG16_NATIVE_PREFIX=ON",
-                          "-DVCLP_FN_REG16_MDF=ON"))
-    elif args.without_function_library:
-        configure.append("-DVCLP_ENABLE_FUNCTION_LIBRARY=OFF")
+    if args.compatibility:
+        report.update(target="host_compatibility", profile="LINUX_HOST_COMPATIBILITY",
+                      qualification_decision="NOT_EVALUATED", physical_target="NOT_RUN")
     commands = [
         configure,
         ["cmake", "--build", "--preset", "host"],

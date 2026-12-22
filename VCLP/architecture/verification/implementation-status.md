@@ -1,5 +1,90 @@
 # Implementation status — Run 001
 
+## Authored product-path capacity — MDF-001 and MDF-002
+
+The full requests on `2855f76721edd59455d35ac71233359ff4d2ccae`
+were rejected by authored output-count admission. The compiler now
+uses the existing Catalog bounds and the approved 32,768-channel and
+2,048,000-value/s Logging Table caps. The authored owner receives
+committed values inline, so the legacy native measurement selector cap
+is separate from its Catalog. Native publish attempts are bounded by
+the size of the already allocated commit ring. The Python Capture path
+uses a bounded window sized for a wide release or a 20 ms sustained
+block. The existing independent user, System Core and calibration
+lanes remain in use. The queue payload reservation is enforced during
+bundle verification. Actual Python object, metadata and packing memory
+remain measured separately.
+
+The Linux Host workload builds real native C tasks through Project
+Builder. It publishes deterministic UInt32 values and records through
+the ordinary authored Host owner, Logging Table, Capture and Python
+SegmentWriter. It also exercises four passive RX inputs via Classic
+CAN and CAN FD, periodic System Core and the calibration checkpoint.
+The run requests the original 60-second profiles. It stops on the first
+terminal observation loss or at the 60-second acquisition deadline.
+The independent reader verifies the values, source timestamps, source
+sequences and quality of the retained native observations and checks
+Raw CAN fields. The benchmark runs on tmpfs.
+
+| Original criterion | Offered user values | Admitted user values/s | Observed native values transported | Recorded and independently verified | Result |
+|---|---:|---:|---:|---:|---|
+| MDF-001, 32,768 channels × 1 Hz × 60 s | 1,966,080 | 32,768 | 98,304 | 65,536 on 32,768 channels | FAIL. Writer queue loss after 2 logical seconds |
+| MDF-002, 1,024 channels × 2 kHz × 60 s | 122,880,000 | 2,048,000 | 2,241,536 | 2,241,536 on 1,024 channels | FAIL. 60.02 wall seconds advanced 1.094 logical seconds |
+
+MDF-001 committed 371,328,800 bytes. It spent 16.91 s in MDF block
+append and 10.49 s in save across the retained prefix. The writer
+queue peaked at ten windows, and lost 32,768 user observations, 1,000
+raw frames and one Core window. End-to-end acquisition and drain
+delivered about 1,772 verified user values/s. Peak System process RSS
+including independent readback was 1,575,196 KiB.
+
+MDF-002 committed 602,821,488 bytes. It transported about 37,349 user
+values/s before drain and verified 35,680/s through drain. The text
+sample request/reply path took 31.37 s and transferred 356,992,004
+bytes. System CPU during acquisition was 59.95 s, of which 24.95 s
+was on the dispatch thread. Native task process CPU was 6.08 s and
+measured native RSS was 2,632 KiB. The writer's queue peaked at five
+windows with zero queue loss over the short logical span. Independent
+readback checked 1,096 Raw CAN frames, two periodic Core snapshots and
+one calibration checkpoint. Its session is COMPLETE for that captured
+span. The original paced qualification failed.
+
+**Decision needed for the capacity path.** Use the existing native
+Capture block pool and coherent Profile A writer as the opt-in
+production data path for these two profiles, with the authored
+deployment, admission and Engineering services shared. The earlier
+R05 native user-only path independently reconstructed 122,880,000
+values in 60.615 s through segment commitment. WP5.03's grouped
+Python path carried roughly 111,094 values/s through finalization
+over its separate validated 60-second workload. The current authored
+path adds per-value text transport and repeats accompanying MDF
+metadata for each channel. Approve an integration of the native
+blocks and coherent writer before treating that earlier throughput
+as product evidence. Acceptance still requires the unchanged full
+workloads, independently reconstructable context and Dataset
+references, mandatory streams, and writer-failure accounting.
+Python remains the default. ARM/AMP, physical CAN, WCET and SSD
+qualification remain open.
+
+Reproduce from `VCLP/` in the pinned MDF environment with a fresh
+destination per case:
+
+```sh
+PYTHONPATH=. python tests/sil/authored_capacity.py MDF-001 --out /dev/shm/mdf-001
+PYTHONPATH=. python tests/sil/authored_capacity.py MDF-002 --out /dev/shm/mdf-002
+```
+
+Pinned Q3 passed on `88ee6e05f4f45476257ef94dd72706047dc868dc` in
+287.70 wall seconds. It ran 26 CTest
+cases with the Function Library and 21
+without, 53 frozen library cases, and
+337 Python cases including 88
+Support tests. Plan, policy, structured Calibration, selective REG-14,
+all REG-16 paths, and resource admission passed in the unchanged runner.
+
+[Machine-readable capacity and Q3 evidence](authored-production-capacity-linux.json) ·
+[Original Work Package review](current-wp-review.json)
+
 ## SN01 Sprint 16 — Integrated capacity and operational robustness
 
 **CONNECTED HOST PASS — authored full-window workload.** The Q4 harness
@@ -3925,6 +4010,14 @@ Manager remains bounded to 4,099 source slots and 8,192 queue cells, and no
 32,768-channel authored multi-producer source was exercised. Mandatory Core,
 CAL-D and raw CAN co-recording through this new route is also unverified.
 Therefore no exact MDF-001 or MDF-002 sample-count acceptance is claimed.
+The recorded Q4 attempts on baseline `88ee6e05f4f45476257ef94dd72706047dc868dc`
+show MDF-001 failed at writer queue loss: 98,304/1,966,080 were transported
+and 65,536 were independently verified, with 9 dropped windows. MDF-002
+failed its wall deadline after transporting and verifying only 2,241,536 of
+122,880,000 offered values (1.094 logical seconds). Its internally complete
+prefix does not satisfy the 60-second requirement. Those full-target attempts
+use the previous authored data path, not this new native Capture path; the
+machine-readable source is `authored-production-capacity-linux.json`.
 
 The full pinned Q3 runner was invoked and stopped at its dependency preflight.
 The Function Library environment lacks `numpy==2.3.5` and `scipy==1.17.0`;
@@ -3934,3 +4027,6 @@ CDF DTD is present. The workspace filesystem has no free bytes; builds were
 kept in `/dev/shm` and no existing ignored evidence or recording artifacts
 were removed. Detailed commands, outcomes, and remaining bottlenecks are
 recorded in [native commit Capture evidence](native-commit-capture-linux.json).
+The merged baseline's existing Q3 PASS is for revision
+`88ee6e05f4f45476257ef94dd72706047dc868dc`; it does not qualify the native
+Capture changes in this increment.

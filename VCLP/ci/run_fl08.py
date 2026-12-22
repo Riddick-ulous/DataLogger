@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 from time import perf_counter_ns
@@ -14,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FROZEN = "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493"
 SUITES = ("app_state", "calibration", "catalog", "deployment", "engineering",
           "infrastructure", "loader", "logging", "mdf", "measurement", "runner",
-          "sil", "standards", "virtual_ecu", "wire")
+          "sil", "standards", "support", "virtual_ecu", "wire")
 REG16 = {"REG16.native_prefix", "REG16.authorized_capture", "REG16.connected_mdf"}
 LINK = {"function_library_link_c", "function_library_link_cpp"}
 XCPLITE_SHA256 = "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183"
@@ -88,6 +89,19 @@ def xcplite_verification(profile, sha256):
             "observed_sha256": sha256, "qualified_sha256": XCPLITE_SHA256}
 
 
+def require_suite_execution(log, suite):
+    # The outer unittest summary is last; nested runner tests may log failures or zero tests.
+    lines = log.read_text(errors="replace").splitlines()
+    summaries = [i for i, line in enumerate(lines) if re.fullmatch(r"Ran [0-9]+ tests? in .+", line)]
+    summary_index = summaries[-1] if summaries else None
+    if summary_index is not None:
+        count = int(lines[summary_index].split()[1])
+        outcome = next((line.strip() for line in lines[summary_index + 1:] if line.strip()), "")
+        if count > 0 and outcome == "OK":
+            return
+    raise ValueError(f"{suite}: qualification requires all applicable tests to execute and pass")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="new directory outside the repository")
@@ -108,12 +122,13 @@ def main():
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", QT_QPA_PLATFORM="offscreen")
     attached = False
 
-    def run(name, *command, cwd=source):
+    def run(name, *command, cwd=source, extra_env=None):
         command = list(map(str, command))
         log = out / f"{name}.log"
         step_start = perf_counter_ns()
         with log.open("wb") as stream:
-            result = subprocess.run(command, cwd=cwd, env=env, stdout=stream, stderr=subprocess.STDOUT)
+            result = subprocess.run(command, cwd=cwd, env=env | (extra_env or {}),
+                                    stdout=stream, stderr=subprocess.STDOUT)
         report["steps"].append({"name": name, "command": command, "cwd": str(cwd),
                                 "exit_code": result.returncode, "log": log.name,
                                 "duration_ns": perf_counter_ns() - step_start})
@@ -183,10 +198,14 @@ def main():
 
         env["VCLP_DEPLOYMENT_OWNER"] = str(build / "vclp_native_deployment_owner")
         env["VCLP_REFERENCE_BUILD"] = str(build)
+        bench_path = str(source / "platform/rk3506/transport")
+        existing_path = env.get("PYTHONPATH")
+        deployment_env = {"PYTHONPATH": os.pathsep.join((bench_path, existing_path))
+                          if existing_path else bench_path}
         for suite in SUITES:
-            log = run(suite, mdf, "-m", "unittest", "discover", "-s", f"tests/{suite}", "-v")
-            if "OK (skipped" in log.read_text(errors="replace"):
-                raise ValueError(f"{suite}: qualification requires all applicable tests to execute")
+            log = run(suite, mdf, "-m", "unittest", "discover", "-s", f"tests/{suite}", "-v",
+                      extra_env=deployment_env if suite == "deployment" else None)
+            require_suite_execution(log, suite)
         run("admission", mdf, "ci/check_function_library_admission.py")
         run("selective-reg14", mdf, "-m", "simulation.virtual_ecu.reference_sil", "--build", build,
             "--root", out / "reg14-session", "--network", "--full-window", "--selective", "--multicast")

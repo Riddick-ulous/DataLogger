@@ -1,0 +1,100 @@
+{
+  "review": "VE-AR03",
+  "status": "OWNER_ACCEPTED",
+  "review_base": "5120a6f5f1d1ad88bc6a7161e377466b121af51a",
+  "decisions": [
+    {
+      "id": "AR03-D01",
+      "decision": "Common model descriptor, typed optional capability interfaces.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-013"
+    },
+    {
+      "id": "AR03-D02",
+      "decision": "Explicit instance-owned native state; external backend state via declared lifecycle/state capabilities; no hidden globals.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-004/013"
+    },
+    {
+      "id": "AR03-D03",
+      "decision": "Side-effect-free native evaluation, explicit accepted state commit; specialized deterministic implementation allowed.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-004/013"
+    },
+    {
+      "id": "AR03-D04",
+      "decision": "Specialized solver/executor classes over common physical contracts; deterministic executor is not general numerical solver.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-007"
+    },
+    {
+      "id": "AR03-D05",
+      "decision": "Pre-resolved static real-time execution plans, deterministic complete path with justified minimum and maximum execution durations, build-time analysis and resource-planner-compatible partitioning/placement; no dynamic dependency resolution, allocation or lookup in cyclic path.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-007/012/016"
+    },
+    {
+      "id": "AR03-D06",
+      "decision": "Detect algebraic loops before execution; resolve by domain-specific methods, RT prefers analytical/reduced/precomputed solutions; unresolved RT loops block admission; apply D05 timing/placement constraints.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-007/016"
+    },
+    {
+      "id": "AR03-D07",
+      "decision": "Domain-specific integration, analytical discretization and explicit fixed step for RT, reuse existing offline solvers; D05 timing/placement constraints apply.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-007/016"
+    },
+    {
+      "id": "AR03-D08",
+      "decision": "Multi-rate execution with explicit sample/hold/data handover, reuse existing VCLP time and scheduler.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-008/016"
+    },
+    {
+      "id": "AR03-D09",
+      "decision": "Explicit discrete states/events, execution-specific transition semantics; no universal dynamic RT event infrastructure.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-004/007/016"
+    },
+    {
+      "id": "AR03-D10",
+      "decision": "Explicit initial conditions with provenance/quality, versioned checkpoints and replay; checkpoint/rollback capabilities declared.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-004/011"
+    },
+    {
+      "id": "AR03-D11",
+      "decision": "Independently qualified numerical profiles; FP64 reference, FP32/mixed precision where suitable; use typed bool/bit, unsigned/signed integers, enums, bitsets and fixed point where semantics/range warrant rather than floats for discrete quantities.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-003/006/013"
+    },
+    {
+      "id": "AR03-D12",
+      "decision": "Typed model status, validity and resource-appropriate diagnostics; no silent substitutions, extrapolation or convergence claims; operational failure response separate.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-013/016"
+    }
+  ],
+  "owner_constraints": {
+    "real_time": "Owner requires the entire cyclic RT calculation path to be deterministic, with defensible minimum and maximum durations and deliberate placement compatible with the resource allocator. Offline analysis may trade speed against fidelity; RT must be admitted before deployment. Build/configuration-time analysis should expose partitionable computation groups, dependency and data-locality edges (e.g. CAN-source node), period/phase/deadline, resource demand and timing evidence, not automatically split arbitrary code. Proposed implementation detail: preserve atomic state/commit groups; placement granularity is existing whole tasks, or explicitly designed task partitions with approved snapshot/publish and rate semantics. No independent scheduler, no live migration, no use of reserved system core for user calculation. Use existing resource manager; extend contracts only through its owner. Distinguish structural boundedness, BCET/WCET bounds, observed extrema, execution budget and end-to-end response latency. Compilation can establish graph/loop bounds and static allocation, not target WCET by itself. Target-specific timing evidence must cover branches, interrupts/preemption, cache/DDR, IPC, logging and concurrent load; justify conservative bounds and reject unknown/unadmitted paths. Proposed partition analysis includes transfer size/rate, freshness, latency/jitter, state ownership, task affinity, memory/stack/workspace, synchronization and mandatory system reserves. Preserve the existing four user cores and 500-us CAN RX-to-user contract. AR06 will review precise handover, planning and admission interfaces. No concrete timing budgets or partition algorithm approved here.",
+    "data_types": "Owner explicitly accepts compact integral and binary types for discrete data. Physical floating-point precision is separate from semantic data type. Use bool/logical flags for binary quantities, bitsets or packed bit fields for suitable storage/wire layouts, fixed-width integers for counters, indices, enumerations and integer time, and qualified fixed point where useful. A logical one-bit value does not imply a native independently addressable one-bit C++ object; define representation at the storage/IPC boundary. Avoid compiler-dependent bitfield layout as a public ABI. Packing must account for read-modify-write, atomicity, ownership, alignment, endianness and timing cost. No unnecessary floating-point encoding of events or enums. FP64 reference applies to physical numeric computations, not all signal types. Existing signal catalog and ABI representations remain authoritative; any extensions need owner review."
+  },
+  "integration_evidence": {
+    "integration_head": "f1f14299e9bc62ccb19588247d1e2e6bd5fc1885",
+    "source_paths": [
+      "VCLP/core/admission/resources.py",
+      "VCLP/core/scheduler/README.md",
+      "VCLP/services/deployment/manifest.py",
+      "VCLP/architecture/text/VCLP_Architekturbaseline_Rev1.6.md"
+    ],
+    "observations": [
+      "WP1.10 evaluate checks declared resource vectors and per-core utilization budgets; physical_timing UNKNOWN, not a physical timing proof.",
+      "WP1.07 host scheduler uses fixed cores and simulated execution cost; target WCET/preemption/AMP open.",
+      "Architecture already defines manual placement/admission followed by optimization assistant for whole tasks, no live migration, task/signal graph, core affinity, transfer and deadlines.",
+      "Deployment manifest references resource artifact and admission callback. No new resource manager required."
+    ],
+    "limitations": "Read-only source inspection of integration head; no merge/rebase; no build, target measurements, WCET analysis or plan validation."
+  },
+  "formal_gate": "12 design subdecisions accepted; Phase 1 and parent ADRs remain open; no implementation or target admission."
+}

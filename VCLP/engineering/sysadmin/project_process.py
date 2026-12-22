@@ -25,10 +25,14 @@ from engineering.sysadmin.rx_profile import DEFAULT_RX_SIGNALS, route_frame, val
 from engineering.sysadmin.streaming_profile import streaming_profile
 from engineering.sysadmin.task_profile import task_bindings, task_resources
 from engineering.sysadmin.tx_profile import TX_NATIVE_DEPTH, admit_routes
+from services.logging.plan import authored_queue_payload
 from services.mdf.committed import Observation
 
 
 class ProjectProcess:
+    # Authored commits arrive on the project reply stream, without a separate selector.
+    inline_publications = True
+
     def __init__(self, process, catalog, gain, boot, configuration, logging, period, deployment_id):
         self.process, self.catalog, self.gain = process, catalog, gain
         self.boot, self.configuration, self.logging, self.period = boot, configuration, logging, period
@@ -273,7 +277,7 @@ def inspect_project_bundle(manifest, directory):
         raise ValueError('A dual-RT Host bundle requires admitted placement')
     extra = configuration.get('extra_rx', [])
     streaming_profile(configuration.get('streaming', {}))
-    logging_limits(configuration)
+    limits = logging_limits(configuration)
     profile = configuration.get('rx_profile')
     limit = DEFAULT_RX_SIGNALS if profile is None else validate_rx_profile(profile)['signal_limit']
     if not isinstance(extra, list) or len(extra) >= limit:
@@ -288,6 +292,9 @@ def inspect_project_bundle(manifest, directory):
     logging = json.loads((directory / manifest.logging).read_bytes())
     resources = json.loads((directory / manifest.resources).read_bytes())
     admit_resources(resources)
+    required_queue = authored_queue_payload(limits['channel_limit'], limits['rate_limit'])
+    if resources['resources']['recording_queue_bytes'] < required_queue:
+        raise ValueError('Authored logging exceeds its declared recording queue payload reservation')
     if not resources['tasks']:
         raise ValueError('Primary application task resource declaration required')
     task = resources['tasks'][0]

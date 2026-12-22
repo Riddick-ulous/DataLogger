@@ -76,6 +76,14 @@
       "command": "python -m unittest tests.mdf.test_capture_queue tests.mdf.test_stream_profile tests.mdf.test_session_probe tests.engineering.test_large_authored_logging tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_task_capture_uses_native_commit_blocks"
     },
     {
+      "name": "Merged authored acquisition, logging, Capture, session and Engineering tests",
+      "level": "Q2",
+      "result": "PASS",
+      "passed": 26,
+      "wall_seconds": 60.626,
+      "command": "python -m unittest tests.mdf.test_capture_queue tests.mdf.test_stream_profile tests.mdf.test_session_probe tests.engineering.test_large_authored_logging tests.logging.test_plan tests.engineering.test_local_project_device"
+    },
+    {
       "name": "Native runtime and MDF-related regressions",
       "level": "Q2",
       "result": "PASS",
@@ -108,7 +116,33 @@
     "MDF-002": "OPEN; full 60-second paced authored workload not executed or passed",
     "MDF-003": "OPEN",
     "MDF-004": "OPEN",
-    "Q3": "BLOCKED before suite execution by pinned dependency profiles: FL environment lacks numpy==2.3.5 and scipy==1.17.0; MDF environment has numpy==2.5.5 instead of 2.3.5 and lacks scipy==1.17.0, PySide6-Essentials==6.8.3, and shiboken6==6.8.3. The ASAM CDF DTD is present."
+    "Q3": "NOT QUALIFIED on the native Capture delta. A previous Q3 PASS is recorded for 88ee6e05f4f45476257ef94dd72706047dc868dc. Current pinned-runner preflight is blocked: FL environment lacks numpy==2.3.5 and scipy==1.17.0; MDF environment has numpy==2.5.5 instead of 2.3.5 and lacks scipy==1.17.0, PySide6-Essentials==6.8.3, and shiboken6==6.8.3. The ASAM CDF DTD is present."
+  },
+  "existing_full_target_q4_attempts": {
+    "source_evidence": "architecture/verification/authored-production-capacity-linux.json",
+    "tested_revision": "88ee6e05f4f45476257ef94dd72706047dc868dc",
+    "scope": "Actual authored production path at that revision; these runs predate and do not exercise the native direct-commit Capture delta.",
+    "MDF-001": {
+      "offered": 1966080,
+      "transported": 98304,
+      "independently_verified": 65536,
+      "status": "FAIL",
+      "first_recording_failure": "writer_queue_loss",
+      "recording_status": "INCOMPLETE",
+      "dropped_windows": 9,
+      "acquisition_wall_seconds": 11.541315201,
+      "total_wall_seconds": 74.278979259
+    },
+    "MDF-002": {
+      "offered": 122880000,
+      "transported": 2241536,
+      "independently_verified": 2241536,
+      "status": "FAIL",
+      "first_recording_failure": "wall_deadline",
+      "recording_file_status": "COMPLETE_PREFIX_ONLY",
+      "acquisition_wall_seconds": 60.016492253,
+      "total_wall_seconds": 82.002936264
+    }
   },
   "remaining_first_limiters": [
     "Authored user recording now captures native successful commits directly; non-recording Engineering text observation/control paths remain for compatibility, but are not used in this native recording path.",

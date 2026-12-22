@@ -23,7 +23,9 @@ from engineering.common.session import EngineeringSession
 from services.calibration.journal import CalibrationEvents, FileJournal
 from services.calibration.local import LocalCalibration
 from services.logging.capture import LoggingCapture
-from services.logging.plan import LoggingTable, SECOND_NS
+from services.logging.plan import (
+    AUTHORED_USER_DEPTH, MIN_WINDOW_ROWS, SECOND_NS, LoggingTable, authored_window_rows,
+)
 from services.logging.rules import compile_rules
 from services.capture.raw import RawFrame
 from services.mdf.committed import InputOrigin, Observation
@@ -59,6 +61,7 @@ class HostClient:
         self.native_writer = native_writer
         self.native_can_writer = native_can_writer
         self.record_rows = []
+        self.record_window_rows = MIN_WINDOW_ROWS
         self.recorded_lookups = []
         self.record_lookups = False
         self.record_raw = []
@@ -89,7 +92,7 @@ class HostClient:
             else:
                 self.measurement_routes[slot] = ("native-measurement", slot)
                 self.measurement_ids[obj] = self.measurement_routes[slot]
-        if len(self.measurement_routes) > 128:
+        if not getattr(bank, 'inline_publications', False) and len(self.measurement_routes) > 128:
             raise ValueError("measurement Catalog exceeds the host selector capacity")
         self.record_source = ("committed", 1)
         self.native_sources = {obj: ("native-record", obj) for obj in bank.record_outputs}
@@ -295,6 +298,8 @@ class HostClient:
             raise ValueError('Automatic triggers require hybrid retention')
         rules = compile_rules(args.get('trigger_rules', []), self.bank.catalog, self.bank.record_outputs)
         names, logging = {self.primary_slot: "Derived"}, None
+        self.record_window_rows = MIN_WINDOW_ROWS
+        writer_profile = {}
         context = {'boot': self.boot, 'catalog_generation': self.acquisition.incarnation[1], 'started_ns': self.tick}
         if (deployment_id := getattr(self.bank, 'deployment_id', None)) is not None:
             context['deployment_id'] = deployment_id
@@ -311,13 +316,19 @@ class HostClient:
                 logging = LoggingCapture(table, self.bank.record_outputs, self.tick)
             except KeyError as error:
                 raise ValueError('Logging Table source is not exported by the native runtime') from error
-            export_slots = (self.measurement_routes.keys() | logging.output_slots |
-                            {rule.slot for rule in rules}) - {self.primary_slot}
-            if len(export_slots) > 128:
-                raise ValueError('Combined native export selectors exceed admission')
+            if not getattr(self.bank, 'inline_publications', False):
+                export_slots = (self.measurement_routes.keys() | logging.output_slots |
+                                {rule.slot for rule in rules}) - {self.primary_slot}
+                if len(export_slots) > 128:
+                    raise ValueError('Combined native export selectors exceed admission')
             names = {self.bank.record_outputs[item.object_id]:
                      self.bank.catalog.resolve(self.bank.catalog.handle(item.object_id))['name']
                      for item in table.selections}
+            if getattr(self.bank, 'inline_publications', False):
+                self.record_window_rows = authored_window_rows(len(table.selections), table.reserved_user_rate)
+                if self.record_window_rows > MIN_WINDOW_ROWS:
+                    writer_profile = {'depth': AUTHORED_USER_DEPTH, 'window_limit': self.record_window_rows,
+                                      'group_channels': 32}
             context['logging_table'] = args['logging_table']
             context['mandatory_core'] = table.mandatory_ids
             if retention:
@@ -334,7 +345,7 @@ class HostClient:
         try:
             self.writer = SegmentWriter(path, names, catalog=self.bank.catalog,
                                         datasets=(active,), activation_events=True, session_context=context,
-                                        core_depth=2 if logging else 0, retention_profile=retention)
+                                        core_depth=2 if logging else 0, retention_profile=retention, **writer_profile)
         except Exception:
             if self.recorder is not None:
                 self.acquisition.close(self.recorder)
@@ -424,7 +435,7 @@ class HostClient:
     def _record_samples(self, rows):
         for row in rows:
             self.record_rows.append(row)
-            if len(self.record_rows) >= 128:
+            if len(self.record_rows) >= self.record_window_rows:
                 self.flush_recording()
 
     def logging_report(self):

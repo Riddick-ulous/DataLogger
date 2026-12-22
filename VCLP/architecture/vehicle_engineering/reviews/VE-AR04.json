@@ -1,0 +1,128 @@
+{
+  "review": "VE-AR04",
+  "status": "OWNER_ACCEPTED",
+  "review_base": "3401c8ef380292ec20d7305d53f3b871733d7fe0",
+  "decisions": [
+    {
+      "id": "AR04-D01",
+      "decision": "Central hierarchical vehicle definition with versioned component references.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006"
+    },
+    {
+      "id": "AR04-D02",
+      "decision": "Reusable component library with versioned definitions, optional physical assets and assembly instances.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006"
+    },
+    {
+      "id": "AR04-D03",
+      "decision": "Separate vehicle definition, assembly configuration and setup; versioned typed setup overrides.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006"
+    },
+    {
+      "id": "AR04-D04",
+      "decision": "Explicit parameter resolution layers, override precedence and allowable changes; immutable resolved snapshot.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006"
+    },
+    {
+      "id": "AR04-D05",
+      "decision": "Typed parameters with physical meaning, canonical/display units, ranges and model compatibility.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-003/006"
+    },
+    {
+      "id": "AR04-D06",
+      "decision": "Hierarchical reference frames with transformations, units, signs and reference points; reuse FL06 convention.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-003"
+    },
+    {
+      "id": "AR04-D07",
+      "decision": "Typed N-dimensional map descriptor, backend variants and qualified RT map reduction; reuse FL07 where compatible.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006/014"
+    },
+    {
+      "id": "AR04-D08",
+      "decision": "Primary/derived parameter distinction, dependency tracking, invalidation and recomputation before release.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006"
+    },
+    {
+      "id": "AR04-D09",
+      "decision": "Immutable parameter/setup revisions with compare/history/provenance; identification creates new revisions. Extend provenance and uncertainty to measured and derived data, including out-of-box alternative physical estimation and comparison workflows with automatic error propagation.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006/009/010/011"
+    },
+    {
+      "id": "AR04-D10",
+      "decision": "Optional versioned uncertainty, tolerances, distributions and correlations; sensitivity analysis and inverse measurement/parameter precision requirements for performance-model fitness.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006/011/012"
+    },
+    {
+      "id": "AR04-D11",
+      "decision": "Multiple independently versioned calibration/configuration datasets per ECU project, versioned dataset manifest, full and partial import/export/compare/merge; sparse import changes only explicit authorized parameters. Organization separate from technical consistency, dependencies, permissions and activation. Qualified bidirectional VE adapters preserve existing Calibration authority.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006"
+    },
+    {
+      "id": "AR04-D12",
+      "decision": "Hybrid repository of readable versioned metadata and referenced numerical artifacts; established formats, representative tests before physical format selection.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006/009"
+    }
+  ],
+  "owner_requirements": {
+    "measurement_uncertainty_and_sensitivity": "Owner explicitly requires measurement-quality and provenance-aware comparison of alternative determinations of the same physical quantity, automatic error propagation, and sensitivity-driven parameter identification/measurement precision requirements. Example: longitudinal acceleration via IMU, force balance using measured drivetrain and brake torque, or differentiated XYZ trajectory; these are distinct estimates of the same quantity only after matching reference point, frame, gravity/specific-force conventions, filtering/bandwidth, clocks and validity. Do not equate wheel torque divided by radius with net vehicle force without declaring inertia, losses, aerodynamic drag, grade and contact assumptions. XYZ differentiation can amplify noise and introduces time correlation; IMU includes bias, mounting, gravity and rotation corrections. Preserve raw series; each derived series records source IDs/revisions, measurement chain/calibration, algorithm/build, transforms, parameters, uncertainty model, sample quality, validity and effective time/bandwidth. Unknown uncertainty is UNKNOWN, not zero. Distinguish tolerance/specification limits, standard uncertainty, confidence/coverage intervals, stochastic noise, systematic bias, model discrepancy and timing uncertainty. Shared sensors/parameters produce covariance; do not assume independence or count same data twice. Proposed implementation detail: analytical/automatic/finite-difference Jacobians and covariance propagation for locally linear cases; sampling/Monte Carlo for nonlinear or discontinuous cases, using reusable libraries and explicit assumptions. Compare residuals with joint covariance (including cross-covariance), bias, coverage, alignment and uncertainty; no automatic claim of independent validation. Sensitivity studies quantify influence on engineering objectives and solve inverse uncertainty-budget allocation (what parameter/sensor uncertainty is tolerable for a specified lap-time, energy or force-estimation uncertainty), accounting for identifiability and correlations. Exact methods, schemas, thresholds, UI and work-package integration to be reviewed in AR05/07."
+  },
+  "pending": "None at AR04 design-principle level; exact schema, implementation and qualification remain pending.",
+  "formal_gate": "All 12 design subdecisions owner accepted; parent ADRs and Phase 1 gate remain open; no implementation or schema release.",
+  "calibration_group_refinement": {
+    "status": "OWNER_ACCEPTED_PRINCIPLE_DETAIL_PENDING",
+    "integration_head": "7f12a6c66129ffc5573432984d518fdc7fce7364",
+    "owner_requirement": "One ECU project supports several calibration datasets; e.g. VCLP OEM/system parameters including IP settings, customer setup, CAN and analog signal processing. Import a CAN01-only parameter file into its matching dataset, replacing only included parameters.",
+    "existing_evidence": [
+      {
+        "path": "VCLP/architecture/text/VCLP_ICD_Rev0.5.md",
+        "finding": "ICD-07 immutable Catalog-bound datasets, compare/merge, group mapping, prepare/activate/rollback and dependency-revision patches; provisioning and routing separate contracts."
+      },
+      {
+        "path": "VCLP/architecture/verification/DR-native-structured-calibration.md",
+        "finding": "CAL-B complete dataset transfer; CAL-C bounded normalized patch with deployment/catalog/group/base identities, one admitted consistency group per transaction, group-specific checkpoint history."
+      },
+      {
+        "path": "VCLP/core/datasets/revision.py",
+        "finding": "Dataset.create accepts supplied parameter subset and canonicalizes IDs/types; group identity is not part of this Dataset schema; compare and three-way merge exist. Sparse file is not automatically a safe merge or complete active group."
+      },
+      {
+        "path": "VCLP/services/calibration/patch.py",
+        "finding": "Materialize preserves unedited parameters and validates authorized existing objects, scalar/cell/axis edits, and dependency revision closure in local group."
+      },
+      {
+        "path": "VCLP/core/datasets/cdf.py",
+        "finding": "CDF numeric subset import/export over explicit objects; import creates Dataset of supplied entries, not overlay into selected working dataset. Existing CDF support does not prove complete scoped import workflow."
+      },
+      {
+        "path": "VCLP/services/calibration/named.py",
+        "finding": "Immutable named revision references; names are not independently active group identities."
+      },
+      {
+        "path": "VCLP/services/calibration/local.py",
+        "finding": "LocalCalibration service holds active revision and transaction lifecycle; inspection alone does not demonstrate full multi-group ECU project orchestration."
+      }
+    ],
+    "proposed_contract": [
+      "Project manifest references exact active revision per stable DatasetGroup ID; organizational hierarchy/labels and roles separate from atomic consistency groups and target placements. Every parameter has one authoritative group in a deployment; no implicit overrides between groups.",
+      "Scoped import/export package carries catalog/deployment compatibility, target group, selected stable object IDs and values, optional source/base revision and expected write/dependency revisions. Missing objects mean unchanged; deletion is not inferred. Unknown or unauthorized objects reject or require explicit migration. Full replacement is distinct.",
+      "Import preview materializes a new complete working revision from current compatible target group, validates entire result and dependencies, displays diff, handles conflicts explicitly, does not alter active ECU by import alone. Use existing CAL-B/C for qualified activation, freeze and rollback. Large package limits and cell/axis/whole-object semantics remain explicit.",
+      "Logical OEM, customer setup, CAN01/CAN02 and analog partitions may be further grouped by independent consistency boundaries. If parameters must change together across proposed boundaries, place them in same consistency group or design separately approved coordinated transaction; do not assume cross-group atomicity. Project active revision vector and history preserve actual activation per group.",
+      "Network/IP, DBC, bus timing, routing, signal topology and resource-affecting parameters may be project configuration rather than live-calibratable values. Same UI/package workflow may cover them, but use existing validated provisioning/routing/deployment paths and explicit reconfiguration/restart/recovery as needed. No new calibration authority or live resource bypass.",
+      "Vehicle Engineering produces candidate scoped packages through explicit mappings; import actual active group revisions as immutable experiment input; no automatic activation or whole-group replacement from sparse data."
+    ],
+    "limitations": "Read-only inspection at pinned integration revision. Full multi-group project UI, scoped file import and target activation/recovery not demonstrated or tested here. Proposed contracts only; no code or existing core changes."
+  }
+}

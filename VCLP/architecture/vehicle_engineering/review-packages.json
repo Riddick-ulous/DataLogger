@@ -1,0 +1,75 @@
+{
+  "packages": [
+    {
+      "id": "VE-A01",
+      "status": "BASELINE VERIFIED",
+      "evidence": "Remote refs and three recursive blob inventories; legacy historical inspection carried from pinned review."
+    },
+    {
+      "id": "VE-A02",
+      "status": "PARTIAL",
+      "evidence": "All 44 selected sources statically read; 1350 indexed statements, signatures and lexical graph; semantic units/state/reachability review remains. Rev 0.3 targeted state/coupling and dimensional source analysis, 16 new architecture-critical findings; proposed model-family contracts."
+    },
+    {
+      "id": "VE-A03",
+      "status": "PARTIAL",
+      "evidence": "Rev 0.1 MF5.2 findings retained; independent reference and contact/validity contract not qualified. Force-law vs inverse vs QSS capacity boundary traced; signs, calibrated domain and independent coefficient reference remain unresolved."
+    },
+    {
+      "id": "VE-A04",
+      "status": "STRUCTURAL REVIEW",
+      "evidence": "SLX ZIP and extracted XML CRC/size checked; 14 systems, 27 root blocks and 19 root line elements; no runtime validation."
+    },
+    {
+      "id": "VE-A05",
+      "status": "PARTIAL",
+      "evidence": "All 24 identified MLAPP/MLX/SLX containers read and selected XML verified; 13 apps, 395 method declarations, 287 binding candidate lines. Callback behavior not exhaustively assessed. Seven architecture-critical GUI/Live Script sources traced to parameter producer/geometry paths; exhaustive semantics still open."
+    },
+    {
+      "id": "VE-A06",
+      "status": "PARTIAL",
+      "evidence": "19 MAT files metadata audited including all 12 presets, DEFAULT, nested experiment struct, selected fixtures and map metadata. Three legacy preset schema groups confirmed; two partial opaque payloads; older capacity unit, hardpoint frame, full large-map schemas and data rights remain unresolved."
+    },
+    {
+      "id": "VE-A07",
+      "status": "PARTIAL",
+      "evidence": "Historical headers and candidate datasets retained; full signal map, setup match, independence and rights open."
+    },
+    {
+      "id": "VE-A08",
+      "status": "REVIEWED WITH LIMITS",
+      "evidence": "Unchanged SysInspect sources; previous static review and pinned WP evidence, no rerun."
+    },
+    {
+      "id": "VE-A09",
+      "status": "REVIEWED WITH LIMITS",
+      "evidence": "FL source and integration pins checked, frozen library, FL08 not merge-ready."
+    },
+    {
+      "id": "VE-A10",
+      "status": "PARTIAL",
+      "evidence": "Native interfaces and FL08 report checked; closed loop and all reference apps not qualified."
+    },
+    {
+      "id": "VE-A11",
+      "status": "REVIEWED WITH LIMITS",
+      "evidence": "Existing first-party reuse assessment and ClusterManager inventory; no full historical re-audit."
+    },
+    {
+      "id": "VE-A12",
+      "status": "PARTIAL",
+      "evidence": "86 prior feature IDs retained; provisional reuse/dependency matrix, callback census, model lexical graph; feature-level semantic attribution remains."
+    },
+    {
+      "id": "VE-A13",
+      "status": "DRAFT COMPLETE",
+      "evidence": "Independent V1–V4 strategy specified; thresholds pending approval. Ten synthetic analytical sanity/counterexample assertions executed in JavaScript; no MATLAB/VCLP code execution."
+    },
+    {
+      "id": "VE-A14",
+      "status": "GATE ASSESSED — OPEN",
+      "evidence": "Open after Rev 0.3 semantic review; owner disposition, model sign/domain, full schema/rights and independent baseline remain."
+    }
+  ],
+  "gate": "OPEN"
+}

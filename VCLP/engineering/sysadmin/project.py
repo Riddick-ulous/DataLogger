@@ -23,7 +23,7 @@ from engineering.sysadmin.streaming_profile import streaming_profile
 from engineering.sysadmin.task_profile import task_bindings, task_resources
 from engineering.sysadmin.tx_profile import TX_NATIVE_DEPTH, admit_routes, compile_routes, encoder_header
 from services.deployment.manifest import DeploymentManifest
-from services.logging.plan import LoggingTable
+from services.logging.plan import LoggingTable, authored_queue_payload
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -209,8 +209,9 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
                                      structured={key: layouts[key] for key in parameter_ids if key in layouts})
     output_names = ['OUTPUT', *inputs, *auxiliaries, *(item['token'] for group in output_groups for item in group)]
     log_channels = spec.get('log_channels', output_names)
+    available = set(output_names)
     if not isinstance(log_channels, list) or any(
-            not isinstance(key, str) or key not in output_names for key in log_channels):
+            not isinstance(key, str) or key not in available for key in log_channels):
         raise ValueError('Logging selection requires generated INPUT or output tokens')
     event_periods = {key: task['period_ns'] for task in tasks for key in task['outputs']}
     logging = {'schema': 1, 'generation': 1, 'selections': [
@@ -223,7 +224,7 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
                                   active_cell=active_cell)
     demand = dict.fromkeys(RESOURCES, 0)
     demand.update(stack_bytes=4096 * (1 + len(applications) + len(tasks)), signal_store_bytes=(len(ids) + len(parameter_objects)) * 64,
-                  recording_queue_bytes=8192, measurement_slots=len(output_names),
+                  recording_queue_bytes=authored_queue_payload(log_limits['channel_limit'], log_limits['rate_limit']), measurement_slots=len(output_names),
                   telemetry_slots=len(output_names),
                   calibration_bank_bytes=BANK_BYTES * sum(bool(params) for params in all_params) +
                   (BANK_BYTES if primary_params else 64) + BANK_BYTES * len(tasks))

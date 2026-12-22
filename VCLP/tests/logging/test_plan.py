@@ -2,11 +2,27 @@ import unittest
 from uuid import UUID
 
 from core.catalog.catalog import Catalog
-from services.logging.plan import LoggingTable, SECOND_NS
+from engineering.sysadmin.application_profile import logging_limits
+from services.logging.plan import (
+    AUTHORED_USER_DEPTH, LoggingTable, SCALAR_PAYLOAD_BYTES, SECOND_NS,
+    authored_queue_payload, authored_window_rows,
+)
 from services.logging.trigger import TriggerWindows, Window
 
 
 class LoggingTest(unittest.TestCase):
+    def test_authored_capture_reserves_the_approved_capacity_profiles(self):
+        for count, rate, window in ((32768, 32768, 32768), (1024, 2048000, 40960)):
+            with self.subTest(count=count, rate=rate):
+                limits = logging_limits({'log_channel_limit': count, 'log_rate_limit': rate})
+                self.assertEqual(limits, {'channel_limit': count, 'rate_limit': rate})
+                self.assertEqual(authored_window_rows(count, rate), window)
+                self.assertEqual(authored_queue_payload(count, rate),
+                                 AUTHORED_USER_DEPTH * SCALAR_PAYLOAD_BYTES * window)
+        for key, budget in (('log_channel_limit', 32769), ('log_rate_limit', 2048001)):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'authored Host envelope'):
+                logging_limits({key: budget})
+
     def test_storage_rate_and_mandatory_profile_are_independent(self):
         signal = str(UUID(int=1))
         catalog = Catalog([{'object_id': signal, 'name': 'App.Speed', 'source_key': 'test:speed',

@@ -10,6 +10,21 @@ from core.diagnostics.profiles import logging_plan
 SECOND_NS = 10**9
 MAX_USER_CHANNELS = 32_768
 MAX_USER_RATE = 2_048_000
+AUTHORED_WINDOW_NS = 20_000_000
+AUTHORED_USER_DEPTH = 8
+MIN_WINDOW_ROWS = 128
+SCALAR_PAYLOAD_BYTES = 8
+
+
+def authored_window_rows(channel_limit, rate_limit):
+    """Fit one wide release or one 20 ms sustained block in an admitted window."""
+    sampled = (rate_limit * AUTHORED_WINDOW_NS + SECOND_NS - 1) // SECOND_NS
+    return max(MIN_WINDOW_ROWS, channel_limit, sampled)
+
+
+def authored_queue_payload(channel_limit, rate_limit):
+    """WP1.10 reservation for scalar payload only. MDF packing and RSS are measured separately."""
+    return AUTHORED_USER_DEPTH * SCALAR_PAYLOAD_BYTES * authored_window_rows(channel_limit, rate_limit)
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,68 @@
+{
+  "status": "PROPOSED; safe architecture-level dispositions require explicit approval; no findings closed, no data admitted",
+  "dispositions": [
+    {
+      "id": "VE-DISP-01",
+      "findings": "F-002/F-003, VE-F030/032/035/036/040",
+      "subject": "Canonical units, frame and force-port semantics",
+      "proposal": "Recommend FL06 SI/right-handed contract. Legacy adapter sign/camber and old capacity unresolved; block legacy model admission until tested.",
+      "review_gate": "VE-WP01",
+      "qualification_gate": "VE-WP03/05",
+      "status": "PENDING_OWNER_ACCEPTANCE"
+    },
+    {
+      "id": "VE-DISP-02",
+      "findings": "F-005, VE-F022/037/038",
+      "subject": "Setup, maps and MATLAB object migration",
+      "proposal": "All 12 presets grouped by schema. Use typed versioned adapters; reject unknown required fields/units, opaque payloads and guessed single-track/RC/hardpoint defaults. Preserve raw provenance.",
+      "review_gate": "VE-WP01",
+      "qualification_gate": "VE-WP03",
+      "status": "PENDING_OWNER_ACCEPTANCE"
+    },
+    {
+      "id": "VE-DISP-03",
+      "findings": "F-001/F-008/F-009/F-010/F-011/F-012/F-013/F-014/F-015, VE-F025–029/031/034–036/039/040",
+      "subject": "State ownership and coupled model semantics",
+      "proposal": "Separate constitutive physics, constraints, driver/allocation, solver and accepted state. Historical behavior regression is prerequisite for a legacy-equivalence claim, not an excuse to adopt defects as canonical.",
+      "review_gate": "VE-WP01",
+      "qualification_gate": "VE-WP04–07/09",
+      "status": "PENDING_OWNER_ACCEPTANCE"
+    },
+    {
+      "id": "VE-DISP-04",
+      "findings": "F-016/F-017/F-018, VE-F032/033",
+      "subject": "Track and result domains",
+      "proposal": "Directed track and signed curvature derived from geometry with explicit quality; result source/axis identity preserved. No automatic R-sign assumption or sample-index-to-distance conversion.",
+      "review_gate": "VE-WP01",
+      "qualification_gate": "VE-WP02/08",
+      "status": "PENDING_OWNER_ACCEPTANCE"
+    },
+    {
+      "id": "VE-DISP-05",
+      "findings": "F-004/F-007/F-020",
+      "subject": "Rights and independent evidence",
+      "proposal": "Quarantine historical proprietary/unknown-rights inputs. Use independent synthetic fixtures first, but no V3/V4 claims; historical reproduction and real holdout remain separate gates. Owner approval of architecture does not clear rights.",
+      "review_gate": "VE-WP01",
+      "qualification_gate": "VE-WP03/05/07/10",
+      "status": "PENDING_OWNER_ACCEPTANCE"
+    },
+    {
+      "id": "VE-DISP-06",
+      "findings": "VE-F021/F-019/F-006",
+      "subject": "Native dependencies",
+      "proposal": "FL08 not merge-ready; SLX not a qualified dynamic plant; preserve existing native runtime and actual ECU execution. Do not promise RT or native SIL until integration and target gates pass.",
+      "review_gate": "VE-WP01",
+      "qualification_gate": "VE-WP09/12/13",
+      "status": "PENDING_OWNER_ACCEPTANCE"
+    },
+    {
+      "id": "VE-DISP-07",
+      "findings": "VE-F023/VE-F024",
+      "subject": "Callback and unused helper coverage",
+      "proposal": "Full callback semantic parity and helper reachability remain open; isolate extraction behind domain boundary. Existing UI owner retains authority; no feature-parity claim.",
+      "review_gate": "VE-WP01",
+      "qualification_gate": "VE-WP08",
+      "status": "PENDING_OWNER_ACCEPTANCE"
+    }
+  ]
+}
