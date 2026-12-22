@@ -57,9 +57,16 @@ Run from `VCLP/` on Linux/WSL with Python 3.11+ (actual tests: Python 3.13.5):
 ```bash
 export VCLP_RK3506_TOOLS=/mnt/d/VCLP/Tools
 export PYTHONPATH="$PWD:$PWD/platform/rk3506/transport"
-python -m unittest -v test_rk3506_transport
-python -m unittest discover -s tests/deployment -p test_physical_ram.py -v
+python -m unittest -v test_rk3506_transport test_physical_ram
+# For the additional 011C-04 suite, set VCLP_011C_IMAGE to the reviewed AMP image.
+python -m unittest -v test_ibn_011c04
 ```
+
+The CTest deployment suite and FL08/Q3 run the in-tree owner-lock,
+CAN-read and 05B observation tests. The commands above remain separate
+bench tests with pinned external inputs. They require the original
+Tools files and, for 011C-04, the reviewed image. Report their outcome
+separately from CTest/Q3.
 
 The four legacy files remain in the local Tools directory, unchanged; see
 `SEED-README.md` for exact SHA pins. No operator registry is required by host

@@ -122,12 +122,13 @@ def main():
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", QT_QPA_PLATFORM="offscreen")
     attached = False
 
-    def run(name, *command, cwd=source):
+    def run(name, *command, cwd=source, extra_env=None):
         command = list(map(str, command))
         log = out / f"{name}.log"
         step_start = perf_counter_ns()
         with log.open("wb") as stream:
-            result = subprocess.run(command, cwd=cwd, env=env, stdout=stream, stderr=subprocess.STDOUT)
+            result = subprocess.run(command, cwd=cwd, env=env | (extra_env or {}),
+                                    stdout=stream, stderr=subprocess.STDOUT)
         report["steps"].append({"name": name, "command": command, "cwd": str(cwd),
                                 "exit_code": result.returncode, "log": log.name,
                                 "duration_ns": perf_counter_ns() - step_start})
@@ -197,8 +198,13 @@ def main():
 
         env["VCLP_DEPLOYMENT_OWNER"] = str(build / "vclp_native_deployment_owner")
         env["VCLP_REFERENCE_BUILD"] = str(build)
+        bench_path = str(source / "platform/rk3506/transport")
+        existing_path = env.get("PYTHONPATH")
+        deployment_env = {"PYTHONPATH": os.pathsep.join((bench_path, existing_path))
+                          if existing_path else bench_path}
         for suite in SUITES:
-            log = run(suite, mdf, "-m", "unittest", "discover", "-s", f"tests/{suite}", "-v")
+            log = run(suite, mdf, "-m", "unittest", "discover", "-s", f"tests/{suite}", "-v",
+                      extra_env=deployment_env if suite == "deployment" else None)
             require_suite_execution(log, suite)
         run("admission", mdf, "ci/check_function_library_admission.py")
         run("selective-reg14", mdf, "-m", "simulation.virtual_ecu.reference_sil", "--build", build,

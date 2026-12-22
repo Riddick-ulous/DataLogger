@@ -161,7 +161,8 @@ add_executable(vclp_native_deployment_owner core/runtime/host.cpp
 target_include_directories(vclp_native_deployment_owner PRIVATE . contracts/abi "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_features(vclp_native_deployment_owner PRIVATE c_std_11 cxx_std_20)
 set_tests_properties(deployment_staging PROPERTIES
-  ENVIRONMENT "VCLP_DEPLOYMENT_OWNER=$<TARGET_FILE:vclp_native_deployment_owner>")
+  ENVIRONMENT "VCLP_DEPLOYMENT_OWNER=$<TARGET_FILE:vclp_native_deployment_owner>"
+  ENVIRONMENT_MODIFICATION "PYTHONPATH=path_list_prepend:${CMAKE_SOURCE_DIR}/platform/rk3506/transport")
 
 add_executable(vclp_native_can_tx core/runtime/host.cpp tests/can/test_native_tx.cpp)
 target_include_directories(vclp_native_can_tx PRIVATE . contracts/abi)

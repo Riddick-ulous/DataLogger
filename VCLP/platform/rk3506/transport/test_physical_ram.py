@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 from uuid import UUID
 
+from services.deployment.bench_owner import open_ram_owner
 from services.deployment.manifest import admit_deployment
 from services.deployment.physical_ram import PhysicalRamDeployment, RamRuntime
 from services.deployment.staging import ComponentStaging
@@ -309,6 +310,48 @@ class PhysicalTests(unittest.TestCase):
         self.assertEqual(result['firmware'],OLD_FIT)
         self.assertIsNone(result['generation']); self.assertIsNone(result['catalog_hash'])
         self.assertTrue(result['heartbeats_progressing']); self.assertEqual(set(self.client.ops),{'status'})
+
+
+class BenchRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.registry = Path(temp.name) / 'identity.json'
+        self.registry.write_text('{}')
+
+    def test_locked_coordinator_recovers_without_reboot(self):
+        fixture = PhysicalTests()
+        fixture.setUpClass()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        fixture.link.registry = self.registry
+        def admit(actor, raw, staging):
+            return admit_deployment(
+                raw, actor=actor, authorize=fixture.authorize, hardware='VCLP-P1',
+                catalog='4'*64, abi=(1, 2), staging=staging,
+                verify_bundle=lambda *_: fixture.trusted,
+                admit_resources=lambda *_: fixture.resources)
+        def opened():
+            return open_ram_owner(self.registry, fixture.journal, fixture.link,
+                                  fixture.staging.components, authorize=fixture.authorize,
+                                  admit=admit, wait=5, runtime_wait=5)
+        with opened() as owner:
+            for digest in fixture.staging.components:
+                raw = fixture.staging.verify_component(digest).read_bytes()
+                owner.runtime.staging.upload_chunk(digest, 0, raw)
+            fixture.client.lost_ack = fixture.client.offline = True
+            self.assertEqual(owner.activate_ram('operator', fixture.raw, confirmed=True)['state'],
+                             'IN_DOUBT')
+            first = owner.read_incarnation()
+        fixture.client.offline = False
+        fixture.client.ops.clear()
+        with opened() as owner:
+            result = owner.reconcile_ram('operator', fixture.raw)
+            self.assertEqual(result['state'], 'RAM_VERIFIED')
+            self.assertEqual(result['owner_at_activation'], first)
+            self.assertNotEqual(result['owner_at_verification'], first)
+            self.assertEqual(set(fixture.client.ops), {'status'})
+            self.assertFalse(result['project_activation'])
 
 
 if __name__ == '__main__': unittest.main()

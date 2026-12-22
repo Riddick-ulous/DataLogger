@@ -196,7 +196,8 @@ def main():
               "external_cdf": "NOT_RUN", "external_xcplite": "NOT_RUN",
               "steps": [], "toolchain": {}}
     started = time.monotonic()
-    env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONDONTWRITEBYTECODE="1",
+    test_paths = os.pathsep.join(map(str, (ROOT, ROOT / "platform/rk3506/transport")))
+    env = dict(os.environ, PYTHONPATH=test_paths, PYTHONDONTWRITEBYTECODE="1",
                QT_QPA_PLATFORM="offscreen", VCLP_REFERENCE_BUILD=str(BUILD),
                VCLP_DEPLOYMENT_OWNER=str(BUILD / "vclp_native_deployment_owner"))
     env.pop("VCLP_CDF_DTD", None)
