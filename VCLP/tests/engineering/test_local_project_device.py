@@ -26,6 +26,77 @@ from engineering.ui.desktop_services import DesktopServices, device_record
 
 
 class LocalProjectDeviceTest(unittest.TestCase):
+    def test_authored_capture_lease_tracks_native_owner_generation(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from engineering.cli.__main__ import HostClient
+
+        boot = 'b' * 32
+        expected = []
+
+        class Acquisition:
+            def admitted(self, token, source, owner, *, now_ns):
+                expected.append((token, source, owner, now_ns))
+                return (source, owner) == (('committed', 1), (boot, 1))
+
+        host = object.__new__(HostClient)
+        host.native_recording = SimpleNamespace(authored_task=33)
+        host.record_groups = {1: (SimpleNamespace(authored_task=34), 2, ('unused',))}
+        host.recorder = 1
+        host.record_source = ('committed', 1)
+        host.active_record_sources = (('catalog-output', 7),)
+        host.boot, host.tick = boot, 900
+        host.acquisition = Acquisition()
+        host.stop_recording = Mock()
+        host._stop_group = Mock()
+
+        host._expire_native_recording()
+
+        self.assertEqual(expected, [(1, ('committed', 1), (boot, 1), 900),
+                                    (2, ('committed', 1), (boot, 1), 900)])
+        host.stop_recording.assert_not_called()
+        host._stop_group.assert_not_called()
+
+    def test_native_paced_run_delivers_commits_without_sample_responses(self):
+        from engineering.sysadmin.project_process import open_local_project
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'authored'
+            source.mkdir()
+            project = create(source)
+            spec = json.loads(project.read_bytes())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()), message='Intel',
+                        signal='Value', period_ns=20_000_000, log_interval_ns=20_000_000)
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            with open_local_project(bundle['manifest']) as (process, dataset):
+                output_id = next(row['object_id'] for row in json.loads(process.catalog.export())['objects']
+                                 if row['name'] == 'App.Output')
+                task, selected = process.capture_task_for((process.catalog.handle(output_id),))
+                fifo = root / 'paced-capture.fifo'
+                os.mkfifo(fifo, 0o600)
+                reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+                try:
+                    process.capture_start(task, fifo, selected, dataset.identity, 8)
+                    result = process.run_paced(60_000_000)
+                    accepted, lost, _, _ = process.capture_status(task, stop=True)
+                    raw = bytearray()
+                    while True:
+                        try:
+                            chunk = os.read(reader, 4096)
+                        except BlockingIOError:
+                            break
+                        if not chunk:
+                            break
+                        raw.extend(chunk)
+                finally:
+                    os.close(reader)
+            self.assertEqual(result['releases'], 3)
+            self.assertEqual(result['deadline_misses'], 0)
+            self.assertGreaterEqual(result['elapsed_ns'], 60_000_000)
+            self.assertEqual((accepted, lost, len(raw)), (3, 0, 3 * 70))
+
     def test_authored_task_capture_uses_native_commit_blocks(self):
         from struct import unpack_from
         from engineering.sysadmin.project_process import open_local_project

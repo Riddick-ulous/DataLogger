@@ -235,8 +235,8 @@ class HostClient:
             phase = args.get("phase_ns", 0)
             authored_task = None
             if hasattr(self.bank, "capture_task_for"):
-                if args.get("profile", "B") != "A" or periodic or group:
-                    raise ValueError("Authored direct Capture requires one coherent task group")
+                if args.get("profile", "B") != "A" or periodic:
+                    raise ValueError("Authored direct Capture currently requires a coherent task group")
                 authored_task, _ = self.bank.capture_task_for(handles)
             if (type(periodic) is not bool or type(phase) is not int or
                     periodic and (args.get("profile", "B") != "B" or type(interval) is not int or
@@ -422,14 +422,20 @@ class HostClient:
         return status
 
     def _expire_native_recording(self):
-        if self.native_recording and not all(
-                self.acquisition.admitted(self.recorder, route, (self.boot, 3), now_ns=self.tick)
-                for route in self.active_record_sources):
-            self.stop_recording(invalidated=True)
+        if self.native_recording:
+            native = self.native_recording
+            generation = 1 if native.authored_task is not None else 3
+            sources = ((self.record_source,) if native.authored_task is not None
+                       else self.active_record_sources)
+            if not all(self.acquisition.admitted(self.recorder, route, (self.boot, generation), now_ns=self.tick)
+                       for route in sources):
+                self.stop_recording(invalidated=True)
 
-        for group, (_, token, routes) in tuple(self.record_groups.items()):
-            if not all(self.acquisition.admitted(token, route, (self.boot, 3), now_ns=self.tick)
-                       for route in routes):
+        for group, (session, token, routes) in tuple(self.record_groups.items()):
+            generation = 1 if session.authored_task is not None else 3
+            sources = ((self.record_source,) if session.authored_task is not None else routes)
+            if not all(self.acquisition.admitted(token, route, (self.boot, generation), now_ns=self.tick)
+                       for route in sources):
                 self._stop_group(group, invalidated=True)
 
     def _record_samples(self, rows):
@@ -666,7 +672,9 @@ class HostClient:
             if self.native_recording is None:
                 raise ValueError("no open native recording session")
             group = args["group"]
-            if type(group) is not int or not 1 <= group <= 3 or group in self.record_groups or group in self.closed_groups:
+            group_limit = getattr(self.bank, "capture_group_limit", 3)
+            if (type(group) is not int or group < 1 or group > group_limit or
+                    group in self.record_groups or group in self.closed_groups):
                 raise ValueError("invalid or already used native recording group")
             return self.start_recording(self.native_recording.path / f"group-{group}", args, group=group, engineering=eng)
         if cmd == "record-stop-group":

@@ -78,6 +78,8 @@ class ProjectProcess:
             for identity, slot in self.record_outputs.items() if slot != self.primary_slot
         })
         self.record_outputs.update({identity: slot for slot, (identity, _, _) in self.application_slots.items()})
+        self.capture_task_origins = {9, *(task for _, task, _ in self.application_slots.values())}
+        self.capture_group_limit = max(0, len(self.capture_task_origins) - 1)
         if 'extra_rx' in configuration:
             self.record_outputs.update(self.input_slots)
         # One bounded line contains a release's scalar observations. The same
@@ -85,18 +87,33 @@ class ProjectProcess:
         tx_owners = {item['task'] for item in configuration.get('tx_routes', ())}
         self.reply_limit = max(8192, 256 * (len(self.record_outputs) + TX_NATIVE_DEPTH * len(tx_owners)) + 1)
 
-    def reply(self):
-        if not select([self.process.stdout], [], [], 5)[0]:
+    def reply(self, timeout=5):
+        if not select([self.process.stdout], [], [], timeout)[0]:
             raise RuntimeError('Native project reply timed out')
         reply = self.process.stdout.readline(self.reply_limit)
         if not reply.endswith('\n'):
             raise RuntimeError('Native project reply incomplete')
         return reply.rstrip()
 
-    def request(self, command):
+    def request(self, command, timeout=5):
         self.process.stdin.write(command + '\n')
         self.process.stdin.flush()
-        return self.reply()
+        return self.reply(timeout)
+
+    def run_paced(self, duration_ns):
+        """Run native scheduled releases on the owner's monotonic clock.
+
+        The control channel receives one bounded summary after the run. Native
+        commits flow directly to admitted Capture blocks during execution.
+        """
+        if type(duration_ns) is not int or duration_ns <= 0 or duration_ns > 600_000_000_000:
+            raise ValueError('invalid native paced-run duration')
+        result = self.request(f'paced-run {duration_ns}', timeout=duration_ns / 1e9 + 10).split()
+        if len(result) != 5 or result[0] != 'paced':
+            raise RuntimeError(f'Native paced execution rejected: {" ".join(result)}')
+        releases, late, max_late_ns, elapsed_ns = map(int, result[1:])
+        return {'releases': releases, 'deadline_misses': late,
+                'max_lateness_ns': max_late_ns, 'elapsed_ns': elapsed_ns}
 
     def capture_task_for(self, handles):
         selected = []

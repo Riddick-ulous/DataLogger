@@ -34,6 +34,7 @@ struct ProjectTxSpec {
 #include <cstdio>
 #include <sstream>
 #include <string_view>
+#include <time.h>
 
 namespace {
 
@@ -428,17 +429,19 @@ public:
 
     bool frame(std::string_view payload, bool status_line, bool snapshot = false,
                unsigned bus = project_bus, unsigned id = project_rx_id,
-               unsigned flags = project_rx_flags) {
+               unsigned flags = project_rx_flags, bool emit_value = true) {
         if (node || !started || calibration_fault) return false;
         const auto next = time + (!time ? project_period_ns : project_tick_ns);
         if (payload != "-" && !ingest(payload, bus, id, flags, next, !snapshot)) return false;
         time = next;
         if (!dispatch()) return false;
         if (snapshot && !tasks.empty() && time % project_period_ns != 0) {
-            std::printf("delta %llu", static_cast<unsigned long long>(time));
-            for (const auto& app : applications) export_outputs(*app);
-            for (const auto& task : tasks) export_outputs(*task);
-            std::putchar('\n');
+            if (emit_value) {
+                std::printf("delta %llu", static_cast<unsigned long long>(time));
+                for (const auto& app : applications) export_outputs(*app);
+                for (const auto& task : tasks) export_outputs(*task);
+                std::putchar('\n');
+            }
             return true;
         }
         vclp::signal_store::Value output;
@@ -465,9 +468,55 @@ public:
                 for (const auto& task : tasks) export_outputs(*task);
             }
             std::putchar('\n');
-        } else {
+        } else if (emit_value) {
             std::printf("%.17g\n", value);
         }
+        return true;
+    }
+
+    bool run_paced(std::uint64_t duration, std::uint64_t& releases,
+                   std::uint64_t& late, std::uint64_t& max_late_ns,
+                   std::uint64_t& elapsed_ns, std::uint64_t& failed_at,
+                   std::uint32_t& failed_task, unsigned& failed_status) {
+        if (node || !started || !duration || duration % project_tick_ns ||
+            duration > 600ULL * 1000000000ULL || duration > UINT64_MAX - time || calibration_fault)
+            return false;
+        timespec start{};
+        if (clock_gettime(CLOCK_MONOTONIC, &start)) return false;
+        const auto start_ns = static_cast<std::uint64_t>(start.tv_sec) * 1000000000ULL + start.tv_nsec;
+        const auto count = duration / project_tick_ns;
+        releases = late = max_late_ns = 0;
+        for (std::uint64_t index = 1; index <= count; ++index) {
+            const auto deadline_ns = start_ns + index * project_tick_ns;
+            timespec deadline{static_cast<time_t>(deadline_ns / 1000000000ULL),
+                              static_cast<long>(deadline_ns % 1000000000ULL)};
+            int rc;
+            do { rc = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, nullptr); }
+            while (rc == EINTR);
+            if (rc) {
+                failed_at = index;
+                return false;
+            }
+            time += project_tick_ns;
+            if (!dispatch()) {
+                failed_at = index;
+                failed_task = last_failed_task;
+                failed_status = last_failed_status;
+                return false;
+            }
+            ++releases;
+            timespec actual{};
+            if (clock_gettime(CLOCK_MONOTONIC, &actual)) return false;
+            const auto actual_ns = static_cast<std::uint64_t>(actual.tv_sec) * 1000000000ULL + actual.tv_nsec;
+            if (actual_ns > deadline_ns) {
+                const auto lateness = actual_ns - deadline_ns;
+                if (lateness > max_late_ns) max_late_ns = lateness;
+                if (lateness >= project_tick_ns) ++late;
+            }
+        }
+        timespec finish{};
+        if (clock_gettime(CLOCK_MONOTONIC, &finish)) return false;
+        elapsed_ns = static_cast<std::uint64_t>(finish.tv_sec) * 1000000000ULL + finish.tv_nsec - start_ns;
         return true;
     }
 
@@ -618,8 +667,15 @@ private:
 
     bool dispatch() {
         const auto& releases = scheduler.run_until(time);
-        const bool ok = std::all_of(releases.begin(), releases.end(),
-                                    [](const auto& release) { return release.status == VCLP_OK; });
+        bool ok = true;
+        for (const auto& release : releases) {
+            if (release.status != VCLP_OK) {
+                last_failed_task = release.task_id;
+                last_failed_status = static_cast<unsigned>(release.status);
+                ok = false;
+                break;
+            }
+        }
         scheduler.clear_release_history();
         return ok;
     }
@@ -708,6 +764,8 @@ private:
     bool calibration_fault = false;
     bool primary_started = false, started = false;
     std::size_t aux_started = 0;
+    std::uint32_t last_failed_task = 0;
+    unsigned last_failed_status = 0;
 };
 
 int serve(ProjectRuntime& project, bool deferred) {
@@ -733,6 +791,17 @@ int serve(ProjectRuntime& project, bool deferred) {
             std::puts("ready");
         } else if (command == "frame" && request >> base && !(request >> extra)) {
             if (!project.frame(base, true)) std::puts("frame rejected");
+        } else if (command == "paced-run" && request >> bits && !(request >> extra)) {
+            std::uint64_t releases = 0, late = 0, max_late_ns = 0, elapsed_ns = 0, failed_at = 0;
+            std::uint32_t failed_task = 0;
+            unsigned failed_status = 0;
+            if (project.run_paced(bits, releases, late, max_late_ns, elapsed_ns, failed_at,
+                                  failed_task, failed_status))
+                std::printf("paced %llu %llu %llu %llu\n", static_cast<unsigned long long>(releases),
+                            static_cast<unsigned long long>(late), static_cast<unsigned long long>(max_late_ns),
+                            static_cast<unsigned long long>(elapsed_ns));
+            else std::printf("paced rejected %llu %llu %u %u\n", static_cast<unsigned long long>(failed_at),
+                             static_cast<unsigned long long>(project_tick_ns), failed_task, failed_status);
         } else if (command == "rx" && request >> bus >> id >> flags >> bits >> base && !(request >> extra)) {
             const bool valid = bus < 4 && !(flags & ~13U) && id <= ((flags & 1) ? 0x1fffffffU : 0x7ffU);
             std::puts(valid && project.ingest(base, bus, id, flags, bits) ? "rx 0" : "rx rejected");

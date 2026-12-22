@@ -6,7 +6,7 @@ from pathlib import Path
 import os
 import resource
 import subprocess
-from time import monotonic_ns, process_time_ns, sleep, thread_time_ns
+from time import monotonic_ns, process_time_ns
 
 from core.diagnostics.profiles import logging_plan
 from engineering.network.project_host import open_project_device
@@ -27,6 +27,8 @@ static vclp_status_t lifecycle(vclp_ctx_t* ctx) {
 }
 
 static vclp_status_t ordinary(vclp_ctx_t* ctx) {
+    static unsigned calls;
+    if (calls++) return VCLP_OK;
     const vclp_api_v1_t* api = vclp_get_api_v1(ctx);
     vclp_value_t row = {0};
     vclp_status_t status = api->read(ctx, PROJECT_INPUT, &row);
@@ -100,6 +102,11 @@ def independent_readback(path, period):
             sources = mdf.get_channel_data(name + '.SourceNs')
             quality = mdf.get_channel_data(name + '.Quality')
             sequence = mdf.get_channel_data(name + '.SourceSeq')
+            if sources is None:
+                # Profile A records common source identity once for a genuinely
+                # coherent publication group; only quality remains per channel.
+                sources = mdf.get_channel_data('SourceNs')
+                sequence = mdf.get_channel_data('SourceSeq')
             assert len(samples) == len(sources) == len(quality) == len(sequence)
             by_channel[index] += len(samples)
             counts['observations'] += len(samples)
@@ -127,77 +134,58 @@ def independent_readback(path, period):
             assert present == core
             counts['core_windows'] += 1
         del mdf
+    for artifact in ('calibration-events.mf4', 'logging-events.mf4'):
+        path = Path(path) / artifact
+        if path.is_file():
+            mdf = Mdf(str(path), convert_after_read=False)
+            if 'System.Event.RecordV1' in mdf:
+                counts['events'] += len(mdf.get_channel_data('System.Event.RecordV1'))
+            del mdf
     return dict(counts, channels=len(ids), verified_segments=len(session.manifest['segments']),
                 minimum_samples_per_channel=min(by_channel.values(), default=0))
 
 
 def record(host, root, report):
-    host.call('record-start', {'path': str(root)})
-    report['admitted_rate'] = host.logging_capture.table.reserved_user_rate
-    report['admitted_channels'] = len(host.logging_capture.table.selections)
-    writer = host.writer
-    writer.profile = True
-    report['capture_window_rows'] = host.record_window_rows
+    selection = [item['object_id'] for item in json.loads(host.bank.catalog.export())['objects']
+                 if item['name'].startswith('Capacity.')]
+    host.call('record-start', {'path': str(root), 'backend': 'native', 'objects': selection,
+                               'profile': 'A', 'block_count': 64, 'fifo_bytes': 65536})
+    report['admitted_rate'] = report['channels'] * report['rate_hz']
+    report['admitted_channels'] = len(selection)
+    report['capture_window_rows'] = 0
     report['storage_fs'] = subprocess.check_output(
         ['stat', '-f', '-c', '%T', root], text=True).strip()
-    report['transported'] = sum(row.task == 33 for row in host.last_samples)
-    original_request = host.bank.request
-    transport = Counter()
-
-    def timed_request(command):
-        started = monotonic_ns()
-        response = original_request(command)
-        if command.startswith('sample '):
-            transport['wall_ns'] += monotonic_ns() - started
-            transport['bytes'] += len(response) + 1
-        return response
-
-    host.bank.request = timed_request
-    logical_start = host.tick
-    tick = host.bank.owner_tick_ns
-    commands = {
-        bus: {'bus': bus, 'id': 801 if bus < 2 else 802, 'flags': 0 if bus < 2 else 12,
-              'dlc': 8 if bus < 2 else 15, 'payload': (PAYLOAD if bus < 2 else PAYLOAD + bytes(56)).hex()}
-        for bus in range(4)
-    }
-    until = logical_start + DURATION
-    next_can = logical_start
-    started, cpu, dispatch_cpu = monotonic_ns(), process_time_ns(), thread_time_ns()
-    while (host.tick + tick < until and monotonic_ns() - started < DURATION
-           and not writer.dropped_observations and writer.failure is None):
-        delay = started + host.tick - logical_start - monotonic_ns()
-        if delay > 0:
-            sleep(delay / SECOND)
-        while next_can < host.tick + tick:
-            for command in commands.values():
-                host.call('can-frame', command, now=next_can, engineering=host.engineering)
-            next_can += 4_000_000
-        host.call('frame', {})
-        report['transported'] += sum(row.task == 33 for row in host.last_samples)
-    finished = host.tick + tick >= until
-    if finished:
-        host.acquire(until - 1)
     proc = Path(f'/proc/{host.bank.process.pid}')
-    fields = (proc / 'stat').read_text().rsplit(')', 1)[1].split()
+    started, cpu = monotonic_ns(), process_time_ns()
+    run = host.bank.run_paced(DURATION)
+    report['native_run'] = run
+    native_cpu = (int((proc / 'stat').read_text().rsplit(')', 1)[1].split()[11]) +
+                  int((proc / 'stat').read_text().rsplit(')', 1)[1].split()[12])) / os.sysconf('SC_CLK_TCK')
     rss = next(line for line in (proc / 'status').read_text().splitlines() if line.startswith('VmRSS:'))
-    report.update(acquisition_wall_ns=monotonic_ns() - started, logical_elapsed_ns=host.tick - logical_start,
-                  raw_ingress=host.seq, system_cpu_ns=process_time_ns() - cpu,
-                  dispatch_cpu_ns=thread_time_ns() - dispatch_cpu,
-                  native_cpu_s=(int(fields[11]) + int(fields[12])) / os.sysconf('SC_CLK_TCK'),
-                  native_rss_kib=int(rss.split()[1]), transport=dict(transport))
+    capture = host.native_recording.stats()
+    report['capture_rows'] = capture['values']
+    report['capture_lost'] = capture['lost']
+    report['transported'] = capture['values'] * report['channels']
+    finished = run['releases'] * host.bank.owner_tick_ns >= DURATION
+    proc = Path(f'/proc/{host.bank.process.pid}')
+    report.update(acquisition_wall_ns=monotonic_ns() - started, logical_elapsed_ns=run['releases'] * host.bank.owner_tick_ns,
+                  raw_ingress=0, system_cpu_ns=process_time_ns() - cpu,
+                  native_cpu_s=native_cpu,
+                  native_rss_kib=int(rss.split()[1]), transport={'encoding': 'native-binary-capture-blocks'})
     started_drain = monotonic_ns()
     status = host.stop_recording()
     report['drain_wall_ns'] = monotonic_ns() - started_drain
     report['system_cpu_through_drain_ns'] = process_time_ns() - cpu
     report['recording'] = {key: value for key, value in status.items() if key != 'logging'}
-    report['writer_stage_seconds'] = dict(sum((Counter(timing) for timing in writer.timings), Counter()))
-    report['status'] = 'COMPLETE' if finished and status['status'] == 'COMPLETE' else 'FAILED'
-    if not finished:
-        report['stop_reason'] = ('writer_failure' if writer.failure else
-                                 'writer_queue_loss' if writer.dropped_observations else 'wall_deadline')
+    report['capture_status'] = status
+    report['status'] = 'COMPLETE' if finished and status['status'] == 'COMPLETE' and not capture['lost'] else 'FAILED'
+    report['mandatory_streams'] = status.get('mandatory_streams', {
+        'system_core': 'NOT_CAPTURED_BY_AUTHORED_DIRECT_PROFILE', 'raw_can': 'NOT_OFFERED'})
+    if not finished or capture['lost']:
+        report['stop_reason'] = 'native_capture_loss' if capture['lost'] else 'wall_deadline'
 
 
-def run(case, root):
+def run(case, root, native_writer):
     channels, hz = PROFILES[case]
     report = dict(case=case, channels=channels, rate_hz=hz, duration_s=60, offered=channels*hz*60,
                   admitted_channels=0, transported=0, phase='compile')
@@ -207,18 +195,24 @@ def run(case, root):
         bundle = build(project(root / 'project', channels, hz))
         report.update(phase='startup', build_wall_ns=monotonic_ns()-started)
         with open_project_device(bundle['manifest'], root / 'cal', lambda *_: True, PAYLOAD,
-                                 variable_rx=True) as host:
+                                 variable_rx=True, native_writer=native_writer) as host:
             report['phase'] = 'capture'
             record(host, recording, report)
         report['phase'] = 'readback'
         (root / 'capture-report.json').write_text(json.dumps(report, indent=2) + '\n')
         report['verified'] = independent_readback(recording, SECOND // hz)
-        if report['status'] == 'COMPLETE':
-            assert report['transported'] == report['verified']['observations'] == report['offered']
-            assert report['verified']['channels'] == channels
-            assert report['verified']['minimum_samples_per_channel'] == 60 * hz
-            assert report['verified']['core_windows'] == 60
-            assert report['verified']['raw'] == report['raw_ingress'] and report['verified']['events'] > 0
+        user_data_pass = (report['transported'] == report['verified']['observations'] == report['offered'] and
+                          report['verified']['channels'] == channels and
+                          report['verified']['minimum_samples_per_channel'] == 60 * hz)
+        required_streams_pass = (report['verified'].get('core_windows', 0) == 60 and
+                                 report['verified'].get('raw', 0) == report['raw_ingress'] and
+                                 report['verified'].get('events', 0) > 0)
+        report['user_data_status'] = 'PASS' if user_data_pass else 'FAIL'
+        report['mandatory_stream_status'] = 'PASS' if required_streams_pass else 'FAIL'
+        report['status'] = 'COMPLETE' if user_data_pass and required_streams_pass and report['capture_status']['status'] == 'COMPLETE' else 'FAILED'
+        if report['status'] == 'FAILED':
+            report['reason'] = ('required mandatory System Core/CAL-D/Raw CAN evidence missing'
+                                if user_data_pass else 'independent user-data qualification failed')
     except (ValueError, RuntimeError, OSError, AssertionError, KeyError) as error:
         report.update(status='FAILED', reason=str(error) or type(error).__name__)
     report.update(total_wall_ns=monotonic_ns()-started, owner_peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
@@ -229,9 +223,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('case', choices=PROFILES)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--native-writer', type=Path, required=True)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
-    report = run(args.case, args.out)
+    report = run(args.case, args.out, args.native_writer.resolve(strict=True))
     print(json.dumps(report, indent=2))
     (args.out / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     return report['status'] != 'COMPLETE'

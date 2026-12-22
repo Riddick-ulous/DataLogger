@@ -24,8 +24,8 @@ class NativeSession:
         self.authored_bindings = None
         if authored_task is not None:
             actual_task, self.authored_bindings = bank.capture_task_for(handles)
-            if actual_task != authored_task or profile != "A" or periodic or group:
-                raise ValueError("Authored direct Capture requires one coherent task group")
+            if actual_task != authored_task or profile != "A" or periodic:
+                raise ValueError("Authored direct Capture requires one coherent publication group")
         self.fifo_bytes = fifo_bytes
         self.binary = binary
         self.event_file_sha256 = None
@@ -120,8 +120,7 @@ class NativeSession:
             self.writer.wait()
             raise
         self.status = {"status": "OPEN"}
-        if self.core:
-            self._logging_transition(now, 0, 2)
+        self._logging_transition(now, 0, 2)
         persist(path / "recording-status.json", json.dumps(self.status).encode())
 
     def _command(self, command, expected=None):
@@ -304,7 +303,7 @@ class NativeSession:
             if self.core:
                 if not self.core.samples:
                     self.sample_core(self.start_ns)
-                self._logging_transition(now_ns, 2, 3)
+            self._logging_transition(now_ns, 2, 3)
             self.status.update(self.stats(close=True))
             if self.period_ns:
                 self.status.update(missed_acquisition_intervals=self.missed_samples,
@@ -341,22 +340,31 @@ class NativeSession:
                     self.status["system_core_missed_intervals"] = self.core.missed_intervals
                 except (OSError, subprocess.SubprocessError) as error:
                     self.status["system_core_writer_error"] = str(error)
-                try:
-                    if not self.online_events:
-                        self._finalize_events()
-                except (OSError, subprocess.SubprocessError) as error:
-                    self.status["mandatory_writer_error"] = str(error)
-                try:
-                    if not self.online_events:
-                        self.lifecycle_sha256 = self._write_events("logging-events", self.lifecycle_events)
-                    self._persist_context()
-                except (OSError, subprocess.SubprocessError) as error:
-                    self.status["lifecycle_writer_error"] = str(error)
+            try:
+                if not self.online_events:
+                    self._finalize_events()
+            except (OSError, subprocess.SubprocessError) as error:
+                self.status["mandatory_writer_error"] = str(error)
+            try:
+                if not self.online_events:
+                    self.lifecycle_sha256 = self._write_events("logging-events", self.lifecycle_events)
+                self._persist_context()
+            except (OSError, subprocess.SubprocessError) as error:
+                self.status["lifecycle_writer_error"] = str(error)
+            self.status["mandatory_streams"] = {
+                "system_core": "CONNECTED" if self.core else "UNAVAILABLE",
+                "calibration_events": "CONNECTED" if self.online_events or self.event_file_sha256 else "UNAVAILABLE",
+                "lifecycle_events": "CONNECTED" if self.online_events or self.lifecycle_sha256 else "UNAVAILABLE",
+                "raw_can": "CONNECTED" if self.can is not None else "NOT_ADMITTED",
+            }
+            self.status["calibration_event_count"] = len(self.events)
+            self.status["lifecycle_event_count"] = len(self.lifecycle_events)
             if self.event_errors:
                 self.status["mandatory_stream_errors"] = self.event_errors
             if self.event_exhausted:
                 self.status["mandatory_event_reservation_exhausted"] = True
             can_failed = self.can_result and any(self.can_result.get(key) for key in ("lost", "error", "writer_exit"))
+            direct_missing_core = self.authored_task is not None and not self.core
             if (self.event_errors or can_failed or (self.core and self.core.lost) or rc or self.status["lost"] or invalidated or self.event_exhausted or
                     any(key in self.status for key in ("mandatory_writer_error", "system_core_writer_error",
                                                        "lifecycle_writer_error"))):
@@ -376,7 +384,10 @@ class NativeSession:
                     publish_manifest(self.path, manifest)
                 else:
                     self.segments.publish(0, self.pending, plan_sha256=plan_hash)
-                self.status["status"] = "COMPLETE"
+                # The user data segment is independently committed even when
+                # an authored direct profile lacks a mandatory companion
+                # stream. Session status remains incomplete for that gap.
+                self.status["status"] = "INCOMPLETE" if direct_missing_core else "COMPLETE"
             self.status["committed_segments"] = len(self.segments.committed)
             return self.status
         finally:
