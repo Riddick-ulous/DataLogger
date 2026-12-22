@@ -1,0 +1,3534 @@
+{
+  "sprint": "SN01 Sprint 16 \u2014 Integrated System Capacity and Operational Robustness",
+  "baseline": "678f1265295f305442476936d083691c488bae63",
+  "tested_source_revision": "2562eefdd0f5a044817664928dbf8601723eb9ea",
+  "software_commits": [
+    "65b718c10304cef5df0ea073e7e5ea72be221262 Qualify authored four-bus RX, fast peer releases and full trigger windows",
+    "912604e5b47e16ee306b70227611fd55411ebaca Cold-recover authored Supervisor deployments with process fencing",
+    "726782ec729039692d041246ca401ab6a7c19042 Stage typed XCP calibration drafts without enabling external writes",
+    "2562eefdd0f5a044817664928dbf8601723eb9ea Measure SIL occupancy and qualify concurrent link and recording faults"
+  ],
+  "scope": "Linux Host, native authored RT owners, simulated CAN and logical SIL time.",
+  "frozen_library_blobs": 88,
+  "system_owner_recovery": {
+    "system_pids": [
+      117495,
+      117503
+    ],
+    "surviving_rt": {
+      "1": [
+        117501,
+        "fe44cf89fbfb44b2b0e770d2092814cb"
+      ],
+      "2": [
+        117502,
+        "6eff99c4142f427a8bf28be9ece8e8ec"
+      ]
+    },
+    "receipt": {
+      "artifacts": {
+        "RT_A": "378a7f72c25b1ce1c464cb2a21e81dae6c9835b42c94c05cfbcb9c11ad6d875c",
+        "RT_B": "378a7f72c25b1ce1c464cb2a21e81dae6c9835b42c94c05cfbcb9c11ad6d875c"
+      },
+      "boots": {
+        "1": "fe44cf89fbfb44b2b0e770d2092814cb",
+        "2": "6eff99c4142f427a8bf28be9ece8e8ec"
+      },
+      "deployment": "d0d2ad986fcef455d4f2a24c41bbaefdca90a28ae22be97add959063b518e886",
+      "generation": 2,
+      "manifest_sha256": "05f5009f58b586e97f0705c5bd9fd01ed490bd720eda242a04ff063acd09763e",
+      "processes": {
+        "1": {
+          "pid": 117501,
+          "start_ticks": 331964
+        },
+        "2": {
+          "pid": 117502,
+          "start_ticks": 331965
+        }
+      },
+      "supervisor": "2e199cece12d45e6a1d2fe03c39d1bed"
+    },
+    "rt_b_commits_during_system_loss": [
+      2,
+      3
+    ],
+    "after_kill": {
+      "active": "cce3d3ceade0d477a7f9e496445837fc29448299a96a1be96aefbd1e33ba6152",
+      "active_generation": 1,
+      "active_incarnation": "2e199cece12d45e6a1d2fe03c39d1bed",
+      "active_manifest_sha256": "85b06ba69d4f0d2a6a0e5594b93ca744f9262512923308533cdfd570b49e90f5",
+      "previous_good": null,
+      "state": "IN_DOUBT",
+      "target": "d0d2ad986fcef455d4f2a24c41bbaefdca90a28ae22be97add959063b518e886",
+      "target_incarnation": "2e199cece12d45e6a1d2fe03c39d1bed",
+      "target_manifest_sha256": "05f5009f58b586e97f0705c5bd9fd01ed490bd720eda242a04ff063acd09763e"
+    },
+    "after_rt_replacement": {
+      "active": "cce3d3ceade0d477a7f9e496445837fc29448299a96a1be96aefbd1e33ba6152",
+      "active_generation": 3,
+      "active_incarnation": "2e199cece12d45e6a1d2fe03c39d1bed",
+      "active_manifest_sha256": "85b06ba69d4f0d2a6a0e5594b93ca744f9262512923308533cdfd570b49e90f5",
+      "previous_good": "d0d2ad986fcef455d4f2a24c41bbaefdca90a28ae22be97add959063b518e886",
+      "previous_good_manifest_sha256": "05f5009f58b586e97f0705c5bd9fd01ed490bd720eda242a04ff063acd09763e",
+      "state": "IN_DOUBT",
+      "target": "d0d2ad986fcef455d4f2a24c41bbaefdca90a28ae22be97add959063b518e886",
+      "target_incarnation": "2e199cece12d45e6a1d2fe03c39d1bed",
+      "target_manifest_sha256": "05f5009f58b586e97f0705c5bd9fd01ed490bd720eda242a04ff063acd09763e"
+    },
+    "preserved_mdf_sha256": "d7104cf026ce51ee875b6cb9b05f11178658a40830ab3a419e9e1e27c436da2f"
+  },
+  "supervisor_recovery": {
+    "old_supervisor_pid": 117417,
+    "new_supervisor_pid": 117427,
+    "retired_receipt": {
+      "artifacts": {
+        "RT_A": "378a7f72c25b1ce1c464cb2a21e81dae6c9835b42c94c05cfbcb9c11ad6d875c",
+        "RT_B": "378a7f72c25b1ce1c464cb2a21e81dae6c9835b42c94c05cfbcb9c11ad6d875c"
+      },
+      "boots": {
+        "1": "25092ae5c8484d2eaa0f5f0e3ca95166",
+        "2": "9c0c5819c83a4e98af6094aa29b39684"
+      },
+      "deployment": "d0d2ad986fcef455d4f2a24c41bbaefdca90a28ae22be97add959063b518e886",
+      "generation": 2,
+      "manifest_sha256": "05f5009f58b586e97f0705c5bd9fd01ed490bd720eda242a04ff063acd09763e",
+      "processes": {
+        "1": {
+          "pid": 117425,
+          "start_ticks": 331111
+        },
+        "2": {
+          "pid": 117426,
+          "start_ticks": 331111
+        }
+      },
+      "supervisor": "37526c83bd9d4861a241f4bf907a2e65"
+    },
+    "failed_state": {
+      "active": "cce3d3ceade0d477a7f9e496445837fc29448299a96a1be96aefbd1e33ba6152",
+      "active_generation": 1,
+      "active_incarnation": "37526c83bd9d4861a241f4bf907a2e65",
+      "active_manifest_sha256": "85b06ba69d4f0d2a6a0e5594b93ca744f9262512923308533cdfd570b49e90f5",
+      "previous_good": null,
+      "state": "IN_DOUBT",
+      "target": "d0d2ad986fcef455d4f2a24c41bbaefdca90a28ae22be97add959063b518e886",
+      "target_incarnation": "37526c83bd9d4861a241f4bf907a2e65",
+      "target_manifest_sha256": "05f5009f58b586e97f0705c5bd9fd01ed490bd720eda242a04ff063acd09763e"
+    },
+    "restored_state": {
+      "active": "cce3d3ceade0d477a7f9e496445837fc29448299a96a1be96aefbd1e33ba6152",
+      "active_generation": 3,
+      "active_incarnation": "dca5a60b49264ddead2bda35b736f656",
+      "active_manifest_sha256": "85b06ba69d4f0d2a6a0e5594b93ca744f9262512923308533cdfd570b49e90f5",
+      "previous_good": null,
+      "state": "COMMITTED",
+      "target": null
+    },
+    "native_readback": {
+      "selector": "cce3d3ceade0d477a7f9e496445837fc29448299a96a1be96aefbd1e33ba6152",
+      "generation": 3,
+      "values": [
+        {
+          "node": 1,
+          "task": 9,
+          "boot": "8724cf26d39342fca156fc416640b6b3",
+          "commit": 3,
+          "bits": 4613937818241073152,
+          "dataset": "d5e6a5c68f12903050f0eb5804c3a4b47db76fa6860115ff4aeb5a4abc0f5c1f"
+        },
+        {
+          "node": 1,
+          "task": 10,
+          "boot": "8724cf26d39342fca156fc416640b6b3",
+          "commit": 3,
+          "bits": 4616189618054758400,
+          "dataset": "d5e6a5c68f12903050f0eb5804c3a4b47db76fa6860115ff4aeb5a4abc0f5c1f"
+        },
+        {
+          "node": 1,
+          "task": 32,
+          "boot": "8724cf26d39342fca156fc416640b6b3",
+          "commit": 3,
+          "bits": 4617315517961601024,
+          "dataset": "d5e6a5c68f12903050f0eb5804c3a4b47db76fa6860115ff4aeb5a4abc0f5c1f"
+        },
+        {
+          "node": 2,
+          "task": 11,
+          "boot": "0473c5c8e4c84b67afcebfc4a0030069",
+          "commit": 2,
+          "bits": 4621819117588971520,
+          "dataset": "d5e6a5c68f12903050f0eb5804c3a4b47db76fa6860115ff4aeb5a4abc0f5c1f"
+        },
+        {
+          "node": 2,
+          "task": 12,
+          "boot": "0473c5c8e4c84b67afcebfc4a0030069",
+          "commit": 2,
+          "bits": 4622382067542392832,
+          "dataset": "d5e6a5c68f12903050f0eb5804c3a4b47db76fa6860115ff4aeb5a4abc0f5c1f"
+        }
+      ]
+    }
+  },
+  "xcp_calibration_draft": {
+    "deployment": "8d656190f4e674a5308eb66075b53ede5e13527785052fa8546b3eea2b9ebd94",
+    "bindings": [
+      3,
+      2
+    ],
+    "before": [
+      6.0,
+      23.0
+    ],
+    "after": [
+      8.0,
+      32.0
+    ],
+    "dataset": "27b9fbf37961975c2a993d9cb7da44ab316aaddc76aa50ec3848bec68a45a276",
+    "native_observations": 29,
+    "write_mode": "DENIED",
+    "retired_remote_read": "DENIED",
+    "local_staged_edit_count": 7,
+    "incomplete_disconnected_and_stale_drafts_rejected": true
+  },
+  "qualification": {
+    "Q2": {
+      "tested_source_revision": "2562eefdd0f5a044817664928dbf8601723eb9ea",
+      "status": "PASS",
+      "sha256": "efdf064d76e178383b995cecd773d3e8cbf3353bc7994aec42a1dfb52dc84d38",
+      "suites": {
+        "authored SIL": {
+          "tests": 9,
+          "reported_test_wall_seconds": 40.825
+        },
+        "CAN SIL": {
+          "tests": 6,
+          "reported_test_wall_seconds": 0.005
+        },
+        "Virtual ECU": {
+          "tests": 18,
+          "reported_test_wall_seconds": 0.009
+        },
+        "authored logging Engineering": {
+          "tests": 1,
+          "reported_test_wall_seconds": 3.71
+        },
+        "Calibration": {
+          "tests": 5,
+          "reported_test_wall_seconds": 0.002
+        }
+      }
+    },
+    "Q3": {
+      "runner": "ci/run_fl08.py",
+      "level": "Q3",
+      "status": "PASS",
+      "tested_source_revision": "2562eefdd0f5a044817664928dbf8601723eb9ea",
+      "duration_ns": 316350231209,
+      "external_pin_install_wall_ns": 22238604046,
+      "dependency_pins": {
+        "function_library": {
+          "numpy": "2.3.5",
+          "scipy": "1.17.0"
+        },
+        "mdf_and_qt": {
+          "asammdf": "8.8.35",
+          "attrs": "26.1.0",
+          "canmatrix": "1.2",
+          "chardet": "7.7.0",
+          "click": "8.5.1",
+          "deflate": "0.9.0",
+          "isal": "1.9.1",
+          "lxml": "6.2.1",
+          "lz4": "4.4.5",
+          "mdfreader": "4.8.1",
+          "mpmath": "1.3.0",
+          "numexpr": "2.14.2",
+          "numpy": "2.5.5",
+          "pandas": "3.1.2",
+          "python-dateutil": "4.0.0",
+          "sympy": "1.14.0",
+          "typing_extensions": "4.16.0",
+          "tzdata": "2026.6",
+          "zstd": "1.5.7.2",
+          "PySide6-Essentials": "6.8.3",
+          "shiboken6": "6.8.3"
+        }
+      },
+      "pin_verification_ns": 110492027,
+      "evidence_generation_ns": 4093422,
+      "omitted_suites": [],
+      "steps": {
+        "checkout": {
+          "command": [
+            "git",
+            "worktree",
+            "add",
+            "--detach",
+            "/dev/shm/vclp-sn16full.ciuh5e/central/checkout",
+            "HEAD"
+          ],
+          "exit_code": 0,
+          "duration_ns": 130723731,
+          "sha256": "6452b120af604fa78164ef142cac4cc137c9ee15668418705a6dfffd580913f1",
+          "executed_tests": 0
+        },
+        "frozen-library": {
+          "command": [
+            "git",
+            "diff",
+            "--exit-code",
+            "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+            "HEAD",
+            "--",
+            "sdk/functions"
+          ],
+          "exit_code": 0,
+          "duration_ns": 2034517,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "executed_tests": 0
+        },
+        "plan": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "validate_plan.py"
+          ],
+          "exit_code": 0,
+          "duration_ns": 30958807,
+          "sha256": "afde0017ad28e244235b1988697d015bc52c1d4a2e86d7b57c6c4d722c62ed3e",
+          "executed_tests": 0
+        },
+        "policy": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "ci/check_policy.py"
+          ],
+          "exit_code": 0,
+          "duration_ns": 32878730,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "executed_tests": 0
+        },
+        "structured": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "ci/check_structured_calibration_spec.py",
+            "--rustc",
+            "rustc"
+          ],
+          "exit_code": 0,
+          "duration_ns": 177108846,
+          "sha256": "52d1dde9be043b5ec6dcdc65eb1cfc96aeecb9120777eff19815bd9f84f6fbe3",
+          "executed_tests": 0
+        },
+        "fl01-fl07": {
+          "command": [
+            "/dev/shm/vclp-sn16full.ciuh5e/fl/bin/python",
+            "-B",
+            "tools/run_tests.py",
+            "--generator",
+            "Ninja",
+            "--out",
+            "/dev/shm/vclp-sn16full.ciuh5e/central/library"
+          ],
+          "exit_code": 0,
+          "duration_ns": 26367423649,
+          "sha256": "e3090f05584d86ddfbef46561458c817fd849262666759c48dfbdbe2310f2597",
+          "executed_tests": 0
+        },
+        "xcplite-export": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "third_party/xcplite/prepare_readonly.py",
+            "/workspace/.vclp-xcplite",
+            "/dev/shm/vclp-sn16full.ciuh5e/central/xcp"
+          ],
+          "exit_code": 0,
+          "duration_ns": 149298830,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "executed_tests": 0
+        },
+        "xcplite-configure": {
+          "command": [
+            "cmake",
+            "-G",
+            "Unix Makefiles",
+            "-S",
+            "/dev/shm/vclp-sn16full.ciuh5e/central/xcp",
+            "-B",
+            "/dev/shm/vclp-sn16full.ciuh5e/central/xcp-build",
+            "-DBUILD_SHARED_LIBS=ON",
+            "-DCMAKE_BUILD_TYPE=Release",
+            "-DXCPLITE_CONFIGURATION=default"
+          ],
+          "exit_code": 0,
+          "duration_ns": 395972033,
+          "sha256": "7820ca36a9b998b038bfb1b36b99c1a5596225f474b640bcd5566adbef4bcd29",
+          "executed_tests": 0
+        },
+        "xcplite-build": {
+          "command": [
+            "cmake",
+            "--build",
+            "/dev/shm/vclp-sn16full.ciuh5e/central/xcp-build"
+          ],
+          "exit_code": 0,
+          "duration_ns": 1867049777,
+          "sha256": "b390f08ef31d3ec41efe142e10790ff20e09627726cbed3867ebd57020f7e925",
+          "executed_tests": 0
+        },
+        "central-without-library": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "ci/run_host.py",
+            "--without-function-library"
+          ],
+          "exit_code": 0,
+          "duration_ns": 27793830445,
+          "sha256": "a75e0a5c4a61bed4cb6d4764bb9f4ef58a0c081957f789ce4c40d19983b7d258",
+          "executed_tests": 0
+        },
+        "central": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "ci/run_host.py",
+            "--function-library-integration"
+          ],
+          "exit_code": 0,
+          "duration_ns": 33535158178,
+          "sha256": "1dff515d9aa9609056c4d1be802b7e2459516588b2fdd7846903edc4ebf08f5e",
+          "executed_tests": 0
+        },
+        "app_state": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/app_state",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 133375577,
+          "sha256": "423bd74f36ffddb40a49b759eda2620f1873325c8b6ba606cf81c33f19265432",
+          "executed_tests": 2
+        },
+        "calibration": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/calibration",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 79920381,
+          "sha256": "b4bf002f9078fcadc75c9436782404dfd240c9633c4aa6ef129c7ffddff04626",
+          "executed_tests": 5
+        },
+        "catalog": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/catalog",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 2066328373,
+          "sha256": "6c4ebff19c33ec5c52863757943a21b589132117d9ba0851c743743c6c1fa5ab",
+          "executed_tests": 17
+        },
+        "deployment": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/deployment",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 9012264493,
+          "sha256": "9f221961b2c5725dd7f6b03ffca8c143f35862c7c7d988ebb6713868b5a3cfb2",
+          "executed_tests": 7
+        },
+        "engineering": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/engineering",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 114110046367,
+          "sha256": "66e65763ace919f80abac35ef268abe97f3edbb8d7746abd191cffc46897a902",
+          "executed_tests": 53
+        },
+        "infrastructure": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/infrastructure",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 221009619,
+          "sha256": "72ab5261e771615388900d8aeb864ce4d012c1241951210c86f0cc8657ff253a",
+          "executed_tests": 4
+        },
+        "loader": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/loader",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 68599072,
+          "sha256": "e3601b1b1827254d65b3d5c64bc16e474c2e435877385ecedb81ad34481a427c",
+          "executed_tests": 2
+        },
+        "logging": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/logging",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 3618177724,
+          "sha256": "3ef75bfbbf15ae8086562d71e350dd480a1093f3d8856ac8f77d457437276c15",
+          "executed_tests": 15
+        },
+        "mdf": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/mdf",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 7889313106,
+          "sha256": "1f82e412455d488a1423b4263273935679c085f5fe8fb47c30cc5025d3746190",
+          "executed_tests": 32
+        },
+        "measurement": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/measurement",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 61139317,
+          "sha256": "0816e174b97df3109a695f5d42ea3d80bc71d2eab24aba4c15eed15c91c12170",
+          "executed_tests": 3
+        },
+        "runner": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/runner",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 264175097,
+          "sha256": "baa601db9113ee0a46489c7ba205483fcf95f4a74f194143637e9f8c6edc07f8",
+          "executed_tests": 3
+        },
+        "sil": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/sil",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 80015586614,
+          "sha256": "b61ed3166392533ebeacf5f24b2ce0b17c24e6c55771e049536511f512a0ca02",
+          "executed_tests": 32
+        },
+        "standards": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/standards",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 49639169,
+          "sha256": "7c9479e95a115d23a4f24accd027f92bc6cfc6504cfe168365b1c4cb877e7eee",
+          "executed_tests": 2
+        },
+        "virtual_ecu": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/virtual_ecu",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 83005982,
+          "sha256": "2bbc72884326e1f39231170f461cbada5773fc5e9f12d951415086a54cd61275",
+          "executed_tests": 18
+        },
+        "wire": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/wire",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 46873619,
+          "sha256": "022c1d632f375ff0b7c595b9969576b180d10462f9cd454ca9a09e3a23871498",
+          "executed_tests": 4
+        },
+        "admission": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "ci/check_function_library_admission.py"
+          ],
+          "exit_code": 0,
+          "duration_ns": 24026079,
+          "sha256": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16",
+          "executed_tests": 0
+        },
+        "selective-reg14": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "simulation.virtual_ecu.reference_sil",
+            "--build",
+            "/dev/shm/vclp-sn16full.ciuh5e/central/checkout/VCLP/build/host",
+            "--root",
+            "/dev/shm/vclp-sn16full.ciuh5e/central/reg14-session",
+            "--network",
+            "--full-window",
+            "--selective",
+            "--multicast"
+          ],
+          "exit_code": 0,
+          "duration_ns": 7914725538,
+          "sha256": "7a39adcc6c6b58885b3d594c0fa6eb7ed9dae9cdd2eb0d99a01e6cdd3eb66339",
+          "executed_tests": 0
+        }
+      },
+      "python_executed": 199,
+      "xcplite_binary": {
+        "status": "PASS",
+        "profile": {
+          "CMAKE_GENERATOR": "Unix Makefiles",
+          "CMAKE_BUILD_TYPE": "Release",
+          "BUILD_SHARED_LIBS": "ON",
+          "XCPLITE_CONFIGURATION": "default",
+          "XCPLITE_CFG_OVERRIDE": "",
+          "CMAKE_C_FLAGS": "",
+          "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG",
+          "CMAKE_SHARED_LINKER_FLAGS": "",
+          "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "",
+          "system": "Linux",
+          "machine": "x86_64",
+          "cmake": "cmake version 4.5.1",
+          "c_compiler": "(Debian 14.2.0-19) 14.2.0",
+          "cxx_compiler": "(Debian 14.2.0-19) 14.2.0",
+          "linker": "GNU ld (GNU Binutils for Debian) 2.44"
+        },
+        "profile_differences": [],
+        "observed_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+        "qualified_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183"
+      },
+      "artifacts": {
+        "checkout/VCLP/out/host/report.json": "cc6ea407d6876fcce5a6326a49075da39d8d70f020b177c6915dd04233711722",
+        "host-without-library.json": "47136b39398a7669bb4c059c94987e2b40247dab39f5f15e1297966f67db97de",
+        "host-without-library-ctest.xml": "d8e3af19754680978579e4061ee176ec9d5f57a1365f1f0db9509aa7f754b499",
+        "library/report.json": "5812bd8cefe5cc4da64fb0629b49f94d310f00af585b6cdcc80542d4a2fa634b",
+        "library/resource-report.json": "8dd5c9462866d7f25c36bc1365ed8a58c4b3ff8bc6f5c60163c3b83354b025af",
+        "reg16-authorized.json": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+        "reg16-mdf.json": "937e3c2cc6d8c9140e32cdc339c0e0fe0aa51984b87b1810555fc5a8b8c61be4",
+        "selective-reg14.log": "7a39adcc6c6b58885b3d594c0fa6eb7ed9dae9cdd2eb0d99a01e6cdd3eb66339",
+        "admission.log": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16",
+        "xcp-build/libxcplite.so": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+        "cdf_v2.0.0.sl.dtd": "06f9e28e00540e1c86e2a5dec5ade6f1e39bb77d3149938205ed869b45af88c2",
+        "checkout/VCLP/build/host/vclp_reference_vehicle": "5db816f5d48dd54d532623d1b486e1cb06cf2402b7c98a24f28275130c1eb1b3",
+        "checkout/VCLP/build/host/vclp_fn_reg16_authorized": "983aeda132d9ae114fd953d3de223501558d0fb9d343667fc187361207713907"
+      },
+      "host": {
+        "counts": {
+          "pass": 26,
+          "fail": 0,
+          "skip": 0
+        },
+        "toolchain": {
+          "compiler": "GNU-14.2.0",
+          "cmake": "4.5.1",
+          "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+          "python": "3.12.14",
+          "rust": "rustc 1.85.1 (4eb161250 2025-03-15)"
+        },
+        "steps": [
+          {
+            "command": [
+              "cmake",
+              "--preset",
+              "host",
+              "-DVCLP_FN_LINK_PROBES=ON",
+              "-DVCLP_FN_REG16_NATIVE_PREFIX=ON",
+              "-DVCLP_FN_REG16_MDF=ON"
+            ],
+            "exit_code": 0,
+            "phase": "configure",
+            "duration_ns": 577132594
+          },
+          {
+            "command": [
+              "cmake",
+              "--build",
+              "--preset",
+              "host"
+            ],
+            "exit_code": 0,
+            "phase": "build",
+            "duration_ns": 19644063075
+          },
+          {
+            "command": [
+              "ctest",
+              "--preset",
+              "host",
+              "--output-junit",
+              "/dev/shm/vclp-sn16full.ciuh5e/central/checkout/VCLP/out/host/ctest.xml"
+            ],
+            "exit_code": 0,
+            "phase": "test",
+            "duration_ns": 13270399005
+          }
+        ],
+        "artifacts": {
+          "out/host/ctest.xml": "6bd781d5435044b7e7d8eca60de197b7651a00b4b61e7c82eb820a94de1ef04c",
+          "build/host/vclp_host_smoke": "554acf80990c7f7d318e2fa15c49b530c8eaf6dec1026ef15901bafaeca7494f",
+          "build/host/vclp_abi_reference": "5c9784a498099882a0ed5f76092b0c503f3fbc79d39fc30194b4a19f2e3f0c47",
+          "build/host/vclp_rust_reference": "52b67c2904a3a024dc0d13b364665bd9a568b304d4aa75928e2d9bdce22342d9",
+          "build/host/vclp_signal_store_reference": "a7775a840f08954844052dce41b14b05ba1f1356965722030092696b8c8c06ef"
+        },
+        "integration_cases": [
+          {
+            "name": "function_library_link_c",
+            "status": "pass"
+          },
+          {
+            "name": "function_library_link_cpp",
+            "status": "pass"
+          },
+          {
+            "name": "REG16.native_prefix",
+            "status": "pass"
+          },
+          {
+            "name": "REG16.authorized_capture",
+            "status": "pass"
+          },
+          {
+            "name": "REG16.connected_mdf",
+            "status": "pass"
+          }
+        ]
+      },
+      "host_without_library": {
+        "counts": {
+          "pass": 21,
+          "fail": 0,
+          "skip": 0
+        },
+        "toolchain": {
+          "compiler": "GNU-14.2.0",
+          "cmake": "4.5.1",
+          "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+          "python": "3.12.14",
+          "rust": "rustc 1.85.1 (4eb161250 2025-03-15)"
+        },
+        "steps": [
+          {
+            "command": [
+              "cmake",
+              "--preset",
+              "host",
+              "-DVCLP_ENABLE_FUNCTION_LIBRARY=OFF"
+            ],
+            "exit_code": 0,
+            "phase": "configure",
+            "duration_ns": 435115628
+          },
+          {
+            "command": [
+              "cmake",
+              "--build",
+              "--preset",
+              "host"
+            ],
+            "exit_code": 0,
+            "phase": "build",
+            "duration_ns": 15342353669
+          },
+          {
+            "command": [
+              "ctest",
+              "--preset",
+              "host",
+              "--output-junit",
+              "/dev/shm/vclp-sn16full.ciuh5e/central/checkout/VCLP/out/host/ctest.xml"
+            ],
+            "exit_code": 0,
+            "phase": "test",
+            "duration_ns": 11975532275
+          }
+        ],
+        "artifacts": {
+          "out/host/ctest.xml": "d8e3af19754680978579e4061ee176ec9d5f57a1365f1f0db9509aa7f754b499",
+          "build/host/vclp_host_smoke": "554acf80990c7f7d318e2fa15c49b530c8eaf6dec1026ef15901bafaeca7494f",
+          "build/host/vclp_abi_reference": "5c9784a498099882a0ed5f76092b0c503f3fbc79d39fc30194b4a19f2e3f0c47",
+          "build/host/vclp_rust_reference": "52b67c2904a3a024dc0d13b364665bd9a568b304d4aa75928e2d9bdce22342d9",
+          "build/host/vclp_signal_store_reference": "a7775a840f08954844052dce41b14b05ba1f1356965722030092696b8c8c06ef"
+        },
+        "integration_cases": []
+      },
+      "frozen_library_counts": {
+        "FAIL": 0,
+        "PASS": 53,
+        "SKIP": 0
+      },
+      "selective_reg14": {
+        "executed_scope": "PASS",
+        "reg14": "PARTIAL",
+        "native_observations": 483,
+        "trigger": "AVAILABLE",
+        "queue_peak_windows": 2
+      }
+    },
+    "Q4": {
+      "long": {
+        "source": "2562eefdd0f5a044817664928dbf8601723eb9ea",
+        "profile": "Q4",
+        "mode": "logical",
+        "fault_outcomes": {},
+        "logical_ns": 121000000000,
+        "wall_ns": 17940135111,
+        "owner_cadence_ns": 20000000,
+        "extra_native_outputs": 0,
+        "authored_logging_selection_count": 5,
+        "native_rx_delivered": {
+          "2": 30245,
+          "3": 30245,
+          "0": 30245,
+          "1": 30245
+        },
+        "native_rx_views_verified": {
+          "0": 6049,
+          "1": 12098,
+          "3": 3024,
+          "2": 3024
+        },
+        "observations_writer_admitted": 54450,
+        "native_task_samples": {
+          "9": 6050,
+          "10": 6050,
+          "32": 6050,
+          "11": 3025,
+          "12": 3025
+        },
+        "native_task_commits": {
+          "32": 6050,
+          "9": 6050,
+          "10": 6050,
+          "11": 3025,
+          "12": 3025
+        },
+        "native_samples_processed": 24200,
+        "expired_restbus_by_cause": {},
+        "independently_scanned_segments": 606,
+        "restbus_interval_ns": 4000000,
+        "offered_external": 120980,
+        "raw_frames_per_wall_second": 7755.404245238407,
+        "native_observations_offered": 54450,
+        "peak_pacing_lateness_ns": 0,
+        "system_cpu_ns": 16793817579,
+        "rt_cpu_ticks": {
+          "1": 116,
+          "2": 87
+        },
+        "system_process_peak_rss_kib": 131576,
+        "rt_peak_sampled_rss_kib": {
+          "1": 2216,
+          "2": 2212
+        },
+        "cpu_ticks_per_second": 100,
+        "recording_filesystem": "tmpfs",
+        "drain_ns": 16279773,
+        "buses": [
+          {
+            "bus": 0,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 3,
+            "outcomes": {
+              "QUEUED": 42345,
+              "SENT": 42345,
+              "RX_DELIVERED": 42345
+            },
+            "occupied_ns": 5716575000,
+            "utilization_ppm": 47236
+          },
+          {
+            "bus": 1,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 30250,
+              "SENT": 30250,
+              "RX_DELIVERED": 30250
+            },
+            "occupied_ns": 4083875000,
+            "utilization_ppm": 33745
+          },
+          {
+            "bus": 2,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 33269,
+              "SENT": 33269,
+              "RX_DELIVERED": 33269
+            },
+            "occupied_ns": 6986558750,
+            "utilization_ppm": 57730
+          },
+          {
+            "bus": 3,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 33269,
+              "SENT": 33269,
+              "RX_DELIVERED": 33269
+            },
+            "occupied_ns": 8974838750,
+            "utilization_ppm": 74159
+          }
+        ],
+        "bus_events": {
+          "ecu:QUEUED": 18153,
+          "restbus:QUEUED": 120980,
+          "ecu:SENT": 18153,
+          "restbus:SENT": 120980
+        },
+        "nodes": {
+          "1": {
+            "pid": 84061,
+            "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+            "cores": [
+              0,
+              1
+            ]
+          },
+          "2": {
+            "pid": 84062,
+            "boot": "216a33e9ae043d237c5277b87c27dec1",
+            "cores": [
+              2,
+              3
+            ]
+          }
+        },
+        "deployment": "0a45708292815fe604895d6220b408deb64478a61f06b91f5839f35c49f57602",
+        "measurement_and_telemetry_delivered_each": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 6050,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 3025,
+          "cdb8fade-9e28-515a-aa20-86df70909bb7": 6050
+        },
+        "consumer_drops": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 0,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 0,
+          "cdb8fade-9e28-515a-aa20-86df70909bb7": 0
+        },
+        "recorded": {
+          "segments": 606,
+          "bytes_committed": 79112864,
+          "dropped_windows": 0,
+          "dropped_observations": 0,
+          "dropped_raw": 0,
+          "dropped_core": 0,
+          "failed_windows": 0,
+          "failed_observations": 0,
+          "failed_raw": 0,
+          "observed_queue_peak": 1,
+          "terminal_capture_loss": 0,
+          "loss_spans": {},
+          "status": "COMPLETE",
+          "retention": {
+            "retained_bytes": 79112864,
+            "retained_segments": 606,
+            "evicted_segments": 0,
+            "confirmed_through_ns": 121020000000,
+            "events": {
+              "authored-q4": {
+                "available_from_ns": 20000000,
+                "available_through_ns": 120020000000,
+                "end_ns": 120020000000,
+                "released": false,
+                "segments": [
+                  "segment_000000.mf4",
+                  "segment_000001.mf4",
+                  "segment_000002.mf4",
+                  "segment_000003.mf4",
+                  "segment_000004.mf4",
+                  "segment_000005.mf4",
+                  "segment_000006.mf4",
+                  "segment_000007.mf4",
+                  "segment_000008.mf4",
+                  "segment_000009.mf4",
+                  "segment_000010.mf4",
+                  "segment_000011.mf4",
+                  "segment_000012.mf4",
+                  "segment_000013.mf4",
+                  "segment_000014.mf4",
+                  "segment_000015.mf4",
+                  "segment_000016.mf4",
+                  "segment_000017.mf4",
+                  "segment_000018.mf4",
+                  "segment_000019.mf4",
+                  "segment_000020.mf4",
+                  "segment_000021.mf4",
+                  "segment_000022.mf4",
+                  "segment_000023.mf4",
+                  "segment_000024.mf4",
+                  "segment_000025.mf4",
+                  "segment_000026.mf4",
+                  "segment_000027.mf4",
+                  "segment_000028.mf4",
+                  "segment_000029.mf4",
+                  "segment_000030.mf4",
+                  "segment_000031.mf4",
+                  "segment_000032.mf4",
+                  "segment_000033.mf4",
+                  "segment_000034.mf4",
+                  "segment_000035.mf4",
+                  "segment_000036.mf4",
+                  "segment_000037.mf4",
+                  "segment_000038.mf4",
+                  "segment_000039.mf4",
+                  "segment_000040.mf4",
+                  "segment_000041.mf4",
+                  "segment_000042.mf4",
+                  "segment_000043.mf4",
+                  "segment_000044.mf4",
+                  "segment_000045.mf4",
+                  "segment_000046.mf4",
+                  "segment_000047.mf4",
+                  "segment_000048.mf4",
+                  "segment_000049.mf4",
+                  "segment_000050.mf4",
+                  "segment_000051.mf4",
+                  "segment_000052.mf4",
+                  "segment_000053.mf4",
+                  "segment_000054.mf4",
+                  "segment_000055.mf4",
+                  "segment_000056.mf4",
+                  "segment_000057.mf4",
+                  "segment_000058.mf4",
+                  "segment_000059.mf4",
+                  "segment_000060.mf4",
+                  "segment_000061.mf4",
+                  "segment_000062.mf4",
+                  "segment_000063.mf4",
+                  "segment_000064.mf4",
+                  "segment_000065.mf4",
+                  "segment_000066.mf4",
+                  "segment_000067.mf4",
+                  "segment_000068.mf4",
+                  "segment_000069.mf4",
+                  "segment_000070.mf4",
+                  "segment_000071.mf4",
+                  "segment_000072.mf4",
+                  "segment_000073.mf4",
+                  "segment_000074.mf4",
+                  "segment_000075.mf4",
+                  "segment_000076.mf4",
+                  "segment_000077.mf4",
+                  "segment_000078.mf4",
+                  "segment_000079.mf4",
+                  "segment_000080.mf4",
+                  "segment_000081.mf4",
+                  "segment_000082.mf4",
+                  "segment_000083.mf4",
+                  "segment_000084.mf4",
+                  "segment_000085.mf4",
+                  "segment_000086.mf4",
+                  "segment_000087.mf4",
+                  "segment_000088.mf4",
+                  "segment_000089.mf4",
+                  "segment_000090.mf4",
+                  "segment_000091.mf4",
+                  "segment_000092.mf4",
+                  "segment_000093.mf4",
+                  "segment_000094.mf4",
+                  "segment_000095.mf4",
+                  "segment_000096.mf4",
+                  "segment_000097.mf4",
+                  "segment_000098.mf4",
+                  "segment_000099.mf4",
+                  "segment_000100.mf4",
+                  "segment_000101.mf4",
+                  "segment_000102.mf4",
+                  "segment_000103.mf4",
+                  "segment_000104.mf4",
+                  "segment_000105.mf4",
+                  "segment_000106.mf4",
+                  "segment_000107.mf4",
+                  "segment_000108.mf4",
+                  "segment_000109.mf4",
+                  "segment_000110.mf4",
+                  "segment_000111.mf4",
+                  "segment_000112.mf4",
+                  "segment_000113.mf4",
+                  "segment_000114.mf4",
+                  "segment_000115.mf4",
+                  "segment_000116.mf4",
+                  "segment_000117.mf4",
+                  "segment_000118.mf4",
+                  "segment_000119.mf4",
+                  "segment_000120.mf4",
+                  "segment_000121.mf4",
+                  "segment_000122.mf4",
+                  "segment_000123.mf4",
+                  "segment_000124.mf4",
+                  "segment_000125.mf4",
+                  "segment_000126.mf4",
+                  "segment_000127.mf4",
+                  "segment_000128.mf4",
+                  "segment_000129.mf4",
+                  "segment_000130.mf4",
+                  "segment_000131.mf4",
+                  "segment_000132.mf4",
+                  "segment_000133.mf4",
+                  "segment_000134.mf4",
+                  "segment_000135.mf4",
+                  "segment_000136.mf4",
+                  "segment_000137.mf4",
+                  "segment_000138.mf4",
+                  "segment_000139.mf4",
+                  "segment_000140.mf4",
+                  "segment_000141.mf4",
+                  "segment_000142.mf4",
+                  "segment_000143.mf4",
+                  "segment_000144.mf4",
+                  "segment_000145.mf4",
+                  "segment_000146.mf4",
+                  "segment_000147.mf4",
+                  "segment_000148.mf4",
+                  "segment_000149.mf4",
+                  "segment_000150.mf4",
+                  "segment_000151.mf4",
+                  "segment_000152.mf4",
+                  "segment_000153.mf4",
+                  "segment_000154.mf4",
+                  "segment_000155.mf4",
+                  "segment_000156.mf4",
+                  "segment_000157.mf4",
+                  "segment_000158.mf4",
+                  "segment_000159.mf4",
+                  "segment_000160.mf4",
+                  "segment_000161.mf4",
+                  "segment_000162.mf4",
+                  "segment_000163.mf4",
+                  "segment_000164.mf4",
+                  "segment_000165.mf4",
+                  "segment_000166.mf4",
+                  "segment_000167.mf4",
+                  "segment_000168.mf4",
+                  "segment_000169.mf4",
+                  "segment_000170.mf4",
+                  "segment_000171.mf4",
+                  "segment_000172.mf4",
+                  "segment_000173.mf4",
+                  "segment_000174.mf4",
+                  "segment_000175.mf4",
+                  "segment_000176.mf4",
+                  "segment_000177.mf4",
+                  "segment_000178.mf4",
+                  "segment_000179.mf4",
+                  "segment_000180.mf4",
+                  "segment_000181.mf4",
+                  "segment_000182.mf4",
+                  "segment_000183.mf4",
+                  "segment_000184.mf4",
+                  "segment_000185.mf4",
+                  "segment_000186.mf4",
+                  "segment_000187.mf4",
+                  "segment_000188.mf4",
+                  "segment_000189.mf4",
+                  "segment_000190.mf4",
+                  "segment_000191.mf4",
+                  "segment_000192.mf4",
+                  "segment_000193.mf4",
+                  "segment_000194.mf4",
+                  "segment_000195.mf4",
+                  "segment_000196.mf4",
+                  "segment_000197.mf4",
+                  "segment_000198.mf4",
+                  "segment_000199.mf4",
+                  "segment_000200.mf4",
+                  "segment_000201.mf4",
+                  "segment_000202.mf4",
+                  "segment_000203.mf4",
+                  "segment_000204.mf4",
+                  "segment_000205.mf4",
+                  "segment_000206.mf4",
+                  "segment_000207.mf4",
+                  "segment_000208.mf4",
+                  "segment_000209.mf4",
+                  "segment_000210.mf4",
+                  "segment_000211.mf4",
+                  "segment_000212.mf4",
+                  "segment_000213.mf4",
+                  "segment_000214.mf4",
+                  "segment_000215.mf4",
+                  "segment_000216.mf4",
+                  "segment_000217.mf4",
+                  "segment_000218.mf4",
+                  "segment_000219.mf4",
+                  "segment_000220.mf4",
+                  "segment_000221.mf4",
+                  "segment_000222.mf4",
+                  "segment_000223.mf4",
+                  "segment_000224.mf4",
+                  "segment_000225.mf4",
+                  "segment_000226.mf4",
+                  "segment_000227.mf4",
+                  "segment_000228.mf4",
+                  "segment_000229.mf4",
+                  "segment_000230.mf4",
+                  "segment_000231.mf4",
+                  "segment_000232.mf4",
+                  "segment_000233.mf4",
+                  "segment_000234.mf4",
+                  "segment_000235.mf4",
+                  "segment_000236.mf4",
+                  "segment_000237.mf4",
+                  "segment_000238.mf4",
+                  "segment_000239.mf4",
+                  "segment_000240.mf4",
+                  "segment_000241.mf4",
+                  "segment_000242.mf4",
+                  "segment_000243.mf4",
+                  "segment_000244.mf4",
+                  "segment_000245.mf4",
+                  "segment_000246.mf4",
+                  "segment_000247.mf4",
+                  "segment_000248.mf4",
+                  "segment_000249.mf4",
+                  "segment_000250.mf4",
+                  "segment_000251.mf4",
+                  "segment_000252.mf4",
+                  "segment_000253.mf4",
+                  "segment_000254.mf4",
+                  "segment_000255.mf4",
+                  "segment_000256.mf4",
+                  "segment_000257.mf4",
+                  "segment_000258.mf4",
+                  "segment_000259.mf4",
+                  "segment_000260.mf4",
+                  "segment_000261.mf4",
+                  "segment_000262.mf4",
+                  "segment_000263.mf4",
+                  "segment_000264.mf4",
+                  "segment_000265.mf4",
+                  "segment_000266.mf4",
+                  "segment_000267.mf4",
+                  "segment_000268.mf4",
+                  "segment_000269.mf4",
+                  "segment_000270.mf4",
+                  "segment_000271.mf4",
+                  "segment_000272.mf4",
+                  "segment_000273.mf4",
+                  "segment_000274.mf4",
+                  "segment_000275.mf4",
+                  "segment_000276.mf4",
+                  "segment_000277.mf4",
+                  "segment_000278.mf4",
+                  "segment_000279.mf4",
+                  "segment_000280.mf4",
+                  "segment_000281.mf4",
+                  "segment_000282.mf4",
+                  "segment_000283.mf4",
+                  "segment_000284.mf4",
+                  "segment_000285.mf4",
+                  "segment_000286.mf4",
+                  "segment_000287.mf4",
+                  "segment_000288.mf4",
+                  "segment_000289.mf4",
+                  "segment_000290.mf4",
+                  "segment_000291.mf4",
+                  "segment_000292.mf4",
+                  "segment_000293.mf4",
+                  "segment_000294.mf4",
+                  "segment_000295.mf4",
+                  "segment_000296.mf4",
+                  "segment_000297.mf4",
+                  "segment_000298.mf4",
+                  "segment_000299.mf4",
+                  "segment_000300.mf4",
+                  "segment_000301.mf4",
+                  "segment_000302.mf4",
+                  "segment_000303.mf4",
+                  "segment_000304.mf4",
+                  "segment_000305.mf4",
+                  "segment_000306.mf4",
+                  "segment_000307.mf4",
+                  "segment_000308.mf4",
+                  "segment_000309.mf4",
+                  "segment_000310.mf4",
+                  "segment_000311.mf4",
+                  "segment_000312.mf4",
+                  "segment_000313.mf4",
+                  "segment_000314.mf4",
+                  "segment_000315.mf4",
+                  "segment_000316.mf4",
+                  "segment_000317.mf4",
+                  "segment_000318.mf4",
+                  "segment_000319.mf4",
+                  "segment_000320.mf4",
+                  "segment_000321.mf4",
+                  "segment_000322.mf4",
+                  "segment_000323.mf4",
+                  "segment_000324.mf4",
+                  "segment_000325.mf4",
+                  "segment_000326.mf4",
+                  "segment_000327.mf4",
+                  "segment_000328.mf4",
+                  "segment_000329.mf4",
+                  "segment_000330.mf4",
+                  "segment_000331.mf4",
+                  "segment_000332.mf4",
+                  "segment_000333.mf4",
+                  "segment_000334.mf4",
+                  "segment_000335.mf4",
+                  "segment_000336.mf4",
+                  "segment_000337.mf4",
+                  "segment_000338.mf4",
+                  "segment_000339.mf4",
+                  "segment_000340.mf4",
+                  "segment_000341.mf4",
+                  "segment_000342.mf4",
+                  "segment_000343.mf4",
+                  "segment_000344.mf4",
+                  "segment_000345.mf4",
+                  "segment_000346.mf4",
+                  "segment_000347.mf4",
+                  "segment_000348.mf4",
+                  "segment_000349.mf4",
+                  "segment_000350.mf4",
+                  "segment_000351.mf4",
+                  "segment_000352.mf4",
+                  "segment_000353.mf4",
+                  "segment_000354.mf4",
+                  "segment_000355.mf4",
+                  "segment_000356.mf4",
+                  "segment_000357.mf4",
+                  "segment_000358.mf4",
+                  "segment_000359.mf4",
+                  "segment_000360.mf4",
+                  "segment_000361.mf4",
+                  "segment_000362.mf4",
+                  "segment_000363.mf4",
+                  "segment_000364.mf4",
+                  "segment_000365.mf4",
+                  "segment_000366.mf4",
+                  "segment_000367.mf4",
+                  "segment_000368.mf4",
+                  "segment_000369.mf4",
+                  "segment_000370.mf4",
+                  "segment_000371.mf4",
+                  "segment_000372.mf4",
+                  "segment_000373.mf4",
+                  "segment_000374.mf4",
+                  "segment_000375.mf4",
+                  "segment_000376.mf4",
+                  "segment_000377.mf4",
+                  "segment_000378.mf4",
+                  "segment_000379.mf4",
+                  "segment_000380.mf4",
+                  "segment_000381.mf4",
+                  "segment_000382.mf4",
+                  "segment_000383.mf4",
+                  "segment_000384.mf4",
+                  "segment_000385.mf4",
+                  "segment_000386.mf4",
+                  "segment_000387.mf4",
+                  "segment_000388.mf4",
+                  "segment_000389.mf4",
+                  "segment_000390.mf4",
+                  "segment_000391.mf4",
+                  "segment_000392.mf4",
+                  "segment_000393.mf4",
+                  "segment_000394.mf4",
+                  "segment_000395.mf4",
+                  "segment_000396.mf4",
+                  "segment_000397.mf4",
+                  "segment_000398.mf4",
+                  "segment_000399.mf4",
+                  "segment_000400.mf4",
+                  "segment_000401.mf4",
+                  "segment_000402.mf4",
+                  "segment_000403.mf4",
+                  "segment_000404.mf4",
+                  "segment_000405.mf4",
+                  "segment_000406.mf4",
+                  "segment_000407.mf4",
+                  "segment_000408.mf4",
+                  "segment_000409.mf4",
+                  "segment_000410.mf4",
+                  "segment_000411.mf4",
+                  "segment_000412.mf4",
+                  "segment_000413.mf4",
+                  "segment_000414.mf4",
+                  "segment_000415.mf4",
+                  "segment_000416.mf4",
+                  "segment_000417.mf4",
+                  "segment_000418.mf4",
+                  "segment_000419.mf4",
+                  "segment_000420.mf4",
+                  "segment_000421.mf4",
+                  "segment_000422.mf4",
+                  "segment_000423.mf4",
+                  "segment_000424.mf4",
+                  "segment_000425.mf4",
+                  "segment_000426.mf4",
+                  "segment_000427.mf4",
+                  "segment_000428.mf4",
+                  "segment_000429.mf4",
+                  "segment_000430.mf4",
+                  "segment_000431.mf4",
+                  "segment_000432.mf4",
+                  "segment_000433.mf4",
+                  "segment_000434.mf4",
+                  "segment_000435.mf4",
+                  "segment_000436.mf4",
+                  "segment_000437.mf4",
+                  "segment_000438.mf4",
+                  "segment_000439.mf4",
+                  "segment_000440.mf4",
+                  "segment_000441.mf4",
+                  "segment_000442.mf4",
+                  "segment_000443.mf4",
+                  "segment_000444.mf4",
+                  "segment_000445.mf4",
+                  "segment_000446.mf4",
+                  "segment_000447.mf4",
+                  "segment_000448.mf4",
+                  "segment_000449.mf4",
+                  "segment_000450.mf4",
+                  "segment_000451.mf4",
+                  "segment_000452.mf4",
+                  "segment_000453.mf4",
+                  "segment_000454.mf4",
+                  "segment_000455.mf4",
+                  "segment_000456.mf4",
+                  "segment_000457.mf4",
+                  "segment_000458.mf4",
+                  "segment_000459.mf4",
+                  "segment_000460.mf4",
+                  "segment_000461.mf4",
+                  "segment_000462.mf4",
+                  "segment_000463.mf4",
+                  "segment_000464.mf4",
+                  "segment_000465.mf4",
+                  "segment_000466.mf4",
+                  "segment_000467.mf4",
+                  "segment_000468.mf4",
+                  "segment_000469.mf4",
+                  "segment_000470.mf4",
+                  "segment_000471.mf4",
+                  "segment_000472.mf4",
+                  "segment_000473.mf4",
+                  "segment_000474.mf4",
+                  "segment_000475.mf4",
+                  "segment_000476.mf4",
+                  "segment_000477.mf4",
+                  "segment_000478.mf4",
+                  "segment_000479.mf4",
+                  "segment_000480.mf4",
+                  "segment_000481.mf4",
+                  "segment_000482.mf4",
+                  "segment_000483.mf4",
+                  "segment_000484.mf4",
+                  "segment_000485.mf4",
+                  "segment_000486.mf4",
+                  "segment_000487.mf4",
+                  "segment_000488.mf4",
+                  "segment_000489.mf4",
+                  "segment_000490.mf4",
+                  "segment_000491.mf4",
+                  "segment_000492.mf4",
+                  "segment_000493.mf4",
+                  "segment_000494.mf4",
+                  "segment_000495.mf4",
+                  "segment_000496.mf4",
+                  "segment_000497.mf4",
+                  "segment_000498.mf4",
+                  "segment_000499.mf4",
+                  "segment_000500.mf4",
+                  "segment_000501.mf4",
+                  "segment_000502.mf4",
+                  "segment_000503.mf4",
+                  "segment_000504.mf4",
+                  "segment_000505.mf4",
+                  "segment_000506.mf4",
+                  "segment_000507.mf4",
+                  "segment_000508.mf4",
+                  "segment_000509.mf4",
+                  "segment_000510.mf4",
+                  "segment_000511.mf4",
+                  "segment_000512.mf4",
+                  "segment_000513.mf4",
+                  "segment_000514.mf4",
+                  "segment_000515.mf4",
+                  "segment_000516.mf4",
+                  "segment_000517.mf4",
+                  "segment_000518.mf4",
+                  "segment_000519.mf4",
+                  "segment_000520.mf4",
+                  "segment_000521.mf4",
+                  "segment_000522.mf4",
+                  "segment_000523.mf4",
+                  "segment_000524.mf4",
+                  "segment_000525.mf4",
+                  "segment_000526.mf4",
+                  "segment_000527.mf4",
+                  "segment_000528.mf4",
+                  "segment_000529.mf4",
+                  "segment_000530.mf4",
+                  "segment_000531.mf4",
+                  "segment_000532.mf4",
+                  "segment_000533.mf4",
+                  "segment_000534.mf4",
+                  "segment_000535.mf4",
+                  "segment_000536.mf4",
+                  "segment_000537.mf4",
+                  "segment_000538.mf4",
+                  "segment_000539.mf4",
+                  "segment_000540.mf4",
+                  "segment_000541.mf4",
+                  "segment_000542.mf4",
+                  "segment_000543.mf4",
+                  "segment_000544.mf4",
+                  "segment_000545.mf4",
+                  "segment_000546.mf4",
+                  "segment_000547.mf4",
+                  "segment_000548.mf4",
+                  "segment_000549.mf4",
+                  "segment_000550.mf4",
+                  "segment_000551.mf4",
+                  "segment_000552.mf4",
+                  "segment_000553.mf4",
+                  "segment_000554.mf4",
+                  "segment_000555.mf4",
+                  "segment_000556.mf4",
+                  "segment_000557.mf4",
+                  "segment_000558.mf4",
+                  "segment_000559.mf4",
+                  "segment_000560.mf4",
+                  "segment_000561.mf4",
+                  "segment_000562.mf4",
+                  "segment_000563.mf4",
+                  "segment_000564.mf4",
+                  "segment_000565.mf4",
+                  "segment_000566.mf4",
+                  "segment_000567.mf4",
+                  "segment_000568.mf4",
+                  "segment_000569.mf4",
+                  "segment_000570.mf4",
+                  "segment_000571.mf4",
+                  "segment_000572.mf4",
+                  "segment_000573.mf4",
+                  "segment_000574.mf4",
+                  "segment_000575.mf4",
+                  "segment_000576.mf4",
+                  "segment_000577.mf4",
+                  "segment_000578.mf4",
+                  "segment_000579.mf4",
+                  "segment_000580.mf4",
+                  "segment_000581.mf4",
+                  "segment_000582.mf4",
+                  "segment_000583.mf4",
+                  "segment_000584.mf4",
+                  "segment_000585.mf4",
+                  "segment_000586.mf4",
+                  "segment_000587.mf4",
+                  "segment_000588.mf4",
+                  "segment_000589.mf4",
+                  "segment_000590.mf4",
+                  "segment_000591.mf4",
+                  "segment_000592.mf4",
+                  "segment_000593.mf4",
+                  "segment_000594.mf4",
+                  "segment_000595.mf4",
+                  "segment_000596.mf4",
+                  "segment_000597.mf4",
+                  "segment_000598.mf4",
+                  "segment_000599.mf4",
+                  "segment_000600.mf4"
+                ],
+                "start_ns": 20000000,
+                "status": "AVAILABLE",
+                "triggers_ns": [
+                  60020000000
+                ]
+              }
+            },
+            "artifact_bytes": 6400,
+            "artifact_budget_bytes": 2097152
+          },
+          "last_retention_operation": {
+            "operation": "trigger",
+            "event": "authored-q4",
+            "timestamp_ns": 60020000000,
+            "status": "COMMITTED"
+          }
+        },
+        "independent_readback": {
+          "native_rows": 54450,
+          "raw_rows": 139133,
+          "dataset_revisions": [
+            "b17c3c069914ac1444f115fe306520da4e679320b05be3541d027636aefbd9b1",
+            "d3926dfa23184e7c4ffcb2c851edaaf3f7815fbb81b9074c8e25e2610af34707"
+          ],
+          "all_raw_fields_match": true,
+          "all_native_fields_match": true
+        },
+        "live_diagnostics": {
+          "logical_ns": 121000000000,
+          "nodes": {
+            "1": {
+              "health": "RUNNING",
+              "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+              "tasks": {
+                "9": {
+                  "core": 0,
+                  "last_published_release": 6050,
+                  "last_commit": 6050
+                },
+                "10": {
+                  "core": 1,
+                  "last_published_release": 6050,
+                  "last_commit": 6050
+                },
+                "32": {
+                  "core": 0,
+                  "last_published_release": 6050,
+                  "last_commit": 6050
+                }
+              }
+            },
+            "2": {
+              "health": "RUNNING",
+              "boot": "216a33e9ae043d237c5277b87c27dec1",
+              "tasks": {
+                "11": {
+                  "core": 2,
+                  "last_published_release": 3025,
+                  "last_commit": 3025
+                },
+                "12": {
+                  "core": 3,
+                  "last_published_release": 3025,
+                  "last_commit": 3025
+                }
+              }
+            }
+          },
+          "can": [
+            {
+              "bus": 0,
+              "off": false,
+              "depth": 8,
+              "queued": 2,
+              "transmitting": false,
+              "high_water": 3,
+              "outcomes": {
+                "QUEUED": 42345,
+                "SENT": 42343,
+                "RX_DELIVERED": 42343
+              },
+              "occupied_ns": 5716305000,
+              "utilization_ppm": 47242
+            },
+            {
+              "bus": 1,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 30250,
+                "SENT": 30250,
+                "RX_DELIVERED": 30250
+              },
+              "occupied_ns": 4083875000,
+              "utilization_ppm": 33751
+            },
+            {
+              "bus": 2,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 33269,
+                "SENT": 33269,
+                "RX_DELIVERED": 33269
+              },
+              "occupied_ns": 6986558750,
+              "utilization_ppm": 57740
+            },
+            {
+              "bus": 3,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 33269,
+                "SENT": 33269,
+                "RX_DELIVERED": 33269
+              },
+              "occupied_ns": 8974838750,
+              "utilization_ppm": 74172
+            }
+          ],
+          "transport_outcomes": {
+            "peer_snapshot_sent": 2,
+            "peer_hello": 2,
+            "peer_synchronized": 2,
+            "peer_update": 9074
+          },
+          "recording": {
+            "open": true,
+            "fault": false,
+            "committed_segments": 604,
+            "queue_peak": 1,
+            "queue_depth": 0,
+            "queue_capacity": 10,
+            "committed_bytes": 78976912,
+            "committed_bytes_per_logical_second": 652809,
+            "retention_capacity_bytes": 1073741824,
+            "retained_bytes": 78976912,
+            "dropped_windows": 0,
+            "dropped_raw": 0,
+            "failed_windows": 0,
+            "failed_raw": 0
+          },
+          "calibration": {
+            "active_dataset": "b17c3c069914ac1444f115fe306520da4e679320b05be3541d027636aefbd9b1",
+            "fault": false,
+            "pending": null,
+            "outcome": null,
+            "scheduled_boundary_ns": null
+          },
+          "deployment": null
+        },
+        "observation_rates_per_second": {
+          "logical_ns": {
+            "recorder_observations_offered": 450.0,
+            "recorder_observations_admitted": 450.0,
+            "authored_output_observations_processed": 200.0,
+            "recorder_observations_committed": 450.0,
+            "recorder_observations_independently_verified": 450.0
+          },
+          "wall_ns": {
+            "recorder_observations_offered": 3035.0941987395604,
+            "recorder_observations_admitted": 3035.0941987395604,
+            "authored_output_observations_processed": 1348.9307549953603,
+            "recorder_observations_committed": 3035.0941987395604,
+            "recorder_observations_independently_verified": 3035.0941987395604
+          }
+        },
+        "qualification_sha256": "930691494a89d99899792c0a45c79bf52688711634bb6f1a312826c1a9b1253b"
+      },
+      "fast": {
+        "source": "2562eefdd0f5a044817664928dbf8601723eb9ea",
+        "profile": "Q4",
+        "mode": "paced",
+        "fault_outcomes": {},
+        "logical_ns": 4000000000,
+        "wall_ns": 4015010448,
+        "owner_cadence_ns": 500000,
+        "extra_native_outputs": 30,
+        "authored_logging_selection_count": 35,
+        "native_rx_delivered": {
+          "2": 1000,
+          "3": 1000,
+          "0": 1000,
+          "1": 1000
+        },
+        "native_rx_views_verified": {
+          "0": 199,
+          "1": 398,
+          "3": 99,
+          "2": 99
+        },
+        "observations_writer_admitted": 15600,
+        "native_task_samples": {
+          "9": 6200,
+          "10": 200,
+          "32": 8000,
+          "11": 100,
+          "12": 100
+        },
+        "native_task_commits": {
+          "32": 8000,
+          "9": 200,
+          "10": 200,
+          "11": 100,
+          "12": 100
+        },
+        "native_samples_processed": 14600,
+        "expired_restbus_by_cause": {},
+        "independently_scanned_segments": 20,
+        "restbus_interval_ns": 4000000,
+        "offered_external": 4000,
+        "raw_frames_per_wall_second": 1096.6347552578025,
+        "native_observations_offered": 15600,
+        "peak_pacing_lateness_ns": 90590303,
+        "system_cpu_ns": 2050307344,
+        "rt_cpu_ticks": {
+          "1": 26,
+          "2": 11
+        },
+        "system_process_peak_rss_kib": 132784,
+        "rt_peak_sampled_rss_kib": {
+          "1": 2212,
+          "2": 2224
+        },
+        "cpu_ticks_per_second": 100,
+        "recording_filesystem": "tmpfs",
+        "drain_ns": 30152348,
+        "buses": [
+          {
+            "bus": 0,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 1200,
+              "SENT": 1200,
+              "RX_DELIVERED": 1200
+            },
+            "occupied_ns": 162000000,
+            "utilization_ppm": 40459
+          },
+          {
+            "bus": 1,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 1005,
+              "SENT": 1005,
+              "RX_DELIVERED": 1005
+            },
+            "occupied_ns": 135800000,
+            "utilization_ppm": 33916
+          },
+          {
+            "bus": 2,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 1099,
+              "SENT": 1099,
+              "RX_DELIVERED": 1099
+            },
+            "occupied_ns": 230927500,
+            "utilization_ppm": 57674
+          },
+          {
+            "bus": 3,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 1099,
+              "SENT": 1099,
+              "RX_DELIVERED": 1099
+            },
+            "occupied_ns": 296020000,
+            "utilization_ppm": 73931
+          }
+        ],
+        "bus_events": {
+          "ecu:QUEUED": 403,
+          "restbus:QUEUED": 4000,
+          "ecu:SENT": 403,
+          "restbus:SENT": 4000
+        },
+        "nodes": {
+          "1": {
+            "pid": 101055,
+            "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+            "cores": [
+              0,
+              1
+            ]
+          },
+          "2": {
+            "pid": 101056,
+            "boot": "216a33e9ae043d237c5277b87c27dec1",
+            "cores": [
+              2,
+              3
+            ]
+          }
+        },
+        "deployment": "92436e6c0bf9fc2e798d9bfadf8f1d24cd439952c789502f902d0a8aabe35365",
+        "measurement_and_telemetry_delivered_each": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 200,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 100,
+          "cdb8fade-9e28-515a-aa20-86df70909bb7": 200
+        },
+        "consumer_drops": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 0,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 0,
+          "cdb8fade-9e28-515a-aa20-86df70909bb7": 0
+        },
+        "recorded": {
+          "segments": 20,
+          "bytes_committed": 7425648,
+          "dropped_windows": 0,
+          "dropped_observations": 0,
+          "dropped_raw": 0,
+          "dropped_core": 0,
+          "failed_windows": 0,
+          "failed_observations": 0,
+          "failed_raw": 0,
+          "observed_queue_peak": 1,
+          "terminal_capture_loss": 0,
+          "loss_spans": {},
+          "status": "INCOMPLETE",
+          "retention": {
+            "retained_bytes": 7425648,
+            "retained_segments": 20,
+            "evicted_segments": 0,
+            "confirmed_through_ns": 4000000000,
+            "events": {
+              "authored-q4": {
+                "available_from_ns": 500000,
+                "available_through_ns": 4000000000,
+                "end_ns": 61000000000,
+                "released": false,
+                "segments": [
+                  "segment_000000.mf4",
+                  "segment_000001.mf4",
+                  "segment_000002.mf4",
+                  "segment_000003.mf4",
+                  "segment_000004.mf4",
+                  "segment_000005.mf4",
+                  "segment_000006.mf4",
+                  "segment_000007.mf4",
+                  "segment_000008.mf4",
+                  "segment_000009.mf4",
+                  "segment_000010.mf4",
+                  "segment_000011.mf4",
+                  "segment_000012.mf4",
+                  "segment_000013.mf4",
+                  "segment_000014.mf4",
+                  "segment_000015.mf4",
+                  "segment_000016.mf4",
+                  "segment_000017.mf4",
+                  "segment_000018.mf4",
+                  "segment_000019.mf4"
+                ],
+                "start_ns": -59000000000,
+                "status": "COLLECTING",
+                "triggers_ns": [
+                  1000000000
+                ]
+              }
+            },
+            "artifact_bytes": 16510,
+            "artifact_budget_bytes": 2097152
+          },
+          "last_retention_operation": {
+            "operation": "trigger",
+            "event": "authored-q4",
+            "timestamp_ns": 1000000000,
+            "status": "COMMITTED"
+          }
+        },
+        "independent_readback": {
+          "native_rows": 15600,
+          "raw_rows": 4403,
+          "dataset_revisions": [
+            "30de31b5245239fca99ba5b1e4fa784c12ba4e161998cd7db5c01bdcaf4ce7ff",
+            "8df914fa8daa1695dd603f3cfb62894c2796afb6308053839e05dd74a9ab8856"
+          ],
+          "all_raw_fields_match": true,
+          "all_native_fields_match": true
+        },
+        "live_diagnostics": {
+          "logical_ns": 4000000000,
+          "nodes": {
+            "1": {
+              "health": "RUNNING",
+              "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+              "tasks": {
+                "9": {
+                  "core": 0,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                },
+                "10": {
+                  "core": 1,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                },
+                "32": {
+                  "core": 0,
+                  "last_published_release": 8000,
+                  "last_commit": 8000
+                }
+              }
+            },
+            "2": {
+              "health": "RUNNING",
+              "boot": "216a33e9ae043d237c5277b87c27dec1",
+              "tasks": {
+                "11": {
+                  "core": 2,
+                  "last_published_release": 100,
+                  "last_commit": 100
+                },
+                "12": {
+                  "core": 3,
+                  "last_published_release": 100,
+                  "last_commit": 100
+                }
+              }
+            }
+          },
+          "can": [
+            {
+              "bus": 0,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 1200,
+                "SENT": 1200,
+                "RX_DELIVERED": 1200
+              },
+              "occupied_ns": 162000000,
+              "utilization_ppm": 40500
+            },
+            {
+              "bus": 1,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 1005,
+                "SENT": 1005,
+                "RX_DELIVERED": 1005
+              },
+              "occupied_ns": 135800000,
+              "utilization_ppm": 33950
+            },
+            {
+              "bus": 2,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 1099,
+                "SENT": 1099,
+                "RX_DELIVERED": 1099
+              },
+              "occupied_ns": 230927500,
+              "utilization_ppm": 57731
+            },
+            {
+              "bus": 3,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 1099,
+                "SENT": 1099,
+                "RX_DELIVERED": 1099
+              },
+              "occupied_ns": 296020000,
+              "utilization_ppm": 74005
+            }
+          ],
+          "transport_outcomes": {
+            "peer_snapshot_sent": 3,
+            "peer_hello": 3,
+            "peer_synchronized": 3,
+            "peer_update": 8299
+          },
+          "recording": {
+            "open": true,
+            "fault": false,
+            "committed_segments": 19,
+            "queue_peak": 1,
+            "queue_depth": 0,
+            "queue_capacity": 10,
+            "committed_bytes": 7054400,
+            "committed_bytes_per_logical_second": 1763820,
+            "retention_capacity_bytes": 1073741824,
+            "retained_bytes": 7054400,
+            "dropped_windows": 0,
+            "dropped_raw": 0,
+            "failed_windows": 0,
+            "failed_raw": 0
+          },
+          "calibration": {
+            "active_dataset": "30de31b5245239fca99ba5b1e4fa784c12ba4e161998cd7db5c01bdcaf4ce7ff",
+            "fault": false,
+            "pending": null,
+            "outcome": null,
+            "scheduled_boundary_ns": null
+          },
+          "deployment": null
+        },
+        "observation_rates_per_second": {
+          "logical_ns": {
+            "recorder_observations_offered": 3900.0,
+            "recorder_observations_admitted": 3900.0,
+            "authored_output_observations_processed": 3650.0,
+            "recorder_observations_committed": 3900.0,
+            "recorder_observations_independently_verified": 3900.0
+          },
+          "wall_ns": {
+            "recorder_observations_offered": 3885.4195280539902,
+            "recorder_observations_admitted": 3885.4195280539902,
+            "authored_output_observations_processed": 3636.354173691555,
+            "recorder_observations_committed": 3885.4195280539902,
+            "recorder_observations_independently_verified": 3885.4195280539902
+          }
+        },
+        "qualification_sha256": "d83ac1f045bfb563c284caeca96c2b4bf425800c8dacf8d68c704e6a2a8dfa84"
+      },
+      "arbitration": {
+        "source": "2562eefdd0f5a044817664928dbf8601723eb9ea",
+        "profile": "Q4",
+        "mode": "paced",
+        "fault_outcomes": {},
+        "logical_ns": 8000000000,
+        "wall_ns": 8000168363,
+        "owner_cadence_ns": 20000000,
+        "extra_native_outputs": 0,
+        "authored_logging_selection_count": 5,
+        "native_rx_delivered": {
+          "2": 10640,
+          "3": 10574,
+          "0": 10640,
+          "1": 10640
+        },
+        "native_rx_views_verified": {
+          "0": 399,
+          "1": 798,
+          "3": 199,
+          "2": 199
+        },
+        "observations_writer_admitted": 3600,
+        "native_task_samples": {
+          "9": 400,
+          "10": 400,
+          "32": 400,
+          "11": 200,
+          "12": 200
+        },
+        "native_task_commits": {
+          "32": 400,
+          "9": 400,
+          "10": 400,
+          "11": 200,
+          "12": 200
+        },
+        "native_samples_processed": 1600,
+        "expired_restbus_by_cause": {
+          "bus3:arbitration_or_bus_wait": 66
+        },
+        "independently_scanned_segments": 81,
+        "restbus_interval_ns": 750000,
+        "offered_external": 42560,
+        "raw_frames_per_wall_second": 5462.010049950245,
+        "native_observations_offered": 3600,
+        "peak_pacing_lateness_ns": 58240236,
+        "system_cpu_ns": 2891502949,
+        "rt_cpu_ticks": {
+          "1": 30,
+          "2": 16
+        },
+        "system_process_peak_rss_kib": 127068,
+        "rt_peak_sampled_rss_kib": {
+          "1": 2216,
+          "2": 2212
+        },
+        "cpu_ticks_per_second": 100,
+        "recording_filesystem": "tmpfs",
+        "drain_ns": 7539307,
+        "buses": [
+          {
+            "bus": 0,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 3,
+            "outcomes": {
+              "QUEUED": 11440,
+              "SENT": 11440,
+              "RX_DELIVERED": 11440
+            },
+            "occupied_ns": 1544400000,
+            "utilization_ppm": 192568
+          },
+          {
+            "bus": 1,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 10645,
+              "SENT": 10645,
+              "RX_DELIVERED": 10645
+            },
+            "occupied_ns": 1437200000,
+            "utilization_ppm": 179201
+          },
+          {
+            "bus": 2,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 10839,
+              "SENT": 10839,
+              "RX_DELIVERED": 10839
+            },
+            "occupied_ns": 2395127500,
+            "utilization_ppm": 298644
+          },
+          {
+            "bus": 3,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 10839,
+              "SENT": 10773,
+              "RX_DELIVERED": 10773,
+              "EXPIRED": 66
+            },
+            "occupied_ns": 2511202500,
+            "utilization_ppm": 313117
+          }
+        ],
+        "bus_events": {
+          "ecu:QUEUED": 1203,
+          "restbus:QUEUED": 42560,
+          "ecu:SENT": 1203,
+          "restbus:SENT": 42494,
+          "restbus:EXPIRED": 66
+        },
+        "nodes": {
+          "1": {
+            "pid": 102853,
+            "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+            "cores": [
+              0,
+              1
+            ]
+          },
+          "2": {
+            "pid": 102854,
+            "boot": "216a33e9ae043d237c5277b87c27dec1",
+            "cores": [
+              2,
+              3
+            ]
+          }
+        },
+        "deployment": "0a45708292815fe604895d6220b408deb64478a61f06b91f5839f35c49f57602",
+        "measurement_and_telemetry_delivered_each": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 400,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 200,
+          "cdb8fade-9e28-515a-aa20-86df70909bb7": 400
+        },
+        "consumer_drops": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 0,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 0,
+          "cdb8fade-9e28-515a-aa20-86df70909bb7": 0
+        },
+        "recorded": {
+          "segments": 81,
+          "bytes_committed": 13115896,
+          "dropped_windows": 0,
+          "dropped_observations": 0,
+          "dropped_raw": 0,
+          "dropped_core": 0,
+          "failed_windows": 0,
+          "failed_observations": 0,
+          "failed_raw": 0,
+          "observed_queue_peak": 1,
+          "terminal_capture_loss": 0,
+          "loss_spans": {},
+          "status": "INCOMPLETE",
+          "retention": {
+            "retained_bytes": 13115896,
+            "retained_segments": 81,
+            "evicted_segments": 0,
+            "confirmed_through_ns": 8020000000,
+            "events": {
+              "authored-q4": {
+                "available_from_ns": 20000000,
+                "available_through_ns": 8020000000,
+                "end_ns": 61000000000,
+                "released": false,
+                "segments": [
+                  "segment_000000.mf4",
+                  "segment_000001.mf4",
+                  "segment_000002.mf4",
+                  "segment_000003.mf4",
+                  "segment_000004.mf4",
+                  "segment_000005.mf4",
+                  "segment_000006.mf4",
+                  "segment_000007.mf4",
+                  "segment_000008.mf4",
+                  "segment_000009.mf4",
+                  "segment_000010.mf4",
+                  "segment_000011.mf4",
+                  "segment_000012.mf4",
+                  "segment_000013.mf4",
+                  "segment_000014.mf4",
+                  "segment_000015.mf4",
+                  "segment_000016.mf4",
+                  "segment_000017.mf4",
+                  "segment_000018.mf4",
+                  "segment_000019.mf4",
+                  "segment_000020.mf4",
+                  "segment_000021.mf4",
+                  "segment_000022.mf4",
+                  "segment_000023.mf4",
+                  "segment_000024.mf4",
+                  "segment_000025.mf4",
+                  "segment_000026.mf4",
+                  "segment_000027.mf4",
+                  "segment_000028.mf4",
+                  "segment_000029.mf4",
+                  "segment_000030.mf4",
+                  "segment_000031.mf4",
+                  "segment_000032.mf4",
+                  "segment_000033.mf4",
+                  "segment_000034.mf4",
+                  "segment_000035.mf4",
+                  "segment_000036.mf4",
+                  "segment_000037.mf4",
+                  "segment_000038.mf4",
+                  "segment_000039.mf4",
+                  "segment_000040.mf4",
+                  "segment_000041.mf4",
+                  "segment_000042.mf4",
+                  "segment_000043.mf4",
+                  "segment_000044.mf4",
+                  "segment_000045.mf4",
+                  "segment_000046.mf4",
+                  "segment_000047.mf4",
+                  "segment_000048.mf4",
+                  "segment_000049.mf4",
+                  "segment_000050.mf4",
+                  "segment_000051.mf4",
+                  "segment_000052.mf4",
+                  "segment_000053.mf4",
+                  "segment_000054.mf4",
+                  "segment_000055.mf4",
+                  "segment_000056.mf4",
+                  "segment_000057.mf4",
+                  "segment_000058.mf4",
+                  "segment_000059.mf4",
+                  "segment_000060.mf4",
+                  "segment_000061.mf4",
+                  "segment_000062.mf4",
+                  "segment_000063.mf4",
+                  "segment_000064.mf4",
+                  "segment_000065.mf4",
+                  "segment_000066.mf4",
+                  "segment_000067.mf4",
+                  "segment_000068.mf4",
+                  "segment_000069.mf4",
+                  "segment_000070.mf4",
+                  "segment_000071.mf4",
+                  "segment_000072.mf4",
+                  "segment_000073.mf4",
+                  "segment_000074.mf4",
+                  "segment_000075.mf4",
+                  "segment_000076.mf4",
+                  "segment_000077.mf4",
+                  "segment_000078.mf4",
+                  "segment_000079.mf4",
+                  "segment_000080.mf4"
+                ],
+                "start_ns": -59000000000,
+                "status": "COLLECTING",
+                "triggers_ns": [
+                  1000000000
+                ]
+              }
+            },
+            "artifact_bytes": 6400,
+            "artifact_budget_bytes": 2097152
+          },
+          "last_retention_operation": {
+            "operation": "trigger",
+            "event": "authored-q4",
+            "timestamp_ns": 1000000000,
+            "status": "COMMITTED"
+          }
+        },
+        "independent_readback": {
+          "native_rows": 3600,
+          "raw_rows": 43697,
+          "dataset_revisions": [
+            "b17c3c069914ac1444f115fe306520da4e679320b05be3541d027636aefbd9b1",
+            "d3926dfa23184e7c4ffcb2c851edaaf3f7815fbb81b9074c8e25e2610af34707"
+          ],
+          "all_raw_fields_match": true,
+          "all_native_fields_match": true
+        },
+        "live_diagnostics": {
+          "logical_ns": 8000000000,
+          "nodes": {
+            "1": {
+              "health": "RUNNING",
+              "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+              "tasks": {
+                "9": {
+                  "core": 0,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                },
+                "10": {
+                  "core": 1,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                },
+                "32": {
+                  "core": 0,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                }
+              }
+            },
+            "2": {
+              "health": "RUNNING",
+              "boot": "216a33e9ae043d237c5277b87c27dec1",
+              "tasks": {
+                "11": {
+                  "core": 2,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                },
+                "12": {
+                  "core": 3,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                }
+              }
+            }
+          },
+          "can": [
+            {
+              "bus": 0,
+              "off": false,
+              "depth": 8,
+              "queued": 2,
+              "transmitting": false,
+              "high_water": 3,
+              "outcomes": {
+                "QUEUED": 11440,
+                "SENT": 11438,
+                "RX_DELIVERED": 11438
+              },
+              "occupied_ns": 1544130000,
+              "utilization_ppm": 193016
+            },
+            {
+              "bus": 1,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 10645,
+                "SENT": 10645,
+                "RX_DELIVERED": 10645
+              },
+              "occupied_ns": 1437200000,
+              "utilization_ppm": 179650
+            },
+            {
+              "bus": 2,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 10839,
+                "SENT": 10839,
+                "RX_DELIVERED": 10839
+              },
+              "occupied_ns": 2395127500,
+              "utilization_ppm": 299390
+            },
+            {
+              "bus": 3,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 10839,
+                "SENT": 10773,
+                "RX_DELIVERED": 10773,
+                "EXPIRED": 66
+              },
+              "occupied_ns": 2511202500,
+              "utilization_ppm": 313900
+            }
+          ],
+          "transport_outcomes": {
+            "peer_snapshot_sent": 2,
+            "peer_hello": 2,
+            "peer_synchronized": 2,
+            "peer_update": 599
+          },
+          "recording": {
+            "open": true,
+            "fault": false,
+            "committed_segments": 79,
+            "queue_peak": 1,
+            "queue_depth": 0,
+            "queue_capacity": 10,
+            "committed_bytes": 12947184,
+            "committed_bytes_per_logical_second": 1622454,
+            "retention_capacity_bytes": 1073741824,
+            "retained_bytes": 12947184,
+            "dropped_windows": 0,
+            "dropped_raw": 0,
+            "failed_windows": 0,
+            "failed_raw": 0
+          },
+          "calibration": {
+            "active_dataset": "b17c3c069914ac1444f115fe306520da4e679320b05be3541d027636aefbd9b1",
+            "fault": false,
+            "pending": null,
+            "outcome": null,
+            "scheduled_boundary_ns": null
+          },
+          "deployment": null
+        },
+        "observation_rates_per_second": {
+          "logical_ns": {
+            "recorder_observations_offered": 450.0,
+            "recorder_observations_admitted": 450.0,
+            "authored_output_observations_processed": 200.0,
+            "recorder_observations_committed": 450.0,
+            "recorder_observations_independently_verified": 450.0
+          },
+          "wall_ns": {
+            "recorder_observations_offered": 449.9905297805543,
+            "recorder_observations_admitted": 449.9905297805543,
+            "authored_output_observations_processed": 199.9957910135797,
+            "recorder_observations_committed": 449.9905297805543,
+            "recorder_observations_independently_verified": 449.9905297805543
+          }
+        },
+        "qualification_sha256": "f3e5f5eae5a33b8cb1c3d044f96f248b9cbce52760e150cad3894beede2c5a86"
+      },
+      "tight": {
+        "source": "2562eefdd0f5a044817664928dbf8601723eb9ea",
+        "profile": "Q4",
+        "mode": "logical",
+        "fault_outcomes": {},
+        "logical_ns": 8000000000,
+        "wall_ns": 5165141804,
+        "owner_cadence_ns": 20000000,
+        "extra_native_outputs": 0,
+        "authored_logging_selection_count": 5,
+        "native_rx_delivered": {
+          "1": 44328,
+          "0": 43801
+        },
+        "native_rx_views_verified": {
+          "0": 399,
+          "1": 798
+        },
+        "observations_writer_admitted": 3600,
+        "native_task_samples": {
+          "9": 400,
+          "10": 400,
+          "32": 400,
+          "11": 200,
+          "12": 200
+        },
+        "native_task_commits": {
+          "32": 400,
+          "9": 400,
+          "10": 400,
+          "11": 200,
+          "12": 200
+        },
+        "native_samples_processed": 1600,
+        "expired_restbus_by_cause": {
+          "bus2:insufficient_at_enqueue": 44334,
+          "bus3:insufficient_at_enqueue": 44334,
+          "bus0:arbitration_or_bus_wait": 532,
+          "bus1:arbitration_or_bus_wait": 5
+        },
+        "independently_scanned_segments": 81,
+        "restbus_interval_ns": 180000,
+        "offered_external": 177336,
+        "raw_frames_per_wall_second": 17295.556131840905,
+        "native_observations_offered": 3600,
+        "peak_pacing_lateness_ns": 0,
+        "system_cpu_ns": 4572005207,
+        "rt_cpu_ticks": {
+          "1": 56,
+          "2": 3
+        },
+        "system_process_peak_rss_kib": 127616,
+        "rt_peak_sampled_rss_kib": {
+          "1": 2216,
+          "2": 2212
+        },
+        "cpu_ticks_per_second": 100,
+        "recording_filesystem": "tmpfs",
+        "drain_ns": 6451969,
+        "buses": [
+          {
+            "bus": 0,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 3,
+            "outcomes": {
+              "QUEUED": 45134,
+              "SENT": 44602,
+              "RX_DELIVERED": 44602,
+              "EXPIRED": 532
+            },
+            "occupied_ns": 6021270000,
+            "utilization_ppm": 750781
+          },
+          {
+            "bus": 1,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 44339,
+              "SENT": 44334,
+              "RX_DELIVERED": 44334,
+              "EXPIRED": 5
+            },
+            "occupied_ns": 5985215000,
+            "utilization_ppm": 746286
+          },
+          {
+            "bus": 2,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 1,
+            "outcomes": {
+              "EXPIRED": 44334,
+              "QUEUED": 199,
+              "SENT": 199,
+              "RX_DELIVERED": 199
+            },
+            "occupied_ns": 14427500,
+            "utilization_ppm": 1798
+          },
+          {
+            "bus": 3,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 1,
+            "outcomes": {
+              "EXPIRED": 44334,
+              "QUEUED": 199,
+              "SENT": 199,
+              "RX_DELIVERED": 199
+            },
+            "occupied_ns": 145270000,
+            "utilization_ppm": 18113
+          }
+        ],
+        "bus_events": {
+          "ecu:QUEUED": 1203,
+          "restbus:QUEUED": 88668,
+          "restbus:EXPIRED": 89205,
+          "ecu:SENT": 1203,
+          "restbus:SENT": 88131
+        },
+        "nodes": {
+          "1": {
+            "pid": 105134,
+            "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+            "cores": [
+              0,
+              1
+            ]
+          },
+          "2": {
+            "pid": 105135,
+            "boot": "216a33e9ae043d237c5277b87c27dec1",
+            "cores": [
+              2,
+              3
+            ]
+          }
+        },
+        "deployment": "0a45708292815fe604895d6220b408deb64478a61f06b91f5839f35c49f57602",
+        "measurement_and_telemetry_delivered_each": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 400,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 200,
+          "cdb8fade-9e28-515a-aa20-86df70909bb7": 400
+        },
+        "consumer_drops": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 0,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 0,
+          "cdb8fade-9e28-515a-aa20-86df70909bb7": 0
+        },
+        "recorded": {
+          "segments": 81,
+          "bytes_committed": 18957432,
+          "dropped_windows": 0,
+          "dropped_observations": 0,
+          "dropped_raw": 0,
+          "dropped_core": 0,
+          "failed_windows": 0,
+          "failed_observations": 0,
+          "failed_raw": 0,
+          "observed_queue_peak": 1,
+          "terminal_capture_loss": 0,
+          "loss_spans": {},
+          "status": "INCOMPLETE",
+          "retention": {
+            "retained_bytes": 18957432,
+            "retained_segments": 81,
+            "evicted_segments": 0,
+            "confirmed_through_ns": 8020000000,
+            "events": {
+              "authored-q4": {
+                "available_from_ns": 20000000,
+                "available_through_ns": 8020000000,
+                "end_ns": 61000000000,
+                "released": false,
+                "segments": [
+                  "segment_000000.mf4",
+                  "segment_000001.mf4",
+                  "segment_000002.mf4",
+                  "segment_000003.mf4",
+                  "segment_000004.mf4",
+                  "segment_000005.mf4",
+                  "segment_000006.mf4",
+                  "segment_000007.mf4",
+                  "segment_000008.mf4",
+                  "segment_000009.mf4",
+                  "segment_000010.mf4",
+                  "segment_000011.mf4",
+                  "segment_000012.mf4",
+                  "segment_000013.mf4",
+                  "segment_000014.mf4",
+                  "segment_000015.mf4",
+                  "segment_000016.mf4",
+                  "segment_000017.mf4",
+                  "segment_000018.mf4",
+                  "segment_000019.mf4",
+                  "segment_000020.mf4",
+                  "segment_000021.mf4",
+                  "segment_000022.mf4",
+                  "segment_000023.mf4",
+                  "segment_000024.mf4",
+                  "segment_000025.mf4",
+                  "segment_000026.mf4",
+                  "segment_000027.mf4",
+                  "segment_000028.mf4",
+                  "segment_000029.mf4",
+                  "segment_000030.mf4",
+                  "segment_000031.mf4",
+                  "segment_000032.mf4",
+                  "segment_000033.mf4",
+                  "segment_000034.mf4",
+                  "segment_000035.mf4",
+                  "segment_000036.mf4",
+                  "segment_000037.mf4",
+                  "segment_000038.mf4",
+                  "segment_000039.mf4",
+                  "segment_000040.mf4",
+                  "segment_000041.mf4",
+                  "segment_000042.mf4",
+                  "segment_000043.mf4",
+                  "segment_000044.mf4",
+                  "segment_000045.mf4",
+                  "segment_000046.mf4",
+                  "segment_000047.mf4",
+                  "segment_000048.mf4",
+                  "segment_000049.mf4",
+                  "segment_000050.mf4",
+                  "segment_000051.mf4",
+                  "segment_000052.mf4",
+                  "segment_000053.mf4",
+                  "segment_000054.mf4",
+                  "segment_000055.mf4",
+                  "segment_000056.mf4",
+                  "segment_000057.mf4",
+                  "segment_000058.mf4",
+                  "segment_000059.mf4",
+                  "segment_000060.mf4",
+                  "segment_000061.mf4",
+                  "segment_000062.mf4",
+                  "segment_000063.mf4",
+                  "segment_000064.mf4",
+                  "segment_000065.mf4",
+                  "segment_000066.mf4",
+                  "segment_000067.mf4",
+                  "segment_000068.mf4",
+                  "segment_000069.mf4",
+                  "segment_000070.mf4",
+                  "segment_000071.mf4",
+                  "segment_000072.mf4",
+                  "segment_000073.mf4",
+                  "segment_000074.mf4",
+                  "segment_000075.mf4",
+                  "segment_000076.mf4",
+                  "segment_000077.mf4",
+                  "segment_000078.mf4",
+                  "segment_000079.mf4",
+                  "segment_000080.mf4"
+                ],
+                "start_ns": -59000000000,
+                "status": "COLLECTING",
+                "triggers_ns": [
+                  1000000000
+                ]
+              }
+            },
+            "artifact_bytes": 6400,
+            "artifact_budget_bytes": 2097152
+          },
+          "last_retention_operation": {
+            "operation": "trigger",
+            "event": "authored-q4",
+            "timestamp_ns": 1000000000,
+            "status": "COMMITTED"
+          }
+        },
+        "independent_readback": {
+          "native_rows": 3600,
+          "raw_rows": 89334,
+          "dataset_revisions": [
+            "b17c3c069914ac1444f115fe306520da4e679320b05be3541d027636aefbd9b1",
+            "d3926dfa23184e7c4ffcb2c851edaaf3f7815fbb81b9074c8e25e2610af34707"
+          ],
+          "all_raw_fields_match": true,
+          "all_native_fields_match": true
+        },
+        "live_diagnostics": {
+          "logical_ns": 8000000000,
+          "nodes": {
+            "1": {
+              "health": "RUNNING",
+              "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+              "tasks": {
+                "9": {
+                  "core": 0,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                },
+                "10": {
+                  "core": 1,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                },
+                "32": {
+                  "core": 0,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                }
+              }
+            },
+            "2": {
+              "health": "RUNNING",
+              "boot": "216a33e9ae043d237c5277b87c27dec1",
+              "tasks": {
+                "11": {
+                  "core": 2,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                },
+                "12": {
+                  "core": 3,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                }
+              }
+            }
+          },
+          "can": [
+            {
+              "bus": 0,
+              "off": false,
+              "depth": 8,
+              "queued": 2,
+              "transmitting": true,
+              "high_water": 3,
+              "outcomes": {
+                "QUEUED": 45134,
+                "SENT": 44599,
+                "RX_DELIVERED": 44599,
+                "EXPIRED": 532
+              },
+              "occupied_ns": 6020924999,
+              "utilization_ppm": 752615
+            },
+            {
+              "bus": 1,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": true,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 44339,
+                "SENT": 44333,
+                "RX_DELIVERED": 44333,
+                "EXPIRED": 5
+              },
+              "occupied_ns": 5985139999,
+              "utilization_ppm": 748142
+            },
+            {
+              "bus": 2,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 1,
+              "outcomes": {
+                "EXPIRED": 44334,
+                "QUEUED": 199,
+                "SENT": 199,
+                "RX_DELIVERED": 199
+              },
+              "occupied_ns": 14427500,
+              "utilization_ppm": 1803
+            },
+            {
+              "bus": 3,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 1,
+              "outcomes": {
+                "EXPIRED": 44334,
+                "QUEUED": 199,
+                "SENT": 199,
+                "RX_DELIVERED": 199
+              },
+              "occupied_ns": 145270000,
+              "utilization_ppm": 18158
+            }
+          ],
+          "transport_outcomes": {
+            "peer_snapshot_sent": 2,
+            "peer_hello": 2,
+            "peer_synchronized": 2,
+            "peer_update": 599
+          },
+          "recording": {
+            "open": true,
+            "fault": false,
+            "committed_segments": 79,
+            "queue_peak": 1,
+            "queue_depth": 0,
+            "queue_capacity": 10,
+            "committed_bytes": 18715376,
+            "committed_bytes_per_logical_second": 2345285,
+            "retention_capacity_bytes": 1073741824,
+            "retained_bytes": 18715376,
+            "dropped_windows": 0,
+            "dropped_raw": 0,
+            "failed_windows": 0,
+            "failed_raw": 0
+          },
+          "calibration": {
+            "active_dataset": "b17c3c069914ac1444f115fe306520da4e679320b05be3541d027636aefbd9b1",
+            "fault": false,
+            "pending": null,
+            "outcome": null,
+            "scheduled_boundary_ns": null
+          },
+          "deployment": null
+        },
+        "observation_rates_per_second": {
+          "logical_ns": {
+            "recorder_observations_offered": 450.0,
+            "recorder_observations_admitted": 450.0,
+            "authored_output_observations_processed": 200.0,
+            "recorder_observations_committed": 450.0,
+            "recorder_observations_independently_verified": 450.0
+          },
+          "wall_ns": {
+            "recorder_observations_offered": 696.9798965077939,
+            "recorder_observations_admitted": 696.9798965077939,
+            "authored_output_observations_processed": 309.76884289235284,
+            "recorder_observations_committed": 696.9798965077939,
+            "recorder_observations_independently_verified": 696.9798965077939
+          }
+        },
+        "qualification_sha256": "f669dd94e23bb8cb76a9f07fc36a5592d01fe270fcef2990d4f0492d7dd0d952"
+      },
+      "faults": {
+        "source": "2562eefdd0f5a044817664928dbf8601723eb9ea",
+        "profile": "Q4",
+        "mode": "logical",
+        "fault_outcomes": {
+          "rt_b_invalid_while_partitioned": 5,
+          "telemetry_delivered_without_measurement": 50,
+          "rt_b_valid_after_rejoin": 55,
+          "measurement_reconnected": 1,
+          "rt_a_valid_after_storage_error": 81
+        },
+        "logical_ns": 4000000000,
+        "wall_ns": 446327846,
+        "owner_cadence_ns": 20000000,
+        "extra_native_outputs": 0,
+        "authored_logging_selection_count": 5,
+        "native_rx_delivered": {
+          "2": 995,
+          "3": 995,
+          "0": 995,
+          "1": 995
+        },
+        "native_rx_views_verified": {
+          "0": 199,
+          "1": 398,
+          "3": 99,
+          "2": 99
+        },
+        "observations_writer_admitted": 1800,
+        "native_task_samples": {
+          "9": 200,
+          "10": 200,
+          "32": 200,
+          "11": 100,
+          "12": 100
+        },
+        "native_task_commits": {
+          "32": 200,
+          "9": 200,
+          "10": 200,
+          "11": 100,
+          "12": 100
+        },
+        "native_samples_processed": 800,
+        "expired_restbus_by_cause": {},
+        "independently_scanned_segments": 10,
+        "restbus_interval_ns": 4000000,
+        "offered_external": 3980,
+        "raw_frames_per_wall_second": 10250.31272639888,
+        "native_observations_offered": 1800,
+        "peak_pacing_lateness_ns": 0,
+        "system_cpu_ns": 371674796,
+        "rt_cpu_ticks": {
+          "1": 3,
+          "2": 3
+        },
+        "system_process_peak_rss_kib": 126296,
+        "rt_peak_sampled_rss_kib": {
+          "1": 2216,
+          "2": 2204
+        },
+        "cpu_ticks_per_second": 100,
+        "recording_filesystem": "tmpfs",
+        "drain_ns": 610497,
+        "buses": [
+          {
+            "bus": 0,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 3,
+            "outcomes": {
+              "QUEUED": 1395,
+              "SENT": 1395,
+              "RX_DELIVERED": 1395
+            },
+            "occupied_ns": 188325000,
+            "utilization_ppm": 46847
+          },
+          {
+            "bus": 1,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 1002,
+              "SENT": 1002,
+              "RX_DELIVERED": 1002
+            },
+            "occupied_ns": 135445000,
+            "utilization_ppm": 33692
+          },
+          {
+            "bus": 2,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 1089,
+              "SENT": 1089,
+              "RX_DELIVERED": 1089
+            },
+            "occupied_ns": 229446250,
+            "utilization_ppm": 57076
+          },
+          {
+            "bus": 3,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 1089,
+              "SENT": 1089,
+              "RX_DELIVERED": 1089
+            },
+            "occupied_ns": 291251250,
+            "utilization_ppm": 72450
+          }
+        ],
+        "bus_events": {
+          "ecu:QUEUED": 595,
+          "restbus:QUEUED": 3980,
+          "ecu:SENT": 595,
+          "restbus:SENT": 3980
+        },
+        "nodes": {
+          "1": {
+            "pid": 107429,
+            "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+            "cores": [
+              0,
+              1
+            ]
+          },
+          "2": {
+            "pid": 107430,
+            "boot": "216a33e9ae043d237c5277b87c27dec1",
+            "cores": [
+              2,
+              3
+            ]
+          }
+        },
+        "deployment": "0a45708292815fe604895d6220b408deb64478a61f06b91f5839f35c49f57602",
+        "measurement_and_telemetry_delivered_each": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 180,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 90,
+          "cdb8fade-9e28-515a-aa20-86df70909bb7": 180
+        },
+        "consumer_drops": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 0,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 0,
+          "cdb8fade-9e28-515a-aa20-86df70909bb7": 0
+        },
+        "recorded": {
+          "segments": 10,
+          "bytes_committed": 1304320,
+          "dropped_windows": 0,
+          "dropped_observations": 0,
+          "dropped_raw": 0,
+          "dropped_core": 0,
+          "failed_windows": 11,
+          "failed_observations": 900,
+          "failed_raw": 2303,
+          "observed_queue_peak": 1,
+          "terminal_capture_loss": 0,
+          "loss_spans": {
+            "writer": {
+              "first_ns": 2020000000,
+              "last_ns": 4020000000,
+              "windows": 11
+            }
+          },
+          "status": "INCOMPLETE",
+          "error": "[Errno 28] injected capacity exhaustion before manifest commitment",
+          "retention": {
+            "retained_bytes": 1304320,
+            "retained_segments": 10,
+            "evicted_segments": 0,
+            "confirmed_through_ns": 2000000000,
+            "events": {
+              "authored-q4": {
+                "available_from_ns": 20000000,
+                "available_through_ns": 2000000000,
+                "end_ns": 61000000000,
+                "released": false,
+                "segments": [
+                  "segment_000000.mf4",
+                  "segment_000001.mf4",
+                  "segment_000002.mf4",
+                  "segment_000003.mf4",
+                  "segment_000004.mf4",
+                  "segment_000005.mf4",
+                  "segment_000006.mf4",
+                  "segment_000007.mf4",
+                  "segment_000008.mf4",
+                  "segment_000009.mf4"
+                ],
+                "start_ns": -59000000000,
+                "status": "COLLECTING",
+                "triggers_ns": [
+                  1000000000
+                ]
+              }
+            },
+            "artifact_bytes": 6400,
+            "artifact_budget_bytes": 2097152
+          },
+          "last_retention_operation": {
+            "operation": "trigger",
+            "event": "authored-q4",
+            "timestamp_ns": 1000000000,
+            "status": "COMMITTED"
+          }
+        },
+        "independent_readback": {
+          "native_rows": 900,
+          "raw_rows": 2272,
+          "dataset_revisions": [
+            "b17c3c069914ac1444f115fe306520da4e679320b05be3541d027636aefbd9b1",
+            "d3926dfa23184e7c4ffcb2c851edaaf3f7815fbb81b9074c8e25e2610af34707"
+          ],
+          "all_raw_fields_match": true,
+          "all_native_fields_match": true
+        },
+        "live_diagnostics": {
+          "logical_ns": 4000000000,
+          "nodes": {
+            "1": {
+              "health": "RUNNING",
+              "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+              "tasks": {
+                "9": {
+                  "core": 0,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                },
+                "10": {
+                  "core": 1,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                },
+                "32": {
+                  "core": 0,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                }
+              }
+            },
+            "2": {
+              "health": "RUNNING",
+              "boot": "216a33e9ae043d237c5277b87c27dec1",
+              "tasks": {
+                "11": {
+                  "core": 2,
+                  "last_published_release": 100,
+                  "last_commit": 100
+                },
+                "12": {
+                  "core": 3,
+                  "last_published_release": 100,
+                  "last_commit": 100
+                }
+              }
+            }
+          },
+          "can": [
+            {
+              "bus": 0,
+              "off": false,
+              "depth": 8,
+              "queued": 2,
+              "transmitting": false,
+              "high_water": 3,
+              "outcomes": {
+                "QUEUED": 1395,
+                "SENT": 1393,
+                "RX_DELIVERED": 1393
+              },
+              "occupied_ns": 188055000,
+              "utilization_ppm": 47013
+            },
+            {
+              "bus": 1,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 1002,
+                "SENT": 1002,
+                "RX_DELIVERED": 1002
+              },
+              "occupied_ns": 135445000,
+              "utilization_ppm": 33861
+            },
+            {
+              "bus": 2,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 1089,
+                "SENT": 1089,
+                "RX_DELIVERED": 1089
+              },
+              "occupied_ns": 229446250,
+              "utilization_ppm": 57361
+            },
+            {
+              "bus": 3,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 1089,
+                "SENT": 1089,
+                "RX_DELIVERED": 1089
+              },
+              "occupied_ns": 291251250,
+              "utilization_ppm": 72812
+            }
+          ],
+          "transport_outcomes": {
+            "peer_snapshot_sent": 4,
+            "peer_hello": 4,
+            "peer_synchronized": 4,
+            "peer_update": 283,
+            "gap": 15,
+            "peer_control_stale": 2,
+            "peer_resnapshot_requested": 1
+          },
+          "recording": {
+            "open": true,
+            "fault": true,
+            "committed_segments": 10,
+            "queue_peak": 1,
+            "queue_depth": 0,
+            "queue_capacity": 10,
+            "committed_bytes": 1304320,
+            "committed_bytes_per_logical_second": 327718,
+            "retention_capacity_bytes": 1073741824,
+            "retained_bytes": 1304320,
+            "dropped_windows": 0,
+            "dropped_raw": 0,
+            "failed_windows": 10,
+            "failed_raw": 2301
+          },
+          "calibration": {
+            "active_dataset": "b17c3c069914ac1444f115fe306520da4e679320b05be3541d027636aefbd9b1",
+            "fault": false,
+            "pending": null,
+            "outcome": null,
+            "scheduled_boundary_ns": null
+          },
+          "deployment": null
+        },
+        "observation_rates_per_second": {
+          "logical_ns": {
+            "recorder_observations_offered": 450.0,
+            "recorder_observations_admitted": 450.0,
+            "authored_output_observations_processed": 200.0,
+            "recorder_observations_committed": 225.0,
+            "recorder_observations_independently_verified": 225.0
+          },
+          "wall_ns": {
+            "recorder_observations_offered": 4032.9099251405432,
+            "recorder_observations_admitted": 4032.9099251405432,
+            "authored_output_observations_processed": 1792.4044111735748,
+            "recorder_observations_committed": 2016.4549625702716,
+            "recorder_observations_independently_verified": 2016.4549625702716
+          }
+        },
+        "qualification_sha256": "c771d3c3d03df07edbd5d79487984b33e04bfdc4bbca83c956706abaab2f88bb"
+      }
+    },
+    "offline_synthetic_only": {
+      "wide": {
+        "target": "Linux host",
+        "format": "MDF 4.20",
+        "capture_mode": "offline synthetic samples, not a sustained 60-second ingest run",
+        "commit": "65b718c10304cef5df0ea073e7e5ea72be221262",
+        "writer_version": "8.8.35",
+        "reader_version": "4.8.1",
+        "channels": 32768,
+        "quality_channels": 32768,
+        "rate_hz": 1,
+        "duration_s": 1,
+        "user_samples": 32768,
+        "verified_channel_count": 32768,
+        "verification_mode": "all",
+        "write_wall_s": 0.9458413759998621,
+        "write_cpu_s": 0.9450559759999999,
+        "reader_wall_s": 1.4955942050000886,
+        "peak_rss_kib": 536236,
+        "file_bytes": 14058424,
+        "file_sha256": "51ccd4d2a0507163fbffe89c2fe2851afa77cfec365ccd5976faa3355c939c7d",
+        "outcome": "pass"
+      },
+      "fast": {
+        "target": "Linux host",
+        "format": "MDF 4.20",
+        "capture_mode": "offline synthetic samples, not a sustained 60-second ingest run",
+        "commit": "65b718c10304cef5df0ea073e7e5ea72be221262",
+        "writer_version": "8.8.35",
+        "reader_version": "4.8.1",
+        "channels": 1024,
+        "quality_channels": 1024,
+        "rate_hz": 2000,
+        "duration_s": 1,
+        "user_samples": 2048000,
+        "verified_channel_count": 1024,
+        "verification_mode": "all",
+        "write_wall_s": 0.04109932400024263,
+        "write_cpu_s": 0.05204651900000001,
+        "reader_wall_s": 0.026628969000284997,
+        "peak_rss_kib": 154720,
+        "file_bytes": 10691240,
+        "file_sha256": "bfdc3c273740c10b39f436dfebc4b586cd3ecd19762c696719dfb597edb2dcd8",
+        "outcome": "pass"
+      }
+    }
+  },
+  "open": [
+    "Full end-to-end product channel counts and sustained rates.",
+    "Physical CAN, ARM/AMP, WCET, storage durability and full sustained acceptance.",
+    "One sustained workload covering all supervisor, calibration and storage fault combinations.",
+    "XCP writes require a separately approved transaction and security profile.",
+    "Unrestricted remote authored executable execution remains fail-closed."
+  ]
+}

@@ -1,5 +1,160 @@
 # Implementation status — Run 001
 
+## SN01 Sprint 16 — Integrated capacity and operational robustness
+
+**CONNECTED HOST PASS — authored full-window workload.** The Q4 harness
+runs actual compiled tasks on four logical cores, with native RX on
+all four virtual CAN-FD buses, per-bus transmit ownership, bidirectional
+peer streams, stimulation, scheduled Calibration, Measurement, Telemetry
+and the existing Python MDF recorder. Three additional DBC RX routes
+are consumed by native tasks on their owning RT node. The harness
+verifies the selected native RX values and their timestamps as input
+views. Independent MDF verification checks captured values, provenance,
+CAN fields, immutable Dataset revisions, segment hashes and the
+manifest's exact trigger bounds. The 121-logical-second workload
+completed its authored 60-second pre-trigger and 60-second post-trigger
+window with no Capture queue loss.
+
+**PARTIAL — scalable authored acquisition.** The bounded Host
+authoring profile now admits up to 31 additional outputs per
+application and an explicit rate budget up to 4,096 observations per
+logical second. Its independent selection ceiling is 160 channels
+across the admitted RX and application output slots. The paced 500 µs profile
+exercised an independent native producer and a peer stream at that
+logical cadence, with thirty additional native channels at a slower
+rate, concurrent Engineering subscriptions and MDF. The native
+profile and the one-second offline MDF fixtures for 32,768 × 1 Hz and
+1,024 × 2 kHz are separate evidence. End-to-end operation at the full
+product channel counts and sustained rates remains open.
+
+**CONNECTED HOST PASS — supervisor cold recovery.** An actual
+supervisor process was killed after starting candidate RT processes and
+before acknowledging activation. The existing coordinator retained
+IN_DOUBT when reopening the pending transaction. Explicit authorized
+cold recovery takes an exclusive supervisor lease, checks durable
+manifest and boot provenance, and confirms that the recorded Linux
+process incarnations have exited. Missing process evidence leaves the
+transaction IN_DOUBT. On successful recovery the last verified bundle
+runs in a new deployment generation with fresh RT boots and verified
+native outputs. The recovery path uses a trusted local control channel.
+Unrestricted remote executable activation stays fail-closed.
+
+**CONNECTED HOST PASS — local XCP calibration adapter.** The candidate
+adapter converts complete typed scalar and structured cell input into
+the existing authorized Working Calibration staging service. A test
+staged seven edits and used the existing scheduled distributed
+coordinator to apply them. Incomplete transfers, disconnects, invalid
+addresses and coordinates, stale Working Calibration and unauthorized
+sessions were rejected. Qualified external XCP remains read-only. The
+protocol and security mapping still requires approval. See the [XCP
+transaction proposal](../../services/standards/README.md).
+
+**CONNECTED HOST PASS — combined fault containment.** The fault workload
+partitions peer traffic, subjects one RT consumer to explicit invalidity,
+and verifies recovery after rejoin. Telemetry continues while Measurement
+reconnects. Injected ENOSPC leaves a pending segment outside the committed
+recording, preserves independently readable prior segments, reports an
+INCOMPLETE session and accounts for observations the writer could not
+commit. Native execution continues after storage failure. Actual
+supervisor process replacement is covered by the separate native
+deployment recovery scenario.
+
+Engineering consumes the existing authored diagnostics endpoint. It now
+reports accumulated logical CAN occupancy and modeled utilization,
+queue depth and deadline outcomes, recording bytes and logical write
+rate, retention capacity, loss and Calibration transaction state.
+Unbound deployment diagnostics remain unavailable. Existing project
+Restbus save, reopen, build and authoring remain covered by the pinned
+Engineering suite. A combined GUI workflow for configuring and executing
+all expanded profiles remains open.
+
+### Measured Q4 envelope
+
+The Q4 results below were measured on Linux with MDF output on tmpfs.
+Wall time covers acquisition. The full trigger writer drained in 16.3 ms
+and the paced fast writer in 30.2 ms. Independent readback follows drain.
+Unfinished trigger windows in three short workload screens remain
+explicitly INCOMPLETE.
+
+| Screen | Logical / wall seconds | Native outputs processed | Writer-admitted observations (including RX views) | Native observations / CAN frames independently read back | Outcome |
+|---|---:|---:|---:|---:|---|
+| Full trigger | 121 / 17.94 | 24,200 | 54,450 | 54,450 / 139,133 | COMPLETE, 606 verified segments |
+| Paced fast, 35 selected outputs | 4 / 4.02 | 14,600 | 15,600 | 15,600 / 4,403 | 8,000 native commits from the 500 µs task, no recorder queue loss |
+| Paced Restbus at 750 µs | 8 / 8.00 | 1,600 | 3,600 | 3,600 / 43,697 | 66 expiry events on bus 3 after enqueue |
+| Logical Restbus at 180 µs | 8 / 5.17 | 1,600 | 3,600 | 3,600 / 89,334 | 88,668 requests could not meet the deadline at enqueue, 537 expired waiting for the bus |
+| Partition, reconnect and ENOSPC | 4 / 0.45 | 800 | 1,800 | 900 / 2,272 | INCOMPLETE, ten verified segments, 900 observations and 2,303 CAN frames failed at the writer |
+
+The full trigger retained logical timestamps 0.020 through 120.020 s
+around the trigger at 60.020 s. All 120,980 offered Restbus frames and all
+18,153 ECU transmissions reached the recorder. Its queue peaked at one
+window. The full workload used 16.79 System Owner CPU seconds with
+about 129 MiB peak process RSS including verification. The RT processes
+used 1.16 and 0.87 CPU seconds and had about 2.2 MiB peak sampled RSS
+each. The paced fast screen offered, admitted, committed and independently
+verified 3,900 recorder observations per logical second including 250
+RX input views per second. It achieved about 3,885 such observations
+per acquisition wall second, with peak pacing lateness of 90.6 ms. These
+are aggregate rates. The wall-clock 500 µs deadline bound remains open.
+
+At 750 µs, 42,560 Restbus frames were offered and enqueued, and 42,494
+transmitted. All 66 expiries were caused by arbitration or bus wait
+under the existing virtual CAN timing model. At 180 µs, the modeled
+duration of 64-byte FD traffic on buses 2 and 3 already exceeded the
+deadline at enqueue. This is the first limit observed when increasing
+CAN load in this screen. The authored logging admission profile remains
+a separate limit when scaling native outputs. The synthetic Python MDF
+checks independently verified each observation in the 32,768-channel
+1 Hz and 1,024-channel 2 kHz one-second files. They exercised neither
+native producers nor sustained integrated Capture.
+
+Reproduce the two main Q4 profiles from `VCLP/` in the pinned MDF
+environment. Choose new output paths with sufficient capacity:
+
+```sh
+PYTHONPATH=.:tests/virtual_ecu python tests/sil/authored_q4.py \
+  --out /dev/shm/vclp-q4-full --duration-s 121 --interval-us 4000 --mode logical
+PYTHONPATH=.:tests/virtual_ecu python tests/sil/authored_q4.py \
+  --out /dev/shm/vclp-q4-fast --duration-s 4 --interval-us 4000 --mode paced \
+  --cadence-us 500 --extra-outputs 30
+```
+
+### Q2 and Q3 verification
+
+The qualified software revision is
+`2562eefdd0f5a044817664928dbf8601723eb9ea`. Q2 passed 39 targeted tests
+across authored SIL, CAN, the Virtual ECU, authored Engineering logging
+and Calibration. The clean pinned Q3 run passed 26 CTest cases with the
+Function Library, 21 without it, 53 frozen-library cases and 199 Python
+tests, including 53 Engineering cases with pinned Qt. No required suite
+was skipped. All three REG-16 paths, both link probes, selective REG-14
+with independent MDF readback, resource admission, the plan and policy
+validators and structured Calibration checks passed. The selective
+REG-14 run verified 483 native observations, a complete trigger window
+and a Capture queue high-water mark of two windows. The 88 frozen Function
+Library blobs match their source freeze, and the scoped XCPlite shared
+library matches the qualified binary hash.
+
+The Q3 runner took 316.35 wall seconds after 22.24 seconds of dependency
+preparation. Engineering and SIL dominated at 114.11 and 80.02 seconds.
+The two Central builds spent 34.99 seconds compiling and 25.25 seconds
+in CTest. The evidence generation step took 4 ms. These timings support
+Q1/Q2 during development and clean Q3 at the integration boundary.
+
+REG-14 remains **PARTIAL**. REG-16 remains **HOST PASS**, FL01–FL07
+remain frozen and FL08 remains **HOST INTEGRATION COMPLETE**. R05 remains
+closed and Python remains the standard recorder. Physical CAN,
+ARM/AMP, WCET, storage durability and full sustained product-load
+qualification remain open.
+
+The next capacity increment should increase admitted typed native
+production and the Python Capture handoff independently and measure
+their queue and copy costs under simultaneous recording and peer
+traffic. Device qualification still requires measured physical bus,
+timing and storage evidence.
+
+[Sprint 16 evidence](sn01-mvp-sprint16-linux.json) ·
+[REG-14 matrix](sn01-mvp-readiness.md)
+
 ## SN01 Sprint 15 — Stimulation, Restbus and Engineering integration
 
 **CONNECTED HOST PASS — System Owner recovery (MVP-R19 Host scope).**

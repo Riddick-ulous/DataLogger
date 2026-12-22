@@ -353,6 +353,18 @@ python -m simulation.virtual_ecu.reference_sil --build build/host --root /tmp/vc
 
 [Sprint 15 evidence](sn01-mvp-sprint15-linux.json)
 
+## Sprint 16 REG-14 increment
+
+| Criterion | Executed evidence | Remaining gap |
+|---|---|---|
+| WP1.07 / WP1.10 / WP5.04 integrated acquisition | **CONNECTED HOST PASS.** Native DBC RX on each logical CAN-FD bus, mixed-rate authored output and 500 µs logical release/peer cadence. Measurement, Telemetry and MDF remained independently observable. | Physical CAN and scheduling qualification. End-to-end product capacity at 32,768 × 1 Hz and 1,024 × 2 kHz. |
+| WP3.04 / WP5.06 combined recording | **CONNECTED HOST PASS** for the measured 121-second logical workload, exact 60/60-second authored trigger, immutable segment verification, both Dataset revisions and independent MDF field reconstruction. | Physical storage, power loss and combined sustained product requirements. |
+| MVP-R19 / WP3.12 supervisor recovery | **CONNECTED HOST PASS.** Lost acknowledgement under real supervisor SIGKILL, explicit IN_DOUBT, rejection with incomplete process evidence and controlled cold recovery with new RT boots and generation. | Target supervisor, persistent storage and physical failure scope. |
+| WP3.08 / XCP calibration | **HOST PASS** for authorized local typed drafts and scheduled native Dataset activation. External scoped XCP DAQ parity remains verified. | External write protocol, authorization and positive response semantics require approval. |
+| WP5.06 / REG-14 fault containment | Verified peer partition and rejoin, Measurement reconnect with continued Telemetry, and injected ENOSPC with native progress and explicit recording loss. Native supervisor failure was exercised separately. | One workload combining all supervisor, calibration and storage fault combinations at sustained product load. REG-14 remains **PARTIAL**. |
+
+[Sprint 16 evidence](sn01-mvp-sprint16-linux.json)
+
 ## Physical handoff and next vertical work
 
 The service boundary is the admitted Catalog, authenticated Engineering
