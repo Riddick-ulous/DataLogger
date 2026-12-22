@@ -1,0 +1,843 @@
+{
+  "qualification_level": "Q3",
+  "status": "PASS",
+  "steps": [
+    {
+      "name": "checkout",
+      "command": [
+        "git",
+        "worktree",
+        "add",
+        "--detach",
+        "/dev/shm/vclp-q3-run/checkout",
+        "HEAD"
+      ],
+      "cwd": "/workspace/DataLogger",
+      "exit_code": 0,
+      "log": "checkout.log",
+      "duration_ns": 108235194
+    },
+    {
+      "name": "frozen-library",
+      "command": [
+        "git",
+        "diff",
+        "--exit-code",
+        "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+        "HEAD",
+        "--",
+        "sdk/functions"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "frozen-library.log",
+      "duration_ns": 1912163
+    },
+    {
+      "name": "plan",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "validate_plan.py"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "plan.log",
+      "duration_ns": 26289558
+    },
+    {
+      "name": "policy",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "ci/check_policy.py"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "policy.log",
+      "duration_ns": 26923390
+    },
+    {
+      "name": "structured",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "ci/check_structured_calibration_spec.py",
+        "--rustc",
+        "rustc"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "structured.log",
+      "duration_ns": 135591324
+    },
+    {
+      "name": "fl01-fl07",
+      "command": [
+        "/dev/shm/vclp-q3-fl/bin/python",
+        "-B",
+        "tools/run_tests.py",
+        "--generator",
+        "Ninja",
+        "--out",
+        "/dev/shm/vclp-q3-run/library"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP/sdk/functions",
+      "exit_code": 0,
+      "log": "fl01-fl07.log",
+      "duration_ns": 26805762583
+    },
+    {
+      "name": "xcplite-export",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "third_party/xcplite/prepare_readonly.py",
+        "/workspace/.vclp-xcplite",
+        "/dev/shm/vclp-q3-run/xcp"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "xcplite-export.log",
+      "duration_ns": 159408735
+    },
+    {
+      "name": "xcplite-configure",
+      "command": [
+        "cmake",
+        "-G",
+        "Unix Makefiles",
+        "-S",
+        "/dev/shm/vclp-q3-run/xcp",
+        "-B",
+        "/dev/shm/vclp-q3-run/xcp-build",
+        "-DBUILD_SHARED_LIBS=ON",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DXCPLITE_CONFIGURATION=default"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "xcplite-configure.log",
+      "duration_ns": 423735232
+    },
+    {
+      "name": "xcplite-build",
+      "command": [
+        "cmake",
+        "--build",
+        "/dev/shm/vclp-q3-run/xcp-build"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "xcplite-build.log",
+      "duration_ns": 1946007424
+    },
+    {
+      "name": "central-without-library",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "ci/run_host.py",
+        "--without-function-library"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "central-without-library.log",
+      "duration_ns": 19156264905
+    },
+    {
+      "name": "central",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "ci/run_host.py",
+        "--function-library-integration"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "central.log",
+      "duration_ns": 25596842020
+    },
+    {
+      "name": "app_state",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/app_state",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "app_state.log",
+      "duration_ns": 148983571
+    },
+    {
+      "name": "calibration",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/calibration",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "calibration.log",
+      "duration_ns": 102979038
+    },
+    {
+      "name": "catalog",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/catalog",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "catalog.log",
+      "duration_ns": 2328073382
+    },
+    {
+      "name": "deployment",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/deployment",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "deployment.log",
+      "duration_ns": 1145211866
+    },
+    {
+      "name": "engineering",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/engineering",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "engineering.log",
+      "duration_ns": 152801767611
+    },
+    {
+      "name": "infrastructure",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/infrastructure",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "infrastructure.log",
+      "duration_ns": 718803119
+    },
+    {
+      "name": "loader",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/loader",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "loader.log",
+      "duration_ns": 51931974
+    },
+    {
+      "name": "logging",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/logging",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "logging.log",
+      "duration_ns": 3283809206
+    },
+    {
+      "name": "mdf",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/mdf",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "mdf.log",
+      "duration_ns": 7589280143
+    },
+    {
+      "name": "measurement",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/measurement",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "measurement.log",
+      "duration_ns": 64046183
+    },
+    {
+      "name": "runner",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/runner",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "runner.log",
+      "duration_ns": 283463816
+    },
+    {
+      "name": "sil",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/sil",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "sil.log",
+      "duration_ns": 92224267814
+    },
+    {
+      "name": "standards",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/standards",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "standards.log",
+      "duration_ns": 65926592
+    },
+    {
+      "name": "support",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/support",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "support.log",
+      "duration_ns": 512108380
+    },
+    {
+      "name": "virtual_ecu",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/virtual_ecu",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "virtual_ecu.log",
+      "duration_ns": 95042276
+    },
+    {
+      "name": "wire",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/wire",
+        "-v"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "wire.log",
+      "duration_ns": 55486601
+    },
+    {
+      "name": "admission",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "ci/check_function_library_admission.py"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "admission.log",
+      "duration_ns": 27140343
+    },
+    {
+      "name": "selective-reg14",
+      "command": [
+        "/dev/shm/vclp-q3-mdf/bin/python",
+        "-m",
+        "simulation.virtual_ecu.reference_sil",
+        "--build",
+        "/dev/shm/vclp-q3-run/checkout/VCLP/build/host",
+        "--root",
+        "/dev/shm/vclp-q3-run/reg14-session",
+        "--network",
+        "--full-window",
+        "--selective",
+        "--multicast"
+      ],
+      "cwd": "/dev/shm/vclp-q3-run/checkout/VCLP",
+      "exit_code": 0,
+      "log": "selective-reg14.log",
+      "duration_ns": 10264078031
+    }
+  ],
+  "frozen_library": "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+  "omitted_suites": [],
+  "dependencies": {
+    "function_library": {
+      "numpy": "2.3.5",
+      "scipy": "1.17.0"
+    },
+    "mdf_and_qt": {
+      "asammdf": "8.8.35",
+      "attrs": "26.1.0",
+      "canmatrix": "1.2",
+      "chardet": "7.7.0",
+      "click": "8.5.1",
+      "deflate": "0.9.0",
+      "isal": "1.9.1",
+      "lxml": "6.2.1",
+      "lz4": "4.4.5",
+      "mdfreader": "4.8.1",
+      "mpmath": "1.3.0",
+      "numexpr": "2.14.2",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "python-dateutil": "4.0.0",
+      "sympy": "1.14.0",
+      "typing_extensions": "4.16.0",
+      "tzdata": "2026.6",
+      "zstd": "1.5.7.2",
+      "PySide6-Essentials": "6.8.3",
+      "shiboken6": "6.8.3"
+    }
+  },
+  "environment_check_duration_ns": 96379436,
+  "source_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+  "xcplite_source": "52c3d13f96a64a144e66cdb567e86cfa95dbfb32",
+  "xcplite_binary": {
+    "status": "PASS",
+    "profile": {
+      "CMAKE_GENERATOR": "Unix Makefiles",
+      "CMAKE_BUILD_TYPE": "Release",
+      "BUILD_SHARED_LIBS": "ON",
+      "XCPLITE_CONFIGURATION": "default",
+      "XCPLITE_CFG_OVERRIDE": "",
+      "CMAKE_C_FLAGS": "",
+      "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG",
+      "CMAKE_SHARED_LINKER_FLAGS": "",
+      "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "",
+      "system": "Linux",
+      "machine": "x86_64",
+      "cmake": "cmake version 4.5.1",
+      "c_compiler": "(Debian 14.2.0-19) 14.2.0",
+      "cxx_compiler": "(Debian 14.2.0-19) 14.2.0",
+      "linker": "GNU ld (GNU Binutils for Debian) 2.44"
+    },
+    "profile_differences": [],
+    "observed_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+    "qualified_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183"
+  },
+  "host_without_library": {
+    "commit": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+    "working_tree_changes": [],
+    "target": "host",
+    "platform": "Linux",
+    "machine": "x86_64",
+    "steps": [
+      {
+        "command": [
+          "cmake",
+          "--preset",
+          "host",
+          "-DVCLP_ENABLE_FUNCTION_LIBRARY=OFF"
+        ],
+        "exit_code": 0,
+        "phase": "configure",
+        "duration_ns": 466801652
+      },
+      {
+        "command": [
+          "cmake",
+          "--build",
+          "--preset",
+          "host"
+        ],
+        "exit_code": 0,
+        "phase": "build",
+        "duration_ns": 14432300605
+      },
+      {
+        "command": [
+          "ctest",
+          "--preset",
+          "host",
+          "--output-junit",
+          "/dev/shm/vclp-q3-run/checkout/VCLP/out/host/ctest.xml"
+        ],
+        "exit_code": 0,
+        "phase": "test",
+        "duration_ns": 4213475656
+      }
+    ],
+    "artifacts": {
+      "out/host/ctest.xml": "7aac2e90cb33b8cae11ca1cf2424ec89340a12d0aa185a8fd184226144841111",
+      "build/host/vclp_host_smoke": "554acf80990c7f7d318e2fa15c49b530c8eaf6dec1026ef15901bafaeca7494f",
+      "build/host/vclp_abi_reference": "5c9784a498099882a0ed5f76092b0c503f3fbc79d39fc30194b4a19f2e3f0c47",
+      "build/host/vclp_rust_reference": "5d3fa39efd4911b8fce2dd9295cf798a52afbec606b80f7ae3563e6c2e965cce",
+      "build/host/vclp_signal_store_reference": "a7775a840f08954844052dce41b14b05ba1f1356965722030092696b8c8c06ef"
+    },
+    "outcome": "pass",
+    "toolchain": {
+      "compiler": "GNU-14.2.0",
+      "cmake": "4.5.1",
+      "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+      "python": "3.12.14",
+      "rust": "rustc 1.85.1 (4eb161250 2025-03-15)"
+    },
+    "ctest": {
+      "counts": {
+        "pass": 21,
+        "fail": 0,
+        "skip": 0
+      },
+      "cases": [
+        {
+          "name": "host_smoke",
+          "status": "pass"
+        },
+        {
+          "name": "plan_validation",
+          "status": "pass"
+        },
+        {
+          "name": "infrastructure_acceptance",
+          "status": "pass"
+        },
+        {
+          "name": "infrastructure_policy",
+          "status": "pass"
+        },
+        {
+          "name": "runner_acceptance",
+          "status": "pass"
+        },
+        {
+          "name": "catalog_contract_acceptance",
+          "status": "pass"
+        },
+        {
+          "name": "wire_acceptance",
+          "status": "pass"
+        },
+        {
+          "name": "standards_mapping_probe",
+          "status": "pass"
+        },
+        {
+          "name": "scheduled_calibration_prearm",
+          "status": "pass"
+        },
+        {
+          "name": "deployment_staging",
+          "status": "pass"
+        },
+        {
+          "name": "virtual_ecu_foundation",
+          "status": "pass"
+        },
+        {
+          "name": "signal_store_reference",
+          "status": "pass"
+        },
+        {
+          "name": "scheduler_host_reference",
+          "status": "pass"
+        },
+        {
+          "name": "lifecycle_host_reference",
+          "status": "pass"
+        },
+        {
+          "name": "native_host_app_run",
+          "status": "pass"
+        },
+        {
+          "name": "abi_c_cpp_reference",
+          "status": "pass"
+        },
+        {
+          "name": "abi_rust_reference",
+          "status": "pass"
+        },
+        {
+          "name": "runtime_api_host",
+          "status": "pass"
+        },
+        {
+          "name": "runtime_capture_fixture",
+          "status": "pass"
+        },
+        {
+          "name": "can_acquisition",
+          "status": "pass"
+        },
+        {
+          "name": "native_can_tx",
+          "status": "pass"
+        }
+      ]
+    },
+    "duration_ns": 19118155346
+  },
+  "host": {
+    "commit": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+    "working_tree_changes": [],
+    "target": "host",
+    "platform": "Linux",
+    "machine": "x86_64",
+    "steps": [
+      {
+        "command": [
+          "cmake",
+          "--preset",
+          "host",
+          "-DVCLP_FN_LINK_PROBES=ON",
+          "-DVCLP_FN_REG16_NATIVE_PREFIX=ON",
+          "-DVCLP_FN_REG16_MDF=ON"
+        ],
+        "exit_code": 0,
+        "phase": "configure",
+        "duration_ns": 539998333
+      },
+      {
+        "command": [
+          "cmake",
+          "--build",
+          "--preset",
+          "host"
+        ],
+        "exit_code": 0,
+        "phase": "build",
+        "duration_ns": 19609192764
+      },
+      {
+        "command": [
+          "ctest",
+          "--preset",
+          "host",
+          "--output-junit",
+          "/dev/shm/vclp-q3-run/checkout/VCLP/out/host/ctest.xml"
+        ],
+        "exit_code": 0,
+        "phase": "test",
+        "duration_ns": 5389942450
+      }
+    ],
+    "artifacts": {
+      "out/host/ctest.xml": "c0b0871bbedd66952dd5a8dd24bcddbb5f0dfb8c9c791d7b05ade1209a5a86a0",
+      "build/host/vclp_host_smoke": "554acf80990c7f7d318e2fa15c49b530c8eaf6dec1026ef15901bafaeca7494f",
+      "build/host/vclp_abi_reference": "5c9784a498099882a0ed5f76092b0c503f3fbc79d39fc30194b4a19f2e3f0c47",
+      "build/host/vclp_rust_reference": "5d3fa39efd4911b8fce2dd9295cf798a52afbec606b80f7ae3563e6c2e965cce",
+      "build/host/vclp_signal_store_reference": "a7775a840f08954844052dce41b14b05ba1f1356965722030092696b8c8c06ef"
+    },
+    "outcome": "pass",
+    "toolchain": {
+      "compiler": "GNU-14.2.0",
+      "cmake": "4.5.1",
+      "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+      "python": "3.12.14",
+      "rust": "rustc 1.85.1 (4eb161250 2025-03-15)"
+    },
+    "ctest": {
+      "counts": {
+        "pass": 26,
+        "fail": 0,
+        "skip": 0
+      },
+      "cases": [
+        {
+          "name": "function_library_link_c",
+          "status": "pass"
+        },
+        {
+          "name": "function_library_link_cpp",
+          "status": "pass"
+        },
+        {
+          "name": "REG16.native_prefix",
+          "status": "pass"
+        },
+        {
+          "name": "REG16.authorized_capture",
+          "status": "pass"
+        },
+        {
+          "name": "REG16.connected_mdf",
+          "status": "pass"
+        },
+        {
+          "name": "host_smoke",
+          "status": "pass"
+        },
+        {
+          "name": "plan_validation",
+          "status": "pass"
+        },
+        {
+          "name": "infrastructure_acceptance",
+          "status": "pass"
+        },
+        {
+          "name": "infrastructure_policy",
+          "status": "pass"
+        },
+        {
+          "name": "runner_acceptance",
+          "status": "pass"
+        },
+        {
+          "name": "catalog_contract_acceptance",
+          "status": "pass"
+        },
+        {
+          "name": "wire_acceptance",
+          "status": "pass"
+        },
+        {
+          "name": "standards_mapping_probe",
+          "status": "pass"
+        },
+        {
+          "name": "scheduled_calibration_prearm",
+          "status": "pass"
+        },
+        {
+          "name": "deployment_staging",
+          "status": "pass"
+        },
+        {
+          "name": "virtual_ecu_foundation",
+          "status": "pass"
+        },
+        {
+          "name": "signal_store_reference",
+          "status": "pass"
+        },
+        {
+          "name": "scheduler_host_reference",
+          "status": "pass"
+        },
+        {
+          "name": "lifecycle_host_reference",
+          "status": "pass"
+        },
+        {
+          "name": "native_host_app_run",
+          "status": "pass"
+        },
+        {
+          "name": "abi_c_cpp_reference",
+          "status": "pass"
+        },
+        {
+          "name": "abi_rust_reference",
+          "status": "pass"
+        },
+        {
+          "name": "runtime_api_host",
+          "status": "pass"
+        },
+        {
+          "name": "runtime_capture_fixture",
+          "status": "pass"
+        },
+        {
+          "name": "can_acquisition",
+          "status": "pass"
+        },
+        {
+          "name": "native_can_tx",
+          "status": "pass"
+        }
+      ]
+    },
+    "duration_ns": 25548398254
+  },
+  "hashes": {
+    "checkout/VCLP/out/host/report.json": "da053134a4ed8a4cea056e5890ece0f712a1f3faa42d7ce27a910e40096ad1ff",
+    "host-without-library.json": "7b9768ada302f85c79793b837f251b762fb75ff651acd95d40dfcf114c642da2",
+    "host-without-library-ctest.xml": "7aac2e90cb33b8cae11ca1cf2424ec89340a12d0aa185a8fd184226144841111",
+    "library/report.json": "e5e78afa235157b480e99972ef4bf95173eb651464c01b8fc6c6a074232f2a8f",
+    "library/resource-report.json": "8cc2daaef0f4a4367e274e1d42512d2a257688b29a7bff3ab953ece40934ee4b",
+    "reg16-authorized.json": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+    "reg16-mdf.json": "3798846bdc0c5bb0a2c21fd7a895bfaf763e43587c35765ac2218903bfc50dcf",
+    "selective-reg14.log": "0001ec5234f7d1803f287ccc613d555fe49920292a0bc232c8aac64fa5988bb2",
+    "admission.log": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16",
+    "xcp-build/libxcplite.so": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+    "cdf_v2.0.0.sl.dtd": "06f9e28e00540e1c86e2a5dec5ade6f1e39bb77d3149938205ed869b45af88c2",
+    "checkout/VCLP/build/host/vclp_reference_vehicle": "5db816f5d48dd54d532623d1b486e1cb06cf2402b7c98a24f28275130c1eb1b3",
+    "checkout/VCLP/build/host/vclp_fn_reg16_authorized": "983aeda132d9ae114fd953d3de223501558d0fb9d343667fc187361207713907"
+  },
+  "evidence_duration_ns": 7943099,
+  "duration_ns": 346364614097
+}

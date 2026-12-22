@@ -1,7 +1,7 @@
 {
   "schema": "vclp-current-wp-review-v1",
   "date": "2026-12-22",
-  "central_baseline": "b6b7ef8724d296642dbdae3655702592b8123389",
+  "central_baseline": "2e7acce3dcb6a3a78bed951314f0025d33758216",
   "integration_tree_revision": "29b77ca257c0afab3fc0c7a07bab42880c2deb6f",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
@@ -109,6 +109,12 @@
         "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
         "overall": "FAIL / PARTIAL; do not close WP",
         "Q3": "NOT_YET_RUN"
+      },
+      "latest_revision_q3": {
+        "status": "PASS",
+        "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+        "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
+        "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
       }
     },
     {
@@ -144,6 +150,12 @@
         "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
         "overall": "FAIL / PARTIAL; do not close WP",
         "Q3": "NOT_YET_RUN"
+      },
+      "latest_revision_q3": {
+        "status": "PASS",
+        "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+        "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
+        "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
       }
     },
     {
@@ -235,6 +247,12 @@
         "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
         "overall": "FAIL / PARTIAL; do not close WP",
         "Q3": "NOT_YET_RUN"
+      },
+      "latest_revision_q3": {
+        "status": "PASS",
+        "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+        "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
+        "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
       }
     },
     {
@@ -325,6 +343,12 @@
         "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
         "overall": "FAIL / PARTIAL; do not close WP",
         "Q3": "NOT_YET_RUN"
+      },
+      "latest_revision_q3": {
+        "status": "PASS",
+        "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+        "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
+        "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
       }
     },
     {
@@ -863,6 +887,12 @@
         "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
         "overall": "FAIL / PARTIAL; do not close WP",
         "Q3": "NOT_YET_RUN"
+      },
+      "latest_revision_q3": {
+        "status": "PASS",
+        "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+        "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
+        "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
       }
     },
     {
@@ -905,6 +935,12 @@
         "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
         "overall": "FAIL / PARTIAL; do not close WP",
         "Q3": "NOT_YET_RUN"
+      },
+      "latest_revision_q3": {
+        "status": "PASS",
+        "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+        "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
+        "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
       }
     },
     {
@@ -940,6 +976,12 @@
         "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
         "overall": "FAIL / PARTIAL; do not close WP",
         "Q3": "NOT_YET_RUN"
+      },
+      "latest_revision_q3": {
+        "status": "PASS",
+        "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+        "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
+        "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
       }
     },
     {
@@ -988,6 +1030,12 @@
         "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
         "overall": "FAIL / PARTIAL; do not close WP",
         "Q3": "NOT_YET_RUN"
+      },
+      "latest_revision_q3": {
+        "status": "PASS",
+        "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+        "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
+        "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
       }
     },
     {
@@ -1183,6 +1231,12 @@
         "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
         "overall": "FAIL / PARTIAL; do not close WP",
         "Q3": "NOT_YET_RUN"
+      },
+      "latest_revision_q3": {
+        "status": "PASS",
+        "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+        "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
+        "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
       }
     },
     {
@@ -1596,6 +1650,12 @@
         "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
         "overall": "FAIL / PARTIAL; do not close WP",
         "Q3": "NOT_YET_RUN"
+      },
+      "latest_revision_q3": {
+        "status": "PASS",
+        "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+        "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
+        "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
       }
     },
     {
@@ -1753,6 +1813,12 @@
         "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
         "overall": "FAIL / PARTIAL; do not close WP",
         "Q3": "NOT_YET_RUN"
+      },
+      "latest_revision_q3": {
+        "status": "PASS",
+        "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+        "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
+        "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
       }
     },
     {

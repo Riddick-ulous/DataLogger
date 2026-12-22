@@ -140,8 +140,71 @@
     "Python is still default; native promotion requires completed mandatory streams, production qualification and Development Review."
   ],
   "q3": {
-    "status": "NOT_YET_RUN",
-    "reason": "Pinned FL and MDF dependency environments are separate by contract; setup and clean Q3 run pending.",
-    "do_not_claim": "The previous baseline Q3 result does not qualify this revision."
+    "status": "PASS",
+    "tested_source_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+    "duration_s": 346.365,
+    "step_count": 29,
+    "all_steps_exit_zero": true,
+    "dependencies": {
+      "function_library": {
+        "numpy": "2.3.5",
+        "scipy": "1.17.0"
+      },
+      "mdf_and_qt": {
+        "asammdf": "8.8.35",
+        "attrs": "26.1.0",
+        "canmatrix": "1.2",
+        "chardet": "7.7.0",
+        "click": "8.5.1",
+        "deflate": "0.9.0",
+        "isal": "1.9.1",
+        "lxml": "6.2.1",
+        "lz4": "4.4.5",
+        "mdfreader": "4.8.1",
+        "mpmath": "1.3.0",
+        "numexpr": "2.14.2",
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "python-dateutil": "4.0.0",
+        "sympy": "1.14.0",
+        "typing_extensions": "4.16.0",
+        "tzdata": "2026.6",
+        "zstd": "1.5.7.2",
+        "PySide6-Essentials": "6.8.3",
+        "shiboken6": "6.8.3"
+      }
+    },
+    "xcplite_binary_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+    "xcplite_status": "PASS",
+    "central_ctest_with_library": {
+      "pass": 26,
+      "fail": 0,
+      "skip": 0
+    },
+    "central_ctest_without_library": {
+      "pass": 21,
+      "fail": 0,
+      "skip": 0
+    },
+    "suites": [
+      "app_state",
+      "calibration",
+      "catalog",
+      "deployment",
+      "engineering",
+      "infrastructure",
+      "loader",
+      "logging",
+      "mdf",
+      "measurement",
+      "runner",
+      "sil",
+      "standards",
+      "support",
+      "virtual_ecu",
+      "wire"
+    ],
+    "selective_reg14_exit_code": 0,
+    "full_report": "architecture/verification/fl08-native-data-plane-q3.json"
   }
 }
