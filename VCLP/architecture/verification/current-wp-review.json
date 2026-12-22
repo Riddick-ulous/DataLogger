@@ -1,7 +1,7 @@
 {
   "schema": "vclp-current-wp-review-v1",
   "date": "2026-12-22",
-  "central_baseline": "b28184b3a2c56c44d2a9a7b27b068a52f29d9535",
+  "central_baseline": "434647212cd5c9008e4c0e710c77ea443261d925",
   "integration_tree_revision": "29b77ca257c0afab3fc0c7a07bab42880c2deb6f",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
@@ -935,7 +935,8 @@
         "architecture/verification/authored-production-capacity-linux.json",
         "architecture/verification/native-authored-full-capacity-linux.json",
         "architecture/verification/native-system-core-authored-linux.json",
-        "architecture/verification/native-system-core-connected-authored-linux.json"
+        "architecture/verification/native-system-core-connected-authored-linux.json",
+        "architecture/verification/authored-native-raw-can-linux.json"
       ],
       "next_deliverable": "Integrate mandatory Core/CAL-D/Raw CAN and Profile B with independent reservations and failure isolation.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -965,10 +966,9 @@
         "full_wp_acceptance": "PARTIAL; no closure claimed"
       },
       "latest_connected_q2": {
-        "status": "PASS",
-        "scope": "Authored native CAN RX counters through LocalProjectHost System Core materializer and independent MDF readback; missing CPU provider remains invalid",
-        "evidence": "architecture/verification/native-system-core-connected-authored-linux.json",
-        "full_wp_acceptance": "PARTIAL"
+        "status": "PARTIAL_PASS",
+        "scope": "Native unmatched-ID RX to bounded Profile-C binary packet; no authored raw MDF finalization/readback claimed",
+        "evidence": "architecture/verification/authored-native-raw-can-linux.json"
       }
     },
     {
@@ -1036,7 +1036,8 @@
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/authored-production-capacity-linux.json",
         "architecture/verification/native-commit-capture-linux.json",
-        "architecture/verification/native-authored-full-capacity-linux.json"
+        "architecture/verification/native-authored-full-capacity-linux.json",
+        "architecture/verification/authored-native-raw-can-linux.json"
       ],
       "next_deliverable": "Complete native mandatory stream and Profile B integration, then rerun exact MDF-001 and MDF-002 with all required reserves.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -1064,6 +1065,11 @@
         "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
         "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
         "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
+      },
+      "latest_connected_q2": {
+        "status": "PARTIAL_PASS",
+        "scope": "Native unmatched-ID RX to bounded Profile-C binary packet; no authored raw MDF finalization/readback claimed",
+        "evidence": "architecture/verification/authored-native-raw-can-linux.json"
       }
     },
     {
@@ -1086,11 +1092,17 @@
       "provisional_review_state": "HOST_PARTIAL",
       "evidence_index": [
         "architecture/verification/sn01-mvp-sprint16-linux.json",
-        "architecture/verification/recording-research/R05-closure.md"
+        "architecture/verification/recording-research/R05-closure.md",
+        "architecture/verification/authored-native-raw-can-linux.json"
       ],
       "next_deliverable": "Qualify retention/full window, parallel read and persistent filesystem at admitted load; physical power loss separate.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "NOT_RUN",
+      "latest_connected_q2": {
+        "status": "PARTIAL_PASS",
+        "scope": "Native unmatched-ID RX to bounded Profile-C binary packet; no authored raw MDF finalization/readback claimed",
+        "evidence": "architecture/verification/authored-native-raw-can-linux.json"
+      }
     },
     {
       "id": "WP3.06",
@@ -1664,7 +1676,8 @@
         "architecture/verification/authored-production-capacity-linux.json",
         "architecture/verification/native-authored-full-capacity-linux.json",
         "architecture/verification/native-system-core-authored-linux.json",
-        "architecture/verification/native-system-core-connected-authored-linux.json"
+        "architecture/verification/native-system-core-connected-authored-linux.json",
+        "architecture/verification/authored-native-raw-can-linux.json"
       ],
       "next_deliverable": "Exercise native binary acquisition with split owners and peer-loss recovery on the same product recording path.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -1694,10 +1707,9 @@
         "full_wp_acceptance": "PARTIAL; no closure claimed"
       },
       "latest_connected_q2": {
-        "status": "PASS",
-        "scope": "Authored native CAN RX counters through LocalProjectHost System Core materializer and independent MDF readback; missing CPU provider remains invalid",
-        "evidence": "architecture/verification/native-system-core-connected-authored-linux.json",
-        "full_wp_acceptance": "PARTIAL"
+        "status": "PARTIAL_PASS",
+        "scope": "Native unmatched-ID RX to bounded Profile-C binary packet; no authored raw MDF finalization/readback claimed",
+        "evidence": "architecture/verification/authored-native-raw-can-linux.json"
       }
     },
     {

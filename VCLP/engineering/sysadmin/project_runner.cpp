@@ -3,6 +3,7 @@
 #include "core/runtime/store_receiver.hpp"
 #include "core/scheduler/host.hpp"
 #include "services/capture/host_profile_b.hpp"
+#include "services/capture/host_raw_can.hpp"
 
 struct ProjectAppSpec {
     const vclp_app_desc_v1_t* (*descriptor)();
@@ -211,6 +212,19 @@ public:
     const auto& source_boot() const { return primary.source.boot; }
     std::uint32_t deployment_generation_value() const { return deployment_generation; }
     const auto& rx_counts_value() const { return rx_counts; }
+#if defined(__linux__)
+    bool raw_start(const char* fifo) {
+        if (raw_capture_active || !raw_capture.start(fifo)) return false;
+        raw_capture_active = true;
+        return true;
+    }
+    std::array<std::uint64_t, 3> raw_stop() {
+        if (!raw_capture_active) return {};
+        raw_capture.stop();
+        raw_capture_active = false;
+        return {raw_capture.accepted, raw_capture.lost, raw_capture.terminal_loss()};
+    }
+#endif
 
     bool advance(std::uint64_t stamp) {
         if (!node || !started || calibration_fault || stamp < time ||
@@ -427,6 +441,15 @@ public:
         if (require_match && !decoded) return false;
         ++sequence;
         ++rx_counts[bus];
+        if (raw_capture_active) {
+            static constexpr std::array<std::uint8_t, 16> dlc_lengths{
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64};
+            std::uint8_t dlc = 15;
+            for (std::uint8_t candidate = 0; candidate < dlc_lengths.size(); ++candidate)
+                if (dlc_lengths[candidate] == length) { dlc = candidate; break; }
+            raw_capture.publish(frame, primary.source.boot, dlc,
+                                static_cast<std::uint8_t>(flags & 13U));
+        }
         last_rx = stamp;
         rx_last_ns[bus] = stamp;
         return true;
@@ -770,6 +793,10 @@ private:
     bool advanced = false;
     std::uint32_t sequence = 0;
     std::array<std::uint64_t, 4> rx_counts{};
+#if defined(__linux__)
+    vclp::capture::HostRawCan raw_capture;
+    bool raw_capture_active = false;
+#endif
     std::array<std::uint64_t, 4> rx_last_ns{};
     std::uint64_t time = 0, last_rx = 0;
     ParameterRevision revision = project_revision;
@@ -830,6 +857,20 @@ int serve(ProjectRuntime& project, bool deferred) {
             for (const auto count : project.rx_counts_value())
                 std::printf(" %llu", static_cast<unsigned long long>(count));
             std::putchar('\n');
+        } else if (command == "17") {
+            std::string hex;
+            if (!(request >> hex) || (request >> extra) || hex.empty() || hex.size() > 8192 || hex.size() % 2) {
+                std::puts("raw 0");
+            } else {
+                std::string path(hex.size() / 2, '\0');
+                const bool valid = hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
+                                   path.find('\0') == std::string::npos && project.raw_start(path.c_str());
+                std::puts(valid ? "raw 1" : "raw 0");
+            }
+        } else if (command == "18" && !(request >> extra)) {
+            const auto stats = project.raw_stop();
+            std::printf("raw %llu %llu %u\n", static_cast<unsigned long long>(stats[0]),
+                        static_cast<unsigned long long>(stats[1]), static_cast<unsigned>(stats[2]));
         } else if (command == "deployment" && !(request >> extra)) {
             project.show_deployment();
         } else if (command == "snapshot" && !(request >> extra)) {

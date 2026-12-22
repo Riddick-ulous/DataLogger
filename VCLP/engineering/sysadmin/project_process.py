@@ -100,6 +100,10 @@ class ProjectProcess:
         self.process.stdin.flush()
         return self.reply(timeout)
 
+    def send(self, command):
+        self.process.stdin.write(command + '\n')
+        self.process.stdin.flush()
+
     def run_paced(self, duration_ns):
         """Run native scheduled releases on the owner's monotonic clock.
 

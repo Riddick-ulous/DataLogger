@@ -75,14 +75,34 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 self.assertEqual(before['boot'], process.boot)
                 self.assertEqual(before['can_rx'], (0, 0, 0, 0))
                 process.sample(0, 801, bytes.fromhex('0204000000000000'))
+                import os
+                import struct
+                fifo = root / 'raw-can.fifo'
+                os.mkfifo(fifo)
+                reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+                try:
+                    self.assertEqual(process.request(f'17 {fifo.resolve().as_posix().encode().hex()}'), 'raw 1')
+                    process.sample(0, 900, b'\xab')  # unmatched DBC ID still reaches raw capture
+                    packet = b''
+                    while len(packet) < 117:
+                        try:
+                            packet += os.read(reader, 117 - len(packet))
+                        except BlockingIOError:
+                            pass
+                    fields = struct.unpack('<IQQII16sBBBBB64sI', packet)
+                    self.assertEqual((fields[0], fields[6], fields[7], fields[11][:1]), (900, 0, 1, b'\xab'))
+                    self.assertEqual(process.request('18'), 'raw 1 0 0')
+                finally:
+                    os.close(reader)
+                    fifo.unlink(missing_ok=True)
                 after = process.core_counters()
                 self.assertEqual(after['boot'], process.boot)
                 self.assertEqual(after['generation'], 0)
-                self.assertEqual(after['can_rx'], (1, 0, 0, 0))
+                self.assertEqual(after['can_rx'], (2, 0, 0, 0))
                 from services.mdf.native_core import sample_runtime_core
-                samples = {sample.name: sample for sample in sample_runtime_core(40_000_000, process)}
+                samples = {sample.name: sample for sample in sample_runtime_core(process.sample_time, process)}
                 self.assertEqual((samples['System.Can.0.Rx'].value,
-                                  samples['System.Can.0.Rx'].quality), (1, 1))
+                                  samples['System.Can.0.Rx'].quality), (2, 1))
                 self.assertEqual(samples['System.Node.0.CpuBusy'].quality, 0)
 
     def test_native_paced_run_delivers_commits_without_sample_responses(self):

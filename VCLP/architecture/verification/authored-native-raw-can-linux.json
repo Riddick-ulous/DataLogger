@@ -1,0 +1,21 @@
+{
+  "schema": "vclp-authored-native-raw-can-linux-v1",
+  "tested_revision_before_evidence_commit": "434647212cd5c9008e4c0e710c77ea443261d925",
+  "qualification": "Q2 focused native ingress-to-bounded-Profile-C transport",
+  "implementation": "ProjectRuntime publishes accepted ingress frames to the existing HostRawCan bounded FIFO independently of DBC decode outcomes. ProjectProcess.send supports the existing NativeCanSession owner protocol (17 start, 18 stop). CAN-FD DLC is mapped from its canonical payload length; source/receive timestamps, sequence, epoch, boot, bus, payload and flags use existing HostRawCan layout.",
+  "test": {
+    "command": "PYTHONPATH=. /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_native_core_counters_report_owner_and_bus_activity tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_variable_classic_and_fd_all_buses_and_mdf",
+    "result": "PASS",
+    "count": 2,
+    "duration_seconds": 13.342,
+    "raw_frame": "Unmatched DBC identifier 900 was captured by native raw path; exact ID/bus/payload/flags were decoded from the fixed 117-byte HostRawCan packet.",
+    "loss": 0,
+    "independent_mdf": "The connected Engineering test independently reads the existing MDF session for Core and decoded channels. This specific direct raw packet test validates transport bytes; end-to-end authored NativeCanSession MDF readback remains to be added."
+  },
+  "also_verified": ["plan PASS", "policy PASS", "structured Calibration PASS (11 vectors and 31 criteria)", "py_compile PASS", "git diff --check PASS"],
+  "remaining": [
+    "Wire-level raw capture producer is connected, but NativeCanSession finalization/recovery and raw MDF readback through authored ProjectHost remain unverified.",
+    "CAL-D and Dataset checkpoint handling reuse NativeSession event mechanisms; combined authored Raw CAN/CAL-D/user/Core lifecycle evidence is still incomplete.",
+    "Unavailable Core channels remain invalid; 1 Hz Core cadence remains unchanged."
+  ]
+}
