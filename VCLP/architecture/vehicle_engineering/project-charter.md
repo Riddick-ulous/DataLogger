@@ -1,0 +1,3 @@
+# Vehicle Engineering charter
+
+Develop SysInspect into an integrated engineering workbench for track, setup, tire, vehicle dynamics, aero, powertrain, battery/thermal, quasi-static and dynamic simulation, native closed-loop SIL, validation, studies, optimization and reporting. Prefer existing assets; no independent MATLAB port or duplicate data plane. Scope of this increment: documentation/inventory/architecture only. No application ABI, Calibration authority, FL01–FL07, R05, Python recorder, main, MCU_Sim, vclp-development or Baltic Racing changes. No third-party data copied. Phase 1 closure may remain open; Phase 2 only provisional until findings are resolved.

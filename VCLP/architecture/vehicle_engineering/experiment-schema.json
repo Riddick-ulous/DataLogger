@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vehicle engineering experiment manifest (illustrative draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "vehicle",
+    "setup",
+    "track",
+    "model",
+    "environment",
+    "driver",
+    "solver",
+    "software"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1-draft"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "vehicle": {
+      "$ref": "#/$defs/revisionRef"
+    },
+    "setup": {
+      "$ref": "#/$defs/revisionRef"
+    },
+    "track": {
+      "$ref": "#/$defs/revisionRef"
+    },
+    "model": {
+      "$ref": "#/$defs/revisionRef"
+    },
+    "environment": {
+      "$ref": "#/$defs/revisionRef"
+    },
+    "driver": {
+      "$ref": "#/$defs/revisionRef"
+    },
+    "software": {
+      "$ref": "#/$defs/revisionRef"
+    },
+    "solver": {
+      "type": "object",
+      "required": [
+        "kind",
+        "configuration"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "spatial",
+            "dynamic",
+            "fixed-step"
+          ]
+        },
+        "configuration": {
+          "$ref": "#/$defs/revisionRef"
+        },
+        "seed": {
+          "type": "integer"
+        }
+      }
+    },
+    "measurement_reference": {
+      "$ref": "#/$defs/revisionRef"
+    }
+  },
+  "$defs": {
+    "revisionRef": {
+      "type": "object",
+      "required": [
+        "id",
+        "revision",
+        "content_hash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content_hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

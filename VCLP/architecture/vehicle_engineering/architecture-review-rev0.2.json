@@ -1,0 +1,118 @@
+{
+  "status": "REVIEW_PREPARATION_ONLY; VE-WP01 not authorized for final acceptance until VE-WP00 gate disposition; all ADRs remain PROPOSED",
+  "source_revision": "d5cfcff0dd446ddd2cb6ed0f1e4761d7edfbf62e",
+  "decisions": [
+    {
+      "id": "VE-ADR-001",
+      "title": "Shared model core",
+      "recommendation": "Recommend accept design principle",
+      "proposal": "Common model core; distinguish physics, equilibrium/envelope and control allocation.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-002",
+      "title": "Language and host boundary",
+      "recommendation": "Owner decision required",
+      "proposal": "Recommend C++20 private native core with stable versioned C host facade (no C++ objects across boundary); C11 alternative especially deterministic core. Select only after prototype/toolchain comparison; no ECU ABI change.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-003",
+      "title": "Units and frames",
+      "recommendation": "Recommend accept with adapter gates",
+      "proposal": "Use FL06 SI/right-handed conventions, positive normal magnitude, explicit port orientation. Legacy track/camber/slip conversion separately qualified; no global sign flip.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-004",
+      "title": "State ownership",
+      "recommendation": "Recommend accept",
+      "proposal": "Caller-owned instance state, accepted-step commit and explicit event lifecycle; no prior-pass scratch contamination.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-005",
+      "title": "Track and domain mapping",
+      "recommendation": "Recommend accept",
+      "proposal": "Versioned directed track, signed curvature, explicit s/time mapping, closed seam and topology; no implicit source sign.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-006",
+      "title": "Data/parameter and map contracts",
+      "recommendation": "Owner decision required",
+      "proposal": "Typed canonical parameter schema, strict version migration, explicit unknown fields and blocked rights, separate large map service; defer physical serialization/opaque decoder.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-007",
+      "title": "Solver separation",
+      "recommendation": "Recommend accept",
+      "proposal": "Spatial QSS, dynamic ODE/DAE and fixed-step orchestration distinct, common physics. Joint force envelope for corrected QSS.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-008",
+      "title": "Native SIL integration",
+      "recommendation": "Recommend accept boundary only",
+      "proposal": "Actual native applications via WP5.03; no competing scheduler; cadence/hold contract requires owner acceptance and native evidence.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-009",
+      "title": "Result storage and series",
+      "recommendation": "Owner decision required",
+      "proposal": "Keep measurement MDF authority. Recommend immutable result manifest and MDF-compatible time-series where suitable; spatial axis and array artifact option evaluated with WP4.09, not final format choice.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-010",
+      "title": "SysInspect UI ownership",
+      "recommendation": "Recommend accept",
+      "proposal": "Extend existing Qt workspaces/display/analysis; no duplicate acquisition, capture or signal authority.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-011",
+      "title": "Verification and validation",
+      "recommendation": "Recommend accept",
+      "proposal": "V1 analytical, V2 numerical regression, V3 historical physical, V4 new physical; system/RT separate. Thresholds not approved.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-012",
+      "title": "Execution fidelity and optimization",
+      "recommendation": "Recommend accept",
+      "proposal": "Composable capability/fidelity variants, immutable study runs; no premature RT qualification.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-013",
+      "title": "Model interface and capability negotiation",
+      "recommendation": "Recommend accept with API review",
+      "proposal": "Typed capabilities and pure constitutive evaluation, separate inverse/capacity and accepted state transition. Actual signatures and resource sizing not approved.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-014",
+      "title": "Function Library integration",
+      "recommendation": "Recommend accept boundary only",
+      "proposal": "Reuse frozen FL via qualified integration, no changes or merge; FL06 slip domain and FL07 map bounds respected.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-015",
+      "title": "Model migration and qualification",
+      "recommendation": "Recommend accept",
+      "proposal": "Legacy parity first, corrected models separately versioned; explicit known defects and independent reference.",
+      "approval": "PENDING"
+    },
+    {
+      "id": "VE-ADR-016",
+      "title": "Deterministic execution",
+      "recommendation": "Owner decision required",
+      "proposal": "Existing virtual time with causal sample/hold and integer ns schedule, target admission measured; exact simultaneous ordering and multi-rate contract defer to runtime owners.",
+      "approval": "PENDING"
+    }
+  ]
+}

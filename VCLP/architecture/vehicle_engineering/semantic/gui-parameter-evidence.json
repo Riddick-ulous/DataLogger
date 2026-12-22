@@ -1,0 +1,881 @@
+{
+  "status": "targeted static extraction, not exhaustive callback analysis",
+  "source_commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8",
+  "records": [
+    {
+      "path": "Accumulator.mlapp",
+      "blob": "12a57d0676619ca7a4dda449650bd52c9393bc99",
+      "member": "matlab/document.xml",
+      "line_domain": "joined CDATA",
+      "crc": "PASS",
+      "matches": [
+        {
+          "line": 28,
+          "text": "CellCapacitymAhEditField       matlab.ui.control.NumericEditField"
+        },
+        {
+          "line": 29,
+          "text": "CellCapacitymAhEditFieldLabel  matlab.ui.control.Label"
+        },
+        {
+          "line": 48,
+          "text": "app.CallingApp.capacity_cell = app.CellCapacitymAhEditField.Value;"
+        },
+        {
+          "line": 49,
+          "text": "app.CallingApp.nZellen_Parallel = app.CellsinparallelEditField.Value;"
+        },
+        {
+          "line": 50,
+          "text": "app.CallingApp.nZellen_Reihe = app.CellsinseriesEditField.Value;"
+        },
+        {
+          "line": 56,
+          "text": "app.CellCapacitymAhEditField.Value = app.CallingApp.capacity_cell;"
+        },
+        {
+          "line": 57,
+          "text": "app.CellsinparallelEditField.Value = app.CallingApp.nZellen_Parallel;"
+        },
+        {
+          "line": 58,
+          "text": "app.CellsinseriesEditField.Value = app.CallingApp.nZellen_Reihe;"
+        },
+        {
+          "line": 62,
+          "text": "function updateCapacity(app)"
+        },
+        {
+          "line": 66,
+          "text": "batteryCapacity = app.CellCapacitymAhEditField.Value * app.NominalVoltageVEditField.Value * numberofCells/ 1000;"
+        },
+        {
+          "line": 182,
+          "text": "updateCapacity(app);"
+        },
+        {
+          "line": 210,
+          "text": "updateCapacity(app);"
+        },
+        {
+          "line": 214,
+          "text": "function CapacityCellEditFieldValueChanged(app, event)"
+        },
+        {
+          "line": 215,
+          "text": "updateCapacity(app);"
+        },
+        {
+          "line": 220,
+          "text": "updateCapacity(app);"
+        },
+        {
+          "line": 234,
+          "text": "updateCapacity(app);"
+        },
+        {
+          "line": 238,
+          "text": "function CellCapacitymAhEditFieldValueChanged(app, event)"
+        },
+        {
+          "line": 239,
+          "text": "updateCapacity(app);"
+        },
+        {
+          "line": 244,
+          "text": "updateCapacity(app);"
+        },
+        {
+          "line": 314,
+          "text": "app.CellCapacitymAhEditFieldLabel = uilabel(app.CellDataPanel);"
+        },
+        {
+          "line": 315,
+          "text": "app.CellCapacitymAhEditFieldLabel.HorizontalAlignment = 'right';"
+        },
+        {
+          "line": 317,
+          "text": "app.CellCapacitymAhEditFieldLabel.Text = 'Cell Capacity [mAh]';"
+        },
+        {
+          "line": 320,
+          "text": "app.CellCapacitymAhEditField = uieditfield(app.CellDataPanel, 'numeric');"
+        },
+        {
+          "line": 321,
+          "text": "app.CellCapacitymAhEditField.ValueChangedFcn = createCallbackFcn(app, @CellCapacitymAhEditFieldValueChanged, true);"
+        },
+        {
+          "line": 323,
+          "text": "app.CellCapacitymAhEditField.Value = 3000;"
+        }
+      ]
+    },
+    {
+      "path": "Environment.mlapp",
+      "blob": "89deed1ec27ef4c584a0cf44b191221938933321",
+      "member": "matlab/document.xml",
+      "line_domain": "joined CDATA",
+      "crc": "PASS",
+      "matches": [
+        {
+          "line": 14,
+          "text": "p_LPaEditField            matlab.ui.control.NumericEditField"
+        },
+        {
+          "line": 15,
+          "text": "p_LPaEditField_2Label     matlab.ui.control.Label"
+        },
+        {
+          "line": 16,
+          "text": "t_LCEditField             matlab.ui.control.NumericEditField"
+        },
+        {
+          "line": 17,
+          "text": "t_LCEditField_2Label      matlab.ui.control.Label"
+        },
+        {
+          "line": 28,
+          "text": "app.CallingApp.t_L = app.t_LCEditField.Value;"
+        },
+        {
+          "line": 29,
+          "text": "app.CallingApp.p_L = app.p_LPaEditField.Value;"
+        },
+        {
+          "line": 35,
+          "text": "app.t_LCEditField.Value = app.CallingApp.t_L;"
+        },
+        {
+          "line": 36,
+          "text": "app.p_LPaEditField.Value = app.CallingApp.p_L;"
+        },
+        {
+          "line": 58,
+          "text": "Host_Logo = app.CallingApp.Host_Logo;"
+        },
+        {
+          "line": 146,
+          "text": "app.t_LCEditField_2Label = uilabel(app.AirPanel);"
+        },
+        {
+          "line": 147,
+          "text": "app.t_LCEditField_2Label.HorizontalAlignment = 'right';"
+        },
+        {
+          "line": 149,
+          "text": "app.t_LCEditField_2Label.Text = 't_L [Â°C]';"
+        },
+        {
+          "line": 152,
+          "text": "app.t_LCEditField = uieditfield(app.AirPanel, 'numeric');"
+        },
+        {
+          "line": 156,
+          "text": "app.p_LPaEditField_2Label = uilabel(app.AirPanel);"
+        },
+        {
+          "line": 157,
+          "text": "app.p_LPaEditField_2Label.HorizontalAlignment = 'right';"
+        },
+        {
+          "line": 159,
+          "text": "app.p_LPaEditField_2Label.Text = 'p_L [Pa]';"
+        },
+        {
+          "line": 162,
+          "text": "app.p_LPaEditField = uieditfield(app.AirPanel, 'numeric');"
+        },
+        {
+          "line": 163,
+          "text": "app.p_LPaEditField.ValueDisplayFormat = '%.0f';"
+        }
+      ]
+    },
+    {
+      "path": "Chassis.mlapp",
+      "blob": "f8cafd83fa14d7f7edd125f5532669649e0e0265",
+      "member": "matlab/document.xml",
+      "line_domain": "joined CDATA",
+      "crc": "PASS",
+      "matches": [
+        {
+          "line": 12,
+          "text": "FrontLoadLabel                 matlab.ui.control.Label"
+        },
+        {
+          "line": 13,
+          "text": "x_vaEditField                  matlab.ui.control.NumericEditField"
+        },
+        {
+          "line": 14,
+          "text": "x_vammEditFieldLabel           matlab.ui.control.Label"
+        },
+        {
+          "line": 15,
+          "text": "x_cogEditField                 matlab.ui.control.NumericEditField"
+        },
+        {
+          "line": 16,
+          "text": "x_cogmmEditFieldLabel          matlab.ui.control.Label"
+        },
+        {
+          "line": 17,
+          "text": "h_cogEditField                 matlab.ui.control.NumericEditField"
+        },
+        {
+          "line": 18,
+          "text": "h_cogmmEditFieldLabel          matlab.ui.control.Label"
+        },
+        {
+          "line": 63,
+          "text": "app.CallingApp.h_cog = app.h_cogEditField.Value;"
+        },
+        {
+          "line": 64,
+          "text": "app.CallingApp.x_cog = app.x_cogEditField.Value;"
+        },
+        {
+          "line": 65,
+          "text": "app.CallingApp.x_va = app.x_vaEditField.Value;"
+        },
+        {
+          "line": 69,
+          "text": "app.CallingApp.x_cog_driver = app.COGlongDriverEditField.Value;"
+        },
+        {
+          "line": 70,
+          "text": "app.CallingApp.h_cog_driver = app.COGheightDriverEditField.Value;"
+        },
+        {
+          "line": 74,
+          "text": "app.CallingApp.h_cog_ballast = app.COGheightBallastEditField.Value;"
+        },
+        {
+          "line": 75,
+          "text": "app.CallingApp.x_cog_ballast = app.COGlongBallastEditField.Value;"
+        },
+        {
+          "line": 88,
+          "text": "app.h_cogEditField.Value = app.CallingApp.h_cog;"
+        },
+        {
+          "line": 89,
+          "text": "app.x_cogEditField.Value = app.CallingApp.x_cog;"
+        },
+        {
+          "line": 90,
+          "text": "app.x_vaEditField.Value = app.CallingApp.x_va;"
+        },
+        {
+          "line": 94,
+          "text": "app.COGlongDriverEditField.Value = app.CallingApp.x_cog_driver;"
+        },
+        {
+          "line": 95,
+          "text": "app.COGheightDriverEditField.Value = app.CallingApp.h_cog_driver;"
+        },
+        {
+          "line": 99,
+          "text": "app.COGheightBallastEditField.Value = app.CallingApp.h_cog_ballast;"
+        },
+        {
+          "line": 100,
+          "text": "app.COGlongBallastEditField.Value = app.CallingApp.x_cog_ballast;"
+        },
+        {
+          "line": 108,
+          "text": "function calcFrontload(app)"
+        },
+        {
+          "line": 110,
+          "text": "frontLoad = (1 - (app.x_cogEditField.Value - app.x_vaEditField.Value) / wheelbase);"
+        },
+        {
+          "line": 112,
+          "text": "app.FrontLoadLabel.Text = \"Weight distribution \" + num2str(round(frontLoad*100),2) + \"/\" + num2str(round((1-frontLoad)*100),2);"
+        },
+        {
+          "line": 246,
+          "text": "calcFrontload(app);"
+        },
+        {
+          "line": 279,
+          "text": "function x_cogEditFieldValueChanged(app, event)"
+        },
+        {
+          "line": 280,
+          "text": "calcFrontload(app);"
+        },
+        {
+          "line": 284,
+          "text": "function x_vaEditFieldValueChanged(app, event)"
+        },
+        {
+          "line": 285,
+          "text": "calcFrontload(app);"
+        },
+        {
+          "line": 448,
+          "text": "app.h_cogmmEditFieldLabel = uilabel(app.COGPanel);"
+        },
+        {
+          "line": 449,
+          "text": "app.h_cogmmEditFieldLabel.HorizontalAlignment = 'right';"
+        },
+        {
+          "line": 451,
+          "text": "app.h_cogmmEditFieldLabel.Text = 'h_cog [mm]';"
+        },
+        {
+          "line": 454,
+          "text": "app.h_cogEditField = uieditfield(app.COGPanel, 'numeric');"
+        },
+        {
+          "line": 459,
+          "text": "app.x_cogmmEditFieldLabel = uilabel(app.COGPanel);"
+        },
+        {
+          "line": 460,
+          "text": "app.x_cogmmEditFieldLabel.HorizontalAlignment = 'right';"
+        },
+        {
+          "line": 462,
+          "text": "app.x_cogmmEditFieldLabel.Text = 'x_cog [mm]';"
+        },
+        {
+          "line": 465,
+          "text": "app.x_cogEditField = uieditfield(app.COGPanel, 'numeric');"
+        },
+        {
+          "line": 466,
+          "text": "app.x_cogEditField.ValueChangedFcn = createCallbackFcn(app, @x_cogEditFieldValueChanged, true);"
+        },
+        {
+          "line": 471,
+          "text": "app.x_vammEditFieldLabel = uilabel(app.COGPanel);"
+        },
+        {
+          "line": 472,
+          "text": "app.x_vammEditFieldLabel.HorizontalAlignment = 'right';"
+        },
+        {
+          "line": 474,
+          "text": "app.x_vammEditFieldLabel.Text = 'x_va [mm]';"
+        },
+        {
+          "line": 477,
+          "text": "app.x_vaEditField = uieditfield(app.COGPanel, 'numeric');"
+        },
+        {
+          "line": 478,
+          "text": "app.x_vaEditField.ValueChangedFcn = createCallbackFcn(app, @x_vaEditFieldValueChanged, true);"
+        },
+        {
+          "line": 483,
+          "text": "app.FrontLoadLabel = uilabel(app.COGPanel);"
+        },
+        {
+          "line": 485,
+          "text": "app.FrontLoadLabel.Text = 'Front Load';"
+        }
+      ]
+    },
+    {
+      "path": "Suspension.mlapp",
+      "blob": "9bd5f83615888f60754a74d91352a8155e2aae28",
+      "member": "matlab/document.xml",
+      "line_domain": "joined CDATA",
+      "crc": "PASS",
+      "matches": [
+        {
+          "line": 9,
+          "text": "DrawRearRollCenterCheckBox      matlab.ui.control.CheckBox"
+        },
+        {
+          "line": 76,
+          "text": "DrawFrontRollCenterCheckBox     matlab.ui.control.CheckBox"
+        },
+        {
+          "line": 94,
+          "text": "KinematicPointsTab              matlab.ui.container.Tab"
+        },
+        {
+          "line": 105,
+          "text": "RollCenterheightrearLabel       matlab.ui.control.Label"
+        },
+        {
+          "line": 108,
+          "text": "RollCenterheightfrontLabel      matlab.ui.control.Label"
+        },
+        {
+          "line": 109,
+          "text": "RollCenterMomentRadiusLabel     matlab.ui.control.Label"
+        },
+        {
+          "line": 130,
+          "text": "RollCenterMenu                  matlab.ui.container.Menu"
+        },
+        {
+          "line": 143,
+          "text": "RollCenterMenu_2                matlab.ui.container.Menu"
+        },
+        {
+          "line": 201,
+          "text": "app.CallingApp.wheelbase = app.WheelbasemmEditField.Value;"
+        },
+        {
+          "line": 202,
+          "text": "app.CallingApp.track_f = app.TrackfrontmmEditField.Value;"
+        },
+        {
+          "line": 203,
+          "text": "app.CallingApp.track_r = app.TrackrearmmEditField.Value;"
+        },
+        {
+          "line": 217,
+          "text": "app.CallingApp.KinematicPointsFront = app.UITable.Data{:,:};"
+        },
+        {
+          "line": 218,
+          "text": "app.CallingApp.KinematicPointsRear = app.UITable_2.Data{:,:};"
+        },
+        {
+          "line": 230,
+          "text": "app.WheelbasemmEditField.Value = app.CallingApp.wheelbase;"
+        },
+        {
+          "line": 231,
+          "text": "app.TrackfrontmmEditField.Value = app.CallingApp.track_f;"
+        },
+        {
+          "line": 232,
+          "text": "app.TrackrearmmEditField.Value = app.CallingApp.track_r;"
+        },
+        {
+          "line": 266,
+          "text": "app.plotParameters.drawFrontRollCenter = false;"
+        },
+        {
+          "line": 267,
+          "text": "app.plotParameters.drawRearRollCenter = false;"
+        },
+        {
+          "line": 288,
+          "text": "function calculateRollCenter(app)"
+        },
+        {
+          "line": 302,
+          "text": "app.UITable.Data = array2table(app.CallingApp.KinematicPointsFront);"
+        },
+        {
+          "line": 303,
+          "text": "app.UITable_2.Data = array2table(app.CallingApp.KinematicPointsRear);"
+        },
+        {
+          "line": 582,
+          "text": "calculateRollCenter(app);"
+        },
+        {
+          "line": 630,
+          "text": "function RollCenterheightfrontmmEditFieldValueChanged(app, event)"
+        },
+        {
+          "line": 631,
+          "text": "calculateRollCenter(app);"
+        },
+        {
+          "line": 636,
+          "text": "function RollCenterheightrearmmEditFieldValueChanged(app, event)"
+        },
+        {
+          "line": 637,
+          "text": "calculateRollCenter(app);"
+        },
+        {
+          "line": 657,
+          "text": "function DrawFrontRollCenterCheckBoxValueChanged(app, event)"
+        },
+        {
+          "line": 742,
+          "text": "function DrawRearRollCenterCheckBoxValueChanged(app, event)"
+        },
+        {
+          "line": 857,
+          "text": "function RollCenterMenuSelected(app, event)"
+        },
+        {
+          "line": 859,
+          "text": "app.plotParameters.drawFrontRollCenter = ~app.RollCenterMenu.Checked;"
+        },
+        {
+          "line": 860,
+          "text": "app.RollCenterMenu.Checked = ~app.RollCenterMenu.Checked;"
+        },
+        {
+          "line": 1000,
+          "text": "function RollCenterMenu_2Selected(app, event)"
+        },
+        {
+          "line": 1002,
+          "text": "app.plotParameters.drawRearRollCenter = ~app.RollCenterMenu_2.Checked;"
+        },
+        {
+          "line": 1003,
+          "text": "app.RollCenterMenu_2.Checked = ~app.RollCenterMenu_2.Checked;"
+        },
+        {
+          "line": 1298,
+          "text": "app.DrawFrontRollCenterCheckBox = uicheckbox(app.GeneralTab);"
+        },
+        {
+          "line": 1299,
+          "text": "app.DrawFrontRollCenterCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawFrontRollCenterCheckBoxValueChanged, true);"
+        },
+        {
+          "line": 1300,
+          "text": "app.DrawFrontRollCenterCheckBox.Text = 'Draw Front Roll Center';"
+        },
+        {
+          "line": 1720,
+          "text": "app.DrawRearRollCenterCheckBox = uicheckbox(app.GeneralTab);"
+        },
+        {
+          "line": 1721,
+          "text": "app.DrawRearRollCenterCheckBox.ValueChangedFcn = createCallbackFcn(app, @DrawRearRollCenterCheckBoxValueChanged, true);"
+        },
+        {
+          "line": 1722,
+          "text": "app.DrawRearRollCenterCheckBox.Text = 'Draw Rear Roll Center';"
+        },
+        {
+          "line": 1732,
+          "text": "app.KinematicPointsTab = uitab(app.TabGroup);"
+        },
+        {
+          "line": 1733,
+          "text": "app.KinematicPointsTab.Title = 'Kinematic Points';"
+        },
+        {
+          "line": 1736,
+          "text": "app.RollCenterMomentRadiusLabel = uilabel(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1738,
+          "text": "app.RollCenterMomentRadiusLabel.Text = 'Roll Center Moment Radius';"
+        },
+        {
+          "line": 1741,
+          "text": "app.RollCenterheightfrontLabel = uilabel(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1743,
+          "text": "app.RollCenterheightfrontLabel.Text = 'Roll Center height front';"
+        },
+        {
+          "line": 1746,
+          "text": "app.UITable = uitable(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1754,
+          "text": "app.UITable_2 = uitable(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1762,
+          "text": "app.RollCenterheightrearLabel = uilabel(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1764,
+          "text": "app.RollCenterheightrearLabel.Text = 'Roll Center height rear';"
+        },
+        {
+          "line": 1767,
+          "text": "app.KPIfrontLabel = uilabel(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1772,
+          "text": "app.KPIrearLabel = uilabel(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1777,
+          "text": "app.CasterfrontLabel = uilabel(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1782,
+          "text": "app.CasterrearLabel = uilabel(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1787,
+          "text": "app.MechanicalTrailfrontLabel = uilabel(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1792,
+          "text": "app.MechanicalTrailrearLabel = uilabel(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1797,
+          "text": "app.FrontSuspensionLabel = uilabel(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1802,
+          "text": "app.RearSuspensionLabel = uilabel(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1807,
+          "text": "app.StaticValuesLabel = uilabel(app.KinematicPointsTab);"
+        },
+        {
+          "line": 1812,
+          "text": "app.ExportasxlsButton = uibutton(app.KinematicPointsTab, 'push');"
+        },
+        {
+          "line": 1928,
+          "text": "app.RollCenterMenu = uimenu(app.FrontMenu_2);"
+        },
+        {
+          "line": 1929,
+          "text": "app.RollCenterMenu.MenuSelectedFcn = createCallbackFcn(app, @RollCenterMenuSelected, true);"
+        },
+        {
+          "line": 1930,
+          "text": "app.RollCenterMenu.Text = 'Roll Center';"
+        },
+        {
+          "line": 2000,
+          "text": "app.RollCenterMenu_2 = uimenu(app.RearMenu_2);"
+        },
+        {
+          "line": 2001,
+          "text": "app.RollCenterMenu_2.MenuSelectedFcn = createCallbackFcn(app, @RollCenterMenu_2Selected, true);"
+        },
+        {
+          "line": 2002,
+          "text": "app.RollCenterMenu_2.Text = 'Roll Center';"
+        }
+      ]
+    },
+    {
+      "path": "laptime_Simulation_GUI.mlapp",
+      "blob": "10cdba9cc8241787b18632fd1b1e0756ae392f32",
+      "member": "matlab/document.xml",
+      "line_domain": "joined CDATA",
+      "crc": "PASS",
+      "matches": [
+        {
+          "line": 309,
+          "text": "tirFile = \"C19_CONTINENTAL_FORMULASTUDENT_205_470_R13_65kPa.tir\";"
+        },
+        {
+          "line": 334,
+          "text": "recu_enabled = 0;"
+        },
+        {
+          "line": 367,
+          "text": "capacity_cell = 3000;"
+        },
+        {
+          "line": 514,
+          "text": "app.SetupviewerTextArea.Value = {['TrackFileName ' num2str(result(runID).TrackFileName(:))]; ['tirFile ' num2str(result(runID).tirFile(:))]; ['A ' num2str(result(runID).A(:)) ' mÂ²']; ['camber ' num2str(result(runID).camber(:)) ' Â°']; ['LMUX ' num2str(result(runID).LMUX(:))]; ['LMUY ' num2str(result(runID).LMUY(:))];..."
+        },
+        {
+          "line": 765,
+          "text": "saveData(app);"
+        }
+      ]
+    },
+    {
+      "path": "TelemetryConverter.mlapp",
+      "blob": "c79991d13072e8c8ad4994e743b892a1291848bc",
+      "member": "matlab/document.xml",
+      "line_domain": "joined CDATA",
+      "crc": "PASS",
+      "matches": [
+        {
+          "line": 13,
+          "text": "FilterCornerRadiusPanel         matlab.ui.container.Panel"
+        },
+        {
+          "line": 22,
+          "text": "DrawRadiusPlotButton            matlab.ui.control.Button"
+        },
+        {
+          "line": 27,
+          "text": "MinRadiusLabel                  matlab.ui.control.Label"
+        },
+        {
+          "line": 73,
+          "text": "plot(app.UIAxes,app.Data.GPS_Longitude(start:finish),app.Data.GPS_Latitude(start:finish),'w')"
+        },
+        {
+          "line": 75,
+          "text": "plot(app.UIAxes,app.Data.GPS_Longitude(start:finish),app.Data.GPS_Latitude(start:finish),'k')"
+        },
+        {
+          "line": 81,
+          "text": "plot(app.UIAxes,app.Data.GPS_Longitude(start),app.Data.GPS_Latitude(start),'r*')"
+        },
+        {
+          "line": 83,
+          "text": "plot(app.UIAxes,app.Data.GPS_Longitude(finish),app.Data.GPS_Latitude(finish),'b*')"
+        },
+        {
+          "line": 113,
+          "text": "lon = app.Data.GPS_Longitude;"
+        },
+        {
+          "line": 114,
+          "text": "lat = app.Data.GPS_Latitude;"
+        },
+        {
+          "line": 152,
+          "text": "[L2,R2,K2] = curvature(app,X);"
+        },
+        {
+          "line": 209,
+          "text": "app.MinRadiusLabel.Text = ['Min Radius: ' num2str(min(R2)) ' [m], smooth: ' num2str(min(app.R_smooth)) ' [m]'];"
+        },
+        {
+          "line": 216,
+          "text": "function [L,R,k] = curvature(app,X)"
+        },
+        {
+          "line": 257,
+          "text": "D = cross(B-A,C-A);"
+        },
+        {
+          "line": 265,
+          "text": "E = cross(D,B-A);"
+        },
+        {
+          "line": 266,
+          "text": "F = cross(D,C-A);"
+        },
+        {
+          "line": 269,
+          "text": "R = norm(G);  % Radius of curvature"
+        },
+        {
+          "line": 273,
+          "text": "k = G'/R^2;   % Curvature vector"
+        },
+        {
+          "line": 280,
+          "text": "function [R,L2] = CalculateCornerRadius(app, x_lap,y_lap)"
+        },
+        {
+          "line": 283,
+          "text": "[L2,R2,K2] = curvature(app,X);"
+        },
+        {
+          "line": 407,
+          "text": "app.FilterCornerRadiusPanel.ForegroundColor = OnSurfaceColor;"
+        },
+        {
+          "line": 408,
+          "text": "app.FilterCornerRadiusPanel.BorderType = BorderType;"
+        },
+        {
+          "line": 560,
+          "text": "function DrawRadiusPlotButtonPushed(app, event)"
+        },
+        {
+          "line": 565,
+          "text": "legend('Smoothed Corner Radius [m]','Corner Radius [m]')"
+        },
+        {
+          "line": 658,
+          "text": "[R,L] = CalculateCornerRadius(app,x_Track,y_Track);"
+        },
+        {
+          "line": 728,
+          "text": "[R,L] = CalculateCornerRadius(app,x,y);"
+        },
+        {
+          "line": 877,
+          "text": "app.MinRadiusLabel = uilabel(app.TrackDataPanel);"
+        },
+        {
+          "line": 879,
+          "text": "app.MinRadiusLabel.Text = 'Min Radius:';"
+        },
+        {
+          "line": 897,
+          "text": "app.DrawRadiusPlotButton = uibutton(app.TrackGeneratorPanel, 'push');"
+        },
+        {
+          "line": 898,
+          "text": "app.DrawRadiusPlotButton.ButtonPushedFcn = createCallbackFcn(app, @DrawRadiusPlotButtonPushed, true);"
+        },
+        {
+          "line": 900,
+          "text": "app.DrawRadiusPlotButton.Text = 'Draw Radius Plot';"
+        },
+        {
+          "line": 915,
+          "text": "app.FilterCornerRadiusPanel = uipanel(app.TrackGeneratorPanel);"
+        },
+        {
+          "line": 916,
+          "text": "app.FilterCornerRadiusPanel.Title = 'Filter Corner Radius';"
+        },
+        {
+          "line": 920,
+          "text": "app.spanEditFieldLabel = uilabel(app.FilterCornerRadiusPanel);"
+        },
+        {
+          "line": 926,
+          "text": "app.spanEditField = uieditfield(app.FilterCornerRadiusPanel, 'numeric');"
+        },
+        {
+          "line": 931,
+          "text": "app.UsesmootheddataCheckBox = uicheckbox(app.FilterCornerRadiusPanel);"
+        },
+        {
+          "line": 937,
+          "text": "app.smoothingmethodDropDownLabel = uilabel(app.FilterCornerRadiusPanel);"
+        },
+        {
+          "line": 943,
+          "text": "app.smoothingmethodDropDown = uidropdown(app.FilterCornerRadiusPanel);"
+        },
+        {
+          "line": 949,
+          "text": "app.Switch = uiswitch(app.FilterCornerRadiusPanel, 'slider');"
+        }
+      ]
+    },
+    {
+      "path": "TrackGeneration.mlx",
+      "blob": "a4c5b76d37641c09495130aeb7c0665c20c70910",
+      "member": "matlab/document.xml",
+      "line_domain": "joined CDATA",
+      "crc": "PASS",
+      "matches": [
+        {
+          "line": 155,
+          "text": "function [L,R,k] = curvature(X)"
+        },
+        {
+          "line": 196,
+          "text": "D = cross(B-A,C-A);"
+        },
+        {
+          "line": 204,
+          "text": "E = cross(D,B-A);"
+        },
+        {
+          "line": 205,
+          "text": "F = cross(D,C-A);"
+        },
+        {
+          "line": 208,
+          "text": "R = norm(G);  % Radius of curvature"
+        },
+        {
+          "line": 212,
+          "text": "k = G'/R^2;   % Curvature vector"
+        }
+      ]
+    }
+  ]
+}
