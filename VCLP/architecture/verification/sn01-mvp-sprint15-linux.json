@@ -1,0 +1,1958 @@
+{
+  "sprint": "SN01 Sprint 15 \u2014 Stimulation, Restbus Simulation and Engineering Integration",
+  "baseline": "7c4512e0d2e4d917c68c7d01ef9a98ebd2d83e7c",
+  "tested_source_revision": "0e66ebb233640537221ff5932f97310eea756714",
+  "software_commits": [
+    "664b6c11ba3a329eb5c5539280da6f31074f5da7 Reconcile authored deployment after System owner termination",
+    "8cab97716d1055e549dc9a6b77c83a35eb239ee9 Schedule bounded restbus traffic on shared Virtual CAN buses",
+    "e6a1d5a3768580a2d913b0413201d761b7591ffb Apply authorized typed stimulation at native task snapshot boundaries",
+    "1dba881ea1dee8d35b29b4c1207987b33c8c0dc3 Expose distributed native commits through scoped read-only XCP",
+    "0421e2a9878726f1bb70c6db5c9fc28c14d4ff34 Edit and build authored CAN TX routes from SysAdmin",
+    "94129405d4266355ebfe23bce5df38af78993fd5 Exchange verified CDF through named Datasets",
+    "2503474a6b60476b752510ede95c5dac4490c29d Keep admitted XCP reader bound during participant refresh",
+    "ec7a153167cc9bf99464787d8c9addd007f0a3a8 Verify native RT commits continue while System owner is absent",
+    "002d516acee25aa91e61061a8709e3ffdc54217f Expose authored stimulation, diagnostics and Restbus in Engineering",
+    "283d62cd8b3767c8665894d1f812bed9a9dbf737 Qualify combined authored SIL workloads with measured CAN admission",
+    "0e66ebb233640537221ff5932f97310eea756714 Keep SIL peers delivering during the System owner outage test"
+  ],
+  "scope": "Linux Host, native authored RT owners, simulated CAN and logical SIL time.",
+  "frozen_library_blobs": 88,
+  "deployment_recovery": {
+    "system_pids": [
+      31774,
+      31782
+    ],
+    "surviving_rt": {
+      "1": [
+        31780,
+        "358b953336d140e282c471d1257f3eb7"
+      ],
+      "2": [
+        31781,
+        "f2a09ec076624104b26afda498044817"
+      ]
+    },
+    "receipt": {
+      "artifacts": {
+        "RT_A": "378a7f72c25b1ce1c464cb2a21e81dae6c9835b42c94c05cfbcb9c11ad6d875c",
+        "RT_B": "378a7f72c25b1ce1c464cb2a21e81dae6c9835b42c94c05cfbcb9c11ad6d875c"
+      },
+      "boots": {
+        "1": "358b953336d140e282c471d1257f3eb7",
+        "2": "f2a09ec076624104b26afda498044817"
+      },
+      "deployment": "d0d2ad986fcef455d4f2a24c41bbaefdca90a28ae22be97add959063b518e886",
+      "generation": 2,
+      "manifest_sha256": "05f5009f58b586e97f0705c5bd9fd01ed490bd720eda242a04ff063acd09763e",
+      "supervisor": "6341f228a4024faabf95e27e58a1fcfd"
+    },
+    "rt_b_commits_during_system_loss": [
+      2,
+      3
+    ],
+    "after_kill": {
+      "active": "cce3d3ceade0d477a7f9e496445837fc29448299a96a1be96aefbd1e33ba6152",
+      "active_generation": 1,
+      "active_incarnation": "6341f228a4024faabf95e27e58a1fcfd",
+      "active_manifest_sha256": "85b06ba69d4f0d2a6a0e5594b93ca744f9262512923308533cdfd570b49e90f5",
+      "previous_good": null,
+      "state": "IN_DOUBT",
+      "target": "d0d2ad986fcef455d4f2a24c41bbaefdca90a28ae22be97add959063b518e886",
+      "target_incarnation": "6341f228a4024faabf95e27e58a1fcfd",
+      "target_manifest_sha256": "05f5009f58b586e97f0705c5bd9fd01ed490bd720eda242a04ff063acd09763e"
+    },
+    "after_rt_replacement": {
+      "active": "cce3d3ceade0d477a7f9e496445837fc29448299a96a1be96aefbd1e33ba6152",
+      "active_generation": 3,
+      "active_incarnation": "6341f228a4024faabf95e27e58a1fcfd",
+      "active_manifest_sha256": "85b06ba69d4f0d2a6a0e5594b93ca744f9262512923308533cdfd570b49e90f5",
+      "previous_good": "d0d2ad986fcef455d4f2a24c41bbaefdca90a28ae22be97add959063b518e886",
+      "previous_good_manifest_sha256": "05f5009f58b586e97f0705c5bd9fd01ed490bd720eda242a04ff063acd09763e",
+      "state": "IN_DOUBT",
+      "target": "d0d2ad986fcef455d4f2a24c41bbaefdca90a28ae22be97add959063b518e886",
+      "target_incarnation": "6341f228a4024faabf95e27e58a1fcfd",
+      "target_manifest_sha256": "05f5009f58b586e97f0705c5bd9fd01ed490bd720eda242a04ff063acd09763e"
+    },
+    "preserved_mdf_sha256": "caa52a7e4a0bed06d92aa49c4880566f788823006d7af843206a01e4c7e1575e"
+  },
+  "stimulation": {
+    "deployment": "88dac38d640f4d240a1cfd6696329dab47fc6453647e5f09d42fcf732f5a675a",
+    "origins_verified": 15,
+    "restbus_replayed_frames": 6,
+    "recorded_tx": 26,
+    "native_results": {
+      "Stimulation.RT1.Task9.CAN.Input": {
+        "bits": 4611686018427387904,
+        "source_ns": 59135000,
+        "quality": 1,
+        "override_id": 8589934593,
+        "effective_bits": 4622945017495814144,
+        "effective_source_ns": 60000000,
+        "effective_quality": 65
+      },
+      "Stimulation.RT2.Task11.Relay.Local": {
+        "bits": 4622945017495814144,
+        "source_ns": 40000000,
+        "quality": 65,
+        "override_id": 2,
+        "effective_bits": 4625759767262920704,
+        "effective_source_ns": 20000000,
+        "effective_quality": 65
+      },
+      "Stimulation.RT2.Task11.Source.Fast": {
+        "bits": 13,
+        "source_ns": 40000000,
+        "quality": 65,
+        "override_id": 4294967297,
+        "effective_bits": 10,
+        "effective_source_ns": 60000000,
+        "effective_quality": 65
+      }
+    }
+  },
+  "xcp": {
+    "deployment": "8d656190f4e674a5308eb66075b53ede5e13527785052fa8546b3eea2b9ebd94",
+    "bindings": [
+      3,
+      2
+    ],
+    "before": [
+      6.0,
+      23.0
+    ],
+    "after": [
+      8.0,
+      32.0
+    ],
+    "dataset": "27b9fbf37961975c2a993d9cb7da44ab316aaddc76aa50ec3848bec68a45a276",
+    "native_observations": 29,
+    "write_mode": "DENIED",
+    "retired_remote_read": "DENIED"
+  },
+  "qualification": {
+    "Q1_Q2": {
+      "engineering-final-q2.log": {
+        "sha256": "823605f1254ed9a27a18f9b730bc790bc3339970656bc5bb3f196a209b109963",
+        "suites": [
+          {
+            "tests": 8,
+            "reported_test_wall_seconds": 34.301
+          },
+          {
+            "tests": 1,
+            "reported_test_wall_seconds": 0.721
+          }
+        ],
+        "suite_outcomes": [
+          {
+            "suite": "authored SIL",
+            "status": "PASS"
+          },
+          {
+            "suite": "CAN Workspace",
+            "status": "FAIL",
+            "reason": "Fixture read the project while save was still in progress."
+          }
+        ]
+      },
+      "engineering-q2.log": {
+        "sha256": "29add8bcee87c87f16af1f7eb24e2b9c2f3bb0feb2ffa7d3677fc2e905178f62",
+        "suites": [
+          {
+            "tests": 1,
+            "reported_test_wall_seconds": 3.129
+          },
+          {
+            "tests": 1,
+            "reported_test_wall_seconds": 14.012
+          },
+          {
+            "tests": 18,
+            "reported_test_wall_seconds": 0.011
+          },
+          {
+            "tests": 2,
+            "reported_test_wall_seconds": 0.001
+          }
+        ],
+        "suite_outcomes": [
+          {
+            "suite": "CAN Workspace",
+            "status": "PASS"
+          },
+          {
+            "suite": "CDF / structured calibration device",
+            "status": "PASS"
+          },
+          {
+            "suite": "virtual ECU",
+            "status": "PASS"
+          },
+          {
+            "suite": "standards",
+            "status": "PASS"
+          }
+        ]
+      },
+      "restbus-q1.log": {
+        "sha256": "a1c10561618cfd7eab1c44515f46429ace18c78e30c14ebabee6611aa3d11943",
+        "suites": [
+          {
+            "tests": 18,
+            "reported_test_wall_seconds": 0.014
+          }
+        ]
+      },
+      "xcp-q2.log": {
+        "sha256": "640f24699438706d80083c01c2f077362c0066685e7c150939359cc5859e7e1f",
+        "suites": [
+          {
+            "tests": 1,
+            "reported_test_wall_seconds": 3.497
+          }
+        ]
+      },
+      "recovery-fixed.log": {
+        "sha256": "ee85a34a90138e0d3eaf3c5c61d3256ca2877e0dd480508a09857103674e138e",
+        "suites": [
+          {
+            "tests": 2,
+            "reported_test_wall_seconds": 13.668
+          }
+        ],
+        "tested_source_revision": "0e66ebb233640537221ff5932f97310eea756714",
+        "status": "PASS"
+      }
+    },
+    "Q3": {
+      "runner": "ci/run_fl08.py",
+      "level": "Q3",
+      "status": "PASS",
+      "tested_source_revision": "0e66ebb233640537221ff5932f97310eea756714",
+      "duration_ns": 288593838295,
+      "external_pin_install_wall_ns": 27481850054,
+      "dependency_pins": {
+        "function_library": {
+          "numpy": "2.3.5",
+          "scipy": "1.17.0"
+        },
+        "mdf_and_qt": {
+          "asammdf": "8.8.35",
+          "attrs": "26.1.0",
+          "canmatrix": "1.2",
+          "chardet": "7.7.0",
+          "click": "8.5.1",
+          "deflate": "0.9.0",
+          "isal": "1.9.1",
+          "lxml": "6.2.1",
+          "lz4": "4.4.5",
+          "mdfreader": "4.8.1",
+          "mpmath": "1.3.0",
+          "numexpr": "2.14.2",
+          "numpy": "2.5.5",
+          "pandas": "3.1.2",
+          "python-dateutil": "4.0.0",
+          "sympy": "1.14.0",
+          "typing_extensions": "4.16.0",
+          "tzdata": "2026.6",
+          "zstd": "1.5.7.2",
+          "PySide6-Essentials": "6.8.3",
+          "shiboken6": "6.8.3"
+        }
+      },
+      "pin_verification_ns": 131906482,
+      "evidence_generation_ns": 3846561,
+      "omitted_suites": [],
+      "steps": {
+        "checkout": {
+          "command": [
+            "git",
+            "worktree",
+            "add",
+            "--detach",
+            "/dev/shm/vclp-sn15full.fSX1Nd/central/checkout",
+            "HEAD"
+          ],
+          "exit_code": 0,
+          "duration_ns": 123390218,
+          "sha256": "516e01f0e7bf6a6231a6c0f70743e6dfd20132a436fc258d201cd32d68a13034",
+          "executed_tests": 0
+        },
+        "frozen-library": {
+          "command": [
+            "git",
+            "diff",
+            "--exit-code",
+            "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493",
+            "HEAD",
+            "--",
+            "sdk/functions"
+          ],
+          "exit_code": 0,
+          "duration_ns": 2539933,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "executed_tests": 0
+        },
+        "plan": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "validate_plan.py"
+          ],
+          "exit_code": 0,
+          "duration_ns": 28361783,
+          "sha256": "afde0017ad28e244235b1988697d015bc52c1d4a2e86d7b57c6c4d722c62ed3e",
+          "executed_tests": 0
+        },
+        "policy": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "ci/check_policy.py"
+          ],
+          "exit_code": 0,
+          "duration_ns": 28887537,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "executed_tests": 0
+        },
+        "structured": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "ci/check_structured_calibration_spec.py",
+            "--rustc",
+            "rustc"
+          ],
+          "exit_code": 0,
+          "duration_ns": 220017013,
+          "sha256": "52d1dde9be043b5ec6dcdc65eb1cfc96aeecb9120777eff19815bd9f84f6fbe3",
+          "executed_tests": 0
+        },
+        "fl01-fl07": {
+          "command": [
+            "/dev/shm/vclp-sn15full.fSX1Nd/fl/bin/python",
+            "-B",
+            "tools/run_tests.py",
+            "--generator",
+            "Ninja",
+            "--out",
+            "/dev/shm/vclp-sn15full.fSX1Nd/central/library"
+          ],
+          "exit_code": 0,
+          "duration_ns": 26799665096,
+          "sha256": "e911edb5068eb23371547fd295b36c7fd8715201f9f73951dc3bbabceca8f279",
+          "executed_tests": 0
+        },
+        "xcplite-export": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "third_party/xcplite/prepare_readonly.py",
+            "/workspace/.vclp-xcplite",
+            "/dev/shm/vclp-sn15full.fSX1Nd/central/xcp"
+          ],
+          "exit_code": 0,
+          "duration_ns": 181306148,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "executed_tests": 0
+        },
+        "xcplite-configure": {
+          "command": [
+            "cmake",
+            "-G",
+            "Unix Makefiles",
+            "-S",
+            "/dev/shm/vclp-sn15full.fSX1Nd/central/xcp",
+            "-B",
+            "/dev/shm/vclp-sn15full.fSX1Nd/central/xcp-build",
+            "-DBUILD_SHARED_LIBS=ON",
+            "-DCMAKE_BUILD_TYPE=Release",
+            "-DXCPLITE_CONFIGURATION=default"
+          ],
+          "exit_code": 0,
+          "duration_ns": 425743935,
+          "sha256": "7e3213dc9bbfee9b757fa845673285c41993bde3f3a137693800c6666a2a7aa0",
+          "executed_tests": 0
+        },
+        "xcplite-build": {
+          "command": [
+            "cmake",
+            "--build",
+            "/dev/shm/vclp-sn15full.fSX1Nd/central/xcp-build"
+          ],
+          "exit_code": 0,
+          "duration_ns": 2044455300,
+          "sha256": "b390f08ef31d3ec41efe142e10790ff20e09627726cbed3867ebd57020f7e925",
+          "executed_tests": 0
+        },
+        "central-without-library": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "ci/run_host.py",
+            "--without-function-library"
+          ],
+          "exit_code": 0,
+          "duration_ns": 25911961578,
+          "sha256": "a0b9489e2b0f15cebc764f998e6f8b78f2c01b9b9b0f09f328f8532bbf5f8b72",
+          "executed_tests": 0
+        },
+        "central": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "ci/run_host.py",
+            "--function-library-integration"
+          ],
+          "exit_code": 0,
+          "duration_ns": 31892732018,
+          "sha256": "8817a6eaafee721df0701a6595158702fb7fd8fa99127b017e17c8a3d94f22e5",
+          "executed_tests": 0
+        },
+        "app_state": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/app_state",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 127523321,
+          "sha256": "12400a4827fa6dd985e8c94aaa2010548123f527eb5f689c2a1a8a8d092dcb88",
+          "executed_tests": 2
+        },
+        "calibration": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/calibration",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 79980023,
+          "sha256": "b4bf002f9078fcadc75c9436782404dfd240c9633c4aa6ef129c7ffddff04626",
+          "executed_tests": 5
+        },
+        "catalog": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/catalog",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 2017054768,
+          "sha256": "73237fbb12d73047a3566973347a048ad947a01227ab2c789317ab53b6d1e449",
+          "executed_tests": 17
+        },
+        "deployment": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/deployment",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 9083615762,
+          "sha256": "3267e953c414048bc02cc5627adc7624b003a9a7adbb188fc4eaed41991bbd03",
+          "executed_tests": 7
+        },
+        "engineering": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/engineering",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 104173700600,
+          "sha256": "99f617e8a26940a7ad144c5bb03187b8961630476afaaa0008a2a038d6dad50f",
+          "executed_tests": 53
+        },
+        "infrastructure": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/infrastructure",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 173793063,
+          "sha256": "d8b735d99acff4ebc956da9f296f5a01eeaa3ceb21d25609be97145b04a7dc26",
+          "executed_tests": 4
+        },
+        "loader": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/loader",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 46299260,
+          "sha256": "e3601b1b1827254d65b3d5c64bc16e474c2e435877385ecedb81ad34481a427c",
+          "executed_tests": 2
+        },
+        "logging": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/logging",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 3095388551,
+          "sha256": "da3a91e11c259dd4097e4b265fbb55ac747ee62782f5dd26b1b764d6523520f1",
+          "executed_tests": 15
+        },
+        "mdf": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/mdf",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 7575993890,
+          "sha256": "feb2f74d3329896ca216e925c50aa9a2b30a78269ca2c0ed4d87f7101df383be",
+          "executed_tests": 32
+        },
+        "measurement": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/measurement",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 65186358,
+          "sha256": "0816e174b97df3109a695f5d42ea3d80bc71d2eab24aba4c15eed15c91c12170",
+          "executed_tests": 3
+        },
+        "runner": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/runner",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 295706096,
+          "sha256": "e824b2778458d8a8299a19edca0b4a5aeb864b25f5b04572fc874dcc28fc1f72",
+          "executed_tests": 3
+        },
+        "sil": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/sil",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 65096472165,
+          "sha256": "a83cd2ef248cfdc2f77938a2624086e58d4b610c7cc99cdf19e5a934d9683d98",
+          "executed_tests": 31
+        },
+        "standards": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/standards",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 56796062,
+          "sha256": "7c9479e95a115d23a4f24accd027f92bc6cfc6504cfe168365b1c4cb877e7eee",
+          "executed_tests": 2
+        },
+        "virtual_ecu": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/virtual_ecu",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 89237393,
+          "sha256": "2bbc72884326e1f39231170f461cbada5773fc5e9f12d951415086a54cd61275",
+          "executed_tests": 18
+        },
+        "wire": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests/wire",
+            "-v"
+          ],
+          "exit_code": 0,
+          "duration_ns": 48952676,
+          "sha256": "022c1d632f375ff0b7c595b9969576b180d10462f9cd454ca9a09e3a23871498",
+          "executed_tests": 4
+        },
+        "admission": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "ci/check_function_library_admission.py"
+          ],
+          "exit_code": 0,
+          "duration_ns": 23417792,
+          "sha256": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16",
+          "executed_tests": 0
+        },
+        "selective-reg14": {
+          "command": [
+            "/workspace/.vclp-poc-venv/bin/python",
+            "-m",
+            "simulation.virtual_ecu.reference_sil",
+            "--build",
+            "/dev/shm/vclp-sn15full.fSX1Nd/central/checkout/VCLP/build/host",
+            "--root",
+            "/dev/shm/vclp-sn15full.fSX1Nd/central/reg14-session",
+            "--network",
+            "--full-window",
+            "--selective",
+            "--multicast"
+          ],
+          "exit_code": 0,
+          "duration_ns": 8659017552,
+          "sha256": "1ae81eca8d43118060c872bc235471cdf9f3349e6d47644e2072afc5d634f715",
+          "executed_tests": 0
+        }
+      },
+      "python_executed": 198,
+      "xcplite_binary": {
+        "status": "PASS",
+        "profile": {
+          "CMAKE_GENERATOR": "Unix Makefiles",
+          "CMAKE_BUILD_TYPE": "Release",
+          "BUILD_SHARED_LIBS": "ON",
+          "XCPLITE_CONFIGURATION": "default",
+          "XCPLITE_CFG_OVERRIDE": "",
+          "CMAKE_C_FLAGS": "",
+          "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG",
+          "CMAKE_SHARED_LINKER_FLAGS": "",
+          "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "",
+          "system": "Linux",
+          "machine": "x86_64",
+          "cmake": "cmake version 4.5.1",
+          "c_compiler": "(Debian 14.2.0-19) 14.2.0",
+          "cxx_compiler": "(Debian 14.2.0-19) 14.2.0",
+          "linker": "GNU ld (GNU Binutils for Debian) 2.44"
+        },
+        "profile_differences": [],
+        "observed_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+        "qualified_sha256": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183"
+      },
+      "artifacts": {
+        "checkout/VCLP/out/host/report.json": "a84755516c9dea0bfa3090805214076fa17490e448e057a0997e2cd3e9060c7a",
+        "host-without-library.json": "d4475bd575572349dc511afa50d1b0bddd1dd2be80e140fff11650043345fc7f",
+        "host-without-library-ctest.xml": "c89e324f9a5e56da7b0bc8517a0b83786a709c21c3d4840d6c686f220a86bf8a",
+        "library/report.json": "fd43a3aa7c75dc9c0a2fb2a2e5ca188c2d55101754c03be427bf08fec56cf4d7",
+        "library/resource-report.json": "d5295fc442edd56926786da5832818676690d984805a256ab269a6f3ac697cb0",
+        "reg16-authorized.json": "2352de4b18b5f9c2d3f7794742ea2520d782be7382f4cd862e6073e74ebaad6f",
+        "reg16-mdf.json": "9b7a8fb43f91ac0139e2076f875891354fea1724308bb3c5264155f7a8d6b288",
+        "selective-reg14.log": "1ae81eca8d43118060c872bc235471cdf9f3349e6d47644e2072afc5d634f715",
+        "admission.log": "553df14d588170ef4fc4d9c9b13bb32caebdde2db77f9d3ea3d99e6cbae9ba16",
+        "xcp-build/libxcplite.so": "6179c4bec5ad42467d2fe3e1583974410d916312ec9f8e433b2e0276c0c98183",
+        "cdf_v2.0.0.sl.dtd": "06f9e28e00540e1c86e2a5dec5ade6f1e39bb77d3149938205ed869b45af88c2",
+        "checkout/VCLP/build/host/vclp_reference_vehicle": "5db816f5d48dd54d532623d1b486e1cb06cf2402b7c98a24f28275130c1eb1b3",
+        "checkout/VCLP/build/host/vclp_fn_reg16_authorized": "983aeda132d9ae114fd953d3de223501558d0fb9d343667fc187361207713907"
+      },
+      "host": {
+        "counts": {
+          "pass": 26,
+          "fail": 0,
+          "skip": 0
+        },
+        "toolchain": {
+          "compiler": "GNU-14.2.0",
+          "cmake": "4.5.1",
+          "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+          "python": "3.12.14",
+          "rust": "rustc 1.85.1 (4eb161250 2025-03-15)"
+        },
+        "steps": [
+          {
+            "command": [
+              "cmake",
+              "--preset",
+              "host",
+              "-DVCLP_FN_LINK_PROBES=ON",
+              "-DVCLP_FN_REG16_NATIVE_PREFIX=ON",
+              "-DVCLP_FN_REG16_MDF=ON"
+            ],
+            "exit_code": 0,
+            "phase": "configure",
+            "duration_ns": 500716177
+          },
+          {
+            "command": [
+              "cmake",
+              "--build",
+              "--preset",
+              "host"
+            ],
+            "exit_code": 0,
+            "phase": "build",
+            "duration_ns": 18675750484
+          },
+          {
+            "command": [
+              "ctest",
+              "--preset",
+              "host",
+              "--output-junit",
+              "/dev/shm/vclp-sn15full.fSX1Nd/central/checkout/VCLP/out/host/ctest.xml"
+            ],
+            "exit_code": 0,
+            "phase": "test",
+            "duration_ns": 12672152863
+          }
+        ],
+        "artifacts": {
+          "out/host/ctest.xml": "e3090e43895baccf6d3ce6bd41558f6f263dda81e223b420169ff57ce5206b20",
+          "build/host/vclp_host_smoke": "554acf80990c7f7d318e2fa15c49b530c8eaf6dec1026ef15901bafaeca7494f",
+          "build/host/vclp_abi_reference": "5c9784a498099882a0ed5f76092b0c503f3fbc79d39fc30194b4a19f2e3f0c47",
+          "build/host/vclp_rust_reference": "fe05b10693d88bf7806e81fd02141001fdbb17934f4aecc867bad2ba9fcd95cf",
+          "build/host/vclp_signal_store_reference": "a7775a840f08954844052dce41b14b05ba1f1356965722030092696b8c8c06ef"
+        },
+        "integration_cases": [
+          {
+            "name": "function_library_link_c",
+            "status": "pass"
+          },
+          {
+            "name": "function_library_link_cpp",
+            "status": "pass"
+          },
+          {
+            "name": "REG16.native_prefix",
+            "status": "pass"
+          },
+          {
+            "name": "REG16.authorized_capture",
+            "status": "pass"
+          },
+          {
+            "name": "REG16.connected_mdf",
+            "status": "pass"
+          }
+        ]
+      },
+      "host_without_library": {
+        "counts": {
+          "pass": 21,
+          "fail": 0,
+          "skip": 0
+        },
+        "toolchain": {
+          "compiler": "GNU-14.2.0",
+          "cmake": "4.5.1",
+          "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+          "python": "3.12.14",
+          "rust": "rustc 1.85.1 (4eb161250 2025-03-15)"
+        },
+        "steps": [
+          {
+            "command": [
+              "cmake",
+              "--preset",
+              "host",
+              "-DVCLP_ENABLE_FUNCTION_LIBRARY=OFF"
+            ],
+            "exit_code": 0,
+            "phase": "configure",
+            "duration_ns": 425641490
+          },
+          {
+            "command": [
+              "cmake",
+              "--build",
+              "--preset",
+              "host"
+            ],
+            "exit_code": 0,
+            "phase": "build",
+            "duration_ns": 14197754545
+          },
+          {
+            "command": [
+              "ctest",
+              "--preset",
+              "host",
+              "--output-junit",
+              "/dev/shm/vclp-sn15full.fSX1Nd/central/checkout/VCLP/out/host/ctest.xml"
+            ],
+            "exit_code": 0,
+            "phase": "test",
+            "duration_ns": 11143832967
+          }
+        ],
+        "artifacts": {
+          "out/host/ctest.xml": "c89e324f9a5e56da7b0bc8517a0b83786a709c21c3d4840d6c686f220a86bf8a",
+          "build/host/vclp_host_smoke": "554acf80990c7f7d318e2fa15c49b530c8eaf6dec1026ef15901bafaeca7494f",
+          "build/host/vclp_abi_reference": "5c9784a498099882a0ed5f76092b0c503f3fbc79d39fc30194b4a19f2e3f0c47",
+          "build/host/vclp_rust_reference": "fe05b10693d88bf7806e81fd02141001fdbb17934f4aecc867bad2ba9fcd95cf",
+          "build/host/vclp_signal_store_reference": "a7775a840f08954844052dce41b14b05ba1f1356965722030092696b8c8c06ef"
+        },
+        "integration_cases": []
+      },
+      "frozen_library_counts": {
+        "FAIL": 0,
+        "PASS": 53,
+        "SKIP": 0
+      },
+      "selective_reg14": {
+        "executed_scope": "PASS",
+        "reg14": "PARTIAL",
+        "native_observations": 483,
+        "trigger": "AVAILABLE",
+        "queue_peak_windows": 4
+      },
+      "earlier_run": {
+        "status": "FAIL",
+        "tested_source_revision": "283d62cd8b3767c8665894d1f812bed9a9dbf737",
+        "duration_ns": 289307369682,
+        "omitted_suites": [
+          "standards",
+          "virtual_ecu",
+          "wire"
+        ],
+        "external_pin_install_wall_ns": 22946532622,
+        "failure": "The System-loss regression advanced RT releases without advancing peer delivery.",
+        "sil_log_sha256": "308d71ef847525ddc8a18e5d64282dfdf3e4f48745faff645abf9283bc3f5109"
+      }
+    },
+    "Q4": {
+      "moderate": {
+        "source": "283d62cd8b3767c8665894d1f812bed9a9dbf737",
+        "profile": "Q4",
+        "mode": "paced",
+        "logical_ns": 8000000000,
+        "wall_ns": 7986292345,
+        "restbus_interval_ns": 4000000,
+        "offered_external": 7980,
+        "raw_frames_per_wall_second": 1149.8452101805697,
+        "native_observations_offered": 2400,
+        "peak_pacing_lateness_ns": 28552241,
+        "system_cpu_ns": 1197754235,
+        "rt_cpu_ticks": {
+          "1": 8,
+          "2": 3
+        },
+        "system_process_peak_rss_kib": 125268,
+        "rt_peak_sampled_rss_kib": {
+          "1": 2212,
+          "2": 2204
+        },
+        "cpu_ticks_per_second": 100,
+        "recording_filesystem": "tmpfs",
+        "drain_ns": 4050752,
+        "buses": [
+          {
+            "bus": 0,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 3,
+            "outcomes": {
+              "QUEUED": 2795,
+              "SENT": 2795,
+              "RX_DELIVERED": 2795
+            }
+          },
+          {
+            "bus": 1,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 2000,
+              "SENT": 2000,
+              "RX_DELIVERED": 2000
+            }
+          },
+          {
+            "bus": 2,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 2194,
+              "SENT": 2194,
+              "RX_DELIVERED": 2194
+            }
+          },
+          {
+            "bus": 3,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 2194,
+              "SENT": 2194,
+              "RX_DELIVERED": 2194
+            }
+          }
+        ],
+        "bus_events": {
+          "ecu:QUEUED": 1203,
+          "restbus:QUEUED": 7980,
+          "ecu:SENT": 1203,
+          "restbus:SENT": 7980
+        },
+        "nodes": {
+          "1": {
+            "pid": 2185,
+            "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+            "cores": [
+              0,
+              1
+            ]
+          },
+          "2": {
+            "pid": 2186,
+            "boot": "216a33e9ae043d237c5277b87c27dec1",
+            "cores": [
+              2,
+              3
+            ]
+          }
+        },
+        "deployment": "7323eb1451a3316c89c13e02be0cfeb5bef64f80feb00a24746447d08fb64adc",
+        "measurement_and_telemetry_delivered_each": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 400,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 200
+        },
+        "consumer_drops": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 0,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 0
+        },
+        "recorded": {
+          "segments": 81,
+          "bytes_committed": 5976824,
+          "dropped_windows": 0,
+          "dropped_observations": 0,
+          "dropped_raw": 0,
+          "dropped_core": 0,
+          "failed_windows": 0,
+          "failed_observations": 0,
+          "failed_raw": 0,
+          "observed_queue_peak": 1,
+          "terminal_capture_loss": 0,
+          "loss_spans": {},
+          "status": "INCOMPLETE",
+          "retention": {
+            "retained_bytes": 5976824,
+            "retained_segments": 81,
+            "evicted_segments": 0,
+            "confirmed_through_ns": 8020000000,
+            "events": {
+              "authored-q4": {
+                "available_from_ns": 20000000,
+                "available_through_ns": 8020000000,
+                "end_ns": 61000000000,
+                "released": false,
+                "segments": [
+                  "segment_000000.mf4",
+                  "segment_000001.mf4",
+                  "segment_000002.mf4",
+                  "segment_000003.mf4",
+                  "segment_000004.mf4",
+                  "segment_000005.mf4",
+                  "segment_000006.mf4",
+                  "segment_000007.mf4",
+                  "segment_000008.mf4",
+                  "segment_000009.mf4",
+                  "segment_000010.mf4",
+                  "segment_000011.mf4",
+                  "segment_000012.mf4",
+                  "segment_000013.mf4",
+                  "segment_000014.mf4",
+                  "segment_000015.mf4",
+                  "segment_000016.mf4",
+                  "segment_000017.mf4",
+                  "segment_000018.mf4",
+                  "segment_000019.mf4",
+                  "segment_000020.mf4",
+                  "segment_000021.mf4",
+                  "segment_000022.mf4",
+                  "segment_000023.mf4",
+                  "segment_000024.mf4",
+                  "segment_000025.mf4",
+                  "segment_000026.mf4",
+                  "segment_000027.mf4",
+                  "segment_000028.mf4",
+                  "segment_000029.mf4",
+                  "segment_000030.mf4",
+                  "segment_000031.mf4",
+                  "segment_000032.mf4",
+                  "segment_000033.mf4",
+                  "segment_000034.mf4",
+                  "segment_000035.mf4",
+                  "segment_000036.mf4",
+                  "segment_000037.mf4",
+                  "segment_000038.mf4",
+                  "segment_000039.mf4",
+                  "segment_000040.mf4",
+                  "segment_000041.mf4",
+                  "segment_000042.mf4",
+                  "segment_000043.mf4",
+                  "segment_000044.mf4",
+                  "segment_000045.mf4",
+                  "segment_000046.mf4",
+                  "segment_000047.mf4",
+                  "segment_000048.mf4",
+                  "segment_000049.mf4",
+                  "segment_000050.mf4",
+                  "segment_000051.mf4",
+                  "segment_000052.mf4",
+                  "segment_000053.mf4",
+                  "segment_000054.mf4",
+                  "segment_000055.mf4",
+                  "segment_000056.mf4",
+                  "segment_000057.mf4",
+                  "segment_000058.mf4",
+                  "segment_000059.mf4",
+                  "segment_000060.mf4",
+                  "segment_000061.mf4",
+                  "segment_000062.mf4",
+                  "segment_000063.mf4",
+                  "segment_000064.mf4",
+                  "segment_000065.mf4",
+                  "segment_000066.mf4",
+                  "segment_000067.mf4",
+                  "segment_000068.mf4",
+                  "segment_000069.mf4",
+                  "segment_000070.mf4",
+                  "segment_000071.mf4",
+                  "segment_000072.mf4",
+                  "segment_000073.mf4",
+                  "segment_000074.mf4",
+                  "segment_000075.mf4",
+                  "segment_000076.mf4",
+                  "segment_000077.mf4",
+                  "segment_000078.mf4",
+                  "segment_000079.mf4",
+                  "segment_000080.mf4"
+                ],
+                "start_ns": -59000000000,
+                "status": "COLLECTING",
+                "triggers_ns": [
+                  1000000000
+                ]
+              }
+            },
+            "artifact_bytes": 5411,
+            "artifact_budget_bytes": 2097152
+          },
+          "last_retention_operation": {
+            "operation": "trigger",
+            "event": "authored-q4",
+            "timestamp_ns": 1000000000,
+            "status": "COMMITTED"
+          }
+        },
+        "independent_readback": {
+          "native_rows": 2400,
+          "raw_rows": 9183,
+          "dataset_revisions": [
+            "92907f2de2c81df3b75811fb342399c93b9aaf061c0d45c026daa23dc7b77001",
+            "f6c55ec12cf6a5d550ac8008f2df383ba5159dea2450aecc1f005c67fe8394b5"
+          ],
+          "all_raw_fields_match": true,
+          "all_native_fields_match": true
+        },
+        "live_diagnostics": {
+          "logical_ns": 8000000000,
+          "nodes": {
+            "1": {
+              "health": "RUNNING",
+              "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+              "tasks": {
+                "9": {
+                  "core": 0,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                },
+                "10": {
+                  "core": 1,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                },
+                "32": {
+                  "core": 0,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                }
+              }
+            },
+            "2": {
+              "health": "RUNNING",
+              "boot": "216a33e9ae043d237c5277b87c27dec1",
+              "tasks": {
+                "11": {
+                  "core": 2,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                },
+                "12": {
+                  "core": 3,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                }
+              }
+            }
+          },
+          "can": [
+            {
+              "bus": 0,
+              "off": false,
+              "depth": 8,
+              "queued": 2,
+              "transmitting": false,
+              "high_water": 3,
+              "outcomes": {
+                "QUEUED": 2795,
+                "SENT": 2793,
+                "RX_DELIVERED": 2793
+              }
+            },
+            {
+              "bus": 1,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 2000,
+                "SENT": 2000,
+                "RX_DELIVERED": 2000
+              }
+            },
+            {
+              "bus": 2,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 2194,
+                "SENT": 2194,
+                "RX_DELIVERED": 2194
+              }
+            },
+            {
+              "bus": 3,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 2194,
+                "SENT": 2194,
+                "RX_DELIVERED": 2194
+              }
+            }
+          ],
+          "transport_outcomes": {
+            "peer_snapshot_sent": 2,
+            "peer_hello": 2,
+            "peer_synchronized": 2,
+            "peer_update": 599
+          },
+          "recording": {
+            "open": true,
+            "fault": false,
+            "committed_segments": 79,
+            "queue_peak": 1,
+            "dropped_windows": 0,
+            "dropped_raw": 0
+          }
+        }
+      },
+      "higher": {
+        "source": "283d62cd8b3767c8665894d1f812bed9a9dbf737",
+        "profile": "Q4",
+        "mode": "paced",
+        "logical_ns": 8000000000,
+        "wall_ns": 7991085066,
+        "restbus_interval_ns": 750000,
+        "offered_external": 42560,
+        "raw_frames_per_wall_second": 5468.218600990675,
+        "native_observations_offered": 2400,
+        "peak_pacing_lateness_ns": 7235400,
+        "system_cpu_ns": 1857153911,
+        "rt_cpu_ticks": {
+          "1": 14,
+          "2": 3
+        },
+        "system_process_peak_rss_kib": 126020,
+        "rt_peak_sampled_rss_kib": {
+          "1": 2212,
+          "2": 2212
+        },
+        "cpu_ticks_per_second": 100,
+        "recording_filesystem": "tmpfs",
+        "drain_ns": 7395483,
+        "buses": [
+          {
+            "bus": 0,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 3,
+            "outcomes": {
+              "QUEUED": 11440,
+              "SENT": 11440,
+              "RX_DELIVERED": 11440
+            }
+          },
+          {
+            "bus": 1,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 10645,
+              "SENT": 10645,
+              "RX_DELIVERED": 10645
+            }
+          },
+          {
+            "bus": 2,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 10839,
+              "SENT": 10839,
+              "RX_DELIVERED": 10839
+            }
+          },
+          {
+            "bus": 3,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 10839,
+              "SENT": 10773,
+              "RX_DELIVERED": 10773,
+              "EXPIRED": 66
+            }
+          }
+        ],
+        "bus_events": {
+          "ecu:QUEUED": 1203,
+          "restbus:QUEUED": 42560,
+          "ecu:SENT": 1203,
+          "restbus:SENT": 42494,
+          "restbus:EXPIRED": 66
+        },
+        "nodes": {
+          "1": {
+            "pid": 3822,
+            "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+            "cores": [
+              0,
+              1
+            ]
+          },
+          "2": {
+            "pid": 3823,
+            "boot": "216a33e9ae043d237c5277b87c27dec1",
+            "cores": [
+              2,
+              3
+            ]
+          }
+        },
+        "deployment": "7323eb1451a3316c89c13e02be0cfeb5bef64f80feb00a24746447d08fb64adc",
+        "measurement_and_telemetry_delivered_each": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 400,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 200
+        },
+        "consumer_drops": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 0,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 0
+        },
+        "recorded": {
+          "segments": 81,
+          "bytes_committed": 10394616,
+          "dropped_windows": 0,
+          "dropped_observations": 0,
+          "dropped_raw": 0,
+          "dropped_core": 0,
+          "failed_windows": 0,
+          "failed_observations": 0,
+          "failed_raw": 0,
+          "observed_queue_peak": 1,
+          "terminal_capture_loss": 0,
+          "loss_spans": {},
+          "status": "INCOMPLETE",
+          "retention": {
+            "retained_bytes": 10394616,
+            "retained_segments": 81,
+            "evicted_segments": 0,
+            "confirmed_through_ns": 8020000000,
+            "events": {
+              "authored-q4": {
+                "available_from_ns": 20000000,
+                "available_through_ns": 8020000000,
+                "end_ns": 61000000000,
+                "released": false,
+                "segments": [
+                  "segment_000000.mf4",
+                  "segment_000001.mf4",
+                  "segment_000002.mf4",
+                  "segment_000003.mf4",
+                  "segment_000004.mf4",
+                  "segment_000005.mf4",
+                  "segment_000006.mf4",
+                  "segment_000007.mf4",
+                  "segment_000008.mf4",
+                  "segment_000009.mf4",
+                  "segment_000010.mf4",
+                  "segment_000011.mf4",
+                  "segment_000012.mf4",
+                  "segment_000013.mf4",
+                  "segment_000014.mf4",
+                  "segment_000015.mf4",
+                  "segment_000016.mf4",
+                  "segment_000017.mf4",
+                  "segment_000018.mf4",
+                  "segment_000019.mf4",
+                  "segment_000020.mf4",
+                  "segment_000021.mf4",
+                  "segment_000022.mf4",
+                  "segment_000023.mf4",
+                  "segment_000024.mf4",
+                  "segment_000025.mf4",
+                  "segment_000026.mf4",
+                  "segment_000027.mf4",
+                  "segment_000028.mf4",
+                  "segment_000029.mf4",
+                  "segment_000030.mf4",
+                  "segment_000031.mf4",
+                  "segment_000032.mf4",
+                  "segment_000033.mf4",
+                  "segment_000034.mf4",
+                  "segment_000035.mf4",
+                  "segment_000036.mf4",
+                  "segment_000037.mf4",
+                  "segment_000038.mf4",
+                  "segment_000039.mf4",
+                  "segment_000040.mf4",
+                  "segment_000041.mf4",
+                  "segment_000042.mf4",
+                  "segment_000043.mf4",
+                  "segment_000044.mf4",
+                  "segment_000045.mf4",
+                  "segment_000046.mf4",
+                  "segment_000047.mf4",
+                  "segment_000048.mf4",
+                  "segment_000049.mf4",
+                  "segment_000050.mf4",
+                  "segment_000051.mf4",
+                  "segment_000052.mf4",
+                  "segment_000053.mf4",
+                  "segment_000054.mf4",
+                  "segment_000055.mf4",
+                  "segment_000056.mf4",
+                  "segment_000057.mf4",
+                  "segment_000058.mf4",
+                  "segment_000059.mf4",
+                  "segment_000060.mf4",
+                  "segment_000061.mf4",
+                  "segment_000062.mf4",
+                  "segment_000063.mf4",
+                  "segment_000064.mf4",
+                  "segment_000065.mf4",
+                  "segment_000066.mf4",
+                  "segment_000067.mf4",
+                  "segment_000068.mf4",
+                  "segment_000069.mf4",
+                  "segment_000070.mf4",
+                  "segment_000071.mf4",
+                  "segment_000072.mf4",
+                  "segment_000073.mf4",
+                  "segment_000074.mf4",
+                  "segment_000075.mf4",
+                  "segment_000076.mf4",
+                  "segment_000077.mf4",
+                  "segment_000078.mf4",
+                  "segment_000079.mf4",
+                  "segment_000080.mf4"
+                ],
+                "start_ns": -59000000000,
+                "status": "COLLECTING",
+                "triggers_ns": [
+                  1000000000
+                ]
+              }
+            },
+            "artifact_bytes": 5411,
+            "artifact_budget_bytes": 2097152
+          },
+          "last_retention_operation": {
+            "operation": "trigger",
+            "event": "authored-q4",
+            "timestamp_ns": 1000000000,
+            "status": "COMMITTED"
+          }
+        },
+        "independent_readback": {
+          "native_rows": 2400,
+          "raw_rows": 43697,
+          "dataset_revisions": [
+            "92907f2de2c81df3b75811fb342399c93b9aaf061c0d45c026daa23dc7b77001",
+            "f6c55ec12cf6a5d550ac8008f2df383ba5159dea2450aecc1f005c67fe8394b5"
+          ],
+          "all_raw_fields_match": true,
+          "all_native_fields_match": true
+        },
+        "live_diagnostics": {
+          "logical_ns": 8000000000,
+          "nodes": {
+            "1": {
+              "health": "RUNNING",
+              "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+              "tasks": {
+                "9": {
+                  "core": 0,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                },
+                "10": {
+                  "core": 1,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                },
+                "32": {
+                  "core": 0,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                }
+              }
+            },
+            "2": {
+              "health": "RUNNING",
+              "boot": "216a33e9ae043d237c5277b87c27dec1",
+              "tasks": {
+                "11": {
+                  "core": 2,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                },
+                "12": {
+                  "core": 3,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                }
+              }
+            }
+          },
+          "can": [
+            {
+              "bus": 0,
+              "off": false,
+              "depth": 8,
+              "queued": 2,
+              "transmitting": false,
+              "high_water": 3,
+              "outcomes": {
+                "QUEUED": 11440,
+                "SENT": 11438,
+                "RX_DELIVERED": 11438
+              }
+            },
+            {
+              "bus": 1,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 10645,
+                "SENT": 10645,
+                "RX_DELIVERED": 10645
+              }
+            },
+            {
+              "bus": 2,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 10839,
+                "SENT": 10839,
+                "RX_DELIVERED": 10839
+              }
+            },
+            {
+              "bus": 3,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 10839,
+                "SENT": 10773,
+                "RX_DELIVERED": 10773,
+                "EXPIRED": 66
+              }
+            }
+          ],
+          "transport_outcomes": {
+            "peer_snapshot_sent": 2,
+            "peer_hello": 2,
+            "peer_synchronized": 2,
+            "peer_update": 599
+          },
+          "recording": {
+            "open": true,
+            "fault": false,
+            "committed_segments": 79,
+            "queue_peak": 1,
+            "dropped_windows": 0,
+            "dropped_raw": 0
+          }
+        }
+      },
+      "deadline": {
+        "source": "283d62cd8b3767c8665894d1f812bed9a9dbf737",
+        "profile": "Q4",
+        "mode": "logical",
+        "logical_ns": 8000000000,
+        "wall_ns": 3092914342,
+        "restbus_interval_ns": 180000,
+        "offered_external": 177336,
+        "raw_frames_per_wall_second": 28883.438117537105,
+        "native_observations_offered": 2400,
+        "peak_pacing_lateness_ns": 0,
+        "system_cpu_ns": 2932219547,
+        "rt_cpu_ticks": {
+          "1": 17,
+          "2": 2
+        },
+        "system_process_peak_rss_kib": 126324,
+        "rt_peak_sampled_rss_kib": {
+          "1": 2212,
+          "2": 2208
+        },
+        "cpu_ticks_per_second": 100,
+        "recording_filesystem": "tmpfs",
+        "drain_ns": 4050651,
+        "buses": [
+          {
+            "bus": 0,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 3,
+            "outcomes": {
+              "QUEUED": 45134,
+              "SENT": 44602,
+              "RX_DELIVERED": 44602,
+              "EXPIRED": 532
+            }
+          },
+          {
+            "bus": 1,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 2,
+            "outcomes": {
+              "QUEUED": 44339,
+              "SENT": 44334,
+              "RX_DELIVERED": 44334,
+              "EXPIRED": 5
+            }
+          },
+          {
+            "bus": 2,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 1,
+            "outcomes": {
+              "EXPIRED": 44334,
+              "QUEUED": 199,
+              "SENT": 199,
+              "RX_DELIVERED": 199
+            }
+          },
+          {
+            "bus": 3,
+            "off": false,
+            "depth": 8,
+            "queued": 0,
+            "transmitting": false,
+            "high_water": 1,
+            "outcomes": {
+              "EXPIRED": 44334,
+              "QUEUED": 199,
+              "SENT": 199,
+              "RX_DELIVERED": 199
+            }
+          }
+        ],
+        "bus_events": {
+          "ecu:QUEUED": 1203,
+          "restbus:QUEUED": 88668,
+          "restbus:EXPIRED": 89205,
+          "ecu:SENT": 1203,
+          "restbus:SENT": 88131
+        },
+        "nodes": {
+          "1": {
+            "pid": 5463,
+            "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+            "cores": [
+              0,
+              1
+            ]
+          },
+          "2": {
+            "pid": 5464,
+            "boot": "216a33e9ae043d237c5277b87c27dec1",
+            "cores": [
+              2,
+              3
+            ]
+          }
+        },
+        "deployment": "7323eb1451a3316c89c13e02be0cfeb5bef64f80feb00a24746447d08fb64adc",
+        "measurement_and_telemetry_delivered_each": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 400,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 200
+        },
+        "consumer_drops": {
+          "5a30dabf-8b21-531d-9201-2d6dd34fd5f0": 0,
+          "5a2d9476-a465-5de7-b3e0-6930e530d99c": 0
+        },
+        "recorded": {
+          "segments": 81,
+          "bytes_committed": 16236152,
+          "dropped_windows": 0,
+          "dropped_observations": 0,
+          "dropped_raw": 0,
+          "dropped_core": 0,
+          "failed_windows": 0,
+          "failed_observations": 0,
+          "failed_raw": 0,
+          "observed_queue_peak": 1,
+          "terminal_capture_loss": 0,
+          "loss_spans": {},
+          "status": "INCOMPLETE",
+          "retention": {
+            "retained_bytes": 16236152,
+            "retained_segments": 81,
+            "evicted_segments": 0,
+            "confirmed_through_ns": 8020000000,
+            "events": {
+              "authored-q4": {
+                "available_from_ns": 20000000,
+                "available_through_ns": 8020000000,
+                "end_ns": 61000000000,
+                "released": false,
+                "segments": [
+                  "segment_000000.mf4",
+                  "segment_000001.mf4",
+                  "segment_000002.mf4",
+                  "segment_000003.mf4",
+                  "segment_000004.mf4",
+                  "segment_000005.mf4",
+                  "segment_000006.mf4",
+                  "segment_000007.mf4",
+                  "segment_000008.mf4",
+                  "segment_000009.mf4",
+                  "segment_000010.mf4",
+                  "segment_000011.mf4",
+                  "segment_000012.mf4",
+                  "segment_000013.mf4",
+                  "segment_000014.mf4",
+                  "segment_000015.mf4",
+                  "segment_000016.mf4",
+                  "segment_000017.mf4",
+                  "segment_000018.mf4",
+                  "segment_000019.mf4",
+                  "segment_000020.mf4",
+                  "segment_000021.mf4",
+                  "segment_000022.mf4",
+                  "segment_000023.mf4",
+                  "segment_000024.mf4",
+                  "segment_000025.mf4",
+                  "segment_000026.mf4",
+                  "segment_000027.mf4",
+                  "segment_000028.mf4",
+                  "segment_000029.mf4",
+                  "segment_000030.mf4",
+                  "segment_000031.mf4",
+                  "segment_000032.mf4",
+                  "segment_000033.mf4",
+                  "segment_000034.mf4",
+                  "segment_000035.mf4",
+                  "segment_000036.mf4",
+                  "segment_000037.mf4",
+                  "segment_000038.mf4",
+                  "segment_000039.mf4",
+                  "segment_000040.mf4",
+                  "segment_000041.mf4",
+                  "segment_000042.mf4",
+                  "segment_000043.mf4",
+                  "segment_000044.mf4",
+                  "segment_000045.mf4",
+                  "segment_000046.mf4",
+                  "segment_000047.mf4",
+                  "segment_000048.mf4",
+                  "segment_000049.mf4",
+                  "segment_000050.mf4",
+                  "segment_000051.mf4",
+                  "segment_000052.mf4",
+                  "segment_000053.mf4",
+                  "segment_000054.mf4",
+                  "segment_000055.mf4",
+                  "segment_000056.mf4",
+                  "segment_000057.mf4",
+                  "segment_000058.mf4",
+                  "segment_000059.mf4",
+                  "segment_000060.mf4",
+                  "segment_000061.mf4",
+                  "segment_000062.mf4",
+                  "segment_000063.mf4",
+                  "segment_000064.mf4",
+                  "segment_000065.mf4",
+                  "segment_000066.mf4",
+                  "segment_000067.mf4",
+                  "segment_000068.mf4",
+                  "segment_000069.mf4",
+                  "segment_000070.mf4",
+                  "segment_000071.mf4",
+                  "segment_000072.mf4",
+                  "segment_000073.mf4",
+                  "segment_000074.mf4",
+                  "segment_000075.mf4",
+                  "segment_000076.mf4",
+                  "segment_000077.mf4",
+                  "segment_000078.mf4",
+                  "segment_000079.mf4",
+                  "segment_000080.mf4"
+                ],
+                "start_ns": -59000000000,
+                "status": "COLLECTING",
+                "triggers_ns": [
+                  1000000000
+                ]
+              }
+            },
+            "artifact_bytes": 5411,
+            "artifact_budget_bytes": 2097152
+          },
+          "last_retention_operation": {
+            "operation": "trigger",
+            "event": "authored-q4",
+            "timestamp_ns": 1000000000,
+            "status": "COMMITTED"
+          }
+        },
+        "independent_readback": {
+          "native_rows": 2400,
+          "raw_rows": 89334,
+          "dataset_revisions": [
+            "92907f2de2c81df3b75811fb342399c93b9aaf061c0d45c026daa23dc7b77001",
+            "f6c55ec12cf6a5d550ac8008f2df383ba5159dea2450aecc1f005c67fe8394b5"
+          ],
+          "all_raw_fields_match": true,
+          "all_native_fields_match": true
+        },
+        "live_diagnostics": {
+          "logical_ns": 8000000000,
+          "nodes": {
+            "1": {
+              "health": "RUNNING",
+              "boot": "ad33dd9ac49d28dbefef51a121bedc00",
+              "tasks": {
+                "9": {
+                  "core": 0,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                },
+                "10": {
+                  "core": 1,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                },
+                "32": {
+                  "core": 0,
+                  "last_published_release": 400,
+                  "last_commit": 400
+                }
+              }
+            },
+            "2": {
+              "health": "RUNNING",
+              "boot": "216a33e9ae043d237c5277b87c27dec1",
+              "tasks": {
+                "11": {
+                  "core": 2,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                },
+                "12": {
+                  "core": 3,
+                  "last_published_release": 200,
+                  "last_commit": 200
+                }
+              }
+            }
+          },
+          "can": [
+            {
+              "bus": 0,
+              "off": false,
+              "depth": 8,
+              "queued": 2,
+              "transmitting": true,
+              "high_water": 3,
+              "outcomes": {
+                "QUEUED": 45134,
+                "SENT": 44599,
+                "RX_DELIVERED": 44599,
+                "EXPIRED": 532
+              }
+            },
+            {
+              "bus": 1,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": true,
+              "high_water": 2,
+              "outcomes": {
+                "QUEUED": 44339,
+                "SENT": 44333,
+                "RX_DELIVERED": 44333,
+                "EXPIRED": 5
+              }
+            },
+            {
+              "bus": 2,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 1,
+              "outcomes": {
+                "EXPIRED": 44334,
+                "QUEUED": 199,
+                "SENT": 199,
+                "RX_DELIVERED": 199
+              }
+            },
+            {
+              "bus": 3,
+              "off": false,
+              "depth": 8,
+              "queued": 0,
+              "transmitting": false,
+              "high_water": 1,
+              "outcomes": {
+                "EXPIRED": 44334,
+                "QUEUED": 199,
+                "SENT": 199,
+                "RX_DELIVERED": 199
+              }
+            }
+          ],
+          "transport_outcomes": {
+            "peer_snapshot_sent": 2,
+            "peer_hello": 2,
+            "peer_synchronized": 2,
+            "peer_update": 599
+          },
+          "recording": {
+            "open": true,
+            "fault": false,
+            "committed_segments": 79,
+            "queue_peak": 1,
+            "dropped_windows": 0,
+            "dropped_raw": 0
+          }
+        }
+      }
+    }
+  },
+  "open": [
+    "Physical CAN, ARM/AMP, WCET, storage durability and full sustained acceptance.",
+    "The Q4 trigger recorded insufficient prehistory for the full authored window.",
+    "Supervisor-process loss and recovery remains outside the System Owner restart evidence.",
+    "XCP writes require a separately approved transaction and security profile.",
+    "Unrestricted remote authored executable execution remains fail-closed."
+  ]
+}

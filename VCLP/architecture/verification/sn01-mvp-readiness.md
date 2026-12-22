@@ -341,6 +341,18 @@ python -m simulation.virtual_ecu.reference_sil --build build/host --root /tmp/vc
 
 [Sprint 14 evidence](sn01-mvp-sprint14-linux.json)
 
+## Sprint 15 REG-14 increment
+
+| Criterion | Executed evidence | Remaining gap |
+|---|---|---|
+| MVP-R19 / WP3.12 persistent recovery | **CONNECTED HOST PASS.** Actual authored System Owner SIGKILL with an open recording. Persistent transaction and participant receipt, surviving RT processes, fresh native verification, previous-good rollback, and IN_DOUBT after a changed RT boot. Independent MDF verified the preserved segment. | Supervisor-process loss and physical power loss remain separate failure scopes. |
+| WP1.08 / WP5.04 distributed simulation | **CONNECTED HOST PASS.** Typed overrides across both authored RT owners, original/effective input and override IDs in MDF, native CAN TX, and same-owner CAN arbitration with external Restbus sources. Four-bus Classic/FD, interruption, replay, jitter, bus-off and loss were exercised across the dedicated scenarios. | Physical CAN and wider timing/load envelopes. |
+| WP3.08 / authored XCP and Dataset activity | **CONNECTED HOST PASS** for scoped XCP/A2L reads and DAQ on both RT owners, independent MDF parity across the authorized scheduled Dataset change, retirement and write rejection. Named CDF import/export verified both permissions and reference persistence. | XCP-native writes require a separately approved transaction and security profile. |
+| WP4.01 / authored Engineering | **HOST PASS** on CAN Workspace edit, save, reopen, build and actual native sending. Bound diagnostics and the desktop stimulation session use the existing loopback Engineering owner. | The authored supervisor remains a trusted Host SIL profile. Physical Engineering acceptance is open. |
+| WP5.06 / REG-14 combined operation | The dedicated Q4 workload combines four cores, four buses, bidirectional peers, scheduled calibration, stimulation, Measurement, Telemetry and triggered MDF capture. Independent readback verified retained native and CAN fields. | REG-14 remains **PARTIAL**. The moderate workload has insufficient prehistory for a full authored trigger window, and physical and full sustained acceptance remain open. |
+
+[Sprint 15 evidence](sn01-mvp-sprint15-linux.json)
+
 ## Physical handoff and next vertical work
 
 The service boundary is the admitted Catalog, authenticated Engineering

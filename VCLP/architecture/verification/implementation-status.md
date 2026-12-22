@@ -1,5 +1,135 @@
 # Implementation status — Run 001
 
+## SN01 Sprint 15 — Stimulation, Restbus and Engineering integration
+
+**CONNECTED HOST PASS — System Owner recovery (MVP-R19 Host scope).**
+The trusted split SIL supervisor keeps the RT control endpoints alive
+while the System process is killed. The coordinator persists the pending
+deployment and manifest digest, and the supervisor persists the intended
+generation, participant boots and artifact identities before replacement.
+After lost acknowledgement, a new coordinator verifies both native
+executable identities, Dataset revisions and task publication snapshots.
+A generation advances only after successful readback. A subsequent
+participant replacement leaves the transaction IN_DOUBT. Previous-good
+rollback verifies the original native result in a new generation.
+RT-B's native commit sequence advances from 2 to 3 while System is
+absent and the SIL peer link remains active. An open, deployment-bound
+recording retains an independently readable committed MDF segment
+across SIGKILL. Supervisor loss, isolated remote
+execution and physical power-loss qualification remain open.
+
+**CONNECTED HOST PASS — distributed stimulation and Restbus.** A Catalog
+profile admits typed input overrides with bounded point counts and
+independent consumers on both RT owners. Task-snapshot selection leaves
+original Store values intact. The loopback workflow exercises TTL,
+priorities, session disconnect, RT restart, Float64 ramps and UInt32
+piecewise values. Native applications consume the selected values and
+emit actual CAN TX. Existing MDF channels retain both native input
+views and override provenance. Existing Virtual CAN arbitration carries
+separate DBC-generated cyclic, event and replay traffic on four logical
+buses, including Classical CAN and CAN FD. Recorded traffic was replayed
+from independent MDF readback. An override requires an observed source
+with an admitted generation in this Host profile.
+
+**CONNECTED HOST PASS — distributed scoped XCP.** The pinned loopback
+XCPlite adapter serves Catalog- and binding-derived A2L and real commits
+from both native RT processes. XCP DAQ results match independent MDF
+readback across a scheduled scalar/curve/map Dataset activation. The
+existing authorized distributed coordinator handles the calibration
+transaction. Protocol write operations remain denied by the qualified
+scoped library. Retiring one RT owner revokes its measurements while the
+other owner's measurements remain available. Native XCP calibration
+writes remain blocked by the approved read-only profile.
+
+**HOST PASS — Engineering workflow.** SysAdmin edits and validates
+authored TX routes, saves and reopens the project, and builds the
+explicit split Host bundle. An offscreen acceptance builds the project
+and runs an actual native CAN transmission from the saved route.
+SysAdmin exposes Restbus profile validation, a session-owned stimulation
+control and authored SIL diagnostics. Diagnostic observations use
+actual native publications, process state and existing Virtual CAN,
+transport and writer counters. The CDF workflow exports Working or
+named Datasets and imports a bounded complete Dataset into the existing
+named store, with authorization, Catalog and base revision checks.
+Imported Datasets follow the existing stage-and-activate lifecycle.
+
+### Q4 combined SIL workload
+
+The dedicated fixture runs five actual native tasks on four logical
+User Cores, two RT processes, bidirectional peers, four virtual
+1/4-Mbit/s CAN buses, stimulation, scheduled Calibration, concurrent
+Measurement and Telemetry, and the same bounded Python MDF writer. Each
+profile covers eight logical seconds on tmpfs.
+
+| Profile | Restbus period | External offered / sent | Independently verified raw MDF rows | Capture queue peak / lost windows |
+| --- | ---: | ---: | ---: | ---: |
+| Paced moderate | 4 ms | 7,980 / 7,980 | 9,183 | 1 / 0 |
+| Paced higher | 750 µs | 42,560 / 42,494 | 43,697 | 1 / 0 |
+| Accelerated logical deadline sweep | 180 µs | 177,336 / 88,131 | 89,334 | 1 / 0 |
+
+All three runs independently verified 2,400 native observations with
+exact value and companion metadata, both Dataset revisions and the raw
+CAN fields in every retained segment. Both Engineering consumers
+reported zero loss. The first observed constraint was virtual CAN
+arbitration and deadlines at 750 µs. At 180 µs the configured deadline
+was shorter than the modeled duration of the 64-byte FD traffic.
+The paced higher run reached roughly 5,468 captured CAN frames per wall
+second before drain. Its System-side process used 1.86 CPU seconds over
+7.99 wall seconds. The harness peak RSS was about 123 MiB including
+offline verification. Each RT process had about 2.2 MiB peak sampled RSS.
+The logical sweep used 3.09 wall seconds and provides a separate
+accelerated-host measurement.
+
+The original 60-second pre/post-trigger reservation remains in force.
+This intentionally short capture stops with its trigger still
+collecting and reports INCOMPLETE. Selective prelinked REG-14 remains the
+separate evidence for a complete logical 60/60-second trigger.
+
+Reproduce from `VCLP/` with the pinned MDF Python environment and an
+empty output path on a filesystem with sufficient free space:
+
+```sh
+PYTHONPATH=.:tests/virtual_ecu python tests/sil/authored_q4.py \
+  --out /dev/shm/vclp-q4-higher --duration-s 8 --interval-us 750 --mode paced
+```
+
+REG-14 remains **PARTIAL**. R05 remains closed, Python remains the
+standard recorder and unrestricted remote authored execution remains
+fail-closed. Physical CAN, ARM/AMP, WCET, storage durability and full
+physical-load qualification remain open.
+
+### Q3 pinned Central regression
+
+Q3 passed on `0e66ebb233640537221ff5932f97310eea756714`.
+The full run executed 26 CTest cases with Function Library,
+21 without it, 53 frozen-library tests and
+198 Python tests, including
+53 pinned Engineering/Qt cases.
+Plan, policy, structured Calibration, admission, all three REG-16 paths
+and selective REG-14 passed. Selective REG-14 independently checked
+483 native observations and the
+complete logical 60/60-second trigger. All 88 frozen Function Library
+blobs and the qualified XCPlite artifact matched.
+
+The runner used 288.6 s. Separate pinned environment
+provisioning used 27.5 s.
+Engineering took 104.2 s, the
+two Central compile stages took 32.9 s in total, and the SIL
+suite took 65.1 s. Q1/Q2 used the focused
+authored, CAN Workspace, CDF and standards cases before the full run.
+The combined workloads ran at the preceding revision
+and share the final production code. The only intervening change is
+the System-loss test driver.
+
+The first Q3 run exposed that this test advanced RT releases while
+leaving peer delivery frozen. The correction continues the same
+admitted peer transport during System downtime. Fresh native commit,
+incarnation, previous-good and MDF assertions remain in the test.
+Both runs and their durations are recorded in the evidence.
+
+[Sprint 15 evidence](sn01-mvp-sprint15-linux.json) ·
+[REG-14 matrix](sn01-mvp-readiness.md)
+
 ## SN01 Sprint 14 — Distributed feature integration
 
 **HOST PASS — authored CAN TX.** A newly compiled split C project
