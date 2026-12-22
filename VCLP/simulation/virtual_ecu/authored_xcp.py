@@ -73,14 +73,14 @@ class AuthoredXcpMeasurement:
         if measurement is None:
             raise LookupError('XCP authored participant is unavailable')
         measurement.admit(access, generation, catalog_hash)
-        return source
+        return source, measurement
 
     def admit(self, access, generation, catalog_hash):
         self._source(access, generation, catalog_hash)
 
     def read(self, access, generation, catalog_hash):
-        source = self._source(access, generation, catalog_hash)
-        return self.sources[source].read(access, generation, catalog_hash)
+        _, measurement = self._source(access, generation, catalog_hash)
+        return measurement.read(access, generation, catalog_hash)
 
     def pin_reader(self):
         # The event pins each existing task commit independently. It does not
@@ -88,7 +88,7 @@ class AuthoredXcpMeasurement:
         readers = {source: measurement.pin_reader() for source, measurement in self.sources.items()}
 
         def read(access, generation, catalog_hash):
-            source = self._source(access, generation, catalog_hash)
+            source, _ = self._source(access, generation, catalog_hash)
             if source not in readers:
                 raise LookupError('XCP authored event source is unavailable')
             return readers[source](access, generation, catalog_hash)
