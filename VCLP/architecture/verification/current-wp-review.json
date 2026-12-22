@@ -91,11 +91,17 @@
       "evidence_index": [
         "architecture/verification/sn01-mvp-sprint11-linux.json",
         "architecture/verification/sn01-mvp-sprint13-linux.json",
-        "architecture/verification/sn01-mvp-sprint16-linux.json"
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/authored-production-capacity-linux.json"
       ],
-      "next_deliverable": "Replace authored demo resource limits with generated bindings/placement and product resource plans.",
+      "next_deliverable": "Recheck generated artifact reproducibility and target admission with the selected capacity path.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "HOST_Q3_PASS",
+      "capacity_increment": {
+        "revision": "88ee6e05f4f45476257ef94dd72706047dc868dc",
+        "against_original_acceptance": "Full authored Catalog and generated native bindings compiled and started at both target widths. Original identical-artifact and dependency criteria remain applicable.",
+        "qualified_scope": "Linux Host; physical target not run"
+      }
     },
     {
       "id": "WP1.04",
@@ -277,11 +283,17 @@
       "provisional_review_state": "HOST_PARTIAL",
       "evidence_index": [
         "architecture/verification/sn01-mvp-sprint16-linux.json",
-        "architecture/verification/recording-research/R05-closure.md"
+        "architecture/verification/recording-research/R05-closure.md",
+        "architecture/verification/authored-production-capacity-linux.json"
       ],
-      "next_deliverable": "P0: derive resource budgets and reservations from admitted product profiles, not demo constants; measure/reject exhaustion.",
+      "next_deliverable": "Account for actual block memory, peer bandwidth, mandatory reserves and processing budgets in the selected transport.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "HOST_Q3_PASS",
+      "capacity_increment": {
+        "revision": "88ee6e05f4f45476257ef94dd72706047dc868dc",
+        "against_original_acceptance": "The approved channel/rate envelopes are admitted with bounded user queue payload reservations. Over-limit rejection is tested. System and user lanes still need sustained simultaneous qualification.",
+        "qualified_scope": "Linux Host; physical target not run"
+      }
     },
     {
       "id": "WP1.11",
@@ -835,11 +847,17 @@
       "evidence_index": [
         "architecture/verification/recording-research/R05-closure.md",
         "architecture/verification/WP5.03-sustained-native-mdf-linux.json",
-        "architecture/verification/sn01-mvp-sprint16-linux.json"
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/authored-production-capacity-linux.json"
       ],
-      "next_deliverable": "P0: converge authored Capture on bounded binary/block data path, all logging modes and mandatory reservation.",
+      "next_deliverable": "Bind the authored runtime to the existing native bounded Capture blocks; verify independence of mandatory streams and backpressure.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "HOST_Q3_PASS",
+      "capacity_increment": {
+        "revision": "88ee6e05f4f45476257ef94dd72706047dc868dc",
+        "against_original_acceptance": "Native commits traverse authored Host Capture, including validated prefix metadata. Wide loss and high-rate pacing miss are measured; full bounded dispatch isolation remains open.",
+        "qualified_scope": "Linux Host; physical target not run"
+      }
     },
     {
       "id": "WP3.03",
@@ -889,11 +907,17 @@
         "architecture/verification/recording-research/R05-closure.md",
         "architecture/verification/WP5.03-sustained-native-mdf-linux.json",
         "architecture/verification/WP3.04-paced-fast-verify-linux.json",
-        "architecture/verification/sn01-mvp-sprint16-linux.json"
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/authored-production-capacity-linux.json"
       ],
-      "next_deliverable": "P0: execute MDF-001/002 through common production path for 60 s; use historical Python and R05 measurements; no default switch without approval.",
+      "next_deliverable": "Select a production capacity path for coherent blocks and mandatory streams, then rerun both unchanged MDF cases.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "HOST_Q3_PASS",
+      "capacity_increment": {
+        "revision": "88ee6e05f4f45476257ef94dd72706047dc868dc",
+        "against_original_acceptance": "MDF-001 and MDF-002 both fail the original 60-second combined acceptance. Independently verified recorded prefixes remain valid where checked.",
+        "qualified_scope": "Linux Host; physical target not run"
+      }
     },
     {
       "id": "WP3.05",
@@ -1475,11 +1499,17 @@
       "evidence_index": [
         "architecture/verification/sn01-mvp-sprint13-linux.json",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
-        "architecture/verification/WP5.03-sustained-native-mdf-linux.json"
+        "architecture/verification/WP5.03-sustained-native-mdf-linux.json",
+        "architecture/verification/authored-production-capacity-linux.json"
       ],
-      "next_deliverable": "P0: one reusable standalone Virtual SN01 using common authored and acquisition path; full capacity not fixture-only.",
+      "next_deliverable": "Extend the same workloads to the qualified split owner without introducing another recording path.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "HOST_Q3_PASS",
+      "capacity_increment": {
+        "revision": "88ee6e05f4f45476257ef94dd72706047dc868dc",
+        "against_original_acceptance": "Both full workloads started with real native generated tasks and the existing owner, Capture and Python recorder. Q3 preserves the existing SIL cases.",
+        "qualified_scope": "Linux Host; physical target not run"
+      }
     },
     {
       "id": "WP5.04",
@@ -1618,11 +1648,17 @@
       "evidence_index": [
         "architecture/verification/recording-research/R05-closure.md",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
-        "architecture/verification/WP5.03-sustained-native-mdf-linux.json"
+        "architecture/verification/WP5.03-sustained-native-mdf-linux.json",
+        "architecture/verification/authored-production-capacity-linux.json"
       ],
-      "next_deliverable": "P0: integrated real product profiles incl system reserve, separate paced wall time and physical WCET/SSD.",
+      "next_deliverable": "Re-execute MDF-001 and MDF-002 with combined system reserves, exact verified samples and wall-clock rates. Qualify target WCET and storage separately.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "HOST_Q3_PASS",
+      "capacity_increment": {
+        "revision": "88ee6e05f4f45476257ef94dd72706047dc868dc",
+        "against_original_acceptance": "Paced Host measurements include native responses, CPU, RSS, queue occupancy and independent readback. Full system capacity and Target acceptance remain open.",
+        "qualified_scope": "Linux Host; physical target not run"
+      }
     },
     {
       "id": "WP5.09",
