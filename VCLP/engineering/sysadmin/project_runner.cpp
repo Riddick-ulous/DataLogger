@@ -485,17 +485,26 @@ public:
         if (clock_gettime(CLOCK_MONOTONIC, &start)) return false;
         const auto start_ns = static_cast<std::uint64_t>(start.tv_sec) * 1000000000ULL + start.tv_nsec;
         const auto count = duration / project_tick_ns;
+        const auto spin_guard_ns = std::min<std::uint64_t>(50'000, project_tick_ns / 4);
         releases = late = max_late_ns = 0;
         for (std::uint64_t index = 1; index <= count; ++index) {
             const auto deadline_ns = start_ns + index * project_tick_ns;
-            timespec deadline{static_cast<time_t>(deadline_ns / 1000000000ULL),
-                              static_cast<long>(deadline_ns % 1000000000ULL)};
+            const auto sleep_until_ns = deadline_ns - spin_guard_ns;
+            timespec deadline{static_cast<time_t>(sleep_until_ns / 1000000000ULL),
+                              static_cast<long>(sleep_until_ns % 1000000000ULL)};
             int rc;
             do { rc = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, nullptr); }
             while (rc == EINTR);
             if (rc) {
                 failed_at = index;
                 return false;
+            }
+            timespec actual{};
+            if (clock_gettime(CLOCK_MONOTONIC, &actual)) return false;
+            auto actual_ns = static_cast<std::uint64_t>(actual.tv_sec) * 1000000000ULL + actual.tv_nsec;
+            while (actual_ns < deadline_ns) {
+                if (clock_gettime(CLOCK_MONOTONIC, &actual)) return false;
+                actual_ns = static_cast<std::uint64_t>(actual.tv_sec) * 1000000000ULL + actual.tv_nsec;
             }
             time += project_tick_ns;
             if (!dispatch()) {
@@ -505,9 +514,8 @@ public:
                 return false;
             }
             ++releases;
-            timespec actual{};
             if (clock_gettime(CLOCK_MONOTONIC, &actual)) return false;
-            const auto actual_ns = static_cast<std::uint64_t>(actual.tv_sec) * 1000000000ULL + actual.tv_nsec;
+            actual_ns = static_cast<std::uint64_t>(actual.tv_sec) * 1000000000ULL + actual.tv_nsec;
             if (actual_ns > deadline_ns) {
                 const auto lateness = actual_ns - deadline_ns;
                 if (lateness > max_late_ns) max_late_ns = lateness;
