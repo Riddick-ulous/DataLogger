@@ -6,7 +6,6 @@ from pathlib import Path
 from time import monotonic_ns
 
 from core.can.frame import CanFrame
-from core.diagnostics.core_samples import core_samples
 from engineering.cli.__main__ import HostClient
 from engineering.network.can_observer import CanObserver
 from engineering.sysadmin.project_process import open_local_project
@@ -14,6 +13,7 @@ from engineering.sysadmin.rx_profile import route_frame, route_key
 from engineering.sysadmin.streaming_profile import streaming_profile
 from services.calibration.working import WorkingCalibration
 from services.capture.raw import RawFrame
+from services.mdf.native_core import sample_runtime_core
 from services.logging.plan import LoggingTable
 from services.mdf.segment_writer import Window
 
@@ -56,7 +56,11 @@ class LocalProjectHost(HostClient):
         self.tick_interval = process.owner_tick_ns / 1e9
 
     def core_diagnostics(self):
-        return core_samples({}, self.tick)
+        stats = None
+        if self.writer:
+            stats = {'lost': self.writer.dropped_observations + self.writer.dropped_raw,
+                     'committed_bytes': self.writer.bytes_committed}
+        return sample_runtime_core(self.tick, self.bank, stats)
 
     def ingress_time(self):
         elapsed = max(0, monotonic_ns() - self.release_wall_ns)

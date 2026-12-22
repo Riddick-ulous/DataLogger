@@ -1,0 +1,27 @@
+{
+  "schema": "vclp-native-system-core-connected-authored-linux-v1",
+  "tested_revision_before_evidence_commit": "b28184b3a2c56c44d2a9a7b27b068a52f29d9535",
+  "qualification": "Q2 focused Engineering + MDF integration",
+  "change": "LocalProjectHost.core_diagnostics now reuses sample_runtime_core with the active ProjectProcess. It passes existing recording loss and committed-byte counters into the existing System Core materializer; it no longer gives every System Core channel an empty provider map.",
+  "ownership": "ProjectProcess.core_counters returns counters from the native ProjectRuntime. ProjectProcess validates the response boot against the active owner; the C++ owner reports its deployment generation. Counts increment for accepted native ingress independent of DBC route matches.",
+  "observations": {
+    "period": "existing System Core 1 Hz cadence",
+    "can_rx": "independent MDF readback observed authored bus-0 RX counter values with quality 1 after accepted CAN ingress",
+    "unavailable_cpu": "System.Node.0.CpuBusy remained quality 0 because no authoritative CPU provider exists",
+    "timestamp": "System Core sample timestamp is the owner-side sample time passed to the existing materializer/writer",
+    "generation_and_boot": "Native response boot is checked against active ProjectProcess boot; deployment generation is returned and validated when the project declares it"
+  },
+  "tests": {
+    "command": "PYTHONPATH=. /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_native_core_counters_report_owner_and_bus_activity tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_variable_classic_and_fd_all_buses_and_mdf",
+    "result": "PASS",
+    "count": 2,
+    "duration_seconds": 11.095,
+    "independent_mdf": true
+  },
+  "remaining": [
+    "Only the System.Can.*.Rx counters are newly sourced from authored ProjectRuntime; all unsupported Core providers remain invalid.",
+    "Raw CAN remains separately admitted through existing NativeCanSession and is not promoted to complete G5 evidence by this Core integration.",
+    "CAL-D and raw CAN shared lifecycle behavior, multiple authored Core groups, Measurement/Telemetry fanout and Profile B remain separate integration work.",
+    "No Q3 or physical target qualification was run for this focused increment."
+  ]
+}
