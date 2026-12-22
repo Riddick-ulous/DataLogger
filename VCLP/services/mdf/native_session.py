@@ -38,7 +38,7 @@ class NativeSession:
         self.can_result = None
         self.diagnostic_results = {}
         self.diagnostics = {}
-        self.core = NativeCore(path, binary) if group == 0 and authored_task is None else None
+        self.core = NativeCore(path, binary) if group == 0 else None
         self.core_result = None
         self.start_ns = now
         self.period_ns = interval if periodic else 0

@@ -115,6 +115,20 @@ class ProjectProcess:
         return {'releases': releases, 'deadline_misses': late,
                 'max_lateness_ns': max_late_ns, 'elapsed_ns': elapsed_ns}
 
+    def core_counters(self):
+        """Read counters from the native owner and fence them to this boot."""
+        fields = self.request('core-counters').split()
+        if len(fields) != 7 or fields[0] != 'core':
+            raise RuntimeError('native System Core counters unavailable')
+        boot, generation, *counts = fields[1:]
+        if boot != self.boot or any(not item.isdecimal() for item in (generation, *counts)):
+            raise RuntimeError('native System Core owner identity mismatch')
+        expected = self.configuration.get('deployment_generation')
+        if expected is not None and int(generation) != expected:
+            raise RuntimeError('native System Core deployment generation mismatch')
+        return {'boot': boot, 'generation': int(generation),
+                'can_rx': tuple(map(int, counts))}
+
     def capture_task_for(self, handles):
         selected = []
         tasks = set()

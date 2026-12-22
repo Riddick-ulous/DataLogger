@@ -1,0 +1,32 @@
+{
+  "schema": "vclp-native-system-core-authored-linux-v1",
+  "source_revision_before_evidence_commit": "b42acfa21abf0f77c9cd994c87c7b9a7166b8e20",
+  "qualification": "Q2 focused host integration; physical qualification open",
+  "implementation": {
+    "native_owner": "engineering/sysadmin/project_runner.cpp",
+    "provider": "Per-bus RX accepted-frame counters, native owner boot identity, and deployment generation are exported by a bounded control request. Counter increments occur only after a frame passes the existing native RX admission path.",
+    "materializer": "services/mdf/native_core.py reuses core_samples and NativeCore. Existing compatibility owner path remains available.",
+    "session": "services/mdf/native_session.py starts the existing 1 Hz Core writer for authored primary group sessions.",
+    "unavailable_semantics": "No CPU provider was invented; its existing profile sample remains value zero with quality 0."
+  },
+  "tests": {
+    "command": "PYTHONPATH=. /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_native_core_counters_report_owner_and_bus_activity tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_variable_classic_and_fd_all_buses_and_mdf tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_paced_run_delivers_commits_without_sample_responses",
+    "result": "PASS",
+    "count": 3,
+    "duration_seconds": 14.473,
+    "assertions": [
+      "native owner boot identity matches the active ProjectProcess",
+      "initial native RX counters are zero, then bus 0 increments to one after admitted native RX",
+      "System Core materializer emits the actual RX count as valid and preserves unavailable CPU quality as invalid",
+      "independent MDF readback observes System Core profile channels and invalid quality for an unavailable CPU provider",
+      "existing native Capture delivery test remains passing"
+    ]
+  },
+  "additional_checks": ["py_compile changed Python files", "validate_plan.py PASS", "check_policy.py PASS", "check_structured_calibration_spec.py PASS (11 vectors, 31 criteria)", "git diff --check PASS"],
+  "remaining_gaps": [
+    "Authored recording currently uses different bank adapters in some owner modes; the new ProjectProcess provider is not yet wired into every NativeSession construction path.",
+    "Only native CAN RX counters are available from the authored ProjectRuntime; CPU, RAM, scheduler deadline, IPC, logging and storage providers remain invalid unless an authoritative provider exists.",
+    "The profile is materialized by the existing System Core writer, but this increment does not establish complete G5 mandatory-stream acceptance.",
+    "Full Q3 was not rerun because this increment is scoped to the authored provider/control boundary; Q2 focused tests and specification checks passed."
+  ]
+}

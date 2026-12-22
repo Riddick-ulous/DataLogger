@@ -10,10 +10,17 @@ from services.mdf.native_segments import persist
 
 
 def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None):
-    bank.send("20")
-    tag, *rx = bank.reply().split()
-    if tag != "core" or len(rx) != 4:
-        raise RuntimeError("native CAN counter provider unavailable")
+    if hasattr(bank, "core_counters"):
+        snapshot = bank.core_counters()
+        rx = snapshot["can_rx"]
+        if len(rx) != 4:
+            raise RuntimeError("native CAN counter provider returned an invalid bus set")
+    else:
+        # Compatibility path for the existing reference Virtual ECU owner.
+        bank.send("20")
+        tag, *rx = bank.reply().split()
+        if tag != "core" or len(rx) != 4:
+            raise RuntimeError("native CAN counter provider unavailable")
     providers = {f"System.Can.{bus}.Rx": (int(count), now) for bus, count in enumerate(rx)}
     if recorder_stats is not None:
         providers["System.Logging.Dropped"] = (recorder_stats["lost"], now)

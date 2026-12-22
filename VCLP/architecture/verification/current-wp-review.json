@@ -1,7 +1,7 @@
 {
   "schema": "vclp-current-wp-review-v1",
   "date": "2026-12-22",
-  "central_baseline": "2e7acce3dcb6a3a78bed951314f0025d33758216",
+  "central_baseline": "b42acfa21abf0f77c9cd994c87c7b9a7166b8e20",
   "integration_tree_revision": "29b77ca257c0afab3fc0c7a07bab42880c2deb6f",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
@@ -327,7 +327,8 @@
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/recording-research/R05-closure.md",
         "architecture/verification/authored-production-capacity-linux.json",
-        "architecture/verification/native-authored-full-capacity-linux.json"
+        "architecture/verification/native-authored-full-capacity-linux.json",
+        "architecture/verification/native-system-core-authored-linux.json"
       ],
       "next_deliverable": "Admit mandatory Core, CAL-D, Raw CAN and independent consumer budgets on the production authored data path.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -349,6 +350,12 @@
         "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
         "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
         "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
+      },
+      "latest_revision_q2": {
+        "status": "PASS",
+        "scope": "Native authored CAN RX counter provider, owner boot check, System Core materialization/readback and invalid unavailable CPU observation",
+        "evidence": "architecture/verification/native-system-core-authored-linux.json",
+        "full_wp_acceptance": "PARTIAL; no closure claimed"
       }
     },
     {
@@ -919,7 +926,8 @@
         "architecture/verification/WP5.03-sustained-native-mdf-linux.json",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/authored-production-capacity-linux.json",
-        "architecture/verification/native-authored-full-capacity-linux.json"
+        "architecture/verification/native-authored-full-capacity-linux.json",
+        "architecture/verification/native-system-core-authored-linux.json"
       ],
       "next_deliverable": "Integrate mandatory Core/CAL-D/Raw CAN and Profile B with independent reservations and failure isolation.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -941,6 +949,12 @@
         "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
         "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
         "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
+      },
+      "latest_revision_q2": {
+        "status": "PASS",
+        "scope": "Native authored CAN RX counter provider, owner boot check, System Core materialization/readback and invalid unavailable CPU observation",
+        "evidence": "architecture/verification/native-system-core-authored-linux.json",
+        "full_wp_acceptance": "PARTIAL; no closure claimed"
       }
     },
     {
@@ -1634,7 +1648,8 @@
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/WP5.03-sustained-native-mdf-linux.json",
         "architecture/verification/authored-production-capacity-linux.json",
-        "architecture/verification/native-authored-full-capacity-linux.json"
+        "architecture/verification/native-authored-full-capacity-linux.json",
+        "architecture/verification/native-system-core-authored-linux.json"
       ],
       "next_deliverable": "Exercise native binary acquisition with split owners and peer-loss recovery on the same product recording path.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -1656,6 +1671,12 @@
         "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
         "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
         "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
+      },
+      "latest_revision_q2": {
+        "status": "PASS",
+        "scope": "Native authored CAN RX counter provider, owner boot check, System Core materialization/readback and invalid unavailable CPU observation",
+        "evidence": "architecture/verification/native-system-core-authored-linux.json",
+        "full_wp_acceptance": "PARTIAL; no closure claimed"
       }
     },
     {

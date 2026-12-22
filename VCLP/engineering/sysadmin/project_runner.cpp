@@ -208,6 +208,9 @@ public:
     }
 
     bool local(std::uint8_t core) const { return !node || 1U + core / 2 == node; }
+    const auto& source_boot() const { return primary.source.boot; }
+    std::uint32_t deployment_generation_value() const { return deployment_generation; }
+    const auto& rx_counts_value() const { return rx_counts; }
 
     bool advance(std::uint64_t stamp) {
         if (!node || !started || calibration_fault || stamp < time ||
@@ -423,7 +426,9 @@ public:
         }
         if (require_match && !decoded) return false;
         ++sequence;
+        ++rx_counts[bus];
         last_rx = stamp;
+        rx_last_ns[bus] = stamp;
         return true;
     }
 
@@ -764,6 +769,8 @@ private:
     std::uint64_t epoch_anchor;
     bool advanced = false;
     std::uint32_t sequence = 0;
+    std::array<std::uint64_t, 4> rx_counts{};
+    std::array<std::uint64_t, 4> rx_last_ns{};
     std::uint64_t time = 0, last_rx = 0;
     ParameterRevision revision = project_revision;
     std::optional<ParameterRevision> pending;
@@ -816,6 +823,13 @@ int serve(ProjectRuntime& project, bool deferred) {
         } else if (command == "sample" && request >> bus >> id >> flags >> base && !(request >> extra)) {
             if (bus >= 4 || (flags & ~13U) || id > ((flags & 1) ? 0x1fffffffU : 0x7ffU) ||
                 !project.frame(base, true, true, bus, id, flags)) std::puts("frame rejected");
+        } else if (command == "core-counters" && !(request >> extra)) {
+            std::printf("core ");
+            for (const auto byte : project.source_boot()) std::printf("%02x", unsigned(byte));
+            std::printf(" %u", project.deployment_generation_value());
+            for (const auto count : project.rx_counts_value())
+                std::printf(" %llu", static_cast<unsigned long long>(count));
+            std::putchar('\n');
         } else if (command == "deployment" && !(request >> extra)) {
             project.show_deployment();
         } else if (command == "snapshot" && !(request >> extra)) {

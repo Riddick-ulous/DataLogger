@@ -57,6 +57,34 @@ class LocalProjectDeviceTest(unittest.TestCase):
         host.stop_recording.assert_not_called()
         host._stop_group.assert_not_called()
 
+    def test_authored_native_core_counters_report_owner_and_bus_activity(self):
+        from engineering.sysadmin.project_process import open_local_project
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'authored'
+            source.mkdir()
+            project = create(source)
+            spec = json.loads(project.read_text())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()), message='Intel',
+                        signal='Value', period_ns=20_000_000)
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            with open_local_project(bundle['manifest']) as (process, _):
+                before = process.core_counters()
+                self.assertEqual(before['boot'], process.boot)
+                self.assertEqual(before['can_rx'], (0, 0, 0, 0))
+                process.sample(0, 801, bytes.fromhex('0204000000000000'))
+                after = process.core_counters()
+                self.assertEqual(after['boot'], process.boot)
+                self.assertEqual(after['generation'], 0)
+                self.assertEqual(after['can_rx'], (1, 0, 0, 0))
+                from services.mdf.native_core import sample_runtime_core
+                samples = {sample.name: sample for sample in sample_runtime_core(40_000_000, process)}
+                self.assertEqual((samples['System.Can.0.Rx'].value,
+                                  samples['System.Can.0.Rx'].quality), (1, 1))
+                self.assertEqual(samples['System.Node.0.CpuBusy'].quality, 0)
+
     def test_native_paced_run_delivers_commits_without_sample_responses(self):
         from engineering.sysadmin.project_process import open_local_project
 
@@ -287,9 +315,15 @@ class LocalProjectDeviceTest(unittest.TestCase):
 
             observed = {}
             quality = {}
+            core_observed = {}
+            core_quality = {}
             payloads = set()
             for segment in (root / 'download').glob('*.mf4'):
                 data = Mdf(str(segment), convert_after_read=False)
+                for name in ('System.Can.0.Rx', 'System.Node.0.CpuBusy'):
+                    if name in data:
+                        core_observed.setdefault(name, set()).update(data.get_channel_data(name))
+                        core_quality.setdefault(name, set()).update(data.get_channel_data(f'{name}.Quality'))
                 for name in names:
                     if name in data:
                         observed.setdefault(name, set()).update(data.get_channel_data(name))
@@ -300,6 +334,9 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     channels = [data.get_channel_data(f'CAN_DataFrame.{key}') for key in fields]
                     payloads.update((*map(int, metadata), bytes(payload)[:int(metadata[-1])])
                                     for *metadata, payload in zip(*channels))
+            self.assertTrue(core_observed['System.Can.0.Rx'])
+            self.assertEqual(core_quality['System.Can.0.Rx'], {0})
+            self.assertEqual(core_quality['System.Node.0.CpuBusy'], {0})
             self.assertIn(6, observed['CAN.Input'])
             self.assertIn(-2, observed['CAN.Input2'])
             self.assertIn(6, observed['App.Output'])
