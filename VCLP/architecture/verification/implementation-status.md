@@ -4037,3 +4037,12 @@ recorded in [native commit Capture evidence](native-commit-capture-linux.json).
 The merged baseline's existing Q3 PASS is for revision
 `88ee6e05f4f45476257ef94dd72706047dc868dc`; it does not qualify the native
 Capture changes in this increment.
+
+
+## Native authored paced capacity (2026-12-22)
+
+Commits `ebd2d7f2` and `b6b7ef87` connect an explicitly paced native ProjectHost run to the existing bounded Capture blocks and pinned native MDF writer. A native commit is captured at commit time; Python receives one run summary instead of serialized per-sample rows. Q2 focused tests passed (3 tests, 8.272 s). The complete Q4 user-data profiles were attempted through this path and independently read back: MDF-001 verified 1,966,080/1,966,080 user samples; MDF-002 verified 122,880,000/122,880,000. Both had zero Capture loss and exact per-channel sample counts.
+
+These are **not full acceptance passes**: both sessions are `INCOMPLETE` / overall `FAIL` because System Core is unavailable and Raw CAN is not admitted/offered on this authored path. Authored Profile B, native independent Measurement/Telemetry fanout and full mandatory stream integration remain absent. The Q4 measurements, exact toolchain, pool/CPU/RSS/drain details, latency counts and evidence boundaries are recorded in [native authored capacity evidence](native-authored-full-capacity-linux.json). A bounded 50 us monotonic spin guard reduced MDF-002 periods late by at least one period from 16,345 to 5,120; target timing is unqualified.
+
+The full pinned Q3 regression for this revision is **not yet run**. Existing earlier-baseline Q3 evidence does not qualify `b6b7ef87`. Python remains the reference/default recorder. Physical AMP/Ethernet, ARM, WCET and target storage qualification remain open.

@@ -1,0 +1,147 @@
+{
+  "schema": "vclp-native-authored-full-capacity-linux-v1",
+  "tested_source_revision": "b6b7ef8724d296642dbdae3655702592b8123389",
+  "branch": "vclp-development",
+  "qualification_level": "Q4 workload, Q2 implementation tests; Q3 pending",
+  "implementation_commits": [
+    "ebd2d7f2",
+    "b6b7ef87"
+  ],
+  "architecture": "Authored ProjectHost paced task releases commit directly into preallocated native Capture blocks; Python receives one paced-run summary, not per-release observations. Native MDF writer is pinned mdflib. Python remains reference/default recorder.",
+  "toolchain": {
+    "compiler": "g++ Debian 14.2.0-19",
+    "linker": "GNU ld 2.44",
+    "CMake": "4.5.1",
+    "mdflib_commit": "2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16",
+    "mdflib_binary": "/tmp/vclp-native-dp-b",
+    "mdflib_binary_sha256": "53ab2eb094ec4575bf42a0cd97184dbd51ac2beda278aac441427505305dc19a",
+    "XCPlite_commit": "52c3d13f96a64a144e66cdb567e86cfa95dbfb32",
+    "Python": "3.12.14",
+    "MDF reader": "mdfreader 4.8.1"
+  },
+  "profiles": [
+    {
+      "id": "MDF-001",
+      "required": {
+        "channels": 32768,
+        "rate_hz_per_channel": 1,
+        "duration_s": 60,
+        "samples": 1966080
+      },
+      "offered": 1966080,
+      "admitted_channels": 32768,
+      "transported": 1966080,
+      "independent_readback": 1966080,
+      "readback_channels": 32768,
+      "minimum_samples_per_channel": 60,
+      "capture_rows": 60,
+      "capture_lost": 0,
+      "committed_segments": 1,
+      "user_data_status": "PASS",
+      "mandatory_stream_status": "FAIL",
+      "overall_status": "FAIL",
+      "logical_duration_s": 60,
+      "wall_acquisition_s": 60.018789581,
+      "native_elapsed_s": 60.015419337,
+      "native_releases": 3000,
+      "deadline_misses_at_or_over_one_period": 16,
+      "maximum_lateness_ms": 47.398417,
+      "pool_bytes": 12586752,
+      "pool_slots": 64,
+      "pool_high_water": 1,
+      "writer_drain_ms": 67.983,
+      "native_cpu_s": 7.78,
+      "native_rss_KiB": 36940,
+      "process_peak_rss_KiB": 535948,
+      "cal_d_events_readback": 1,
+      "mandatory_failures": [
+        "System Core unavailable",
+        "Raw CAN not admitted/offered"
+      ]
+    },
+    {
+      "id": "MDF-002",
+      "required": {
+        "channels": 1024,
+        "rate_hz_per_channel": 2000,
+        "duration_s": 60,
+        "samples": 122880000
+      },
+      "offered": 122880000,
+      "admitted_channels": 1024,
+      "transported": 122880000,
+      "independent_readback": 122880000,
+      "readback_channels": 1024,
+      "minimum_samples_per_channel": 120000,
+      "capture_rows": 120000,
+      "capture_lost": 0,
+      "committed_segments": 1,
+      "user_data_status": "PASS",
+      "mandatory_stream_status": "FAIL",
+      "overall_status": "FAIL",
+      "logical_duration_s": 60,
+      "wall_acquisition_s": 60.001918426,
+      "native_elapsed_s": 60.000316178,
+      "native_releases": 120000,
+      "deadline_misses_at_or_over_one_period": 5120,
+      "maximum_lateness_ms": 27.94601,
+      "pool_bytes": 397056,
+      "pool_slots": 64,
+      "pool_high_water": 41,
+      "writer_drain_ms": 460.537,
+      "native_cpu_s": 46.87,
+      "native_rss_KiB": 4464,
+      "process_peak_rss_KiB": 853044,
+      "cal_d_events_readback": 1,
+      "mandatory_failures": [
+        "System Core unavailable",
+        "Raw CAN not admitted/offered"
+      ]
+    }
+  ],
+  "measured_correction": {
+    "change": "Wait to absolute monotonic release deadlines using CLOCK_MONOTONIC/TIMER_ABSTIME and a bounded <=50 us spin guard; missed release is counted when lateness reaches one configured period.",
+    "MDF002_prior_wait_only": {
+      "deadline_misses": 16345,
+      "pool_high_water": 30
+    },
+    "MDF002_corrected": {
+      "deadline_misses": 5120,
+      "pool_high_water": 41
+    },
+    "interpretation": "Missed-period count improved, but deadline misses remain and the fixed 64-block pool has 23 spare blocks at peak. This is host scheduler evidence, not WCET. No queue-size-only claim of production timing."
+  },
+  "readback_method": "Pinned mdflib native writer and independent mdfreader 4.8.1 verified every user value, quality, capture sequence/timestamp and channel sample count from the committed MDF segment. Profile A shared source timestamp/sequence metadata was read as group-level provenance. Both user data sets are exact; overall sessions explicitly INCOMPLETE because mandatory streams were absent.",
+  "q2_tests": {
+    "result": "PASS",
+    "duration_s": 10.773,
+    "tests": [
+      "test_authored_capture_lease_tracks_native_owner_generation",
+      "test_native_paced_run_delivers_commits_without_sample_responses",
+      "test_authored_task_capture_uses_native_commit_blocks"
+    ],
+    "additional_checks": [
+      "python3 -m py_compile changed Python files",
+      "git diff --check",
+      "VCLP/validate_plan.py",
+      "VCLP/ci/check_policy.py",
+      "VCLP/ci/check_structured_calibration_spec.py --rustc <pinned Rust 1.85.1>"
+    ],
+    "actual_command": "PYTHONPATH=. /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_capture_lease_tracks_native_owner_generation tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_paced_run_delivers_commits_without_sample_responses tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_task_capture_uses_native_commit_blocks"
+  },
+  "remaining_product_blockers": [
+    "Mandatory System Core and Raw CAN are not connected to this authored native recording path; native recording cannot silently claim these streams.",
+    "Authored periodic asynchronous Profile B is not integrated into this direct path.",
+    "Native independent Measurement and Telemetry fanout is not implemented.",
+    "Full multi-group acquisition/failure-isolated consumer fanout remains incomplete.",
+    "Paced-run remains a native host harness call; autonomous persistent ProjectHost lifecycle and real control/data-plane split remain incomplete.",
+    "MDF-001 still has host scheduler lateness; MDF-002 has 5120 periods late by >= one period.",
+    "Physical AMP/Ethernet, ARM execution, WCET and target storage qualification remain open.",
+    "Python is still default; native promotion requires completed mandatory streams, production qualification and Development Review."
+  ],
+  "q3": {
+    "status": "NOT_YET_RUN",
+    "reason": "Pinned FL and MDF dependency environments are separate by contract; setup and clean Q3 run pending.",
+    "do_not_claim": "The previous baseline Q3 result does not qualify this revision."
+  }
+}

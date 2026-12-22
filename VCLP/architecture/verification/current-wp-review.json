@@ -1,7 +1,7 @@
 {
   "schema": "vclp-current-wp-review-v1",
   "date": "2026-12-22",
-  "central_baseline": "912ebd5ef1d6feebb06e84af384d8a06d52e46f0",
+  "central_baseline": "b6b7ef8724d296642dbdae3655702592b8123389",
   "integration_tree_revision": "29b77ca257c0afab3fc0c7a07bab42880c2deb6f",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
@@ -92,15 +92,23 @@
         "architecture/verification/sn01-mvp-sprint11-linux.json",
         "architecture/verification/sn01-mvp-sprint13-linux.json",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
-        "architecture/verification/authored-production-capacity-linux.json"
+        "architecture/verification/authored-production-capacity-linux.json",
+        "architecture/verification/native-authored-full-capacity-linux.json"
       ],
-      "next_deliverable": "Recheck generated artifact reproducibility and target admission with the selected capacity path.",
+      "next_deliverable": "Integrate mandatory/system and asynchronous Profile B producers under generated binding admission; preserve group provenance and prove reproducible artifacts.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
         "revision": "88ee6e05f4f45476257ef94dd72706047dc868dc",
         "against_original_acceptance": "Full authored Catalog and generated native bindings compiled and started at both target widths. Original identical-artifact and dependency criteria remain applicable.",
         "qualified_scope": "Linux Host; physical target not run"
+      },
+      "latest_revision_qualification": {
+        "revision": "b6b7ef8724d296642dbdae3655702592b8123389",
+        "Q4_user_data": "PASS exact full sample count and independent MDF readback",
+        "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
+        "overall": "FAIL / PARTIAL; do not close WP",
+        "Q3": "NOT_YET_RUN"
       }
     },
     {
@@ -124,11 +132,19 @@
       "provisional_review_state": "HOST_PARTIAL",
       "evidence_index": [
         "architecture/verification/WP1.04-acceptance-review.md",
-        "architecture/verification/sn01-mvp-sprint14-linux.json"
+        "architecture/verification/sn01-mvp-sprint14-linux.json",
+        "architecture/verification/native-authored-full-capacity-linux.json"
       ],
-      "next_deliverable": "Connect full Store and bulk publication path to authored runtime; retain target timing gate.",
+      "next_deliverable": "Connect independently bounded native Measurement/Telemetry fanout and complete producer/source lifecycle admission.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "NOT_RUN",
+      "latest_revision_qualification": {
+        "revision": "b6b7ef8724d296642dbdae3655702592b8123389",
+        "Q4_user_data": "PASS exact full sample count and independent MDF readback",
+        "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
+        "overall": "FAIL / PARTIAL; do not close WP",
+        "Q3": "NOT_YET_RUN"
+      }
     },
     {
       "id": "WP1.05",
@@ -207,11 +223,19 @@
       "provisional_review_state": "HOST_PARTIAL",
       "evidence_index": [
         "architecture/verification/sn01-mvp-sprint11-linux.json",
-        "architecture/verification/sn01-mvp-sprint16-linux.json"
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/native-authored-full-capacity-linux.json"
       ],
-      "next_deliverable": "Test full admitted task profiles; distinguish logical 500 us from physical release/WCET.",
+      "next_deliverable": "Reduce and characterize paced host lateness; qualify target scheduler timing separately.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "NOT_RUN",
+      "latest_revision_qualification": {
+        "revision": "b6b7ef8724d296642dbdae3655702592b8123389",
+        "Q4_user_data": "PASS exact full sample count and independent MDF readback",
+        "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
+        "overall": "FAIL / PARTIAL; do not close WP",
+        "Q3": "NOT_YET_RUN"
+      }
     },
     {
       "id": "WP1.08",
@@ -284,15 +308,23 @@
       "evidence_index": [
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/recording-research/R05-closure.md",
-        "architecture/verification/authored-production-capacity-linux.json"
+        "architecture/verification/authored-production-capacity-linux.json",
+        "architecture/verification/native-authored-full-capacity-linux.json"
       ],
-      "next_deliverable": "Account for actual block memory, peer bandwidth, mandatory reserves and processing budgets in the selected transport.",
+      "next_deliverable": "Admit mandatory Core, CAL-D, Raw CAN and independent consumer budgets on the production authored data path.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
         "revision": "88ee6e05f4f45476257ef94dd72706047dc868dc",
         "against_original_acceptance": "The approved channel/rate envelopes are admitted with bounded user queue payload reservations. Over-limit rejection is tested. System and user lanes still need sustained simultaneous qualification.",
         "qualified_scope": "Linux Host; physical target not run"
+      },
+      "latest_revision_qualification": {
+        "revision": "b6b7ef8724d296642dbdae3655702592b8123389",
+        "Q4_user_data": "PASS exact full sample count and independent MDF readback",
+        "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
+        "overall": "FAIL / PARTIAL; do not close WP",
+        "Q3": "NOT_YET_RUN"
       }
     },
     {
@@ -819,11 +851,19 @@
       "provisional_review_state": "HOST_PARTIAL",
       "evidence_index": [
         "architecture/verification/implementation-status.md",
-        "architecture/verification/sn01-mvp-sprint14-linux.json"
+        "architecture/verification/sn01-mvp-sprint14-linux.json",
+        "architecture/verification/native-authored-full-capacity-linux.json"
       ],
-      "next_deliverable": "Reuse existing wire; validate all record types and product bulk path against ICD, not text per observation.",
+      "next_deliverable": "Complete versioned bounded binary publication transport and failure/gap semantics for all producer/consumer types.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "NOT_RUN",
+      "latest_revision_qualification": {
+        "revision": "b6b7ef8724d296642dbdae3655702592b8123389",
+        "Q4_user_data": "PASS exact full sample count and independent MDF readback",
+        "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
+        "overall": "FAIL / PARTIAL; do not close WP",
+        "Q3": "NOT_YET_RUN"
+      }
     },
     {
       "id": "WP3.02",
@@ -848,15 +888,23 @@
         "architecture/verification/recording-research/R05-closure.md",
         "architecture/verification/WP5.03-sustained-native-mdf-linux.json",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
-        "architecture/verification/authored-production-capacity-linux.json"
+        "architecture/verification/authored-production-capacity-linux.json",
+        "architecture/verification/native-authored-full-capacity-linux.json"
       ],
-      "next_deliverable": "Bind the authored runtime to the existing native bounded Capture blocks; verify independence of mandatory streams and backpressure.",
+      "next_deliverable": "Integrate mandatory Core/CAL-D/Raw CAN and Profile B with independent reservations and failure isolation.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
         "revision": "88ee6e05f4f45476257ef94dd72706047dc868dc",
         "against_original_acceptance": "Native commits traverse authored Host Capture, including validated prefix metadata. Wide loss and high-rate pacing miss are measured; full bounded dispatch isolation remains open.",
         "qualified_scope": "Linux Host; physical target not run"
+      },
+      "latest_revision_qualification": {
+        "revision": "b6b7ef8724d296642dbdae3655702592b8123389",
+        "Q4_user_data": "PASS exact full sample count and independent MDF readback",
+        "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
+        "overall": "FAIL / PARTIAL; do not close WP",
+        "Q3": "NOT_YET_RUN"
       }
     },
     {
@@ -880,11 +928,19 @@
       "provisional_review_state": "HOST_PARTIAL",
       "evidence_index": [
         "architecture/verification/sn01-mvp-sprint16-linux.json",
-        "architecture/verification/recording-research/R05-closure.md"
+        "architecture/verification/recording-research/R05-closure.md",
+        "architecture/verification/native-authored-full-capacity-linux.json"
       ],
-      "next_deliverable": "Logging selection/trigger semantics on full product profiles; preserve mandatory set independent of user table.",
+      "next_deliverable": "Connect versioned logging tables, trigger and missed/dropped accounting to the native producer path.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "NOT_RUN",
+      "latest_revision_qualification": {
+        "revision": "b6b7ef8724d296642dbdae3655702592b8123389",
+        "Q4_user_data": "PASS exact full sample count and independent MDF readback",
+        "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
+        "overall": "FAIL / PARTIAL; do not close WP",
+        "Q3": "NOT_YET_RUN"
+      }
     },
     {
       "id": "WP3.04",
@@ -909,9 +965,10 @@
         "architecture/verification/WP3.04-paced-fast-verify-linux.json",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/authored-production-capacity-linux.json",
-        "architecture/verification/native-commit-capture-linux.json"
+        "architecture/verification/native-commit-capture-linux.json",
+        "architecture/verification/native-authored-full-capacity-linux.json"
       ],
-      "next_deliverable": "Connect admitted multi-group authored commits and mandatory streams to the bounded native writer, then rerun unchanged paced MDF-001 and MDF-002 profiles with independent full-file readback.",
+      "next_deliverable": "Complete native mandatory stream and Profile B integration, then rerun exact MDF-001 and MDF-002 with all required reserves.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
@@ -924,6 +981,13 @@
         "qualification": "Q2 targeted Host; 26 affected tests passed; pinned mdflib short authored commit-to-MDF path independently read back",
         "acceptance_effect": "Does not close MDF-001 or MDF-002; full paced profiles and mandatory-stream integration remain open",
         "candidate_regression": "Q3 NOT RUN on this delta; the Q3 PASS recorded above is for revision 88ee6e05f4f45476257ef94dd72706047dc868dc and is not inherited as qualification of this new change"
+      },
+      "latest_revision_qualification": {
+        "revision": "b6b7ef8724d296642dbdae3655702592b8123389",
+        "Q4_user_data": "PASS exact full sample count and independent MDF readback",
+        "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
+        "overall": "FAIL / PARTIAL; do not close WP",
+        "Q3": "NOT_YET_RUN"
       }
     },
     {
@@ -1107,11 +1171,19 @@
       "provisional_review_state": "HOST_PARTIAL",
       "evidence_index": [
         "architecture/verification/implementation-status.md",
-        "architecture/verification/sn01-mvp-sprint16-linux.json"
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/native-authored-full-capacity-linux.json"
       ],
-      "next_deliverable": "Qualify 16 independent clients with admitted resources; ensure no change to logging/telemetry selection.",
+      "next_deliverable": "Provide admitted native Measurement/Telemetry fanout and verify slow/disconnected clients do not affect capture.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "NOT_RUN",
+      "latest_revision_qualification": {
+        "revision": "b6b7ef8724d296642dbdae3655702592b8123389",
+        "Q4_user_data": "PASS exact full sample count and independent MDF readback",
+        "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
+        "overall": "FAIL / PARTIAL; do not close WP",
+        "Q3": "NOT_YET_RUN"
+      }
     },
     {
       "id": "WP3.12",
@@ -1507,15 +1579,23 @@
         "architecture/verification/sn01-mvp-sprint13-linux.json",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/WP5.03-sustained-native-mdf-linux.json",
-        "architecture/verification/authored-production-capacity-linux.json"
+        "architecture/verification/authored-production-capacity-linux.json",
+        "architecture/verification/native-authored-full-capacity-linux.json"
       ],
-      "next_deliverable": "Extend the same workloads to the qualified split owner without introducing another recording path.",
+      "next_deliverable": "Exercise native binary acquisition with split owners and peer-loss recovery on the same product recording path.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
         "revision": "88ee6e05f4f45476257ef94dd72706047dc868dc",
         "against_original_acceptance": "Both full workloads started with real native generated tasks and the existing owner, Capture and Python recorder. Q3 preserves the existing SIL cases.",
         "qualified_scope": "Linux Host; physical target not run"
+      },
+      "latest_revision_qualification": {
+        "revision": "b6b7ef8724d296642dbdae3655702592b8123389",
+        "Q4_user_data": "PASS exact full sample count and independent MDF readback",
+        "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
+        "overall": "FAIL / PARTIAL; do not close WP",
+        "Q3": "NOT_YET_RUN"
       }
     },
     {
@@ -1656,15 +1736,23 @@
         "architecture/verification/recording-research/R05-closure.md",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/WP5.03-sustained-native-mdf-linux.json",
-        "architecture/verification/authored-production-capacity-linux.json"
+        "architecture/verification/authored-production-capacity-linux.json",
+        "architecture/verification/native-authored-full-capacity-linux.json"
       ],
-      "next_deliverable": "Re-execute MDF-001 and MDF-002 with combined system reserves, exact verified samples and wall-clock rates. Qualify target WCET and storage separately.",
+      "next_deliverable": "Pass full MDF-001/002 including mandatory system and raw CAN load; then separate target timing/storage qualification.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
         "revision": "88ee6e05f4f45476257ef94dd72706047dc868dc",
         "against_original_acceptance": "Paced Host measurements include native responses, CPU, RSS, queue occupancy and independent readback. Full system capacity and Target acceptance remain open.",
         "qualified_scope": "Linux Host; physical target not run"
+      },
+      "latest_revision_qualification": {
+        "revision": "b6b7ef8724d296642dbdae3655702592b8123389",
+        "Q4_user_data": "PASS exact full sample count and independent MDF readback",
+        "mandatory_streams": "FAIL: System Core unavailable; Raw CAN not admitted/offered",
+        "overall": "FAIL / PARTIAL; do not close WP",
+        "Q3": "NOT_YET_RUN"
       }
     },
     {
