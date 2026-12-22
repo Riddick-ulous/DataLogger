@@ -230,6 +230,16 @@ class AuthoredDeploymentTest(TestCase):
             persisted = json.loads((root / 'participant-receipt.json').read_bytes())
             self.assertEqual((persisted['deployment'], persisted['generation']), (b[0].identity, 2))
             surviving = {node: (owner.process.pid, owner.boot) for node, owner in runtime.participants.items()}
+            # The logical dispatch owner can continue while System is absent.
+            a_owner, b_owner = runtime.participants[1], runtime.participants[2]
+            prior_commit = next(row.commit for row in b_owner.publication_snapshot() if row.task == 12)
+            for now in (80 * MS, 100 * MS):
+                a_owner.receive(0, 801, bytes.fromhex('0004000000000000'), 0, now)
+                a_owner.advance(now)
+                b_rows = b_owner.advance(now)
+            advanced = next(row for row in b_rows if row.task == 12)
+            self.assertEqual(advanced.commit, prior_commit + 1)
+            self.assertEqual(advanced.parameter_revision.hex(), b[3])
 
             system.schedule_fault(system.now_ns, 0, 'reboot')
             system.run_until(system.now_ns)
@@ -243,6 +253,8 @@ class AuthoredDeploymentTest(TestCase):
                                      (b[0].identity, 2, a[0].identity))
                     self.assertEqual({node: (owner.process.pid, owner.boot)
                                       for node, owner in runtime.participants.items()}, surviving)
+                    candidate = client.call('deploy-readback')
+                    self.assertIn(advanced.commit, [row['commit'] for row in candidate['values'] if row['task'] == 12])
                     state = client.call('deploy-rollback', manifest=a[2].decode(), expected_generation=2)['status']
                     self.assertEqual((state['active'], state['active_generation']), (a[0].identity, 3))
                     fresh = client.call('deploy-readback')
@@ -275,6 +287,7 @@ class AuthoredDeploymentTest(TestCase):
             if target := environ.get('VCLP_AUTHORED_SYSTEM_RECOVERY_EVIDENCE'):
                 Path(target).write_text(json.dumps({'system_pids': [killed_pid, restarted_pid],
                                                     'surviving_rt': surviving, 'receipt': persisted,
+                                                    'rt_b_commits_during_system_loss': [prior_commit, advanced.commit],
                                                     'after_kill': pending, 'after_rt_replacement': final,
                                                     'preserved_mdf_sha256': digest}, indent=2) + '\n')
 
