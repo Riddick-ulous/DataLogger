@@ -10,10 +10,10 @@ from engineering.sysadmin.tx_profile import TX_BUS_BUDGET
 MAX_APPLICATIONS = 4
 APPLICATION_FIELDS = {'core', 'period_ns', 'execution_budget_ns', 'inputs', 'output'}
 OPTIONAL_APPLICATION_FIELDS = {'output_type', 'outputs'}
-MAX_EXTRA_OUTPUTS = 3
+MAX_EXTRA_OUTPUTS = 31
 DEFAULT_LOG_CHANNELS = 16
 DEFAULT_LOG_RATE = 256
-MAX_LOG_RATE = 1024
+MAX_LOG_RATE = 4096
 MAX_LOG_CHANNELS = MAX_RX_SIGNALS + MAX_APPLICATIONS * (MAX_EXTRA_OUTPUTS + 1)
 
 
