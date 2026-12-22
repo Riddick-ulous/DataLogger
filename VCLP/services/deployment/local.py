@@ -84,6 +84,32 @@ class LocalDeployment:
         self._admitted(actor, raw, manifest)
         return self._verify_and_commit(state, manifest, sha256(raw).hexdigest())
 
+    def recover_restarted_owner(self, actor, raw):
+        """Local explicit cold recovery. The adapter must prove old owners retired."""
+        manifest, digest = DeploymentManifest.parse(raw), sha256(raw).hexdigest()
+        if not self.authorize(actor, "rollback", manifest.identity):
+            raise PermissionError("deployment recovery denied")
+        state = self.status()
+        if (state["state"] not in {"COMMITTED", "IN_DOUBT"} or state["active"] != manifest.identity
+                or state.get("active_manifest_sha256") != digest
+                or self.read_incarnation is None or self.read_generation is None):
+            raise ValueError("recovery requires the last verified manifest and owner fencing")
+        incarnation = self.read_incarnation()
+        retired = state.get("target_incarnation") or state.get("active_incarnation")
+        if not incarnation or not retired or retired == incarnation:
+            raise RuntimeError("recovery requires a new owner incarnation")
+        self._admitted(actor, raw, manifest)
+        if state["state"] == "COMMITTED":
+            state |= {"target": manifest.identity, "target_manifest_sha256": digest,
+                      "target_incarnation": retired, "state": "IN_DOUBT"}
+            self._save(state)
+        prepared = self.runtime.prepare_restarted_owner(manifest, state)
+        pending = state | {"target": manifest.identity, "target_manifest_sha256": digest,
+                           "target_incarnation": incarnation, "recovering": True}
+        self._save(pending)
+        self.runtime.activate_at_boundary(prepared)
+        return self._verify_and_commit(pending, manifest, digest)
+
     def _apply(self, actor, raw, action):
         manifest = DeploymentManifest.parse(raw)
         if not self.authorize(actor, action, manifest.identity):

@@ -10,6 +10,7 @@ from signal import SIGKILL
 from struct import unpack
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
+from time import monotonic, sleep
 from unittest import TestCase
 from unittest.mock import patch
 from uuid import UUID
@@ -22,7 +23,9 @@ from engineering.sysadmin.project_process import verify_local_project
 from engineering.network.client import RemoteError
 from services.mdf.segment_writer import SegmentWriter, Window
 from services.measurement.acquisition import AcquisitionManager
-from simulation.virtual_ecu.authored_deployment import AuthoredDeployment, AuthoredOwnerPipe, serve_authored_owner
+from simulation.virtual_ecu.authored_deployment import (
+    AuthoredDeployment, AuthoredOwnerPipe, process_start, serve_authored_owner,
+)
 from simulation.virtual_ecu.authored_nodes import AuthoredPeer, open_authored_node
 from simulation.virtual_ecu.model import VirtualECU
 from simulation.virtual_ecu.reference_network import ReferenceControls, connect, remote_engineering, stage_bundle
@@ -79,6 +82,70 @@ def fixtures(root):
 
 
 class AuthoredDeploymentTest(TestCase):
+    def test_supervisor_sigkill_cold_restores_previous_good_with_fresh_boots(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            entries, blobs, profile = fixtures(root)
+            a, b = entries
+            trusted = [(entry[0].identity, entry[1]) for entry in entries]
+            receipt = root / 'receipt.json'
+            coordinator_root = root / 'deployment'
+            coordinator_root.mkdir()
+
+            def coordinator(runtime):
+                return EngineeringDeployment(coordinator_root, profile, runtime, 'operator', authorized,
+                                             runtime=runtime, extra_references=(a[0].catalog,))
+
+            with supervisor_process(trusted, receipt, crash_generation=2) as (first, owner):
+                service = coordinator(owner)
+                for entry in entries:
+                    for digest, status in service.transfer_status(entry[2]).items():
+                        for offset in range(status['received'], len(blobs[digest]), 64 * 1024):
+                            service.upload(entry[2], digest, offset, blobs[digest][offset:offset + 64 * 1024])
+                service.session.activate_deployment(a[2])
+                previous = service.readback()
+                with self.assertRaises((EOFError, ConnectionError)):
+                    service.session.activate_deployment(b[2])
+                first.join(5)
+                self.assertEqual(first.exitcode, -SIGKILL)
+                first_pid = first.pid
+                uncertain = service.session.deployment()
+                self.assertEqual((uncertain['state'], uncertain['active'], uncertain['target']),
+                                 ('IN_DOUBT', a[0].identity, b[0].identity))
+            old = json.loads(receipt.read_bytes())
+            self.assertEqual((old['generation'], old['deployment']), (2, b[0].identity))
+            deadline = monotonic() + 5
+            while any(process_start(item['pid']) == item['start_ticks'] for item in old['processes'].values()):
+                self.assertLess(monotonic(), deadline, 'Native worker still owns the old runtime')
+                sleep(.01)
+            with supervisor_process(trusted, receipt) as (second, owner):
+                service = coordinator(owner)
+                with self.assertRaisesRegex(RuntimeError, 'incarnation changed'):
+                    service.session.reconcile_deployment(b[2])
+                incomplete = old | {'processes': {'1': old['processes']['1']}}
+                receipt.write_text(json.dumps(incomplete))
+                with self.assertRaisesRegex(RuntimeError, 'Cannot establish retired supervisor'):
+                    service.deployment.recover_restarted_owner('operator', a[2])
+                self.assertEqual(service.session.deployment(), uncertain)
+                receipt.write_text(json.dumps(old))
+                with self.assertRaises(PermissionError):
+                    service.deployment.recover_restarted_owner('reader', a[2])
+                service.deployment.recover_restarted_owner('operator', a[2])
+                restored = service.readback()
+                state = service.session.deployment()
+                self.assertEqual((restored['selector'], restored['generation'], state['state']),
+                                 (a[0].identity, 3, 'COMMITTED'))
+                self.assertEqual([row['bits'] for row in previous['values']], [row['bits'] for row in restored['values']])
+                new_boots = {row['boot'] for row in restored['values']}
+                self.assertTrue(new_boots.isdisjoint(old['boots'].values()))
+                self.assertEqual({row['dataset'] for row in restored['values']}, {a[3]})
+                if target := environ.get('VCLP_AUTHORED_SUPERVISOR_EVIDENCE'):
+                    Path(target).write_text(json.dumps({'old_supervisor_pid': first_pid,
+                                                        'new_supervisor_pid': second.pid,
+                                                        'retired_receipt': old, 'failed_state': uncertain,
+                                                        'restored_state': state, 'native_readback': restored},
+                                                       indent=2) + '\n')
+
     def test_trusted_rollback_and_uncertain_split_activation(self):
         with TemporaryDirectory() as directory, ExitStack() as owners:
             root = Path(directory)
@@ -301,6 +368,37 @@ class AuthoredDeploymentTest(TestCase):
                                                     'rt_b_commits_during_system_loss': [prior_commit, advanced.commit],
                                                     'after_kill': pending, 'after_rt_replacement': final,
                                                     'preserved_mdf_sha256': digest}, indent=2) + '\n')
+
+
+def run_supervisor(pipe, trusted, receipt, crash_generation):
+    def verify(participants, project, manifest):
+        probe(participants, project, manifest)
+        if participants[1].deployment_generation() == crash_generation:
+            kill(getpid(), SIGKILL)
+
+    runtime = AuthoredDeployment(trusted, anchor_ns=20 * MS, probe=verify, receipt_path=receipt)
+    try:
+        serve_authored_owner(pipe, runtime)
+    finally:
+        runtime.close()
+
+
+@contextmanager
+def supervisor_process(trusted, receipt, crash_generation=None):
+    ctx = get_context('spawn')
+    management, supervisor = ctx.Pipe()
+    process = ctx.Process(target=run_supervisor, args=(supervisor, trusted, receipt, crash_generation))
+    process.start()
+    supervisor.close()
+    try:
+        with management:
+            yield process, AuthoredOwnerPipe(management)
+    finally:
+        process.join(5)
+        if process.is_alive():
+            process.kill()
+        process.join()
+        process.close()
 
 
 def run_system(started, pipe, root, profile, catalog_source, model, crash):

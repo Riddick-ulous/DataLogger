@@ -1,5 +1,6 @@
 """Existing ICD-09 coordinator adapter for explicitly provisioned authored SIL bundles."""
 from contextlib import ExitStack
+from fcntl import flock, LOCK_EX, LOCK_NB
 from hashlib import file_digest
 import json
 from pathlib import Path
@@ -28,8 +29,25 @@ class AuthoredDeployment:
         self.current = None
         self.receipt = None
         self.verified_generation = None
+        self.generation_floor = 0
+        self._lease = None
+        if self.receipt_path is not None:
+            lease = self.receipt_path.with_suffix('.lock').open('a')
+            try:
+                flock(lease, LOCK_EX | LOCK_NB)
+            except OSError:
+                lease.close()
+                raise
+            self._lease = lease
 
     def close(self):
+        try:
+            self._retire_participants()
+        finally:
+            if self._lease is not None:
+                self._lease.close()
+
+    def _retire_participants(self):
         self.participants.clear()
         self._owners.close()
 
@@ -47,14 +65,40 @@ class AuthoredDeployment:
 
     def prepare(self, manifest):
         path, project, _ = self.check_candidate(manifest)
-        generation = 1 if self.current is None else self.current[1] + 1
+        generation = self.generation_floor + 1
         if generation >= 1 << 32 or self.current and manifest == self.current[0]:
             raise ValueError('Candidate does not advance the admitted deployment')
         return manifest, generation, path, project
 
+    def prepare_restarted_owner(self, manifest, state):
+        if self._lease is None or self._lease.closed or self.current is not None:
+            raise RuntimeError('Cold recovery requires a fresh exclusive supervisor lease')
+        try:
+            old = json.loads(self.receipt_path.read_bytes())
+            expected = {(state['active'], state['active_manifest_sha256']),
+                        (state['target'], state['target_manifest_sha256'])}
+            predecessor = self.trusted[old['deployment']]
+            if (old['supervisor'] != state['target_incarnation']
+                    or (old['deployment'], old['manifest_sha256']) not in expected
+                    or file_digest_from_path(predecessor) != old['manifest_sha256']
+                    or type(old['generation']) is not int
+                    or not state['active_generation'] <= old['generation'] < 0xffffffff
+                    or set(old['processes']) != {'1', '2'}):
+                raise ValueError('incomplete or incompatible supervisor receipt')
+            for record in old['processes'].values():
+                if (type(record['pid']) is not int or record['pid'] <= 0
+                        or type(record['start_ticks']) is not int or record['start_ticks'] < 0):
+                    raise ValueError('invalid native participant identity')
+                if process_start(record['pid']) == record['start_ticks']:
+                    raise RuntimeError('Previous native participant is still running')
+        except (OSError, KeyError, TypeError, ValueError) as error:
+            raise RuntimeError('Cannot establish retired supervisor participants') from error
+        self.generation_floor = old['generation']
+        return self.prepare(manifest)
+
     def activate_at_boundary(self, prepared):
         manifest, generation, path, project = prepared
-        if generation != (1 if self.current is None else self.current[1] + 1):
+        if generation != self.generation_floor + 1:
             raise ValueError('Prepared authored generation is obsolete')
         receipt = {
             'deployment': manifest.identity,
@@ -63,16 +107,27 @@ class AuthoredDeployment:
             'manifest_sha256': file_digest_from_path(path),
             'boots': {str(node): uuid4().hex for node in (1, 2)},
             'artifacts': {target: digest for target, digest, _ in manifest.components},
+            'processes': {},
         }
-        if self.receipt_path is not None:
-            persist(self.receipt_path, json.dumps(receipt, sort_keys=True).encode())
-        self.close()
+        self._save_receipt(receipt)
+        self._retire_participants()
         self.current, self.receipt = (manifest, generation), receipt
+        self.generation_floor = generation
         for node in (1, 2):
             self.participants[node] = self._owners.enter_context(
                 open_authored_node(path, node, self.receipt['boots'][str(node)], self.anchor_ns,
                                    deployment_generation=generation, expected_manifest=manifest))
+            pid = self.participants[node].process.pid
+            start = process_start(pid)
+            if start is None:
+                raise RuntimeError('Native participant disappeared during startup')
+            receipt['processes'][str(node)] = {'pid': pid, 'start_ticks': start}
+            self._save_receipt(receipt)
         self.probe(self.participants, project, manifest)
+
+    def _save_receipt(self, receipt):
+        if self.receipt_path is not None:
+            persist(self.receipt_path, json.dumps(receipt, sort_keys=True).encode())
 
     def verify(self, manifest):
         self.verified_generation = None
@@ -130,6 +185,15 @@ def file_digest_from_path(path):
         return file_digest(binary, 'sha256').hexdigest()
 
 
+def process_start(pid):
+    """Linux process incarnation, or None when absent or already exited."""
+    try:
+        fields = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()
+    except FileNotFoundError:
+        return None
+    return None if fields[0] in ('Z', 'X') else int(fields[19])
+
+
 def serve_authored_owner(pipe, runtime):
     """Serve the trusted host harness over an inherited private control pipe."""
     prepared = None
@@ -142,6 +206,9 @@ def serve_authored_owner(pipe, runtime):
             try:
                 if operation == 'prepare':
                     prepared = runtime.prepare(payload)
+                    result = None
+                elif operation == 'prepare-restarted':
+                    prepared = runtime.prepare_restarted_owner(*payload)
                     result = None
                 elif operation == 'activate' and prepared and prepared[0] == payload:
                     candidate, prepared = prepared, None
@@ -192,6 +259,10 @@ class AuthoredOwnerPipe:
 
     def prepare(self, manifest):
         self._request('prepare', manifest)
+        return manifest
+
+    def prepare_restarted_owner(self, manifest, state):
+        self._request('prepare-restarted', (manifest, state))
         return manifest
 
     def activate_at_boundary(self, manifest):
