@@ -74,6 +74,24 @@ class LocalProjectDeviceTest(unittest.TestCase):
             self.assertEqual([unpack_from('<Q', row, 60)[0] for row in rows],
                              [item.bits for item in observations])
             self.assertTrue(all(row[68] & 1 for row in rows))
+            if writer := os.environ.get('VCLP_NATIVE_PROFILE_B_WRITER'):
+                layout = root / 'authored-profile-a.tsv'
+                layout.write_text(
+                    'f\t8\ttime\nu\t8\tCaptureNs\nu\t8\tDispatchNs\nu\t8\tSourceNs\n'
+                    'u\t8\tCommit\nu\t8\tRelease\nu\t4\tSourceSeq\nu\t4\tLostBefore\n'
+                    'u\t4\tRevisionRef\nf\t8\tApp.Output\nu\t1\tApp.Output.Quality\n'
+                    'u\t1\tApp.Output.Local\n')
+                recording = root / 'authored.mf4'
+                result = subprocess.run([writer, str(recording), str(layout)], input=raw,
+                                        capture_output=True, check=False, timeout=20)
+                self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
+                mdf = Mdf(str(recording), convert_after_read=False)
+                for name, expected in (
+                        ('Commit', [1, 2, 3]),
+                        ('CaptureNs', [item.dispatch_ns for item in observations]),
+                        ('App.Output', [unpack_from('<d', row, 60)[0] for row in rows]),
+                        ('App.Output.Quality', [row[68] for row in rows])):
+                    self.assertEqual(list(mdf.get_channel_data(name)), expected, name)
 
     def test_authored_catalog_calibration_measurement_and_recording_over_loopback(self):
         with TemporaryDirectory() as folder:
