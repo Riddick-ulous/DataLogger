@@ -1,0 +1,9 @@
+VERSION "1"
+BO_ 291 Mixed: 8 ECU
+ SG_ Mux M : 0|4@1+ (1,0) [0|15] "" ECU
+ SG_ Intel m1 : 8|12@1- (0.25,10) [-502|521.75] "" ECU
+ SG_ Motorola m2 : 15|12@0+ (0.5,-20) [-20|2027.5] "" ECU
+ SG_ Shared : 32|8@1+ (2,1) [1|511] "" ECU
+BO_ 2147483939 ExtendedFD: 64 ECU
+ SG_ Tail : 496|16@1+ (1,0) [0|65535] "" ECU
+ SG_ Signed : 7|16@0- (0.5,2) [-16382|16385.5] "" ECU

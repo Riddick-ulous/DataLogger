@@ -1,0 +1,178 @@
+{
+  "scope": "Ten executed JavaScript scalar checks on synthetic examples and hand-transcribed expressions. These are analytical sanity checks/counterexamples, not tests of original MATLAB, FL binaries, or VCLP product. PASS means stated mathematical assertion reproduced, including expected mismatch.",
+  "checks": [
+    {
+      "id": "VE-AC01",
+      "description": "Independent flat rigid longitudinal load balance",
+      "input": {
+        "m": 300,
+        "ax": 5,
+        "h": 0.3,
+        "L": 1.5
+      },
+      "actual": 2943,
+      "expected": 2943,
+      "result": "PASS",
+      "interpretation": "Illustrative analytical invariant, not legacy solver execution."
+    },
+    {
+      "id": "VE-AC02",
+      "description": "Legacy lateral roll-center cancellation",
+      "input": {
+        "F_y": 1000,
+        "front_fraction": 0.5,
+        "h": 0.3,
+        "track": 1.2,
+        "rc": [
+          0.05,
+          0.15
+        ]
+      },
+      "actual": [
+        125,
+        125
+      ],
+      "expected": [
+        125,
+        125
+      ],
+      "result": "PASS",
+      "interpretation": "Confirms no total load-transfer sensitivity to RC for this expression."
+    },
+    {
+      "id": "VE-AC03",
+      "description": "Legacy brake-bias high branch counterexample",
+      "input": {
+        "Ff": 400,
+        "Fr": 400,
+        "target_percent": 60
+      },
+      "actual": {
+        "rear": 2.6666666666666665,
+        "actual_percent": 99.33774834437085
+      },
+      "expected": {
+        "rear": 266.6666666666667,
+        "actual_percent": 60
+      },
+      "result": "PASS",
+      "interpretation": "PASS means counterexample reproduced by hand-transcribed source formula; not a brake model pass."
+    },
+    {
+      "id": "VE-AC04",
+      "description": "Legacy low bias can produce negative front force",
+      "input": {
+        "Ff": 400,
+        "Fr": 400,
+        "target_percent": 40
+      },
+      "actual": -4.102564102564102,
+      "expected": 266.6666666666667,
+      "result": "PASS",
+      "interpretation": "Counterexample, not MATLAB execution."
+    },
+    {
+      "id": "VE-AC05",
+      "description": "Legacy shift start timer double increment",
+      "input": {
+        "dt": 0.01
+      },
+      "actual": 0.02,
+      "expected": 0.01,
+      "result": "PASS",
+      "interpretation": "Counterexample: two updates from source branch; discarded ninth output separately identified."
+    },
+    {
+      "id": "VE-AC06",
+      "description": "Legacy versus exact constant-acceleration segment time",
+      "input": {
+        "vi": 10,
+        "ds": 10,
+        "acc": 5
+      },
+      "actual": {
+        "legacy": 0.7071067811865475,
+        "exact": 0.8284271247461901
+      },
+      "expected": 0.8284271247461902,
+      "result": "PASS",
+      "interpretation": "Corrected formula equals analytic reference; old is separately preserved."
+    },
+    {
+      "id": "VE-AC07",
+      "description": "Signed generating loss",
+      "input": {
+        "Pshaft": -1000,
+        "eta": 0.9
+      },
+      "actual": {
+        "Pdc": -900,
+        "loss": 100
+      },
+      "expected": {
+        "Pdc": -900,
+        "loss": 100
+      },
+      "result": "PASS",
+      "interpretation": "Illustrative FL06 convention, not compiled library."
+    },
+    {
+      "id": "VE-AC08",
+      "description": "Charge not energy",
+      "input": {
+        "Q": 10800,
+        "I": 10,
+        "ts": 60
+      },
+      "actual": {
+        "delta_C": 600,
+        "SOC": 0.9444444444444444
+      },
+      "expected": {
+        "delta_C": 600,
+        "SOC": 0.9444444444444444
+      },
+      "result": "PASS",
+      "interpretation": "Illustrative state update, not legacy battery test."
+    },
+    {
+      "id": "VE-AC09",
+      "description": "Pa density sanity",
+      "input": {
+        "p": 101325,
+        "T": 293.15,
+        "Rgas": 287.05
+      },
+      "actual": 1.2041183163746156,
+      "expected": 1.204,
+      "result": "PASS",
+      "interpretation": "Illustrative synthetic case; no proprietary data."
+    },
+    {
+      "id": "VE-AC10",
+      "description": "Axle cap can disagree with wheel force sum",
+      "input": {
+        "wheel": [
+          100,
+          100,
+          100,
+          100
+        ],
+        "rear_capacity": 120
+      },
+      "actual": {
+        "reported_rear": 120,
+        "sum_rear": 200
+      },
+      "expected": {
+        "equal": true
+      },
+      "result": "PASS",
+      "interpretation": "Counterexample to legacy total-only clipping."
+    }
+  ],
+  "counts": {
+    "pass": 10,
+    "fail": 0
+  }
+}

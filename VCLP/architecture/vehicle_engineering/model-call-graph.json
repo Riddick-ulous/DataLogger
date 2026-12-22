@@ -1,0 +1,509 @@
+{
+  "status": "partial static lexical graph; assignment index only; excludes implicit/dynamic dispatch and non-indexed statements",
+  "edges": [
+    {
+      "from": "VE-M005",
+      "to": "VE-M040",
+      "line": 18,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M005",
+      "to": "VE-M013",
+      "line": 24,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M006",
+      "to": "VE-M040",
+      "line": 18,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M006",
+      "to": "VE-M011",
+      "line": 26,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M009",
+      "to": "VE-M040",
+      "line": 9,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M009",
+      "to": "VE-M013",
+      "line": 29,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M041",
+      "line": 51,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M040",
+      "line": 103,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M039",
+      "line": 144,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M033",
+      "line": 169,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M024",
+      "line": 172,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M029",
+      "line": 177,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M018",
+      "line": 193,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M019",
+      "line": 204,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M035",
+      "line": 207,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M034",
+      "line": 210,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M033",
+      "line": 221,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M026",
+      "line": 231,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M030",
+      "line": 235,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M025",
+      "line": 260,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M025",
+      "line": 262,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M018",
+      "line": 266,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M031",
+      "line": 308,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M032",
+      "line": 311,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M019",
+      "line": 335,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M035",
+      "line": 338,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M034",
+      "line": 341,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M020",
+      "line": 364,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M033",
+      "line": 367,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M024",
+      "line": 370,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M027",
+      "line": 373,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M026",
+      "line": 376,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M030",
+      "line": 380,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M022",
+      "line": 397,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M025",
+      "line": 427,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M025",
+      "line": 429,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M018",
+      "line": 436,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M023",
+      "line": 465,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M018",
+      "line": 469,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M031",
+      "line": 523,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M032",
+      "line": 531,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M019",
+      "line": 600,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M035",
+      "line": 603,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M034",
+      "line": 606,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M020",
+      "line": 629,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M033",
+      "line": 632,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M024",
+      "line": 635,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M027",
+      "line": 638,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M026",
+      "line": 641,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M030",
+      "line": 645,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M028",
+      "line": 654,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M016",
+      "to": "VE-M036",
+      "line": 719,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M022",
+      "to": "VE-M018",
+      "line": 39,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M022",
+      "to": "VE-M019",
+      "line": 45,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M022",
+      "to": "VE-M035",
+      "line": 52,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M022",
+      "to": "VE-M034",
+      "line": 64,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M022",
+      "to": "VE-M027",
+      "line": 76,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M022",
+      "to": "VE-M023",
+      "line": 78,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M022",
+      "to": "VE-M018",
+      "line": 139,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M026",
+      "to": "VE-M013",
+      "line": 10,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M026",
+      "to": "VE-M013",
+      "line": 11,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M026",
+      "to": "VE-M013",
+      "line": 12,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M026",
+      "to": "VE-M013",
+      "line": 13,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M026",
+      "to": "VE-M013",
+      "line": 18,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M026",
+      "to": "VE-M013",
+      "line": 27,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M026",
+      "to": "VE-M013",
+      "line": 36,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M026",
+      "to": "VE-M013",
+      "line": 45,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M027",
+      "to": "VE-M011",
+      "line": 10,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M027",
+      "to": "VE-M011",
+      "line": 11,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M027",
+      "to": "VE-M011",
+      "line": 12,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M027",
+      "to": "VE-M011",
+      "line": 13,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M027",
+      "to": "VE-M011",
+      "line": 15,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M027",
+      "to": "VE-M011",
+      "line": 16,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M027",
+      "to": "VE-M011",
+      "line": 17,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M027",
+      "to": "VE-M011",
+      "line": 18,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M029",
+      "to": "VE-M018",
+      "line": 21,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M029",
+      "to": "VE-M019",
+      "line": 32,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M029",
+      "to": "VE-M035",
+      "line": 35,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M029",
+      "to": "VE-M034",
+      "line": 38,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M029",
+      "to": "VE-M026",
+      "line": 49,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M038",
+      "to": "VE-M037",
+      "line": 18,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M041",
+      "to": "VE-M004",
+      "line": 29,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M041",
+      "to": "VE-M004",
+      "line": 49,
+      "confidence": "lexical reference; not proof of executed call"
+    },
+    {
+      "from": "VE-M042",
+      "to": "VE-M016",
+      "line": 58,
+      "confidence": "lexical reference; not proof of executed call"
+    }
+  ]
+}

@@ -1,0 +1,1719 @@
+{
+  "schema": "vclp-current-wp-review-v1",
+  "date": "2026-12-22",
+  "central_baseline": "912ebd5ef1d6feebb06e84af384d8a06d52e46f0",
+  "integration_tree_revision": "29b77ca257c0afab3fc0c7a07bab42880c2deb6f",
+  "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
+  "qualification_states": [
+    "HOST_PARTIAL",
+    "TARGET_PARTIAL",
+    "FROZEN_HOST_SCOPE",
+    "OPEN_OR_UNREVIEWED"
+  ],
+  "priority_wps": [
+    "WP1.03",
+    "WP1.10",
+    "WP3.02",
+    "WP3.04",
+    "WP5.03",
+    "WP5.08"
+  ],
+  "work_packages": [
+    {
+      "id": "WP1.01",
+      "title": "Unified Data Model",
+      "milestone": "M00 · G0",
+      "approved_plan_scope": "UUID, Typen, Einheiten, Ownership, Timing, Schema / Pfad: contracts/catalog/ / Refs: AR05,24,28,48;ICD-01",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.01 / Rename/Rebind behält UUID; doppelte ID/Writer, ungültige Typen und Einheiten werden abgelehnt",
+      "dependencies": [
+        "WP5.01"
+      ],
+      "manifest": "architecture/work_packages/WP1.01.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "contracts/catalog/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/implementation-status.md",
+        "architecture/verification/sn01-mvp-sprint10-linux.json"
+      ],
+      "next_deliverable": "Consolidate authoritative Catalog semantics across project/target sources; audit all CAT acceptance cases.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.02",
+      "title": "Channel Catalog",
+      "milestone": "M00 · G0",
+      "approved_plan_scope": "Catalog laden, kanonisieren, validieren und hashen / Pfad: core/catalog/ / Refs: AR24,48;ICD-01",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.01 / 65.536 Slots eindeutig; Index 65535 gültig; 65.537. Slot abgelehnt; reproduzierbarer Hash",
+      "dependencies": [
+        "WP1.01"
+      ],
+      "manifest": "architecture/work_packages/WP1.02.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/catalog/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/implementation-status.md",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Reuse the 65,536-slot Catalog in normal Project Builder; verify full configuration and stable identities.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.03",
+      "title": "Configuration Compiler",
+      "milestone": "M01 · G0, G4",
+      "approved_plan_scope": "Generierte Handles, Bindings, Ownership, Routing und Manifest / Pfad: core/config_compiler/ / Refs: AR07,24,28;ICD-01,02,14",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.02, WP1.05, WP1.10 / Gleicher Input erzeugt identische Artefakte; unbekannte Abhängigkeiten abgelehnt",
+      "dependencies": [
+        "WP1.02",
+        "WP1.05",
+        "WP1.10"
+      ],
+      "manifest": "architecture/work_packages/WP1.03.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/config_compiler/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint11-linux.json",
+        "architecture/verification/sn01-mvp-sprint13-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Replace authored demo resource limits with generated bindings/placement and product resource plans.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.04",
+      "title": "Signal Store",
+      "milestone": "M01 · G1, G4",
+      "approved_plan_scope": "Vorallokierte Hot Values, selektive Timing-/Override-/History-Regionen / Pfad: core/signal_store/ / Refs: AR05,39,48;IR01;ICD-01,03",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.01, WP1.02, WP1.05 / 65.536 Slots; Typ/Owner geprüft; konsistente Value/Timing; kein Heap oder blockierender RPC im Fast Path",
+      "dependencies": [
+        "WP1.01",
+        "WP1.02",
+        "WP1.05"
+      ],
+      "manifest": "architecture/work_packages/WP1.04.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/signal_store/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/WP1.04-acceptance-review.md",
+        "architecture/verification/sn01-mvp-sprint14-linux.json"
+      ],
+      "next_deliverable": "Connect full Store and bulk publication path to authored runtime; retain target timing gate.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.05",
+      "title": "Application SDK",
+      "milestone": "ABI",
+      "approved_plan_scope": "C-Header, C++ Wrapper, Rust-Binding, App Descriptor und Host ABI / Pfad: sdk/, contracts/abi/ / Refs: AR21,22,25;IR06;ICD-02",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.01 / Layout/Alignment/Version/Status Tests; Referenz-App; ARM-Layout später WP2.09/11",
+      "dependencies": [
+        "WP1.01"
+      ],
+      "manifest": "architecture/work_packages/WP1.05.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "sdk/",
+          "exists_in_candidate": true
+        },
+        {
+          "planned_path": "contracts/abi/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/WP1.05-production-lookup-linux.json",
+        "architecture/verification/sn01-mvp-sprint11-linux.json",
+        "platform/rk3506/bringup/build011d/IBN-011D03A-EXECUTION.md"
+      ],
+      "next_deliverable": "Preserve approved ABI; test full per-task bounds and ARM integration separately.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.06",
+      "title": "Application Lifecycle",
+      "milestone": "M01 · G4",
+      "approved_plan_scope": "Lifecycle, App-Zustand, Stop/Reset, Fehlerbehandlung / Pfad: core/lifecycle/ / Refs: AR21,29,35;ICD-02,09,11",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.05, WP1.07 / Illegal transition abgelehnt; kein Unload laufender Task; Fehler nur betroffene App nach Policy",
+      "dependencies": [
+        "WP1.05",
+        "WP1.07"
+      ],
+      "manifest": "architecture/work_packages/WP1.06.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/lifecycle/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint11-linux.json",
+        "architecture/verification/sn01-mvp-sprint13-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Consolidate multi-task lifecycle and split owner deployment; target loader and fault policy remain.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.07",
+      "title": "Task Scheduler",
+      "milestone": "M01 · G4",
+      "approved_plan_scope": "Fixed priority, Phase, Event und bounded Queue; Host-Semantik / Pfad: core/scheduler/ / Refs: AR06,23;ICD-02,14",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.05, WP1.04 / Reproduzierbare Release-Reihenfolge; Overrun und Queue-Full markiert; keine versteckte Migration",
+      "dependencies": [
+        "WP1.05",
+        "WP1.04"
+      ],
+      "manifest": "architecture/work_packages/WP1.07.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/scheduler/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint11-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Test full admitted task profiles; distinguish logical 500 us from physical release/WCET.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.08",
+      "title": "Signal Stimulation",
+      "milestone": "M02 · G4, G6",
+      "approved_plan_scope": "Source Selection, TTL, Replay, Override und Originalwert / Pfad: core/stimulation/ / Refs: AR39;ICD-01,07",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.04, WP1.07 / Priorität/Konflikt/TTL/Reset getestet; Dataset unverändert; Historie vollständig",
+      "dependencies": [
+        "WP1.04",
+        "WP1.07"
+      ],
+      "manifest": "architecture/work_packages/WP1.08.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/stimulation/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint15-linux.json"
+      ],
+      "next_deliverable": "Extend existing typed stimulation at product scale; preserve provenance and permission bounds.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.09",
+      "title": "Application State",
+      "milestone": "M05 · G8",
+      "approved_plan_scope": "State-Regionen, Checkpoint, Migration, async Persistenz / Pfad: core/app_state/ / Refs: AR41;ICD-02,11",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.06, WP3.12 / Previous-good nach unterbrochenem Commit; incompatible schema coldstart/migrate; kein RT-Storage-Wait",
+      "dependencies": [
+        "WP1.06",
+        "WP3.12"
+      ],
+      "manifest": "architecture/work_packages/WP1.09.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/app_state/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/implementation-status.md"
+      ],
+      "next_deliverable": "Audit checkpoint/migration implementation; qualify actual authored application state across restart/schema change.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.10",
+      "title": "Resource Manager",
+      "milestone": "M01 · G4",
+      "approved_plan_scope": "CPU/Memory/Link/CAN/Logging Modell; explizite Profilgrenzen / Pfad: core/admission/ / Refs: AR07,38,48;IR01–05;ICD-14",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.02, WP3.01 / Unschedulable Task/überlasteter Link abgelehnt; Pflichtsatz zusätzlich; keine unbelegten WCET als Release-Pass",
+      "dependencies": [
+        "WP1.02",
+        "WP3.01"
+      ],
+      "manifest": "architecture/work_packages/WP1.10.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/admission/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/recording-research/R05-closure.md"
+      ],
+      "next_deliverable": "P0: derive resource budgets and reservations from admitted product profiles, not demo constants; measure/reject exhaustion.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.11",
+      "title": "CAN Communication Engine",
+      "milestone": "M01 · G2, G4",
+      "approved_plan_scope": "DBC Codec, RX/TX-Scheduler, Counter/CRC, Gateway und Restbus; externe CAN-I/O-Geräteprofile, Capabilities, Timeout und Units; UDS/XCP-Client optional, nicht P1-Blocker / Pfad: core/can/ / Refs: AR03,40;ICD-05",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.04, WP1.07, WP1.02 / DBC Golden Vectors inkl. Motorola/mux; bounded TX, Deadline-Miss, Loop-Check und Raw API",
+      "dependencies": [
+        "WP1.04",
+        "WP1.07",
+        "WP1.02"
+      ],
+      "manifest": "architecture/work_packages/WP1.11.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/can/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint14-linux.json",
+        "architecture/verification/sn01-mvp-sprint15-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Integrate scalable DBC RX/TX, all approved codec/gateway cases and physical CAN HAL.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.12",
+      "title": "Function Library",
+      "milestone": "M05 · G4",
+      "approved_plan_scope": "Optionale Math/Filter/Control/Fusion-Hilfen / Pfad: sdk/functions/ / Refs: AR25;ICD-02",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.05 / Numerische Referenzvektoren, Grenzfälle und dokumentierte Laufzeit; kein Frameworkzwang",
+      "dependencies": [
+        "WP1.05"
+      ],
+      "manifest": "architecture/work_packages/WP1.12.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "sdk/functions/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "FROZEN_HOST_SCOPE",
+      "evidence_index": [
+        "architecture/verification/function_library/merge-readiness.md",
+        "architecture/verification/function_library/reg16-qualification-summary.json"
+      ],
+      "next_deliverable": "Preserve FL01–07 freeze, FL08 Host integration; qualify target timing/ABI separately.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.13",
+      "title": "Diagnostics",
+      "milestone": "M02 · G4, G5",
+      "approved_plan_scope": "Health, Pflichtkanäle, bounded Profiling/Trace / Pfad: core/diagnostics/ / Refs: AR35,45;ICD-11",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.04, WP1.07 / Pflichtsatz auch bei leerer User-Tabelle; Overrun/Drops sichtbar; Profiling-Overhead ausgewiesen",
+      "dependencies": [
+        "WP1.04",
+        "WP1.07"
+      ],
+      "manifest": "architecture/work_packages/WP1.13.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/diagnostics/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/recording-research/R05-closure.md",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Bind all mandatory 76 channels/19 event types with independent capacity, true validity and resource profiling.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP1.14",
+      "title": "System State Machine",
+      "milestone": "M04 · G8",
+      "approved_plan_scope": "Lokale Zustände, orthogonale Status, Recovery-Policy / Pfad: core/system_state/ / Refs: AR35;ICD-11",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.06, WP1.13 / Linux/GNSS/Peer-Ausfall simuliert; gesunde RT weiter; stale/invalid nach Manifest",
+      "dependencies": [
+        "WP1.06",
+        "WP1.13"
+      ],
+      "manifest": "architecture/work_packages/WP1.14.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/system_state/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint15-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Integrate system state machine with actual deployed owners and remaining fault domains.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.01",
+      "title": "P1 Hardware Inventory",
+      "milestone": "M00 · G0",
+      "approved_plan_scope": "Exakte Board-SKU, Schaltplan, Pinout, SDK, BoM, Beschaffungsstatus / Pfad: hardware/p1/ / Refs: AR01,18,19,36;IR10;ICD-13",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.01 / Quellen/Revisionsstand je Board; Dual-MAC/CAN/Timer-Pins als Hypothese oder bestätigt markiert",
+      "dependencies": [
+        "WP5.01"
+      ],
+      "manifest": "architecture/work_packages/WP2.01.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "hardware/p1/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "TARGET_PARTIAL",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md"
+      ],
+      "next_deliverable": "Reconcile actual board inventory with hardware branch; close unverified peripheral and SKU entries.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.02",
+      "title": "RK3506 Bring-up",
+      "milestone": "M03 · G1",
+      "approved_plan_scope": "Flash, Boot, UART/JTAG, reproducible BSP build / Pfad: platform/rk3506/bringup/ / Refs: AR06,15;ICD-13",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.01 / Clean build, Flash/Recovery, Bootlog und Debugzugriff am echten Board",
+      "dependencies": [
+        "WP2.01"
+      ],
+      "manifest": "architecture/work_packages/WP2.02.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "platform/rk3506/bringup/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "TARGET_PARTIAL",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md",
+        "platform/rk3506/bringup/build011d/IBN-011D03A-EXECUTION.md"
+      ],
+      "next_deliverable": "Preserve current RT-A management and reproducible boot/recovery baseline; complete exact build qualification.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.03",
+      "title": "AMP Boot",
+      "milestone": "M03 · G1",
+      "approved_plan_scope": "Drei A7-Runtimes, Boot-/Memory-/IRQ-Partitionierung / Pfad: firmware/amp/ / Refs: AR06;IR10;ICD-02,03",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.02 / Drei unabhängige Heartbeats; zwei User-Kerne exklusiv; Resetgranularität nachweisen oder offen markieren",
+      "dependencies": [
+        "WP2.02"
+      ],
+      "manifest": "architecture/work_packages/WP2.03.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "firmware/amp/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "TARGET_PARTIAL",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md",
+        "platform/rk3506/bringup/build011d/IBN-011D03A-EXECUTION.md"
+      ],
+      "next_deliverable": "Retain scoped triple-RTOS evidence; verify target restart granularity and all three runtimes.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.04",
+      "title": "Peripheral Matrix",
+      "milestone": "M03 · G1",
+      "approved_plan_scope": "Pinmux/Clock/IRQ/DMA-Konflikte und gleichzeitiger Betrieb / Pfad: hardware/p1/pinmux/ / Refs: AR02,03,18,36;IR10;ICD-13",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.01, WP2.02 / 2 native CAN + 2 MAC je RK3506 gleichzeitig am realen Board; PPS/Timer/Debug prüfen",
+      "dependencies": [
+        "WP2.01",
+        "WP2.02"
+      ],
+      "manifest": "architecture/work_packages/WP2.04.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "hardware/p1/pinmux/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "TARGET_PARTIAL",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md"
+      ],
+      "next_deliverable": "Qualify simultaneous physical CAN/MAC/PPS/IRQ/DMA matrix.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.05",
+      "title": "Shared Memory",
+      "milestone": "M03 · G1",
+      "approved_plan_scope": "SPSC, Barrieren, Cache/DMA, Reset-Handshake / Pfad: firmware/ipc/ / Refs: AR06,26;IR01;ICD-03",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP1.04 / Wrap/full, beidseitiger Reset, Stress mit CRC; keine stillen Korruptionen",
+      "dependencies": [
+        "WP2.03",
+        "WP1.04"
+      ],
+      "manifest": "architecture/work_packages/WP2.05.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "firmware/ipc/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "TARGET_PARTIAL",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md",
+        "platform/rk3506/bringup/build011d/IBN-011D03A-EXECUTION.md"
+      ],
+      "next_deliverable": "Production shared-memory/AMP IPC, full stress/reset/fencing qualification.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.06",
+      "title": "Native CAN FD HAL",
+      "milestone": "M03 · G2",
+      "approved_plan_scope": "FIFO drain, BRS, Timestamp, IRQ, bounded TX / Pfad: firmware/hal/can/ / Refs: AR03,40;IR04;ICD-05",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP2.04, WP2.05 / Zwei CAN je Modul 1/4 Mbit/s; vollständiger vier-Bus-Nachweis in WP5.07; 8M/SPI getrennt",
+      "dependencies": [
+        "WP2.03",
+        "WP2.04",
+        "WP2.05"
+      ],
+      "manifest": "architecture/work_packages/WP2.06.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "firmware/hal/can/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "TARGET_PARTIAL",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md",
+        "platform/rk3506/bringup/build011d/IBN-011D03A-EXECUTION.md"
+      ],
+      "next_deliverable": "Production passive CAN HAL, native timestamps, delivery through Store, four-bus gate.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.07",
+      "title": "Ethernet HAL",
+      "milestone": "M04 · G3",
+      "approved_plan_scope": "Beide MACs, Priorität, DMA, Batching und Wire-Messung / Pfad: firmware/hal/ethernet/ / Refs: AR02,26;IR02,03;ICD-04",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP2.04, WP2.05, WP3.01 / Direkter RT-Link und Bulk gleichzeitig; 35/70 % reguläre Budgets; Latenz unter Mischlast",
+      "dependencies": [
+        "WP2.03",
+        "WP2.04",
+        "WP2.05",
+        "WP3.01"
+      ],
+      "manifest": "architecture/work_packages/WP2.07.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "firmware/hal/ethernet/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "TARGET_PARTIAL",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md"
+      ],
+      "next_deliverable": "Qualify both MACs and concurrent physical transport/IRQ/DMA.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.08",
+      "title": "Timer",
+      "milestone": "PPS",
+      "approved_plan_scope": "Counter/PHC/PPS-Korrelation und Hardware-Timestamps / Pfad: firmware/hal/time/ / Refs: AR04;ICD-06",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.04, WP2.07 / Monotonie, PPS Capture und Offset/Unsicherheit messen; 10 µs relatives Ziel prüfen",
+      "dependencies": [
+        "WP2.04",
+        "WP2.07"
+      ],
+      "manifest": "architecture/work_packages/WP2.08.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "firmware/hal/time/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "TARGET_PARTIAL",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md",
+        "architecture/verification/sn01-mvp-sprint14-linux.json"
+      ],
+      "next_deliverable": "Physical PPS/PTP/counter mapping and uncertainty; retain distinct logical evidence.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.09",
+      "title": "Static Application Runtime",
+      "milestone": "M03 · G1, G4",
+      "approved_plan_scope": "Statisch gelinkte C/C++-Apps auf beiden User-Kernen / Pfad: firmware/runtime/ / Refs: AR21,22,23;IR06;ICD-02",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP2.05, WP1.05, WP1.07 / Host/ARM gleiche Referenzvektoren; Task-Jitter, Stack und FPU-Kontext",
+      "dependencies": [
+        "WP2.03",
+        "WP2.05",
+        "WP1.05",
+        "WP1.07"
+      ],
+      "manifest": "architecture/work_packages/WP2.09.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "firmware/runtime/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "TARGET_PARTIAL",
+      "evidence_index": [
+        "platform/rk3506/bringup/build011d/IBN-011D03A-EXECUTION.md"
+      ],
+      "next_deliverable": "Run admitted static ARM artifact with actual periodic scheduler/CAN/IPC after board access; build-only is not target PASS.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.10",
+      "title": "Dynamic ELF Loader",
+      "milestone": "M05 · G1, G4, G8",
+      "approved_plan_scope": "ELF/PIC, Allowlist, Relocation, Lifecycle, Unload / Pfad: firmware/loader/ / Refs: AR21,29;IR06;ICD-02,09",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.09, WP1.06 / Inkompatibles ELF abgelehnt; Laden/Start/Stop/Unload ohne dangling callbacks; Fault-Recovery",
+      "dependencies": [
+        "WP2.09",
+        "WP1.06"
+      ],
+      "manifest": "architecture/work_packages/WP2.10.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "firmware/loader/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/implementation-status.md",
+        "hardware/p1/BLOCKERS.md"
+      ],
+      "next_deliverable": "Audit existing ELF envelope validation; complete target loader/lifecycle after static runtime.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.11",
+      "title": "Rust Target Integration",
+      "milestone": "M03 · G1",
+      "approved_plan_scope": "no_std, Target/ABI, FPU, Panic und Allocator-Contract / Pfad: sdk/rust/, platform/rk3506/ / Refs: AR22;IR06;ICD-02",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP1.05 / Rust/C Referenzwerte identisch; ABI-Größen/Offsets auf ARM; kein Warten auf ELF-Loader",
+      "dependencies": [
+        "WP2.03",
+        "WP1.05"
+      ],
+      "manifest": "architecture/work_packages/WP2.11.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "sdk/rust/",
+          "exists_in_candidate": true
+        },
+        {
+          "planned_path": "platform/rk3506/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/implementation-status.md",
+        "hardware/p1/BLOCKERS.md"
+      ],
+      "next_deliverable": "Rust host ABI available; actual no_std ARM target/panic/FPU/allocator tests remain.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.12",
+      "title": "RK3576 Linux Platform",
+      "milestone": "M04 · G7, G8",
+      "approved_plan_scope": "Gepinntes Debian/BSP, Service-Lifecycle, Ethernet/NVMe; Linux Service-Backends für WLAN, LTE, 868 MHz sowie optionaler Security-Provider NONE; offenes Schreibinterface nur isoliert / Pfad: platform/rk3576/ / Refs: AR10,15;ICD-09,10",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.01, WP5.01 / Reproduzierbares Image; Dienstneustart; parallele Netz-/Storage-Nutzung",
+      "dependencies": [
+        "WP2.01",
+        "WP5.01"
+      ],
+      "manifest": "architecture/work_packages/WP2.12.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "platform/rk3576/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "OPEN_OR_UNREVIEWED",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md"
+      ],
+      "next_deliverable": "Qualify RK3576 Linux image and services/NVMe/network with exact target profile.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.13",
+      "title": "Multimedia Hardware",
+      "milestone": "M05 · G7",
+      "approved_plan_scope": "Dual Kamera/Audio, Vision, GNSS/IMU, HW-Pfade; Funk-/Linkstatus und Ground-Speed-/Vision-Referenz, keine zwingende Nutzeralgorithmik / Pfad: services/media/ / Refs: AR11,12,13;ICD-10",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.12, WP3.13 / 2×1080p60 plus Audio und Vision bei Logging; Drops, Sync, thermische Dauerlast messen",
+      "dependencies": [
+        "WP2.12",
+        "WP3.13"
+      ],
+      "manifest": "architecture/work_packages/WP2.13.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "services/media/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "OPEN_OR_UNREVIEWED",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-readiness.md"
+      ],
+      "next_deliverable": "Multimedia branch has no unique published code; implement sensor/media sources and common session integration, target hardware separate.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.14",
+      "title": "Power",
+      "milestone": "Watchdog",
+      "approved_plan_scope": "Backup, RTC-AON, Watchdogs, Fehlerdomänen / Pfad: hardware/power/ / Refs: AR16,17,35;ICD-11,13",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP2.12, WP1.14, WP3.05 / 60 s Betrieb plus Flush/Shutdown bei nachgewiesener Last; RTC, Brownout, Reset und Rejoin",
+      "dependencies": [
+        "WP2.03",
+        "WP2.12",
+        "WP1.14",
+        "WP3.05"
+      ],
+      "manifest": "architecture/work_packages/WP2.14.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "hardware/power/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "OPEN_OR_UNREVIEWED",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md",
+        "architecture/verification/recording-research/R05-closure.md"
+      ],
+      "next_deliverable": "Physical power, backup, watchdog and 60 s shutdown evidence.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP2.15",
+      "title": "P2 Carrier",
+      "milestone": "Mainboard",
+      "approved_plan_scope": "Zwei identische RT-Carrier, Linux-Carrier, Mainboard / Pfad: hardware/p2/ / Refs: AR18,19,36;IR10;ICD-13",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.04, WP2.06, WP2.07, WP2.08, WP2.14, WP5.08, WP5.09 / G1–G4/Pinmux vor Freeze; Schaltplan/SI/Power/Thermik/EMV Review, Bench- und Fahrzeugfreigabe getrennt",
+      "dependencies": [
+        "WP2.04",
+        "WP2.06",
+        "WP2.07",
+        "WP2.08",
+        "WP2.14",
+        "WP5.08",
+        "WP5.09"
+      ],
+      "manifest": "architecture/work_packages/WP2.15.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "hardware/p2/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "OPEN_OR_UNREVIEWED",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md"
+      ],
+      "next_deliverable": "Carrier/mainboard after physical prerequisites; no premature freeze.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.01",
+      "title": "Binary Wire Protocol",
+      "milestone": "M00 · G0, G3",
+      "approved_plan_scope": "Versionierte Header, Records, Golden Vectors und Parser / Pfad: contracts/wire/, core/wire/ / Refs: AR26;IR02,03;ICD-04",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.01 / CRC32C, MTU, invalid length/version, index 65535, epoch/sequence, TIMED-Entwurf; Fuzz ohne Crash",
+      "dependencies": [
+        "WP1.01"
+      ],
+      "manifest": "architecture/work_packages/WP3.01.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "contracts/wire/",
+          "exists_in_candidate": true
+        },
+        {
+          "planned_path": "core/wire/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/implementation-status.md",
+        "architecture/verification/sn01-mvp-sprint14-linux.json"
+      ],
+      "next_deliverable": "Reuse existing wire; validate all record types and product bulk path against ICD, not text per observation.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.02",
+      "title": "Capture Engine",
+      "milestone": "M01 · G5",
+      "approved_plan_scope": "Periodic/change/delta/event/conditional/burst/raw / Pfad: services/capture/ / Refs: AR08,26;ICD-04,08",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.04, WP1.07, WP3.01 / Ereignisse/Raten korrekt; dedupe nur identische Semantik; Quality/Age erhalten",
+      "dependencies": [
+        "WP1.04",
+        "WP1.07",
+        "WP3.01"
+      ],
+      "manifest": "architecture/work_packages/WP3.02.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "services/capture/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/recording-research/R05-closure.md",
+        "architecture/verification/WP5.03-sustained-native-mdf-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "P0: converge authored Capture on bounded binary/block data path, all logging modes and mandatory reservation.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.03",
+      "title": "Loggingtable",
+      "milestone": "Trigger Engine",
+      "approved_plan_scope": "Versionierte Tabellen, Pflichtsatz, Trigger und Loggerstate / Pfad: services/logging/ / Refs: AR08,45,48;ICD-08,11",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.02, WP1.13, WP1.10 / Leere User-Tabelle enthält Pflichtsatz; getrennte Rates; alle Triggerquellen und Re-Trigger",
+      "dependencies": [
+        "WP3.02",
+        "WP1.13",
+        "WP1.10"
+      ],
+      "manifest": "architecture/work_packages/WP3.03.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "services/logging/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/recording-research/R05-closure.md"
+      ],
+      "next_deliverable": "Logging selection/trigger semantics on full product profiles; preserve mandatory set independent of user table.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.04",
+      "title": "MDF4 Writer",
+      "milestone": "Reader",
+      "approved_plan_scope": "Library-PoC, Writer-Schnittstelle, unabhängige Readerprüfung / Pfad: services/mdf/ / Refs: AR30;IR08;ICD-08",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.01 / 32.768×1Hz, 1.024×2kHz, Mixed/Raw/Events; gültige Dateien, CPU/RAM/Disk und Round-trip",
+      "dependencies": [
+        "WP5.01"
+      ],
+      "manifest": "architecture/work_packages/WP3.04.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "services/mdf/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/recording-research/R05-closure.md",
+        "architecture/verification/WP5.03-sustained-native-mdf-linux.json",
+        "architecture/verification/WP3.04-paced-fast-verify-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "P0: execute MDF-001/002 through common production path for 60 s; use historical Python and R05 measurements; no default switch without approval.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.05",
+      "title": "Hybrid Storage",
+      "milestone": "M05 · G5, G8",
+      "approved_plan_scope": "RAM short buffer, SSD-Segmente, Pinning, Recovery / Pfad: services/storage/ / Refs: AR09;IR05;ICD-08",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.04, WP3.03 / 60s Pre/Post im zugelassenen Profil; Storage-full/slow/powercut; kein stilles Kürzen",
+      "dependencies": [
+        "WP3.04",
+        "WP3.03"
+      ],
+      "manifest": "architecture/work_packages/WP3.05.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "services/storage/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/recording-research/R05-closure.md"
+      ],
+      "next_deliverable": "Qualify retention/full window, parallel read and persistent filesystem at admitted load; physical power loss separate.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.06",
+      "title": "Dataset Management",
+      "milestone": "M02 · G6",
+      "approved_plan_scope": "Immutable Content-ID, Compare/Merge, Branch, Freeze, Migration / Pfad: core/datasets/ / Refs: AR14,27,28;ICD-07",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.02, WP3.08 / Three-way Konflikt, schema/unit mismatch, CDF Roundtrip, Historie",
+      "dependencies": [
+        "WP1.02",
+        "WP3.08"
+      ],
+      "manifest": "architecture/work_packages/WP3.06.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/datasets/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint15-linux.json",
+        "architecture/verification/implementation-status.md"
+      ],
+      "next_deliverable": "Audit compare/merge/branch/migration acceptance; CDF named Dataset and confirmed revisions already exercised.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.07",
+      "title": "Calibration Transactions",
+      "milestone": "M02 · G6",
+      "approved_plan_scope": "Prepare/commit, Revisionen, Leases, Snapshots, Journal; CAL01–27 einschließlich Scheduled Apply, Overlay, History, Bookmarks, Migration und XCP-konformer Fehlersemantik / Pfad: services/calibration/ / Refs: AR14,27,42;IR07;ICD-07",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.06, WP1.07, WP3.13 / Disjunkte Writes parallel, gleiche/abhängige Konflikte; lokale atomare Aktivierung; Partition/Reconcile",
+      "dependencies": [
+        "WP3.06",
+        "WP1.07",
+        "WP3.13"
+      ],
+      "manifest": "architecture/work_packages/WP3.07.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "services/calibration/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint14-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Complete CAL01–27 traceability and concurrent editor/scheduled/recovery tests; retain actual native revision evidence.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.08",
+      "title": "XCP",
+      "milestone": "A2L",
+      "approved_plan_scope": "XCPlite/A2L/CDF-PoC und Mapping-Adapter / Pfad: services/standards/ / Refs: AR14,27;ICD-07",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.01, WP1.01 / Referenzclient DAQ, scalar/curve/map, Page-Switch, CDF Roundtrip; Lizenz und ACK-Semantik belegt oder Blocker",
+      "dependencies": [
+        "WP5.01",
+        "WP1.01"
+      ],
+      "manifest": "architecture/work_packages/WP3.08.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "services/standards/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint15-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "services/standards/README.md"
+      ],
+      "next_deliverable": "DAQ/A2L and CDF host evidence; external XCP write profile/ACK/authentication approval remains open.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.09",
+      "title": "Session Management",
+      "milestone": "M02 · G5, G6",
+      "approved_plan_scope": "Manifeste, Checkpoints, Media-Verweise, portable Bundles / Pfad: services/session/ / Refs: AR30,44;ICD-08",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.04, WP3.06, WP3.03 / Historischer Dataset-Stand zu Zeitpunkten rekonstruierbar, unabhängiger Reader; Hashes und Lücken",
+      "dependencies": [
+        "WP3.04",
+        "WP3.06",
+        "WP3.03"
+      ],
+      "manifest": "architecture/work_packages/WP3.09.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "services/session/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/recording-research/R05-closure.md",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Unify portable sessions, Dataset anchors, downloads and future media links; qualify large sessions.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.10",
+      "title": "Telemetry Engine",
+      "milestone": "M02 · G5",
+      "approved_plan_scope": "Ein Fahrzeugstream pro aktivem Profil, Rate/Quality/Lease / Pfad: services/telemetry/ / Refs: AR13,42;ICD-10",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.02, WP3.01, WP1.10 / 2. Stream unbeabsichtigt verhindert; Relay-Ausfall ändert Storage nicht",
+      "dependencies": [
+        "WP3.02",
+        "WP3.01",
+        "WP1.10"
+      ],
+      "manifest": "architecture/work_packages/WP3.10.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "services/telemetry/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint15-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Verify one vehicle stream per admitted profile and independent subscriber/recording budgets at product scale.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.11",
+      "title": "Measurement",
+      "milestone": "Client Sessions",
+      "approved_plan_scope": "Individuelle Control-Sessions, Layout-Abos, optionale Downlink-Gruppen / Pfad: services/measurement/ / Refs: AR42;ICD-07,12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.02, WP3.07, WP1.10 / 16 Clients im zugelassenen Profil; disjunkt/überlappt; Reject/Offer; Logging-/Telemetryhash unverändert",
+      "dependencies": [
+        "WP3.02",
+        "WP3.07",
+        "WP1.10"
+      ],
+      "manifest": "architecture/work_packages/WP3.11.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "services/measurement/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/implementation-status.md",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Qualify 16 independent clients with admitted resources; ensure no change to logging/telemetry selection.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.12",
+      "title": "Deployment Service",
+      "milestone": "M05 · G8",
+      "approved_plan_scope": "Stage/validate/activate/verify/rollback, Hash/ABI / Pfad: services/deployment/ / Refs: AR15,29,37;ICD-09",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.06, WP1.03 / Unterbrochener Transfer, incompatible bundle, partielle Aktivierung, Previous-good",
+      "dependencies": [
+        "WP1.06",
+        "WP1.03"
+      ],
+      "manifest": "architecture/work_packages/WP3.12.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "services/deployment/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint13-linux.json",
+        "architecture/verification/sn01-mvp-sprint15-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Trusted local split deployment and cold recovery verified; production target and remote trust/isolation remain open.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP3.13",
+      "title": "Time Coordination",
+      "milestone": "M01 · G3",
+      "approved_plan_scope": "Virtuelle und reale Mapping-API, Master/Epoch/Holdover / Pfad: core/time/ / Refs: AR04;ICD-06",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.01, WP1.05 / GNSS-Ausfall, Master-Crash, Partition/Rejoin und Monotonie im Host; physischer Nachweis WP2.08/5.08",
+      "dependencies": [
+        "WP3.01",
+        "WP1.05"
+      ],
+      "manifest": "architecture/work_packages/WP3.13.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "core/time/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint11-linux.json",
+        "architecture/verification/sn01-mvp-sprint14-linux.json"
+      ],
+      "next_deliverable": "Logical clock/epoch/peer tests exist; independent clock domains, physical synchronization and target measurement remain.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP4.01",
+      "title": "Common Engineering Library",
+      "milestone": "M02 · G0, G6",
+      "approved_plan_scope": "In-process Connection, Subscription, Dataset, Session Clients / Pfad: engineering/common/ / Refs: AR33,42;ICD-12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.01, WP1.02 / Kein PC-Daemon; unabhängige Client-Sessions; Reconnect und Schemawechsel",
+      "dependencies": [
+        "WP3.01",
+        "WP1.02"
+      ],
+      "manifest": "architecture/work_packages/WP4.01.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "engineering/common/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint13-linux.json",
+        "architecture/verification/sn01-mvp-sprint15-linux.json"
+      ],
+      "next_deliverable": "Connect common client library to standalone distributed Virtual SN01; eliminate fixture-only bindings.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP4.02",
+      "title": "CLI und Python API",
+      "milestone": "M02 · G0, G6",
+      "approved_plan_scope": "Skriptbare Commands, JSON/Error/Exit Codes / Pfad: engineering/cli/ / Refs: AR33,47;ICD-12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP4.01 / Build/SIL/Cal/Record/Export Workflow ohne GUI; spätere Backends ergänzen",
+      "dependencies": [
+        "WP4.01"
+      ],
+      "manifest": "architecture/work_packages/WP4.02.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "engineering/cli/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/implementation-status.md",
+        "architecture/verification/sn01-mvp-sprint15-linux.json"
+      ],
+      "next_deliverable": "Qualify full scriptable authored split build/launch/calibrate/record/export workflow.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP4.03",
+      "title": "FindSys",
+      "milestone": "M02 · G0",
+      "approved_plan_scope": "Discovery, Identität, Firmware/Capabilities; Geräteprofil für generische externe CAN-Geräte, keine Multi-ECU-Orchestrierung vor M07 / Pfad: engineering/findsys/ / Refs: AR33;ICD-12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP4.01 / Virtual ECU auffindbar; stale/duplicate/incompatible IDs korrekt; manuelle IP",
+      "dependencies": [
+        "WP4.01"
+      ],
+      "manifest": "architecture/work_packages/WP4.03.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "engineering/findsys/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint10-linux.json",
+        "architecture/verification/sn01-mvp-sprint13-linux.json"
+      ],
+      "next_deliverable": "Existing discovery; verify standalone distributed device and generation-safe lifecycle.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP4.04",
+      "title": "Common UI Framework",
+      "milestone": "M02 · G0",
+      "approved_plan_scope": "Docking, Workspaces, Multi-Monitor, Properties / Pfad: engineering/ui/ / Refs: AR43;ICD-12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP4.01 / Layout speichern/laden, Display-Kontext, Drag/drop; kein globaler Dienst",
+      "dependencies": [
+        "WP4.01"
+      ],
+      "manifest": "architecture/work_packages/WP4.04.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "engineering/ui/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint10-linux.json",
+        "architecture/verification/sn01-mvp-sprint13-linux.json"
+      ],
+      "next_deliverable": "Retain workspace and Qt teardown fixes; complete usable layout/drag-drop/multi-monitor workflows against WP.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP4.05",
+      "title": "SysAdmin Measurement",
+      "milestone": "M02 · G6",
+      "approved_plan_scope": "Layoutabhängige Live Measurement mit Rate/Quality / Pfad: engineering/sysadmin/measurement/ / Refs: AR42,43;ICD-12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP4.04, WP3.11 / Layout öffnen/schließen unter Logging; Hash unverändert, Offer/Reject sichtbar",
+      "dependencies": [
+        "WP4.04",
+        "WP3.11"
+      ],
+      "manifest": "architecture/work_packages/WP4.05.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "engineering/sysadmin/measurement/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint15-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Scale measurement/selection on common device path; actual rates and loss diagnostics.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP4.06",
+      "title": "SysAdmin Calibration",
+      "milestone": "M02 · G6",
+      "approved_plan_scope": "Alle CAL01–27 im Zusammenspiel mit Backend, Map/Curve/Active Cell / Pfad: engineering/sysadmin/calibration/ / Refs: AR14,42;ICD-07,12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP4.04, WP3.07, WP3.08 / Zwei Engineers disjunkt, Konflikt sichtbar; Compare/Merge/Commit/Rollback, Scripts und Replay",
+      "dependencies": [
+        "WP4.04",
+        "WP3.07",
+        "WP3.08"
+      ],
+      "manifest": "architecture/work_packages/WP4.06.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "engineering/sysadmin/calibration/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint14-linux.json",
+        "architecture/verification/sn01-mvp-sprint15-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Complete approved CAL01–27 and user-facing compare/merge/parallel edit workflows, external XCP decision separate.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP4.07",
+      "title": "SysAdmin Deployment",
+      "milestone": "M05 · G8",
+      "approved_plan_scope": "Software-/Config-/Dataset-Versionen und Codeload UI / Pfad: engineering/sysadmin/deployment/ / Refs: AR29,33;ICD-09,12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP4.04, WP3.12 / Stage/Verify/Rollback, Fortschritt, Fehler, Versions-/Ressourcencheck sichtbar",
+      "dependencies": [
+        "WP4.04",
+        "WP3.12"
+      ],
+      "manifest": "architecture/work_packages/WP4.07.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "engineering/sysadmin/deployment/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint13-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Complete normal GUI project deploy to trusted standalone SIL; target activation separate; remote trust profile not approved.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP4.08",
+      "title": "SysInspect Acquisition",
+      "milestone": "M02 · G5",
+      "approved_plan_scope": "Ein Fahrzeugstream, LAN-Multicast im Toolprozess / Pfad: engineering/sysinspect/acquisition/ / Refs: AR31,42;ICD-10,12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP4.01, WP3.10 / 1/2/16 Empfänger ohne Fahrzeugstream-Zunahme; Relay-Rejoin, Seq-Lücken und Catalog-Wechsel",
+      "dependencies": [
+        "WP4.01",
+        "WP3.10"
+      ],
+      "manifest": "architecture/work_packages/WP4.08.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "engineering/sysinspect/acquisition/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/implementation-status.md",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Qualify one-stream relay, multiple recipients and reconnect at scale.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP4.09",
+      "title": "SysInspect Data Engine",
+      "milestone": "M02 · G5",
+      "approved_plan_scope": "MDF4 Reader, Lazy Loading, Index/Cache, portable Library / Pfad: engineering/sysinspect/data/ / Refs: AR31,44;ICD-08,12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.09, WP4.01 / Mehrstündige Sessions ohne vollständiges Laden; numerisch korrekte Analyse ohne Display-Decimation",
+      "dependencies": [
+        "WP3.09",
+        "WP4.01"
+      ],
+      "manifest": "architecture/work_packages/WP4.09.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "engineering/sysinspect/data/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/implementation-status.md",
+        "architecture/verification/sn01-mvp-readiness.md"
+      ],
+      "next_deliverable": "Qualify lazy/indexed multihour MDF and session analysis, including large project profiles.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP4.10",
+      "title": "SysInspect Analysis",
+      "milestone": "M02 · G5, G6",
+      "approved_plan_scope": "Graph/Multi-Y, scatter/hist/math, lap/distance, Video, Replay, T-Hotkey; Statistik, Reports, CSV/Python/MATLAB, Calibration-/Algorithm-Replay und Custom Displays / Pfad: engineering/sysinspect/analysis/ / Refs: AR31,43,44;ICD-12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP4.04, WP4.08, WP4.09 / Live/Local global und je Display, Drag/drop, Condition Lights, Compare/Export und Calibration Replay",
+      "dependencies": [
+        "WP4.04",
+        "WP4.08",
+        "WP4.09"
+      ],
+      "manifest": "architecture/work_packages/WP4.10.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "engineering/sysinspect/analysis/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-readiness.md",
+        "architecture/vehicle_engineering/development-status.md"
+      ],
+      "next_deliverable": "Qualify specified SysInspect analysis/replay workflows; coordinate VPE/media without duplicate implementations.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP5.01",
+      "title": "Development Infrastructure",
+      "milestone": "M00 · G0",
+      "approved_plan_scope": "Monorepo skeleton, pinned build, CI, Lizenzinventar; keine Abhängigkeit von CANView, keine Legacy-Migration / Pfad: architecture/, ci/, CMakePresets.json / Refs: AR37;IR11–13;ICD-09,14",
+      "approved_plan_acceptance_and_dependencies": "Deps: keine / Clean configure/build/test; maschinenlesbarer Report; keine Repo-Initialisierung durch dieses Dokument",
+      "dependencies": [],
+      "manifest": "architecture/work_packages/WP5.01.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "architecture/",
+          "exists_in_candidate": true
+        },
+        {
+          "planned_path": "ci/",
+          "exists_in_candidate": true
+        },
+        {
+          "planned_path": "CMakePresets.json",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/development-support-status.md"
+      ],
+      "next_deliverable": "Q3 pinned Linux baseline exists; review branch support integration needs regression; Windows and full hosted qualification separate.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP5.02",
+      "title": "Common Test Runner",
+      "milestone": "M00 · G0",
+      "approved_plan_scope": "Manifest-basierter Host/SIL/HiL Runner, Seeds, Evidence / Pfad: tests/runner/ / Refs: AR47;IR13;ICD-14",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.01 / Pass/fail/skip/block getrennt; Exit Code, Seed/Hash und Logs; fehlende Hardware nie Pass",
+      "dependencies": [
+        "WP5.01"
+      ],
+      "manifest": "architecture/work_packages/WP5.02.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "tests/runner/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/development-support-status.md",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Existing evidence runner + support tests; verify integrated runner, preserve actual PASS/FAIL/BLOCKED/NOT_RUN distinction.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP5.03",
+      "title": "Virtual ECU",
+      "milestone": "M01 · G0, G4",
+      "approved_plan_scope": "Drei logische MPUs, vier User-Kerne, Clock, Transport Ports / Pfad: simulation/virtual_ecu/ / Refs: AR32;IR09,12;ICD-12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.04, WP1.05, WP1.07, WP3.01, WP5.02 / Host-Apps starten, virtuelle Zeit/Reset/Peer-Ausfall reproduzierbar; keine WCET-Behauptung",
+      "dependencies": [
+        "WP1.04",
+        "WP1.05",
+        "WP1.07",
+        "WP3.01",
+        "WP5.02"
+      ],
+      "manifest": "architecture/work_packages/WP5.03.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "simulation/virtual_ecu/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint13-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/WP5.03-sustained-native-mdf-linux.json"
+      ],
+      "next_deliverable": "P0: one reusable standalone Virtual SN01 using common authored and acquisition path; full capacity not fixture-only.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP5.04",
+      "title": "Virtual CAN und Netzwerk",
+      "milestone": "M01 · G2, G3",
+      "approved_plan_scope": "Virtueller CAN/Netzwerk, Arbitration-Modell, Fehler und Latenzen / Pfad: simulation/transports/ / Refs: AR32,40,47;ICD-04,05,12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.03, WP1.11 / Deterministischer Trace/Seed; Loss/reorder/overflow und Bus-Off injizierbar",
+      "dependencies": [
+        "WP5.03",
+        "WP1.11"
+      ],
+      "manifest": "architecture/work_packages/WP5.04.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "simulation/transports/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint14-linux.json",
+        "architecture/verification/sn01-mvp-sprint15-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Functional arbitration, fault and restbus evidence; qualify representative offered/admitted traffic profiles.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP5.05",
+      "title": "FMI Integration",
+      "milestone": "M05 · G6",
+      "approved_plan_scope": "FMI 2/3 Kandidat, Co-Simulation/Model Exchange Adapter / Pfad: simulation/fmi/ / Refs: AR32;ICD-12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.03, WP3.08 / Referenz-FMU steuerbar, Zeit/Parameter/Einheiten stimmen; Lizenz und Toleranzen dokumentiert",
+      "dependencies": [
+        "WP5.03",
+        "WP3.08"
+      ],
+      "manifest": "architecture/work_packages/WP5.05.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "simulation/fmi/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "OPEN_OR_UNREVIEWED",
+      "evidence_index": [
+        "architecture/vehicle_engineering/development-status.md",
+        "architecture/verification/implementation-status.md"
+      ],
+      "next_deliverable": "Review existing plant adapter and VPE scope; actual FMI 2/3 reference-FMU qualification not established here.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP5.06",
+      "title": "Reference Vehicle Project",
+      "milestone": "M02 · G0, G5, G6",
+      "approved_plan_scope": "Dynamics, Traction, Thermal, Energy als vier Referenzapps / Pfad: projects/reference_vehicle/ / Refs: IR09;AR20,32,47;ICD-12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.04, WP3.09, WP3.07, WP3.10, WP4.05, WP4.06, WP4.10 / Vier Apps, zwei Engineers, MDF4, Relay, Replay und fault tests reproduzierbar",
+      "dependencies": [
+        "WP5.04",
+        "WP3.09",
+        "WP3.07",
+        "WP3.10",
+        "WP4.05",
+        "WP4.06",
+        "WP4.10"
+      ],
+      "manifest": "architecture/work_packages/WP5.06.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "projects/reference_vehicle/",
+          "exists_in_candidate": true
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-readiness.md",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "REG-14 remains PARTIAL; finish original acceptance against normal authored workflow, not additional small fixture demos.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP5.07",
+      "title": "CAN Performance Suite",
+      "milestone": "M06 · G2, G4",
+      "approved_plan_scope": "Vier-Bus-Lastmatrix mit aktiven User-Kernen / Pfad: tests/performance/can/ / Refs: AR03,38,40;IR04;ICD-05,14",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.06, WP2.07, WP2.09, WP5.02, WP5.10 / DLC8 1/4 Mbit/s 100%: 0 Drops, max 500µs lokal/remote; weitere DLC/8M separat",
+      "dependencies": [
+        "WP2.06",
+        "WP2.07",
+        "WP2.09",
+        "WP5.02",
+        "WP5.10"
+      ],
+      "manifest": "architecture/work_packages/WP5.07.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "tests/performance/can/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "OPEN_OR_UNREVIEWED",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md",
+        "architecture/verification/sn01-mvp-sprint16-linux.json"
+      ],
+      "next_deliverable": "Physical 4x CAN FD 1/4 Mbit/s DLC8 saturation, zero drops and source-to-local/remote Store <=500 us; offline preparation allowed.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP5.08",
+      "title": "System Performance Suite",
+      "milestone": "M06 · G3, G4, G5, G7",
+      "approved_plan_scope": "Kombinierte Profile, DDR/Cache, Logging und Download / Pfad: tests/performance/system/ / Refs: AR38,48;IR01–05;ICD-14",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.10, WP2.13, WP3.05, WP1.10, WP5.07 / Zugesagte Profile inkl. Systemreserve; Worst-case, Drops, WCET, Wire, RAM und Storage evidenziert",
+      "dependencies": [
+        "WP5.10",
+        "WP2.13",
+        "WP3.05",
+        "WP1.10",
+        "WP5.07"
+      ],
+      "manifest": "architecture/work_packages/WP5.08.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "tests/performance/system/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/recording-research/R05-closure.md",
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/WP5.03-sustained-native-mdf-linux.json"
+      ],
+      "next_deliverable": "P0: integrated real product profiles incl system reserve, separate paced wall time and physical WCET/SSD.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP5.09",
+      "title": "Fault & Recovery Suite",
+      "milestone": "M06 · G8",
+      "approved_plan_scope": "Reset/Partition/Storage-full/Power Cut/Rollback / Pfad: tests/fault/ / Refs: AR20,35,47;ICD-11,14",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.10, WP2.14, WP3.12, WP3.07, WP1.09 / Kein globaler Halt gesunder RT; IN_DOUBT/Gap sichtbar, Recovery und tatsächliche Datenverluste dokumentiert",
+      "dependencies": [
+        "WP5.10",
+        "WP2.14",
+        "WP3.12",
+        "WP3.07",
+        "WP1.09"
+      ],
+      "manifest": "architecture/work_packages/WP5.09.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "tests/fault/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "HOST_PARTIAL",
+      "evidence_index": [
+        "architecture/verification/sn01-mvp-sprint15-linux.json",
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "hardware/p1/BLOCKERS.md"
+      ],
+      "next_deliverable": "Consolidate process/storage fault evidence; physical power-cut and combined admitted load remain.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP5.10",
+      "title": "Triple-MPU Integration",
+      "milestone": "M04 · G1, G3, G4",
+      "approved_plan_scope": "2×RK3506 + RK3576, selektive Replikation, reale Dienste / Pfad: tests/integration/bench/ / Refs: AR01,02,06,26;IR12;ICD-03,04",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.05, WP2.06, WP2.07, WP2.08, WP2.09, WP2.12, WP1.14, WP3.02, WP3.13 / Vier User-Kerne aktiv, beide RT-Links, Logging smoke test; volle Performance erst M06",
+      "dependencies": [
+        "WP2.05",
+        "WP2.06",
+        "WP2.07",
+        "WP2.08",
+        "WP2.09",
+        "WP2.12",
+        "WP1.14",
+        "WP3.02",
+        "WP3.13"
+      ],
+      "manifest": "architecture/work_packages/WP5.10.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "tests/integration/bench/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "TARGET_PARTIAL",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md",
+        "platform/rk3506/bringup/build011d/IBN-011D03A-EXECUTION.md"
+      ],
+      "next_deliverable": "Two real RK3506 and RK3576 with four active User Cores and shared service paths remain unqualified.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    },
+    {
+      "id": "WP5.11",
+      "title": "Vehicle Validation",
+      "milestone": "M07 · G9",
+      "approved_plan_scope": "Single-ECU Fahrzeugtests, gestufte Sendefreigabe und sichere Abbruchkriterien / Pfad: tests/vehicle/ / Refs: AR20,36;ICD-13,14",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.15, WP5.08, WP5.09, WP5.06, WP4.07 / Freigegebene Fahrzeug-Testprotokolle, unabhängiger Shutdown/Recovery, dokumentierte Grenzen; keine Safety-Zertifizierung",
+      "dependencies": [
+        "WP2.15",
+        "WP5.08",
+        "WP5.09",
+        "WP5.06",
+        "WP4.07"
+      ],
+      "manifest": "architecture/work_packages/WP5.11.json",
+      "planned_path_inventory": [
+        {
+          "planned_path": "tests/vehicle/",
+          "exists_in_candidate": false
+        }
+      ],
+      "provisional_review_state": "OPEN_OR_UNREVIEWED",
+      "evidence_index": [
+        "hardware/p1/BLOCKERS.md"
+      ],
+      "next_deliverable": "Vehicle validation after approved P2 and bench gates; no vehicle qualification from SIL.",
+      "full_wp_acceptance": "NOT_REASSESSED",
+      "candidate_regression": "NOT_RUN"
+    }
+  ]
+}

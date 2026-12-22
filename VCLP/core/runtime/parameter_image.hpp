@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/compat/scalar_bit_cast.hpp"
+
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -43,12 +45,12 @@ public:
             header.size != words_.size_bytes()) return false;
         return valid_axis(header.x, header.nx) && valid_axis(header.y, header.ny) &&
             std::all_of(words_.begin() + header.values / 8, words_.end(), [](auto bits) {
-                return numeric(std::bit_cast<double>(bits));
+                return numeric(vclp::compat::scalar_bit_cast<double>(bits));
             });
     }
 
     double element(unsigned offset, std::size_t index) const noexcept {
-        return std::bit_cast<double>(words_[offset / 8 + index]);
+        return vclp::compat::scalar_bit_cast<double>(words_[offset / 8 + index]);
     }
 
     struct Interval { unsigned low, high; double weight; };

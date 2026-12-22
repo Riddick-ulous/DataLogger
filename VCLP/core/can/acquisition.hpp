@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/compat/scalar_bit_cast.hpp"
+
 #include "core/signal_store/store.hpp"
 
 #include <algorithm>
@@ -91,12 +93,12 @@ public:
             if (signal.field.signed_value) {
                 const auto top = std::uint64_t{1} << (signal.field.width - 1);
                 const auto signed_bits = (*raw ^ top) - top;
-                number = static_cast<double>(std::bit_cast<std::int64_t>(signed_bits));
+                number = static_cast<double>(vclp::compat::scalar_bit_cast<std::int64_t>(signed_bits));
             }
             const auto scaled = number * signal.factor + signal.offset;
             if (!std::isfinite(scaled)) return Result::malformed;
             updates_[used++] = {signal.slot, owner_,
-                {std::bit_cast<std::uint64_t>(scaled), frame.source_ns, frame.rx_ns,
+                {vclp::compat::scalar_bit_cast<std::uint64_t>(scaled), frame.source_ns, frame.rx_ns,
                  frame.sequence, frame.epoch, generation_, frame.quality, 10}};
         }
         if (!used) return Result::unmatched;

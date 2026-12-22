@@ -1,0 +1,514 @@
+{
+  "findings": [
+    {
+      "id": "TYR-01",
+      "observation": "Fx-Funktionen verwenden innerhalb eines Terms den unverschobenen Schlupf statt des horizontal verschobenen Schlupfs",
+      "priority": "see parent finding",
+      "consequence": "Vergleich mit unabhängiger MF5.2-Referenz erforderlich",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "TYR-02",
+      "observation": "`LVYKA` wird aus `TIRparam.LYKA` übernommen",
+      "priority": "see parent finding",
+      "consequence": "Parameterzuordnung prüfen",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "TYR-03",
+      "observation": "`FZMIN` und `FZMAX` werden gelesen, aber nicht konsequent als Modellgrenzen durchgesetzt",
+      "priority": "see parent finding",
+      "consequence": "Gültigkeitsbereich definieren",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "TYR-04",
+      "observation": "Divisionen können bei sehr kleiner oder null Radlast singulär werden",
+      "priority": "see parent finding",
+      "consequence": "Explizite Kontaktzustände erforderlich",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "TYR-05",
+      "observation": "Pure- und Combined-Slip-Dateien enthalten duplizierte Gleichungen",
+      "priority": "see parent finding",
+      "consequence": "Gemeinsamen physikalischen Kernel erwägen",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "TYR-06",
+      "observation": "Inverse Alpha-Berechnung verwendet eine iterative Suche ohne erkennbare harte Iterationsgrenze",
+      "priority": "see parent finding",
+      "consequence": "Konvergenz und Mehrdeutigkeit untersuchen",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "TYR-07",
+      "observation": "Maximalwertsuche basiert auf festen Schlupfintervallen",
+      "priority": "see parent finding",
+      "consequence": "Genauigkeit und Kosten überprüfen",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-01",
+      "observation": "131 serielle Zellgruppen fest in mehreren Berechnungen hinterlegt",
+      "priority": "see parent finding",
+      "consequence": "Topologie generalisieren",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-02",
+      "observation": "Stromintegration wird teilweise als Energie bezeichnet",
+      "priority": "see parent finding",
+      "consequence": "Dimensionsprüfung",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-03",
+      "observation": "Kennfeldgrenzen werden teilweise gegen die Track-Länge geprüft",
+      "priority": "see parent finding",
+      "consequence": "Konkreter Indexierungsverdacht",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-04",
+      "observation": "SOC- und Spannungsberechnung verwenden teilweise unterschiedliche Schrittindizes",
+      "priority": "see parent finding",
+      "consequence": "Zustandsfortschreibung prüfen",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-05",
+      "observation": "Leere `catch`-Blöcke können Kennfeldfehler verdecken",
+      "priority": "see parent finding",
+      "consequence": "Explizite Fehlerbehandlung",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-06",
+      "observation": "Ähnliche Batterieimplementierung zusätzlich in `calculateAccumulatorData.m`",
+      "priority": "see parent finding",
+      "consequence": "Doppelimplementierung konsolidieren",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-07",
+      "observation": "Kein nachgewiesenes dynamisches RC-Polarisationsmodell",
+      "priority": "see parent finding",
+      "consequence": "Erweiterungspotenzial",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-08",
+      "observation": "Kein thermisch gekoppeltes Zellmodell",
+      "priority": "see parent finding",
+      "consequence": "Erweiterungspotenzial",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "BAT-09",
+      "observation": "Rekuperation und elektrische Leistung nicht durchgehend konsistent",
+      "priority": "see parent finding",
+      "consequence": "Energie- und Leistungsbilanz prüfen",
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-001",
+      "observation": "Historisches LTS-Verhalten noch nicht reproduzierbar eingefroren",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-002",
+      "observation": "Teilweise uneinheitliche physikalische Einheiten",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-003",
+      "observation": "Unterschiede in Koordinaten- und Vorzeichenkonventionen",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-004",
+      "observation": "Drittanbieterrechte an Reifen- und Kennfelddaten",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-005",
+      "observation": "MAT-Setup-Schemata historisch unterschiedlich",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-006",
+      "observation": "Kein vollständig verschaltetes zeitbasiertes SLX-Modell",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-007",
+      "observation": "Keine umfassende quantitative historische Validation Evidence gefunden",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-008",
+      "observation": "Doppelte Pure-/Combined-Slip-Gleichungen",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-009",
+      "observation": "Teilweise nicht konsequente Combined-Slip-Kopplung im LTS",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-010",
+      "observation": "Radlast-Indexierung im finalen Forward Pass fraglich",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-011",
+      "observation": "Wankmoment-Einheiten und laterale Lastverteilung",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-012",
+      "observation": "Brake-Bias-Prozentdefinition",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-013",
+      "observation": "Energie- und Leistungsbilanz bei Mehrmotorantrieb und Rekuperation",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-014",
+      "observation": "Batterie-Kennfeldgrenzen und Zustandsindizes",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-015",
+      "observation": "Sensitivitätsparameter und abgeleitete Fahrzeuggrößen",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-016",
+      "observation": "Track Resampling und Lap Closure",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-017",
+      "observation": "Zeit und Distanz werden teilweise als austauschbare Darstellungsachsen behandelt",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-018",
+      "observation": "Kein gemeinsames Simulationsresultatmodell",
+      "priority": "P1",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-019",
+      "observation": "Native Reference Vehicle Applications noch nicht vollständig über alle Branches qualifiziert",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    },
+    {
+      "id": "F-020",
+      "observation": "Teilweise experimentelle oder nicht ausgeführte MATLAB-Tests",
+      "priority": "P0",
+      "consequence": null,
+      "status": "OPEN",
+      "evidence": "historical static review; see archived Rev 0.1"
+    }
+  ],
+  "new_findings": [
+    {
+      "id": "VE-F021",
+      "priority": "P0",
+      "observation": "FL08 connected MDF positive test and full pinned regression blocked; separate branch diverged.",
+      "status": "OPEN",
+      "source": "0ab9dce5cb29b9aa64de23a1c3b3139e328c4ac2"
+    },
+    {
+      "id": "VE-F022",
+      "priority": "P0",
+      "observation": "Detailed per-model contracts and nested MAT/object schema not complete; do not release import or physical model interfaces.",
+      "status": "OPEN"
+    },
+    {
+      "id": "VE-F023",
+      "priority": "P1",
+      "observation": "Lexical call-site audit cannot prove reachability or functional behavior.",
+      "status": "OPEN"
+    },
+    {
+      "id": "VE-F024",
+      "priority": "P1",
+      "observation": "calculateBrakeTorque.m refers to R_o, R_i, i outside its explicit signature; no direct main solver call in selected scan.",
+      "status": "OPEN",
+      "source": "Simulation/calculateBrakeTorque.m"
+    },
+    {
+      "id": "VE-F025",
+      "priority": "P0",
+      "observation": "Gear change sets t_x=dt and subsequently adds dt again; tractive force helper returns timer reset as ninth output, but main captures eight. Shift lifecycle needs one owner and explicit accepted-step semantics.",
+      "source": [
+        "Simulation/calculateGearbox.m:20–30",
+        "Simulation/calculateTractiveForces.m:51–53",
+        "Simulation/Vehiclesim_Endurance_GUI_Version.m:308,523"
+      ],
+      "architecture_trace": "VE-ADR-004/013/016",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F026",
+      "priority": "P0",
+      "observation": "Skidpad caller captures first two lateral tire helper outputs as axle maxima, but those outputs are FL and FR wheel maxima; comparison does not represent front/rear capacity.",
+      "source": [
+        "Simulation/calculateSkidPad.m:17,49",
+        "Simulation/calculateLatTireforces.m:7,57–58"
+      ],
+      "architecture_trace": "VE-ADR-001/007/015",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F027",
+      "priority": "P0",
+      "observation": "Main writes wheel loads at i and evaluates/clips i+1 in both forward passes; no explicit accepted-state snapshot. Initial/apex scratch and final result share arrays.",
+      "source": [
+        "Simulation/Vehiclesim_Endurance_GUI_Version.m:213–221,344–364,609–642"
+      ],
+      "architecture_trace": "VE-ADR-004/007/013",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F028",
+      "priority": "P0",
+      "observation": "Brake-bias equations use percent inconsistently in denominators; left/right ratio names and assignment are also reversed relative to numerator. Zero total/axle forces can divide by zero.",
+      "source": [
+        "Simulation/calculateDeceleration.m:43–79"
+      ],
+      "architecture_trace": "VE-ADR-003/013/015",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F029",
+      "priority": "P0",
+      "observation": "Traction helper clips axle totals without updating individual wheel forces; QSS available capacity and applied force are distinct quantities. Main later derives slip using rear total/2 for all wheels.",
+      "source": [
+        "Simulation/calculateTractiveForces.m:10–43",
+        "Simulation/Vehiclesim_Endurance_GUI_Version.m:563–580"
+      ],
+      "architecture_trace": "VE-ADR-001/013",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F030",
+      "priority": "P0",
+      "observation": "Geometry mm in legacy GUI, pressure Pa despite solver comment bar; current cell capacity GUI mAh, old representative presets 10.8 versus current 3000, old unit not established. Do not apply a universal unit conversion.",
+      "source": [
+        "Chassis.mlapp extracted lines 451–474",
+        "Suspension.mlapp extracted lines 201–203",
+        "Environment.mlapp extracted lines 28–29,159",
+        "Accumulator.mlapp extracted lines 48,66,317",
+        "Simulation/Vehiclesim_Endurance_GUI_Version.m:58–71,94",
+        "semantic/mat-schema-audit.json"
+      ],
+      "architecture_trace": "VE-ADR-003/006",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F031",
+      "priority": "P0",
+      "observation": "Sensitivity overrides occur after weight, lever arms, rho, gear ratio, motor arrays and TIR-derived parameters have been initialized. A sweep can retain stale derived values.",
+      "source": [
+        "Simulation/Vehiclesim_Endurance_GUI_Version.m:54–119,131–144"
+      ],
+      "architecture_trace": "VE-ADR-006/012",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F032",
+      "priority": "P0",
+      "observation": "Legacy geometry helper returns norm(G), unsigned radius; steering describes positive radius as left wheel outer (right corner) while load-transfer treats positive FVY as unloading left. Track sign cannot be assumed from column five alone.",
+      "source": [
+        "Simulation/circumcenter.m:18–24",
+        "Simulation/calculateSteeringData.m:41–54",
+        "Simulation/calculateWheelloadLatDisp.m:17–32",
+        "Simulation/loadTrack.m:22–26"
+      ],
+      "architecture_trace": "VE-ADR-003/005",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F033",
+      "priority": "P0",
+      "observation": "Track expansion is forced on, repeats coordinate samples, omits final original point, scales apex indices and uses row count as lapLength. Distance and geometry may be inconsistent, repeated lap junction may duplicate s.",
+      "source": [
+        "Simulation/loadTrack.m:10–17,38–53,57–100"
+      ],
+      "architecture_trace": "VE-ADR-005/007",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F034",
+      "priority": "P0",
+      "observation": "Battery initialization loads a fixed external MAT by filename and initializes 131 groups to full SOC and 4.2 V. Active solver uses previous capacity for next SOC, and bounds indices with track size. Initialization and result storage must be externalized from model state.",
+      "source": [
+        "Simulation/initializeStartValues.m:5,119–128",
+        "Simulation/Vehiclesim_Endurance_GUI_Version.m:656–699"
+      ],
+      "architecture_trace": "VE-ADR-004/006/013",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F035",
+      "priority": "P0",
+      "observation": "Inverse tire helper has no kappa argument, increments alpha in radians, stops on 50 N error without bound, returns after increment; pure/combined force functions take degrees. Inversion is not the same contract as force evaluation.",
+      "source": [
+        "Simulation/MF52_ALPHA_cs.m:1,73–92",
+        "Simulation/MF52_Fx_cs.m:42–44",
+        "Simulation/MF52_Fy_cs.m:42–44"
+      ],
+      "architecture_trace": "VE-ADR-003/007/013",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F036",
+      "priority": "P1",
+      "observation": "Legacy roll function treats m_ph as percent but main passes setup.m_ph rather than derived sim.m_ph; multiplies SI lateral acceleration by g, stiffness is hardcoded in Nm/deg. Lateral load transfer cancels RC height contribution algebraically.",
+      "source": [
+        "Simulation/calculateRollMoment.m:16–34",
+        "Simulation/calculateWheelloadLatDisp.m:17–32",
+        "Simulation/Vehiclesim_Endurance_GUI_Version.m:153,654"
+      ],
+      "architecture_trace": "VE-ADR-003/013/015",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F037",
+      "priority": "P0",
+      "observation": "Representative old setup schemas lack track_f/track_r, roll centers and tire combined slip fields needed by active solver; DEFAULT has opaque MCOS payload; TY22 empty gearbox data. No implicit default, single-track duplication or automatic opaque decoding.",
+      "source": [
+        "semantic/mat-schema-audit.json",
+        "Simulation/Vehiclesim_Endurance_GUI_Version.m:103–119,177"
+      ],
+      "architecture_trace": "VE-ADR-006",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F038",
+      "priority": "P1",
+      "observation": "TIR parser treats any text containing a digit as numeric, renames last MASS without section identity and does not enforce required fields or finite values. A typed, section-aware parser and version-specific coefficient registry are needed.",
+      "source": [
+        "Simulation/loadTIR.m:7–38,53–75"
+      ],
+      "architecture_trace": "VE-ADR-006/013",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F039",
+      "priority": "P0",
+      "observation": "Legacy spatial backward pass uses j-2 without explicit boundary check and first branch passes zero mass into longitudinal transfer; alternate branch lacks equivalent tire/load logic. Do not use it as universal brake envelope API.",
+      "source": [
+        "Simulation/calculateBrakepoints.m:15–88,129–159"
+      ],
+      "architecture_trace": "VE-ADR-007/015",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "id": "VE-F040",
+      "priority": "P0",
+      "observation": "Legacy Carter slip expression subtracts dimensionless square root from wheelbase in mm and uses rear axle force for front wheels. Treat as unqualified derived channel, not physical input to new tire model.",
+      "source": [
+        "Simulation/Vehiclesim_Endurance_GUI_Version.m:563–580"
+      ],
+      "architecture_trace": "VE-ADR-003/013/015",
+      "status": "OPEN — architectural disposition proposed; legacy behavior not corrected",
+      "source_revision": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    }
+  ]
+}

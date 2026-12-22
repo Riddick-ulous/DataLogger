@@ -1,0 +1,126 @@
+{
+  "review": "VE-AR06",
+  "status": "OWNER_ACCEPTED",
+  "review_base": "fe90b9da327c14b7f577e6ad0ecb207abf81338e",
+  "decisions": [
+    {
+      "id": "AR06-D01",
+      "decision": "Common model lifecycle, versioned reference models and independently qualified reduced RT variants with traceable relationship.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-001/012"
+    },
+    {
+      "id": "AR06-D02",
+      "decision": "Native SIL executes actual application source basis; synthetic algorithms are not substitutes. Encourage physical hardware deployment, PiL/HiL and real load tests before vehicle use, not a universally mandatory HiL release gate.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-008/011/016"
+    },
+    {
+      "id": "AR06-D03",
+      "decision": "Integration levels S0–S7 with reusable scenarios, parameter revisions and test vectors.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-008/011"
+    },
+    {
+      "id": "AR06-D04",
+      "decision": "Explicit plant boundary separating ground truth, virtual measurement chains, actual ECU inputs and actuator commands.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-008/013"
+    },
+    {
+      "id": "AR06-D05",
+      "decision": "Reusable ideal and realistic virtual sensors/actuators with physical, timing and metrology contracts.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-008/011/013"
+    },
+    {
+      "id": "AR06-D06",
+      "decision": "Deterministic virtual time, explicit causal sensor/task/publication/actuator coupling, existing scheduler.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-008/016"
+    },
+    {
+      "id": "AR06-D07",
+      "decision": "Declared partitionable computational units, build-time dependency/resource analysis and existing resource manager; no arbitrary code splitting or live migration.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-016"
+    },
+    {
+      "id": "AR06-D08",
+      "decision": "Mandatory qualification for claimed hard RT deployment; distinguish observed timing, justified min/max bounds, scheduler budgets and end-to-end latency; no RT approval for unqualified paths.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-011/016"
+    },
+    {
+      "id": "AR06-D09",
+      "decision": "Optional model-to-deployment branch with application, configuration and calibration packages through existing deployment manager; offline and live engineering models are independent first-class endpoints and need not be ECU deployable.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-006/008/012/016"
+    },
+    {
+      "id": "AR06-D10",
+      "decision": "Common external backend contract, FMI through WP5.05, justified tool-specific adapters, no paid prerequisite.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-008/014"
+    },
+    {
+      "id": "AR06-D11",
+      "decision": "Versioned reproducible physical/sensor/communication/operational scenarios and fault injection via existing Virtual ECU.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-008/011"
+    },
+    {
+      "id": "AR06-D12",
+      "decision": "Separate measurement replay, algorithm replay and closed-loop counterfactual simulation; common state/data/parameter/recording contracts.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-008/009/011"
+    },
+    {
+      "id": "AR06-D13",
+      "decision": "Profile-specific qualification and versioned evidence; build/target/resource/model-bound changes trigger requalification assessment.",
+      "status": "OWNER_ACCEPTED",
+      "adr_trace": "VE-ADR-011/012/016"
+    }
+  ],
+  "owner_constraints": {
+    "hardware_testing_policy": "Owner encourages real hardware deployment, processor-load measurement and HiL testing before vehicle use but explicitly does not want universal mandatory HiL as a customer release policy. Recommend project-configurable evidence and release profiles, with explicit NOT_RUN/UNQUALIFIED status and limitations, no implied vehicle authorization. Platform hard-RT resource/timing admission remains mandatory per D08; no bypass of existing VCLP protections, or inference that SIL/HiL alone establishes timing or physical safety. Hardware timing evidence is necessary for the hard-RT claim, but full HiL is not the only evidence method. Applicable project/vehicle safety responsibilities remain with integrator.",
+    "engineering_endpoints": "Owner requires standalone model-level engineering as a first-class outcome: offline simulation, model identification, setup studies, uncertainty, downloaded-data analysis and live host computation do not need ECU generation, resource admission or HiL. Optional deployment paths only when operational usage requires them; a model can end as a report, derived channel, reference model, map or study result. On-target variants separately qualify. No automatic promotion or requirement to implement every model in a deployable language/profile beyond the accepted common architecture."
+  },
+  "simulation_levels": [
+    [
+      "S0",
+      "Function Test"
+    ],
+    [
+      "S1",
+      "Component Simulation"
+    ],
+    [
+      "S2",
+      "Model-in-the-Loop"
+    ],
+    [
+      "S3",
+      "Native SIL"
+    ],
+    [
+      "S4",
+      "System SIL"
+    ],
+    [
+      "S5",
+      "Processor-in-the-Loop"
+    ],
+    [
+      "S6",
+      "Hardware-in-the-Loop"
+    ],
+    [
+      "S7",
+      "Vehicle Integration"
+    ]
+  ],
+  "formal_gate": "All 13 AR06 design principles accepted. No mandatory universal HiL gate; hard-RT qualification unchanged. Parent ADRs and Phase 1 gate remain open; no implementation, target or vehicle release.",
+  "integration_head_observed": "3b1682524b9b5bf98fa1633cd62d4d843764ab4c",
+  "prior_evidence_head": "65faf36f7046e74c68865ada0c3c2b2a8e7d3d6d"
+}

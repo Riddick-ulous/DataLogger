@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-13",
+  "base_branch": "vclp-development",
+  "base_commit": "a935ab566868a7fe9615934ddfe4594614b2d09e",
+  "old_review_commit": "0596f14038644ca0fb6f1b427fb6bc21c2343f5e",
+  "delta": {
+    "ahead": 7,
+    "behind": 0,
+    "changed_paths": [
+      "VCLP/hardware/p1/RK3506-IBN03-04-REGISTER.md"
+    ],
+    "comparison_path": "old review to e629a674: six commits; e629a674 to a935ab56: one commit, same path"
+  },
+  "refs": [
+    {
+      "repo": "Riddick-ulous/DataLogger",
+      "branch": "vclp-development",
+      "commit": "a935ab566868a7fe9615934ddfe4594614b2d09e"
+    },
+    {
+      "repo": "Riddick-ulous/DataLogger",
+      "branch": "main",
+      "commit": "6c0b2e620fdeea8322f3bd671b1d2e86f39d662d"
+    },
+    {
+      "repo": "Riddick-ulous/DataLogger",
+      "branch": "MCU_Sim",
+      "commit": "0d14dcfc6c853a9d39591bab8c0caa80c7177ff2"
+    },
+    {
+      "repo": "Riddick-ulous/DataLogger",
+      "branch": "vlcp-functionlibrary-development",
+      "commit": "a1ce3f8008ff25e162fdc4c3e7db8d2ab3b16493"
+    },
+    {
+      "repo": "Riddick-ulous/DataLogger",
+      "branch": "vclp-functionlibrary-integration",
+      "commit": "0ab9dce5cb29b9aa64de23a1c3b3139e328c4ac2"
+    },
+    {
+      "repo": "baltic-racing/Lap_Time_Simulation",
+      "branch": "main",
+      "commit": "afa9f8a0e540b7373e5c339d98a2bef4362e25a8"
+    },
+    {
+      "repo": "Riddick-ulous/ClusterManager",
+      "branch": "phase2-modular-management",
+      "commit": "f3cbf1a75549f68ec392381976df2f613d8dfae4"
+    },
+    {
+      "repo": "Riddick-ulous/ClusterManager",
+      "branch": "main",
+      "commit": "51012fd66c5c852c80c4554bdb8558277fc68875"
+    },
+    {
+      "repo": "Riddick-ulous/ClusterManager",
+      "branch": "fix/home-credential-dialog",
+      "commit": "f6c953589a1f843518366a2668eb5dcd91e4faf9"
+    }
+  ],
+  "fl08": {
+    "status": "PARTIAL_NOT_MERGE_READY",
+    "comparison_at": "e629a67420918346bd69867ba3c5949bbcc7a86c",
+    "ahead_of_comparison_base": 16,
+    "behind_comparison_base": 13,
+    "merge_base": "3f69fefaf1a362a4af1eee985a09e1e8f8d72c0c",
+    "evidence_path": "VCLP/architecture/verification/function_library/merge-readiness.md",
+    "evidence_blob": "96bca787c12a17e32bdb2778db660d3a5d7e7467",
+    "reg16_summary_blob": "7f9fa8677fc1a3b8573fb0ac5fed958ca727321d"
+  },
+  "target_branch": "vclp-vehicle-engineering-development",
+  "branch_creation_commit": "a935ab566868a7fe9615934ddfe4594614b2d09e"
+}
