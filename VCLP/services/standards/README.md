@@ -1,5 +1,34 @@
 # WP3.08 — XCP/A2L/CDF candidate evaluation
 
+## Proposed XCP calibration transaction profile (approval pending)
+
+The qualified XCPlite endpoint remains read-only. The local
+`CalibrationDraft` adapter accepts complete typed elements for Catalog
+virtual object addresses and bounded scalar, curve-axis, map-axis and
+cell operations. An authorized session must name the exact Working
+Calibration revision, Catalog generation/hash and current deployment/RT
+incarnations. A draft can stage at most 128 distinct edits through the
+existing Engineering Session and Calibration journal. Staging produces
+a candidate identity and leaves native parameter banks untouched.
+
+| Phase | Proposed behavior |
+| --- | --- |
+| Identify and authenticate | Select an explicit write profile only after session authorization and admitted Catalog/A2L and deployment/boot proofs. Keep discovery and read-only DAQ permissions independent. |
+| Begin and transfer | Bind one bounded scratch draft to the session, complete edit count and base revision. Derive writable objects from the Catalog. Map accepted structured cells and axes explicitly. Reject unknown addresses, invalid widths, partial elements, ambiguous offsets, duplicates and over-budget transfers. |
+| Stage | Validate typed values and shape through the canonical Dataset and existing patch materializer. A complete draft stages an immutable candidate. Conflict and stale-revision responses require a fresh authorized base. Concurrent sessions own separate drafts and use the existing Calibration owner, which serializes activation. |
+| Schedule and activate | Reserve the existing distributed coordinator's prepare/arm boundary using admitted clocks and exact participant incarnations. Verify the resulting Dataset revision on every native participant. Confirm application only after durable transaction and native readback agree. |
+| Abort and reconcile | Discard incomplete or disconnected drafts before staging. Abort reversible staged/prepared work through the existing transaction owner. Preserve IN_DOUBT for lost authority after arm or application; reconcile from available native evidence, never by retrying a byte write. |
+
+The network binding, authentication profile and protocol response
+mapping require approval. One candidate is a capability-negotiated
+explicit stage/apply/status transaction where a transfer acknowledgement
+means that scratch accepted the element. Conventional commands whose
+positive responses imply immediate active-memory or page mutation remain
+denied. A client without transaction support retains read-only DAQ.
+No direct active-bank addresses, write-enabled XCPlite callbacks or
+remote execution admission are introduced by this adapter.
+
+
 `xcp_mapping.py` now exports a deterministic, derived virtual-address map
 with the Catalog SHA-256, deployment generation, capability flags and a map
 hash. Reordering source declarations leaves the export unchanged; changing a

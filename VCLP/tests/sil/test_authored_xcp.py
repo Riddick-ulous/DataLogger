@@ -12,11 +12,12 @@ from uuid import UUID, uuid4
 
 from mdfreader import Mdf
 
-from core.datasets.revision import Dataset
 from core.time.status import TimeStatus
+from engineering.common.session import EngineeringSession
 from engineering.sysadmin.project import build
 from engineering.sysadmin.project_process import verify_local_project
 from services.mdf.segment_writer import SegmentWriter, Window
+from services.standards.calibration_draft import CalibrationDraft
 from services.standards.xcplite_readonly import LoopbackReadOnly, generated_a2l
 from simulation.virtual_ecu.authored_calibration import AuthoredCalibration
 from simulation.virtual_ecu.authored_nodes import open_authored_node, open_authored_peers
@@ -113,20 +114,55 @@ class AuthoredXcpTest(TestCase):
                             pack('<BBH', 0xde, 2, 0), b'\xdd\x01'):
                 self.assertEqual(command(payload)[0], 0xff)
             stock = project.dataset
-            values = json.loads(stock.serialized)['parameters']
-            values[names['App.CURVE']]['values'] = [4, 6]
-            values[names['App2.MAP']]['values'] = [[3, 5], [5, 7]]
-            values[names['App3.STEP']] = 2.
-            target = Dataset.create(project.catalog, values)
             clock = TimeStatus(UUID(int=36), 1, UUID(hex=model.nodes[0].boot_id), 1, 'LOCKED', 100, 80 * MS)
+
+            def draft(actor, count):
+                session = EngineeringSession(actor, calibration=coordinator.service, authorize=authorized)
+                return session, CalibrationDraft(session, xcp.mapping, 1, project.catalog.sha256,
+                                                 stock.identity, expected=count, binding=coordinator.incarnations)
+
+            def parameter(name):
+                return project.catalog.handle(names[name]).index + 1
+
             with self.assertRaises(PermissionError):
-                coordinator.service.stage(uuid4(), 'reader', stock.identity, target, 80 * MS)
-            edit = coordinator.service.stage(uuid4(), 'operator', stock.identity, target, 80 * MS)
+                draft('reader', 1)
+            session, writer = draft('operator', 7)
+            abandoned, partial = draft('operator', 2)
+            scalar = parameter('App3.STEP')
+            partial.write(scalar, 'scalar', (), pack('<d', 2.))
+            with self.assertRaisesRegex(ValueError, 'Incomplete'):
+                partial.stage(uuid4(), 80 * MS)
+            abandoned.close()
+            with self.assertRaises(PermissionError):
+                partial.write(scalar, 'scalar', (), pack('<d', 2.))
+            rival, stale = draft('operator', 1)
+            stale.write(scalar, 'scalar', (), pack('<d', 3.))
+            with self.assertRaises(PermissionError):
+                writer.write(addresses[0], 'scalar', (), pack('<d', 1.))
+            with self.assertRaisesRegex(ValueError, 'complete typed scalar'):
+                writer.write(scalar, 'scalar', (), b'\x00')
+            with self.assertRaisesRegex(ValueError, 'coordinate'):
+                writer.write(parameter('App2.MAP'), 'cell', (0, 3), pack('<d', 9.))
+            writer.write(scalar, 'scalar', (), pack('<d', 2.))
+            for index, value in enumerate((4., 6.)):
+                writer.write(parameter('App.CURVE'), 'cell', (index,), pack('<d', value))
+            for row, values in enumerate(((3., 5.), (5., 7.))):
+                for column, value in enumerate(values):
+                    writer.write(parameter('App2.MAP'), 'cell', (row, column), pack('<d', value))
+            identity = uuid4()
+            proposed = writer.stage(identity, 80 * MS)
+            edit = session._own(identity, 'prepare')
+            target = edit.target
+            self.assertEqual(target.identity, proposed)
+            self.assertEqual(coordinator.revision(), stock.identity)
             coordinator.prepare_transaction(edit, 80 * MS, clock)
             coordinator.arm_transaction(edit, now=80 * MS, stamp=100 * MS, clock=clock,
                                         participant_times={1: clock, 2: clock}, deadline=100 * MS,
                                         min_lead=MS, max_uncertainty=1000, max_sync_age=100 * MS)
             coordinator.activate_transaction(edit, 100 * MS, clock, {1: clock, 2: clock})
+            with self.assertRaisesRegex(ValueError, 'Working Calibration is stale'):
+                stale.stage(uuid4(), 100 * MS)
+            rival.close()
             for now in (100 * MS, 120 * MS, 140 * MS):
                 step(now)
             self.assertEqual(coordinator.revision(), target.identity)
@@ -161,4 +197,6 @@ class AuthoredXcpTest(TestCase):
                     'bindings': addresses, 'before': [unpack_from('<d', item, 1)[0] for item in before],
                     'after': [unpack_from('<d', item, 1)[0] for item in after],
                     'dataset': target.identity, 'native_observations': len(output),
-                    'write_mode': 'DENIED', 'retired_remote_read': 'DENIED'}, indent=2) + '\n')
+                    'write_mode': 'DENIED', 'retired_remote_read': 'DENIED',
+                    'local_staged_edit_count': 7, 'incomplete_disconnected_and_stale_drafts_rejected': True},
+                    indent=2) + '\n')
