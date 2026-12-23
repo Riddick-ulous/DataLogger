@@ -4299,3 +4299,43 @@ full WP acceptance. Remaining work includes pinned no-shim Engineering/MDF
 regressions, independent MDF readback, stalled/closed consumer and control
 channel failure tests, autonomous NativeSession lifecycle verification,
 multi-task/multi-group calibration integration and all Target RT/WCET gates.
+
+## VCLP-INT-005B — Autonomous native lifecycle and readiness
+
+**PARTIAL / focused Linux Host functional pass.** Commits `c1e86f76`,
+`c22fb216`, `25e64053`, `ce090ea3`, `ab64e147`, `797cea37` and `c3576889`
+correct the autonomous Engineering service cycle, connect existing Raw CAN
+commands to the native owner, retire coherent Profile A transports without
+blocking the owner strand, service VCPB on FIFO readiness, report native clock
+divergence and fresh source progression, adapt the existing capacity runner to
+autonomous execution, and tolerate recording groups without optional parent
+identity metadata. Existing scheduler, Capture, Raw CAN and publication
+implementations remain in use.
+
+Focused actual-native tests passed for authored autonomous execution and
+Profile A/B FIFOs, Raw CAN DLC0/DLC8/DLC64 with matched and unmatched traffic,
+closed-reader loss containment, capture retirement and same-task restart,
+Measurement/Telemetry readiness servicing, and multi-task/multi-producer group
+admission. Eleven Project Builder/Acquisition/VCPB tests passed at
+`797cea37618e94b8c0ff4ac8500d24004461016c`; seven focused authored multi-task
+and binary-format tests passed at `c3576889`. The native project and FIFOs were
+real. Tests that imported MDF modules used import-only names solely to allow
+non-MDF paths to load; no MDF API call or readback was counted as verified.
+
+The autonomous capacity profile is now an option of the existing
+`tests/sil/authored_capacity.py` runner, preserving the paced comparison. It
+tracks actual elapsed acquisition time, owner execution/missed deadlines,
+lateness, clock divergence, Capture attempts/losses, native CPU/RSS and drain
+time. It retains the full MDF-001/002 offered-sample denominator. The runner
+does not offer a Raw CAN workload: mandatory-stream status remains FAIL until
+the approved companion stimulus is supplied and verified. Neither full 60 s
+profile nor independent MDF readback was run in this worker because pinned
+writers/readers and disposable storage were unavailable. See the
+[INT-005B evidence](vclp-int-005b-autonomous-product-linux.json).
+
+The actual 500 us Capture schedule, Profile A independent drain, autonomous
+Raw CAN and VCPB lifecycle are functionally connected, but this is not
+sustained qualification. WP1.07, WP3.02, WP3.04, WP5.03 and WP5.08 remain
+HOST_PARTIAL. MDF-001/002, NativeSession MDF readback, no-stub pinned
+regressions, sustained combined workload, mandatory Raw CAN profile, Q3/Q4,
+and physical ARM/RT/WCET/CAN/storage qualification remain open.

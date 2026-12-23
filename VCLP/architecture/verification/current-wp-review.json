@@ -281,6 +281,15 @@
         "status": "PASS_FOCUSED_HOST / PARTIAL",
         "evidence": "architecture/verification/vclp-int-005a-autonomous-owner-linux.json",
         "scope": "Actual authored owner runs on its monotonic clock without per-release Python calls. A short 2 ms producer / 500 us capture Host profile had zero missed owner ticks; maximum dispatch lateness was 1.43 ms. No Target/WCET claim."
+      },
+      "latest_int005b_q2_partial": {
+        "tested_revision": "c35768890380e4236af83b38c760b4ebbb82e021",
+        "status": "PASS_FOCUSED_HOST / PARTIAL",
+        "evidence": "architecture/verification/vclp-int-005b-autonomous-product-linux.json",
+        "implemented": "Autonomous service invokes one Measurement/Telemetry cycle at native owner time; native Raw CAN starts/stops over existing commands 17/18 with owner-issued ingress timestamps; Profile A detaches and drains asynchronously and can restart after retirement; VCPB draining is bounded and tied to FIFO readiness; native owner clock divergence, Profile B distinct source commits and fresh progression are observable; existing capacity runner accepts --owner-profile autonomous.",
+        "tests": "Actual Project Builder autonomous owner/Profile A/Profile B/Raw CAN test, Measurement/Acquisition/VCPB focused suite, and focused authored multi-task/Profile B group/admission/binary-layout tests passed. Exact commands and dependency caveats are in the evidence report.",
+        "not_run": "Pinned MDF readback, complete MDF-001/002 workloads, approved Raw CAN companion workload, no-stub full Q3, sustained combined qualification and target RT/WCET/physical CAN/storage.",
+        "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
       }
     },
     {
@@ -1038,6 +1047,15 @@
         "status": "PASS_FOCUSED_HOST / PARTIAL",
         "evidence": "architecture/verification/vclp-int-005a-autonomous-owner-linux.json",
         "scope": "Actual native Profile A and Profile B FIFO rows were decoded and checked. Profile B used a 500 us owner-managed schedule, 299 accepted of 302 scheduled, three initially unavailable, zero missed deadlines/losses, 75 source commits and held provenance. Native MDF readback is NOT_RUN."
+      },
+      "latest_int005b_q2_partial": {
+        "tested_revision": "c35768890380e4236af83b38c760b4ebbb82e021",
+        "status": "PASS_FOCUSED_HOST / PARTIAL",
+        "evidence": "architecture/verification/vclp-int-005b-autonomous-product-linux.json",
+        "implemented": "Autonomous service invokes one Measurement/Telemetry cycle at native owner time; native Raw CAN starts/stops over existing commands 17/18 with owner-issued ingress timestamps; Profile A detaches and drains asynchronously and can restart after retirement; VCPB draining is bounded and tied to FIFO readiness; native owner clock divergence, Profile B distinct source commits and fresh progression are observable; existing capacity runner accepts --owner-profile autonomous.",
+        "tests": "Actual Project Builder autonomous owner/Profile A/Profile B/Raw CAN test, Measurement/Acquisition/VCPB focused suite, and focused authored multi-task/Profile B group/admission/binary-layout tests passed. Exact commands and dependency caveats are in the evidence report.",
+        "not_run": "Pinned MDF readback, complete MDF-001/002 workloads, approved Raw CAN companion workload, no-stub full Q3, sustained combined qualification and target RT/WCET/physical CAN/storage.",
+        "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
       }
     },
     {
@@ -1165,6 +1183,15 @@
         "executed": "Three stdlib/focused calibration tests; Python compile; plan and policy checks; diff validation.",
         "not_run": "Actual authored A→B→A and NativeSession/MDF integration; pinned MDF dependencies and native writer unavailable.",
         "acceptance_effect": "No WP closure or full MDF/G5 acceptance. Existing qualification evidence is preserved but not inherited as a pass for this revision."
+      },
+      "latest_int005b_q2_partial": {
+        "tested_revision": "c35768890380e4236af83b38c760b4ebbb82e021",
+        "status": "PASS_FOCUSED_HOST / PARTIAL",
+        "evidence": "architecture/verification/vclp-int-005b-autonomous-product-linux.json",
+        "implemented": "Autonomous service invokes one Measurement/Telemetry cycle at native owner time; native Raw CAN starts/stops over existing commands 17/18 with owner-issued ingress timestamps; Profile A detaches and drains asynchronously and can restart after retirement; VCPB draining is bounded and tied to FIFO readiness; native owner clock divergence, Profile B distinct source commits and fresh progression are observable; existing capacity runner accepts --owner-profile autonomous.",
+        "tests": "Actual Project Builder autonomous owner/Profile A/Profile B/Raw CAN test, Measurement/Acquisition/VCPB focused suite, and focused authored multi-task/Profile B group/admission/binary-layout tests passed. Exact commands and dependency caveats are in the evidence report.",
+        "not_run": "Pinned MDF readback, complete MDF-001/002 workloads, approved Raw CAN companion workload, no-stub full Q3, sustained combined qualification and target RT/WCET/physical CAN/storage.",
+        "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
       }
     },
     {
@@ -1903,6 +1930,15 @@
         "status": "PASS_FOCUSED_HOST / PARTIAL",
         "evidence": "architecture/verification/vclp-int-005a-autonomous-owner-linux.json",
         "scope": "Trusted-local authored ProjectRuntime started, executed native tasks without Python stepping, exposed bounded status/stop and continued under the existing HostService management loop. Full multi-node and recovery acceptance remain open."
+      },
+      "latest_int005b_q2_partial": {
+        "tested_revision": "c35768890380e4236af83b38c760b4ebbb82e021",
+        "status": "PASS_FOCUSED_HOST / PARTIAL",
+        "evidence": "architecture/verification/vclp-int-005b-autonomous-product-linux.json",
+        "implemented": "Autonomous service invokes one Measurement/Telemetry cycle at native owner time; native Raw CAN starts/stops over existing commands 17/18 with owner-issued ingress timestamps; Profile A detaches and drains asynchronously and can restart after retirement; VCPB draining is bounded and tied to FIFO readiness; native owner clock divergence, Profile B distinct source commits and fresh progression are observable; existing capacity runner accepts --owner-profile autonomous.",
+        "tests": "Actual Project Builder autonomous owner/Profile A/Profile B/Raw CAN test, Measurement/Acquisition/VCPB focused suite, and focused authored multi-task/Profile B group/admission/binary-layout tests passed. Exact commands and dependency caveats are in the evidence report.",
+        "not_run": "Pinned MDF readback, complete MDF-001/002 workloads, approved Raw CAN companion workload, no-stub full Q3, sustained combined qualification and target RT/WCET/physical CAN/storage.",
+        "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
       }
     },
     {
@@ -2066,6 +2102,15 @@
         "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
         "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
         "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
+      },
+      "latest_int005b_q2_partial": {
+        "tested_revision": "c35768890380e4236af83b38c760b4ebbb82e021",
+        "status": "PASS_FOCUSED_HOST / PARTIAL",
+        "evidence": "architecture/verification/vclp-int-005b-autonomous-product-linux.json",
+        "implemented": "Autonomous service invokes one Measurement/Telemetry cycle at native owner time; native Raw CAN starts/stops over existing commands 17/18 with owner-issued ingress timestamps; Profile A detaches and drains asynchronously and can restart after retirement; VCPB draining is bounded and tied to FIFO readiness; native owner clock divergence, Profile B distinct source commits and fresh progression are observable; existing capacity runner accepts --owner-profile autonomous.",
+        "tests": "Actual Project Builder autonomous owner/Profile A/Profile B/Raw CAN test, Measurement/Acquisition/VCPB focused suite, and focused authored multi-task/Profile B group/admission/binary-layout tests passed. Exact commands and dependency caveats are in the evidence report.",
+        "not_run": "Pinned MDF readback, complete MDF-001/002 workloads, approved Raw CAN companion workload, no-stub full Q3, sustained combined qualification and target RT/WCET/physical CAN/storage.",
+        "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
       }
     },
     {

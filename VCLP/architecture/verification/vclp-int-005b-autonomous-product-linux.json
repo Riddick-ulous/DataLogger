@@ -1,0 +1,136 @@
+{
+  "schema": "vclp-int-005b-autonomous-product-linux-v1",
+  "assignment": "VCLP-INT-005B",
+  "branch": "vclp-development",
+  "tested_code_revision": "c35768890380e4236af83b38c760b4ebbb82e021",
+  "implementation_commits": [
+    "c1e86f763d8f21c38fec0a1e59f8cd10b804452d",
+    "c22fb21651d2e68bf249f84f1b795939baa1e11a",
+    "25e64053f334166b54a91837ec168ba25f7591e7",
+    "ce090ea3cc54bf461b5f238b1d09b18678b70565",
+    "ab64e147bca6fbfa63539cc0c252ee5914a28dc1",
+    "797cea37618e94b8c0ff4ac8500d24004461016c",
+    "c35768890380e4236af83b38c760b4ebbb82e021"
+  ],
+  "target": "Linux x86-64 local authored ProjectRuntime; focused Host functional verification only",
+  "environment": {
+    "kernel": "Linux 6.18.64 x86_64",
+    "python": "3.12.14",
+    "compiler": "c++ (Debian 14.2.0-19)",
+    "cmake": "UNAVAILABLE",
+    "ctest": "UNAVAILABLE",
+    "rustc": "UNAVAILABLE",
+    "numpy": "2.3.5",
+    "asammdf": "UNAVAILABLE (ModuleNotFoundError)",
+    "mdfreader": "UNAVAILABLE (ModuleNotFoundError)",
+    "available_workspace_storage_bytes_at_final_preflight": 11575296,
+    "native_writer_binaries": "No usable pinned native MDF writer binaries found in this worker"
+  },
+  "implementation": {
+    "autonomous_service_cycle": "HostService services one acquisition cycle per autonomous management iteration using the native owner's current logical time. It does not issue frame, tick, sample or capture-group-sample to advance execution. Manual/reference behavior remains unchanged.",
+    "raw_can": "Existing NativeCanSession start/stop commands 17/18 are dispatched by the autonomous owner. Autonomous ingress obtains the current native owner timestamp; existing bounded HostRawCan and writer remain in use.",
+    "profile_a_lifecycle": "Profile A detaches on the owner strand, drains asynchronously, reports terminal status, and allows re-admission after transport retirement. NativeSession.close waits for drain completion before declaring completion.",
+    "time_correlation": "Owner status exposes logical origin, elapsed monotonic time and divergence. Profile B status reports scheduled and accepted captures, misses, lateness, unavailable rows, losses, fresh values and distinct source commits while held values retain producer provenance.",
+    "publication_service": "Bounded VCPB draining is serviced on FIFO readiness with a per-cycle budget derived from admitted producer cadence and capped at 64; it does not enlarge the native publication pool.",
+    "capacity_runner": "Existing tests/sil/authored_capacity.py accepts --owner-profile autonomous while retaining paced mode. It uses actual owner status to bound the logical acquisition interval, reports wall time and owner timing, preserves the exact MDF-001/002 offered denominator, and calculates independent verified counts. It requires a positive Raw CAN ingress count and connected mandatory Raw CAN status for mandatory-stream PASS. This runner currently does not generate/offer a Raw CAN companion workload."
+  },
+  "tests": [
+    {
+      "status": "PASS_FOCUSED_HOST",
+      "tested_revision": "797cea37618e94b8c0ff4ac8500d24004461016c",
+      "command": "PYTHONPATH=. python - (unittest suite: ProjectBuilder.test_autonomous_native_owner_and_periodic_capture; tests.measurement.test_acquisition.Acquisition; tests.measurement.test_native_publications.NativePublicationsTest)",
+      "result": "11 tests passed in 11.216 s. The actual Project Builder compiled and launched native authored code; FIFO tests covered autonomous releases, Raw CAN matched/unmatched traffic, DLC0/DLC8/DLC64, closed-reader loss containment, Profile A/B capture, drain and restart, VCPB selection and reader behavior. Import-only asammdf and Source names were installed in this test process because the pinned package is absent; no MDF APIs were called."
+    },
+    {
+      "status": "PASS_FOCUSED_HOST",
+      "tested_revision": "c35768890380e4236af83b38c760b4ebbb82e021",
+      "command": "PYTHONPATH=.:tests/engineering python - (unittest suite: AuthoredMultiTaskTest.test_failed_child_group_prevents_complete_parent_status, test_profile_b_binary_layout_matches_existing_writer_for_every_scalar_type, test_authored_periodic_schedule_does_not_backfill_delayed_cycles, test_authored_profile_b_uses_three_native_producers_and_independent_group_pools, test_native_publication_admission_is_per_producer, test_native_publication_bridge_preserves_additional_task_identity, test_logical_500_microsecond_releases_and_coincident_publications)",
+      "result": "7 tests passed in 14.682 s. Native producer/task identities, multi-group capacity and binary Profile B compatibility were exercised; no MDF API was called."
+    },
+    {
+      "status": "PASS",
+      "tested_revision": "c35768890380e4236af83b38c760b4ebbb82e021",
+      "command": "python validate_plan.py",
+      "result": "Plan structure and dependency DAG validation passed."
+    },
+    {
+      "status": "PASS",
+      "tested_revision": "c35768890380e4236af83b38c760b4ebbb82e021",
+      "command": "python ci/check_policy.py",
+      "result": "Policy and regression specification checks passed."
+    },
+    {
+      "status": "PARTIAL_ENVIRONMENT",
+      "tested_revision": "c35768890380e4236af83b38c760b4ebbb82e021",
+      "command": "python ci/check_structured_calibration_spec.py",
+      "result": "11 numeric vectors and 31 acceptance-to-test references passed; Rust layout probe could not run because rustc is unavailable."
+    },
+    {
+      "status": "PASS",
+      "tested_revision": "c35768890380e4236af83b38c760b4ebbb82e021",
+      "command": "python -m py_compile engineering/network/host.py tests/sil/authored_capacity.py engineering/cli/__main__.py; git diff --check",
+      "result": "Python compilation and whitespace/diff validation passed."
+    }
+  ],
+  "performance_characterization": {
+    "status": "HOST_CHARACTERIZATION_ONLY",
+    "configuration": "Existing actual authored application: nominal 500 Hz producer; owner-managed 500 us Profile B capture; short observation plus deliberate 30 ms SIGSTOP delay.",
+    "observation": "Native release and Capture progression continued without Python per-release calls. A deliberate owner delay appeared in missed owner deadlines and maximum dispatch lateness; Capture timestamps remained monotonic and Profile B retained source provenance. The focused run is not a sustained capacity or physical timing qualification.",
+    "measurement_scope": "Owner timing and Profile B rates are observable and distinguish scheduled capture attempts, accepted rows, fresh values and distinct source commits. No MDF-001/002 throughput measurement was made.",
+    "measured_sample": {
+      "wall_elapsed_ns": 337868906,
+      "owner_elapsed_ns": 339970859,
+      "executed_owner_ticks": 155,
+      "deliberately_induced_missed_owner_deadlines": 14,
+      "maximum_dispatch_lateness_ns": 29894144,
+      "profile_b_interval_ns": 500000,
+      "profile_b_scheduled_captures": 301,
+      "profile_b_accepted_rows": 299,
+      "profile_b_fresh_values": 75,
+      "profile_b_distinct_source_commits": 75,
+      "profile_b_missed_acquisition_intervals": 0,
+      "profile_b_unavailable_rows": 2,
+      "profile_b_transport_losses": 0,
+      "profile_b_pool_bytes": 592,
+      "profile_b_pool_high_water_blocks": 2,
+      "interpretation": "Actual short Linux Host observation with intentional process stop/resume fault injection. It verifies explicit miss/lateness reporting and source provenance; it is not a steady-state rate guarantee or target timing result."
+    }
+  },
+  "capacity_qualification": {
+    "MDF-001": {
+      "status": "NOT_RUN",
+      "required": "32768 channels x 1 Hz x 60 s = 1966080 user samples plus mandatory streams",
+      "reason": "Pinned native writer/readback tools are unavailable and only about 11.6 MB disposable workspace capacity is available."
+    },
+    "MDF-002": {
+      "status": "NOT_RUN",
+      "required": "1024 channels x 2 kHz x 60 s = 122880000 user samples plus mandatory streams",
+      "reason": "Pinned native writer/readback tools are unavailable and only about 11.6 MB disposable workspace capacity is available."
+    },
+    "raw_can_companion": "NOT_OFFERED; current runner deliberately retains mandatory-stream FAIL rather than inventing a workload or inferring one from captured rows.",
+    "reproducible_commands_when_provisioned": [
+      "PYTHONPATH=. python tests/sil/authored_capacity.py MDF-001 --out <new-output-dir> --native-writer <pinned-native-writer> --native-can-writer <pinned-native-can-writer> --owner-profile autonomous",
+      "PYTHONPATH=. python tests/sil/authored_capacity.py MDF-002 --out <new-output-dir> --native-writer <pinned-native-writer> --native-can-writer <pinned-native-can-writer> --owner-profile autonomous"
+    ],
+    "prerequisites": "Pinned native MDF writers, pinned mdfreader/asammdf environment, sufficient disposable output storage, and the admitted approved Raw CAN companion stimulus. Without the companion stimulus, the runner will not report mandatory-stream acceptance."
+  },
+  "qualification": {
+    "Q2": "PARTIAL_FOCUSED_HOST_FUNCTIONAL_PASS",
+    "Q3": "NOT_RUN",
+    "Q4": "NOT_RUN",
+    "native_mdf_independent_readback": "NOT_RUN",
+    "physical_arm_rt_wcET_can_storage": "OPEN",
+    "work_packages": {
+      "WP1.07": "HOST_PARTIAL",
+      "WP3.02": "HOST_PARTIAL",
+      "WP3.04": "HOST_PARTIAL",
+      "WP5.03": "HOST_PARTIAL",
+      "WP5.08": "HOST_PARTIAL"
+    }
+  },
+  "limitations": [
+    "The existing capacity runner has an autonomous owner profile but no approved Raw CAN workload injector; mandatory Raw CAN acceptance stays FAIL until that existing test profile is wired in.",
+    "NativeSession/MDF readback and sustained Profile A/B/Raw CAN/System Core/CAL-D integration were not executed.",
+    "No Q3/Q4, full MDF-001/002, physical RT/WCET, ARM, physical CAN or storage qualification is claimed."
+  ]
+}
