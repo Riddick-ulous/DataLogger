@@ -412,7 +412,8 @@ class HostClient:
 
     def _stop_group(self, group, *, invalidated=False):
         session, token, _ = self.record_groups.pop(group)
-        if self.native_recording is not None and session.parent_session_id == str(self.native_recording.session_id):
+        parent_id = getattr(self.native_recording, 'session_id', None)
+        if parent_id is not None and getattr(session, 'parent_session_id', None) == str(parent_id):
             session.parent_event_end_index = self.native_recording.calibration_event_count
             session._persist_context()
         try:
@@ -432,9 +433,10 @@ class HostClient:
     def stop_recording(self, *, invalidated=False):
         if self.native_recording is not None:
             native = self.native_recording
+            parent_id = getattr(native, 'session_id', None)
             for group in tuple(self.record_groups):
                 session = self.record_groups[group][0]
-                if session.parent_session_id == str(native.session_id):
+                if parent_id is not None and getattr(session, 'parent_session_id', None) == str(parent_id):
                     session.parent_event_end_index = native.calibration_event_count
                     session._persist_context()
             self.native_recording = None
