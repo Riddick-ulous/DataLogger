@@ -34,7 +34,8 @@ from services.session.transfer import release, transfer
 
 READS = frozenset({"catalog", "status", "history", "parameter", "record-status", "stim-status"})
 WRITES = frozenset({"calibration-reconcile", "calibration-patch", "cell", "scalar", "calibration-rollback", "validate", "prepare", "activate", "abort", "outcome",
-                    "record-start", "record-stop", "record-trigger", "record-release", "stim-start", "stim-stop"})
+                    "record-start", "record-add-group", "record-stop-group", "record-renew",
+                    "record-stop", "record-trigger", "record-release", "stim-start", "stim-stop"})
 LIMIT = 64 * 1024
 LEASE_NS = 60_000_000_000
 MAX_INLINE_CDF = 24 * 1024
@@ -435,10 +436,12 @@ class HostService:
             allowed = {'command', 'name', 'backend'} | (native_options if backend == 'native' else python_options)
             if backend not in ('python', 'native') or set(request) - allowed:
                 raise ValueError('record-start contains unknown or incompatible options')
-            if backend == 'native' and (request.get('profile', 'A') != 'A' or
-                                        request.get('periodic', False) is not False or
-                                        request.get('phase_ns', 0) != 0):
-                raise ValueError('authored native recording requires coherent Profile A')
+            if backend == 'native':
+                profile, periodic = request.get('profile', 'A'), request.get('periodic', False)
+                phase = request.get('phase_ns', 0)
+                if not ((profile == 'A' and periodic is False and phase == 0) or
+                        (profile == 'B' and periodic is True)):
+                    raise ValueError('native recording requires coherent Profile A or periodic Profile B')
             path = self.root / "recordings" / name
             if path.exists() or path.is_symlink():
                 raise ValueError("recording name already exists")
@@ -447,6 +450,33 @@ class HostService:
                        **{key: request[key] for key in options if key in request}}
             if backend == 'native':
                 request.setdefault('profile', 'A')
+        elif command == 'record-add-group':
+            session._check('record', 'capture')
+            group = request.get('group')
+            native_options = {'objects', 'interval_ns', 'phase_ns', 'fifo_bytes', 'block_count',
+                              'segment_rows', 'event_capacity', 'lease_ns'}
+            if (type(group) is not int or not 1 <= group <= 3 or
+                    set(request) - ({'command', 'group'} | native_options)):
+                raise ValueError('invalid native recording group request')
+            options = {key: request[key] for key in native_options if key in request}
+            options.update(profile='B', periodic=True)
+            return host.call('record-add-group', {'group': group, **options},
+                             now=self.command_clock(), engineering=session)
+        elif command == 'record-stop-group':
+            session._check('record', 'capture')
+            group = request.get('group')
+            if type(group) is not int or not 1 <= group <= 3 or set(request) - {'command', 'group'}:
+                raise ValueError('invalid native recording group stop request')
+            return host.call(command, {'group': group}, now=self.command_clock(), engineering=session)
+        elif command == 'record-renew':
+            session._check('record', 'capture')
+            allowed = {'command', 'lease_ns', 'group'}
+            group = request.get('group')
+            if set(request) - allowed or ('group' in request and
+                    (type(group) is not int or not 1 <= group <= 3)):
+                raise ValueError('invalid native recording renewal request')
+            return host.call(command, {'lease_ns': request.get('lease_ns'), 'group': group},
+                             now=self.command_clock(), engineering=session)
         if command in {'calibration-patch', 'cell', 'scalar', 'calibration-rollback'}:
             context = self.calibration_context()
             identity = str(UUID(transaction))

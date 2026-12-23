@@ -4,6 +4,7 @@ import json
 import os
 from struct import pack
 import subprocess
+from time import monotonic, sleep
 from uuid import UUID, uuid4, uuid5
 
 from core.diagnostics.events import CoreEvent, RECORD
@@ -22,11 +23,15 @@ def raw_can_failed(result):
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None, parent_session_id=None):
         self.bank = bank
         self.group = group
         self.authored_task = authored_task
+        self.parent_session_id = str(parent_session_id) if parent_session_id else None
+        self.session_global = group == 0
+        self.authored_group = False
         self.authored_bindings = None
+        self.authored_contexts = ()
         if authored_task is not None:
             actual_task, self.authored_bindings = bank.capture_task_for(handles)
             if actual_task != authored_task or profile != "A" or periodic:
@@ -35,6 +40,13 @@ class NativeSession:
             if owner["boot"] != boot:
                 raise ValueError("authored Capture owner boot changed during admission")
             owner_generation = owner["generation"]
+        elif periodic and profile == "B" and hasattr(bank, "capture_group_for"):
+            self.authored_bindings, self.authored_contexts = bank.capture_group_for(handles)
+            owner = bank.core_counters()
+            if owner["boot"] != boot:
+                raise ValueError("authored Profile B owner boot changed during admission")
+            owner_generation = owner["generation"]
+            self.authored_group = True
         else:
             owner_generation = 3
         self.fifo_bytes = fifo_bytes
@@ -55,6 +67,12 @@ class NativeSession:
         self.period_ns = interval if periodic else 0
         self.next_sample_ns = now + phase_ns
         self.missed_samples = 0
+        self.rejected_samples = 0
+        self.selected_channels = len(handles)
+        candidate_period = interval if periodic else (
+            bank.task_period_ns(authored_task) if authored_task is not None else max(1, interval))
+        self.reserved_rate = ((len(handles) * 1_000_000_000 + candidate_period - 1) // candidate_period
+                              if candidate_period else 0)
         self.max_dispatch_late_ns = 0
         self.unavailable_samples = 0
         self.last_schedule_ns = None
@@ -66,25 +84,39 @@ class NativeSession:
         self.event_exhausted = False
         self.encoder = CalibrationEvents(UUID(hex=boot), UUID(int=4), UUID(int=5),
                                          generation=owner_generation,
-                                         domain=1 if authored_task is not None else 10,
+                                         domain=1 if authored_task is not None or self.authored_group else 10,
                                          node=1, core=0)
         plan = compile_group(bank.catalog, handles, profile=profile)
         if not block_count and plan.record_bytes > min(fifo_bytes, 4096):
             raise ValueError("native recording row exceeds atomic FIFO write capacity")
         objects = [bank.catalog.resolve(handle)["object_id"] for handle in handles]
         slots = " ".join(str(bank.record_outputs[identity]) for identity in objects)
-        task_core = bank.capture_core_for(authored_task) if authored_task is not None else 0
+        task_core = (bank.capture_core_for(authored_task) if authored_task is not None else
+                     bank.capture_core_for(self.authored_contexts[0]['task']) if self.authored_group else 0)
         self.owner_identity = (boot, owner_generation)
         self.context = {"boot": boot, "generation": owner_generation,
                         "recording_session_id": str(self.session_id),
-                        "node": 1, "domain": 1 if authored_task is not None else 10,
+                        "parent_recording_session_id": self.parent_session_id,
+                        "node": 1, "domain": 1 if authored_task is not None or self.authored_group else 10,
                         "core": task_core, "task": authored_task or 9, "epoch": 0, "id": 1,
                         "catalog": plan.catalog_sha256, "interval_ns": interval,
                         "objects": objects, "profile": profile,
                         "capture_phase_ns": self.next_sample_ns if periodic else None}
-        self.contexts = [self.context, dict(self.context, id=2, core=1, task=10)]
-        self.source_context = (self.contexts[1] if profile == "A" and
-                               bank.catalog.resolve(handles[0])["owner"] == "Task10" else self.context)
+        if self.authored_group:
+            objects_by_context = {entry["id"]: [] for entry in self.authored_contexts}
+            for handle, (_, _, _, context_id) in zip(handles, self.authored_bindings, strict=True):
+                objects_by_context[context_id].append(bank.catalog.resolve(handle)["object_id"])
+            self.contexts = [dict(context, recording_session_id=str(self.session_id),
+                                  parent_recording_session_id=self.parent_session_id,
+                                  catalog=plan.catalog_sha256, interval_ns=interval,
+                                  profile=profile, capture_phase_ns=self.next_sample_ns,
+                                  objects=objects_by_context[context["id"]])
+                             for context in self.authored_contexts]
+            self.source_context = self.contexts[0]
+        else:
+            self.contexts = [self.context, dict(self.context, id=2, core=1, task=10)]
+            self.source_context = (self.contexts[1] if profile == "A" and
+                                   bank.catalog.resolve(handles[0])["owner"] == "Task10" else self.context)
         path.mkdir()
         self.segments = NativeSegments(path)
         self.segment_rows = segment_rows
@@ -109,11 +141,18 @@ class NativeSession:
                     self.references[active.identity] = 1
                     persist(path / f"dataset-{active.identity}.json", active.serialized)
                     self._persist_context()
+                elif self.authored_group:
+                    bank.capture_group_start(group, fifo, interval, phase_ns, fifo_bytes,
+                                             block_count or 32, self.authored_bindings,
+                                             self.authored_contexts)
+                    opened = True
+                    self.add_dataset(active)
                 else:
                     self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {0 if periodic else interval} {fifo_bytes} {int(profile == 'A')} {int(periodic)} {block_count} {len(handles)} {slots}", "record 1")
                     self.add_dataset(active)
                 opened = True
-                self._events([self.encoder.checkpoint(now, active.identity)])
+                if self.session_global:
+                    self._events([self.encoder.checkpoint(now, active.identity)])
             except BaseException:
                 if opened:
                     self._command("14")
@@ -151,6 +190,22 @@ class NativeSession:
                 self.bank.capture_revision(self.authored_task, digest)
                 return ["1"]
             raise RuntimeError("Unsupported authored direct-capture control command")
+        if self.authored_group:
+            if command == "13":
+                status = self.bank.capture_group_status(self.group)
+            elif command == "14":
+                status = self.bank.capture_group_status(self.group, stop=True)
+            elif command.startswith("15 "):
+                self.bank.capture_group_revision(self.group, command.split(" ", 1)[1])
+                return ["1"]
+            elif command.startswith("21 "):
+                result = self.bank.capture_group_sample(self.group, int(command.split(" ", 1)[1]))
+                return ["sampled", str(result)]
+            else:
+                raise RuntimeError("Unsupported authored Profile B group control command")
+            return list(map(str, (int(status["accepted"]), int(status["lost"]), 0,
+                                  int(status["pool_bytes"]), int(status["high_water"]),
+                                  int(status["pool_bytes"]))))
         action, _, args = command.partition(" ")
         self.bank.send(f"{action} {self.group} {args}".rstrip())
         reply = self.bank.reply()
@@ -167,6 +222,8 @@ class NativeSession:
         persist(self.path / f"dataset-{digest}.json", dataset.serialized)
         if self.authored_task is not None:
             self.bank.capture_revision(self.authored_task, digest)
+        elif self.authored_group:
+            self.bank.capture_group_revision(self.group, digest)
         else:
             self._command(f"15 {digest}", "record 1")
         self.references[digest] = len(self.references) + 1
@@ -212,12 +269,32 @@ class NativeSession:
             raise ValueError("mandatory calibration event reservation exhausted")
 
     def transition(self, entry):
-        self._events(self.encoder.transition(entry))
+        if self.session_global:
+            self._events(self.encoder.transition(entry))
 
     def stats(self, close=False):
-        accepted, lost, pending, capacity, peak, pool_bytes = map(int, self._command("14" if close else "13"))
+        transport_failed = False
+        if self.authored_group:
+            native = self.bank.capture_group_status(self.group, stop=close)
+            if close:
+                # The native dispatch strand detaches immediately. Its bounded
+                # drain worker is reaped by subsequent control requests, so
+                # poll the status boundary before waiting for FIFO EOF.
+                deadline = monotonic() + 3.5
+                while not native['drained'] and monotonic() < deadline:
+                    sleep(0.001)
+                    native = self.bank.capture_group_status(self.group)
+                if not native['drained']:
+                    native['failed'] = True
+            accepted, lost = native["accepted"], native["lost"]
+            pending, capacity = 0, native["pool_bytes"]
+            peak, pool_bytes = native["high_water"], native["pool_bytes"]
+            transport_failed = native["failed"]
+        else:
+            accepted, lost, pending, capacity, peak, pool_bytes = map(int, self._command("14" if close else "13"))
         return {"values": accepted, "lost": lost, "queue_pending_bytes": pending, "queue_capacity_bytes": capacity,
-                "block_high_water": peak, "block_pool_bytes": pool_bytes}
+                "block_high_water": peak, "block_pool_bytes": pool_bytes,
+                "transport_failed": transport_failed}
 
     def publish_ready(self):
         if self.can:
@@ -239,6 +316,8 @@ class NativeSession:
         return number
 
     def _logging_transition(self, now, old, new):
+        if not self.session_global:
+            return
         # This host recorder emits exactly two transitions. These use their
         # own critical capacity, independently of CAL-D and the user FIFO.
         event = CoreEvent(1, 18, 1, self.context["generation"], 0, now, 1 if old == 0 else 2,
@@ -304,6 +383,8 @@ class NativeSession:
         outcome = self._command(f"21 {now}")
         if outcome == ["sampled", "0"]:
             self.unavailable_samples += 1
+        elif outcome == ["sampled", "2"]:
+            self.rejected_samples += 1
         elif outcome != ["sampled", "1"]:
             raise RuntimeError("native periodic sampling failed")
 
@@ -312,7 +393,8 @@ class NativeSession:
             stats = self.stats()
             stats["committed_bytes"] = sum(path.stat().st_size for path in self.segments.committed.values())
             self.core.sample(now, self.bank, stats,
-                             expected_owner=self.owner_identity if self.authored_task is not None else None)
+                             expected_owner=(self.owner_identity if
+                                             self.authored_task is not None or self.authored_group else None))
 
     def close(self, *, now_ns, invalidated=False):
         try:
@@ -324,6 +406,7 @@ class NativeSession:
             if self.period_ns:
                 self.status.update(missed_acquisition_intervals=self.missed_samples,
                                    unavailable_acquisition_intervals=self.unavailable_samples,
+                                   transport_rejected_acquisition_intervals=self.rejected_samples,
                                    last_scheduled_ns=self.last_schedule_ns,
                                    last_capture_attempt_ns=self.last_capture_ns,
                                    max_dispatch_late_ns=self.max_dispatch_late_ns)
@@ -357,21 +440,24 @@ class NativeSession:
                 except (OSError, subprocess.SubprocessError) as error:
                     self.status["system_core_writer_error"] = str(error)
             try:
-                if not self.online_events:
+                if self.session_global and not self.online_events:
                     self._finalize_events()
             except (OSError, subprocess.SubprocessError) as error:
                 self.status["mandatory_writer_error"] = str(error)
             try:
-                if not self.online_events:
+                if self.session_global and not self.online_events:
                     self.lifecycle_sha256 = self._write_events("logging-events", self.lifecycle_events)
                 self._persist_context()
             except (OSError, subprocess.SubprocessError) as error:
                 self.status["lifecycle_writer_error"] = str(error)
             self.status["mandatory_streams"] = {
-                "system_core": "CONNECTED" if self.core else "UNAVAILABLE",
-                "calibration_events": "CONNECTED" if self.online_events or self.event_file_sha256 else "UNAVAILABLE",
-                "lifecycle_events": "CONNECTED" if self.online_events or self.lifecycle_sha256 else "UNAVAILABLE",
-                "raw_can": "CONNECTED" if self.can is not None else "NOT_ADMITTED",
+                "system_core": ("CONNECTED" if self.core else "OWNED_BY_PARENT" if not self.session_global else "UNAVAILABLE"),
+                "calibration_events": ("CONNECTED" if self.online_events or self.event_file_sha256 else
+                                       "OWNED_BY_PARENT" if not self.session_global else "UNAVAILABLE"),
+                "lifecycle_events": ("CONNECTED" if self.online_events or self.lifecycle_sha256 else
+                                     "OWNED_BY_PARENT" if not self.session_global else "UNAVAILABLE"),
+                "raw_can": ("CONNECTED" if self.can is not None else
+                            "OWNED_BY_PARENT" if not self.session_global else "NOT_ADMITTED"),
             }
             self.status["calibration_event_count"] = len(self.events)
             self.status["lifecycle_event_count"] = len(self.lifecycle_events)
@@ -381,7 +467,8 @@ class NativeSession:
                 self.status["mandatory_event_reservation_exhausted"] = True
             can_failed = raw_can_failed(self.can_result)
             direct_missing_core = self.authored_task is not None and not self.core
-            if (self.event_errors or can_failed or (self.core and self.core.lost) or rc or self.status["lost"] or invalidated or self.event_exhausted or
+            if (self.event_errors or can_failed or (self.core and self.core.lost) or rc or self.status["lost"] or
+                    self.status.get("transport_failed") or invalidated or self.event_exhausted or
                     any(key in self.status for key in ("mandatory_writer_error", "system_core_writer_error",
                                                        "lifecycle_writer_error"))):
                 self.status["status"] = "INCOMPLETE"

@@ -125,14 +125,55 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     self.assertEqual(forwarded['backend'], 'native')
                     self.assertEqual(forwarded['path'], str(root / 'service' / 'recordings' / 'safe-run'))
                     self.assertEqual(forwarded['objects'], [object_id])
+                    with patch.object(host, 'call', return_value={'status': 'OPEN', 'backend': 'native'}) as call:
+                        service.dispatch(session, None, 'record-start', {
+                            'command': 'record-start', 'name': 'periodic-safe', 'backend': 'native',
+                            'profile': 'B', 'periodic': True, 'interval_ns': 40_000_000,
+                            'phase_ns': 5_000_000, 'objects': [object_id], 'block_count': 4})
+                    forwarded = call.call_args.args[1]
+                    self.assertEqual((forwarded['profile'], forwarded['periodic'], forwarded['interval_ns']),
+                                     ('B', True, 40_000_000))
+                    self.assertEqual(forwarded['phase_ns'], 5_000_000)
                     with self.assertRaisesRegex(ValueError, 'unknown or incompatible'):
                         service.dispatch(session, None, 'record-start', {
                             'command': 'record-start', 'name': 'unsafe', 'backend': 'native', 'objects': [],
                             'path': '/tmp/escape'})
-                    with self.assertRaisesRegex(ValueError, 'Profile A'):
+                    with self.assertRaisesRegex(ValueError, 'periodic Profile B'):
                         service.dispatch(session, None, 'record-start', {
                             'command': 'record-start', 'name': 'periodic', 'backend': 'native', 'objects': [],
                             'profile': 'B'})
+                    with patch.object(host, 'call', return_value={'status': 'OPEN', 'group': 1}) as call:
+                        service.dispatch(session, None, 'record-add-group', {
+                            'command': 'record-add-group', 'group': 1, 'objects': [object_id],
+                            'interval_ns': 100_000_000, 'phase_ns': 25_000_000, 'block_count': 4})
+                    forwarded = call.call_args.args[1]
+                    self.assertEqual(forwarded['group'], 1)
+                    self.assertEqual((forwarded['profile'], forwarded['periodic']), ('B', True))
+                    with patch.object(host, 'call', return_value={'status': 'COMPLETE', 'group': 1}) as call:
+                        service.dispatch(session, None, 'record-stop-group', {
+                            'command': 'record-stop-group', 'group': 1})
+                    self.assertEqual(call.call_args.args[1], {'group': 1})
+                    with patch.object(host, 'call', return_value={'expires_ns': 123}) as call:
+                        service.dispatch(session, None, 'record-renew', {
+                            'command': 'record-renew', 'group': 1, 'lease_ns': 100_000_000})
+                    self.assertEqual(call.call_args.args[1], {'lease_ns': 100_000_000, 'group': 1})
+                    with self.assertRaisesRegex(ValueError, 'invalid native recording group'):
+                        service.dispatch(session, None, 'record-add-group', {
+                            'command': 'record-add-group', 'group': 4, 'objects': [object_id],
+                            'interval_ns': 100_000_000})
+                    with self.assertRaisesRegex(ValueError, 'invalid native recording group stop'):
+                        service.dispatch(session, None, 'record-stop-group', {
+                            'command': 'record-stop-group', 'group': 4})
+                    with self.assertRaisesRegex(ValueError, 'invalid native recording renewal'):
+                        service.dispatch(session, None, 'record-renew', {
+                            'command': 'record-renew', 'group': 4, 'lease_ns': 100_000_000})
+                    reader = EngineeringSession('reader', calibration=host.service, authorize=service.authorize)
+                    try:
+                        with self.assertRaises(PermissionError):
+                            service.dispatch(reader, None, 'record-stop-group', {
+                                'command': 'record-stop-group', 'group': 1})
+                    finally:
+                        reader.close()
                 finally:
                     session.close()
 

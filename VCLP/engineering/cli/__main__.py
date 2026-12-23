@@ -228,23 +228,39 @@ class HostClient:
             fifo_bytes = args.get("fifo_bytes", 4096)
             if type(fifo_bytes) is not int or fifo_bytes not in (4096, 8192, 16384, 32768, 65536):
                 raise ValueError("invalid native measurement FIFO size")
-            block_count = args.get("block_count", 32 if len(selection) > 64 else 0)
+            profile = args.get("profile", "B")
+            periodic = args.get("periodic", False)
+            authored_group = (profile == "B" and periodic and hasattr(self.bank, "capture_group_for"))
+            default_blocks = 32 if len(selection) > 64 or authored_group else 0
+            block_count = args.get("block_count", default_blocks)
             if type(block_count) is not int or not 0 <= block_count <= 64:
                 raise ValueError("invalid native block pool depth")
+            if authored_group and not block_count:
+                raise ValueError("Authored periodic Profile B requires its admitted bounded block pool")
             interval = args.get("interval_ns", 0)
-            periodic = args.get("periodic", False)
             phase = args.get("phase_ns", 0)
             authored_task = None
-            if hasattr(self.bank, "capture_task_for"):
-                if args.get("profile", "B") != "A" or periodic:
-                    raise ValueError("Authored direct Capture currently requires a coherent task group")
-                authored_task, _ = self.bank.capture_task_for(handles)
             if (type(periodic) is not bool or type(phase) is not int or
-                    periodic and (args.get("profile", "B") != "B" or type(interval) is not int or
+                    profile not in ("A", "B") or
+                    periodic and (profile != "B" or type(interval) is not int or
                                   not 1_000_000 <= interval <= 10**12 or not 0 <= phase < interval) or
-                    not periodic and phase):
+                    not periodic and (phase or profile == "B" and hasattr(self.bank, "capture_group_for"))):
                 raise ValueError("invalid native periodic schedule")
-            online_events = args.get("online_events", self.native_recording.online_events if group else False)
+            if hasattr(self.bank, "capture_group_for"):
+                if profile == "A" and not periodic:
+                    authored_task, _ = self.bank.capture_task_for(handles)
+                elif profile == "B" and periodic:
+                    # Full Catalog/task ownership is resolved before leases or
+                    # a writer are opened. NativeSession repeats the same check
+                    # at its construction boundary.
+                    self.bank.capture_group_for(handles)
+                else:
+                    raise ValueError("Authored native recording requires coherent Profile A or periodic Profile B")
+            if group and (profile != "B" or not periodic):
+                raise ValueError("Additional authored recording groups require periodic Profile B")
+            if group and args.get("online_events", False):
+                raise ValueError("CAL-D and lifecycle event streams are owned by the primary recording group")
+            online_events = False if group else args.get("online_events", False)
             if type(online_events) is not bool:
                 raise ValueError("invalid online event admission")
             event_capacity = args.get("event_capacity", 256)
@@ -253,11 +269,24 @@ class HostClient:
             segment_rows = args.get("segment_rows", 0)
             if type(segment_rows) is not int or not 0 <= segment_rows <= 1_000_000:
                 raise ValueError("invalid native segment row count")
+            if hasattr(self.bank, "logging_limits") and (
+                    authored_task is not None or (periodic and profile == "B" and
+                                                  hasattr(self.bank, "capture_group_for"))):
+                candidate_period = (interval if periodic else self.bank.task_period_ns(authored_task))
+                candidate_rate = (len(handles) * 1_000_000_000 + candidate_period - 1) // candidate_period
+                active_sessions = list(self._active_recordings())
+                reserved_channels = sum(session.selected_channels for session in active_sessions)
+                reserved_rate = sum(session.reserved_rate for session in active_sessions)
+                limits = self.bank.logging_limits
+                if (reserved_channels + len(handles) > limits['channel_limit'] or
+                        reserved_rate + candidate_rate > limits['rate_limit']):
+                    raise ValueError('Aggregate native recording rate/channel admission rejected')
             lease = args.get("lease_ns", (1 << 64) - 1 - self.tick)
             token = self.acquisition.open(eng.principal, expires_ns=self._recording_deadline(lease),
                                           now_ns=self.tick)
             try:
-                if authored_task is not None:
+                if authored_task is not None or (periodic and profile == "B" and
+                                                  hasattr(self.bank, "capture_group_for")):
                     # The native commit path has one admitted group endpoint;
                     # reserving an idle Python queue cell per signal would
                     # both waste memory and reintroduce per-value Python work.
@@ -272,7 +301,9 @@ class HostClient:
                                                       self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase, group=group, diagnostics=diagnostics, block_count=block_count,
                                                       diagnostic_segment_rows=diagnostic_segment_rows,
                                                       can_segment_rows=can_segment_rows, online_events=online_events,
-                                                      authored_task=authored_task)
+                                                      authored_task=authored_task,
+                                                      parent_session_id=(self.native_recording.session_id
+                                                                         if group and self.native_recording else None))
             except BaseException:
                 self.acquisition.close(token)
                 raise
@@ -409,6 +440,8 @@ class HostClient:
                 self.recorder = None
             if self.closed_groups:
                 self.closed_recording = dict(self.closed_recording, groups=self.closed_groups)
+                if any(value.get("status") != "COMPLETE" for value in self.closed_groups.values()):
+                    self.closed_recording["status"] = "INCOMPLETE"
             return self.closed_recording
         if self.writer is None:
             return self.closed_recording or {"status": "IDLE"}
@@ -425,16 +458,18 @@ class HostClient:
     def _expire_native_recording(self):
         if self.native_recording:
             native = self.native_recording
-            generation = 1 if native.authored_task is not None else 3
-            sources = ((self.record_source,) if native.authored_task is not None
+            native_authored = native.authored_task is not None or native.authored_group
+            generation = 1 if native_authored else 3
+            sources = ((self.record_source,) if native_authored
                        else self.active_record_sources)
             if not all(self.acquisition.admitted(self.recorder, route, (self.boot, generation), now_ns=self.tick)
                        for route in sources):
                 self.stop_recording(invalidated=True)
 
         for group, (session, token, routes) in tuple(self.record_groups.items()):
-            generation = 1 if session.authored_task is not None else 3
-            sources = ((self.record_source,) if session.authored_task is not None else routes)
+            native_authored = session.authored_task is not None or session.authored_group
+            generation = 1 if native_authored else 3
+            sources = ((self.record_source,) if native_authored else routes)
             if not all(self.acquisition.admitted(token, route, (self.boot, generation), now_ns=self.tick)
                        for route in sources):
                 self._stop_group(group, invalidated=True)
@@ -681,16 +716,25 @@ class HostClient:
             return self.start_recording(self.native_recording.path / f"group-{group}", args, group=group, engineering=eng)
         if cmd == "record-stop-group":
             eng._check("record", "capture")
+            if type(args.get("group")) is not int or args["group"] not in self.record_groups:
+                raise ValueError("native recording group is not active")
             return self._stop_group(args["group"])
         if cmd == "record-stop":
             eng._check("record", "capture")
             return self.stop_recording()
         if cmd == "record-renew":
             eng._check("record", "capture")
-            if self.native_recording is None:
-                raise ValueError("no open native recording lease")
             deadline = self._recording_deadline(args["lease_ns"])
-            self.acquisition.renew(self.recorder, expires_ns=deadline, now_ns=self.tick)
+            group = args.get("group")
+            if group is None:
+                if self.native_recording is None:
+                    raise ValueError("no open native recording lease")
+                token = self.recorder
+            else:
+                if type(group) is not int or group not in self.record_groups:
+                    raise ValueError("native recording group lease is not active")
+                token = self.record_groups[group][1]
+            self.acquisition.renew(token, expires_ns=deadline, now_ns=self.tick)
             return {"expires_ns": deadline}
         if cmd in {"record-trigger", "record-release"}:
             eng._check("record", "capture")
@@ -709,10 +753,16 @@ class HostClient:
                 for session in self._active_recordings():
                     session.publish_ready()
                 primary = self.native_recording
-                failed = primary.event_exhausted or primary.event_errors or (primary.can and primary.can.failed())
+                group_status = {group: session.stats()
+                                for group, (session, _, _) in self.record_groups.items()}
+                failed_groups = {group: status for group, status in group_status.items()
+                                 if status["transport_failed"] or status["lost"]}
+                failed = (primary.event_exhausted or primary.event_errors or
+                          (primary.can and primary.can.failed()) or bool(failed_groups))
                 return {"status": "INCOMPLETE" if failed else "OPEN",
                         "backend": "native",
-                        "groups": {group: session.stats() for group, (session, _, _) in self.record_groups.items()},
+                        "groups": group_status,
+                        "failed_groups": failed_groups,
                         "committed_segments": len(self.native_recording.segments.committed),
                         **self.native_recording.stats()}
             if self.writer:
