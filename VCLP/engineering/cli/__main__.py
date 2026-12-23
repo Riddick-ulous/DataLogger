@@ -303,7 +303,10 @@ class HostClient:
                                                       can_segment_rows=can_segment_rows, online_events=online_events,
                                                       authored_task=authored_task,
                                                       parent_session_id=(self.native_recording.session_id
-                                                                         if group and self.native_recording else None))
+                                                                         if group and self.native_recording else None),
+                                                      parent_event_start_index=(
+                                                          self.native_recording.calibration_event_count
+                                                          if group and self.native_recording else 0))
             except BaseException:
                 self.acquisition.close(token)
                 raise
@@ -408,6 +411,9 @@ class HostClient:
 
     def _stop_group(self, group, *, invalidated=False):
         session, token, _ = self.record_groups.pop(group)
+        if self.native_recording is not None and session.parent_session_id == str(self.native_recording.session_id):
+            session.parent_event_end_index = self.native_recording.calibration_event_count
+            session._persist_context()
         try:
             status = session.close(now_ns=self.tick, invalidated=invalidated)
         finally:
@@ -424,7 +430,13 @@ class HostClient:
 
     def stop_recording(self, *, invalidated=False):
         if self.native_recording is not None:
-            native, self.native_recording = self.native_recording, None
+            native = self.native_recording
+            for group in tuple(self.record_groups):
+                session = self.record_groups[group][0]
+                if session.parent_session_id == str(native.session_id):
+                    session.parent_event_end_index = native.calibration_event_count
+                    session._persist_context()
+            self.native_recording = None
             for group in tuple(self.record_groups):
                 try:
                     self._stop_group(group, invalidated=invalidated)
@@ -849,7 +861,7 @@ class HostClient:
             if cmd == "activate" and self.native_recording:
                 target = eng._own(tx, "activate").target
                 for session in self._active_recordings():
-                    session.reserve_activation()
+                    session.reserve_activation(target)
                 for session in self._active_recordings():
                     session.add_dataset(target)
             if cmd == "activate":

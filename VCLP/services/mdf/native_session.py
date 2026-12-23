@@ -23,11 +23,13 @@ def raw_can_failed(result):
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None, parent_session_id=None):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None, parent_session_id=None, parent_event_start_index=0):
         self.bank = bank
         self.group = group
         self.authored_task = authored_task
         self.parent_session_id = str(parent_session_id) if parent_session_id else None
+        self.parent_event_start_index = parent_event_start_index
+        self.parent_event_end_index = None
         self.session_global = group == 0
         self.authored_group = False
         self.authored_bindings = None
@@ -36,12 +38,16 @@ class NativeSession:
             actual_task, self.authored_bindings = bank.capture_task_for(handles)
             if actual_task != authored_task or profile != "A" or periodic:
                 raise ValueError("Authored direct Capture requires one coherent publication group")
+            if bank.revision() != active.identity:
+                raise ValueError("authored native Dataset changed during recording admission")
             owner = bank.core_counters()
             if owner["boot"] != boot:
                 raise ValueError("authored Capture owner boot changed during admission")
             owner_generation = owner["generation"]
         elif periodic and profile == "B" and hasattr(bank, "capture_group_for"):
             self.authored_bindings, self.authored_contexts = bank.capture_group_for(handles)
+            if bank.revision() != active.identity:
+                raise ValueError("authored native Dataset changed during recording admission")
             owner = bank.core_counters()
             if owner["boot"] != boot:
                 raise ValueError("authored Profile B owner boot changed during admission")
@@ -80,6 +86,7 @@ class NativeSession:
         self.path = path
         self.references = {}
         self.events = []
+        self.calibration_event_count = 0
         self.event_capacity = event_capacity
         self.event_exhausted = False
         self.encoder = CalibrationEvents(UUID(hex=boot), UUID(int=4), UUID(int=5),
@@ -153,6 +160,13 @@ class NativeSession:
                 opened = True
                 if self.session_global:
                     self._events([self.encoder.checkpoint(now, active.identity)])
+                elif self.parent_session_id:
+                    # A child group's own immutable start anchor is not a
+                    # second CAL-D stream. Later history is resolved through
+                    # the verified parent segment plan and event artifacts.
+                    self.events = [{"time_ns": now,
+                                    "record_v1": self.encoder.checkpoint(now, active.identity).encode().hex()}]
+                    self._persist_context()
             except BaseException:
                 if opened:
                     self._command("14")
@@ -214,11 +228,10 @@ class NativeSession:
         return reply.split()[1:]
 
     def add_dataset(self, dataset):
+        self.validate_dataset_reference(dataset)
         digest = dataset.identity
         if digest in self.references:
             return
-        if len(self.references) >= 32 or hashlib.sha256(dataset.serialized).hexdigest() != digest:
-            raise ValueError("native recording revision admission failed")
         persist(self.path / f"dataset-{digest}.json", dataset.serialized)
         if self.authored_task is not None:
             self.bank.capture_revision(self.authored_task, digest)
@@ -229,11 +242,22 @@ class NativeSession:
         self.references[digest] = len(self.references) + 1
         self._persist_context()
 
+    def validate_dataset_reference(self, dataset):
+        """Check immutable artifact and native dictionary capacity without mutation."""
+        digest = dataset.identity
+        if (not isinstance(digest, str) or hashlib.sha256(dataset.serialized).hexdigest() != digest or
+                dataset.catalog_hash != self.context["catalog"]):
+            raise ValueError("native recording revision artifact or Catalog admission failed")
+        if digest not in self.references and len(self.references) >= 32:
+            raise ValueError("native recording revision dictionary capacity exhausted")
+        return digest
+
     def _persist_context(self):
-        persist(self.path / "capture-plan.json", json.dumps({
+        plan = {
             "source": self.source_context,
             "contexts": self.contexts, "revision_references": self.references,
             "calibration_events": self.events,
+            "calibration_event_count": self.calibration_event_count,
             "online_events": {
                 name: {"count": len(stream.committed), "prefix_sha256": manifest_prefix_hash(
                     json.loads((stream.root / "manifest.json").read_bytes())["segments"])}
@@ -245,12 +269,21 @@ class NativeSession:
             "raw_can": self.can_result,
             "system_core": self.core_result,
             "lookup_diagnostics": self.diagnostic_results,
-        }, sort_keys=True).encode())
+        }
+        if self.parent_session_id:
+            plan["parent_calibration_history"] = {
+                "recording_session_id": self.parent_session_id,
+                "segment": "segment_000000.mf4",
+                "event_start_index": self.parent_event_start_index,
+                "event_end_index": self.parent_event_end_index,
+            }
+        persist(self.path / "capture-plan.json", json.dumps(plan, sort_keys=True).encode())
 
     def _events(self, observations):
         # Control-plane events are independent of measurement delivery and
         # remain available even if there is no subsequent publication.
         batch = [{"time_ns": ns, "record_v1": event.encode().hex()} for ns, event in observations]
+        self.calibration_event_count += len(batch)
         if self.online_events:
             if len(batch) > self.event_capacity:
                 self.event_exhausted = True
@@ -260,7 +293,13 @@ class NativeSession:
             self.events.extend(batch)
         self._persist_context()
 
-    def reserve_activation(self):
+    def reserve_activation(self, dataset=None):
+        if dataset is not None:
+            self.validate_dataset_reference(dataset)
+        # Child groups refer to the parent's mandatory CAL-D stream; they
+        # reserve only their own immutable revision dictionary entries.
+        if not self.session_global:
+            return
         # Online writes drain one journal batch at a time. COMMIT needs
         # room for the audit record and its checkpoint in the same batch.
         needed = 2 if self.online_events else len(self.events) + 4
@@ -459,14 +498,14 @@ class NativeSession:
                 "raw_can": ("CONNECTED" if self.can is not None else
                             "OWNED_BY_PARENT" if not self.session_global else "NOT_ADMITTED"),
             }
-            self.status["calibration_event_count"] = len(self.events)
+            self.status["calibration_event_count"] = self.calibration_event_count
             self.status["lifecycle_event_count"] = len(self.lifecycle_events)
             if self.event_errors:
                 self.status["mandatory_stream_errors"] = self.event_errors
             if self.event_exhausted:
                 self.status["mandatory_event_reservation_exhausted"] = True
             can_failed = raw_can_failed(self.can_result)
-            direct_missing_core = self.authored_task is not None and not self.core
+            direct_missing_core = self.session_global and self.authored_task is not None and not self.core
             if (self.event_errors or can_failed or (self.core and self.core.lost) or rc or self.status["lost"] or
                     self.status.get("transport_failed") or invalidated or self.event_exhausted or
                     any(key in self.status for key in ("mandatory_writer_error", "system_core_writer_error",
@@ -486,7 +525,11 @@ class NativeSession:
                     manifest["plan_sha256"] = plan_hash
                     publish_manifest(self.path, manifest)
                 else:
-                    self.segments.publish(0, self.pending, plan_sha256=plan_hash)
+                    # Every completed group gets an immutable plan beside its
+                    # committed segment. Child calibration history resolves
+                    # the parent by session identity through this artifact.
+                    self.segments.publish(0, self.pending, plan_sha256=plan_hash,
+                                          segment_plan=(self.path / "capture-plan.json").read_bytes())
                 # The user data segment is independently committed even when
                 # an authored direct profile lacks a mandatory companion
                 # stream. Session status remains incomplete for that gap.

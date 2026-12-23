@@ -147,6 +147,26 @@ def run(binary, folder, can_writer=None, *, kill_can=False, interrupt_manifest=F
     assert len(scan_probe_session(root / "logging-events")["complete"]) == 2
     primary = Mdf(str(root / "segment_000000.mf4"))
     assert primary.get_channel_data("Commit").tolist() == [1, 2]
+    # Child groups carry their own immutable start anchor and resolve only the
+    # verified parent CAL-D interval covering that group's recording lifetime.
+    first_revisions, first_history = resolve_calibration(
+        root / "group-1", "segment_000000.mf4", catalog)
+    second_revisions, second_history = resolve_calibration(
+        root / "group-2", "segment_000000.mf4", catalog)
+    assert [identity for _, identity in first_history] == [initial, first_revisions[2].identity]
+    assert [identity for _, identity in second_history] == [initial, second_revisions[2].identity, initial]
+    parent_plan = root / "segment_000000.plan.json"
+    parent_plan_bytes = parent_plan.read_bytes()
+    parent_plan.write_bytes(parent_plan_bytes + b" ")
+    try:
+        try:
+            resolve_calibration(root / "group-1", "segment_000000.mf4", catalog)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("child calibration resolution accepted a corrupt parent plan")
+    finally:
+        parent_plan.write_bytes(parent_plan_bytes)
     first = Mdf(str(root / "group-1" / "segment_000000.mf4"))
     second = Mdf(str(root / "group-2" / "segment_000000.mf4"))
     assert first.get_channel_data("CaptureNs").tolist() == [4 + 10_000_000 * i for i in range(5)]

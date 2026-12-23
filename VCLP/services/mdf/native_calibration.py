@@ -8,6 +8,27 @@ from services.mdf.native_segments import manifest_prefix_hash
 from services.mdf.session_probe import scan_probe_session
 
 
+def _verified_calibration_events(root, plan):
+    events = list(plan["calibration_events"])
+    for kind, prefix in plan.get("online_events", {}).items():
+        if kind not in {"calibration-events", "logging-events"}:
+            raise ValueError("invalid native event stream name")
+        nested = root / kind
+        index = json.loads((nested / "manifest.json").read_bytes())
+        count = prefix["count"]
+        entries = index["segments"][:count]
+        if len(entries) != count or manifest_prefix_hash(entries) != prefix["prefix_sha256"]:
+            raise ValueError("unverified native event manifest prefix")
+        verified = scan_probe_session(nested, manifest={**index, "segments": entries})["complete"]
+        if len(verified) != count:
+            raise ValueError("unverified native event segment")
+        if kind == "calibration-events":
+            for name in verified:
+                event_plan = json.loads((nested / name.replace(".mf4", ".plan.json")).read_bytes())
+                events.extend(event_plan["events"])
+    return events
+
+
 def resolve_calibration(root, segment, catalog):
     manifest = json.loads((root / "manifest.json").read_bytes())
     if segment not in scan_probe_session(root, manifest=manifest)["complete"]:
@@ -88,23 +109,43 @@ def resolve_calibration(root, segment, catalog):
         if path.is_symlink() or not path.is_file():
             raise ValueError("missing native dataset artifact")
         references[reference] = Dataset.load(catalog, path.read_bytes(), identity)
-    events = list(plan["calibration_events"])
-    for kind, prefix in plan.get("online_events", {}).items():
-        if kind not in {"calibration-events", "logging-events"}:
-            raise ValueError("invalid native event stream name")
-        nested = root / kind
-        index = json.loads((nested / "manifest.json").read_bytes())
-        count = prefix["count"]
-        entries = index["segments"][:count]
-        if len(entries) != count or manifest_prefix_hash(entries) != prefix["prefix_sha256"]:
-            raise ValueError("unverified native event manifest prefix")
-        verified = scan_probe_session(nested, manifest={**index, "segments": entries})["complete"]
-        if len(verified) != count:
-            raise ValueError("unverified native event segment")
-        if kind == "calibration-events":
-            for name in verified:
-                event_plan = json.loads((nested / name.replace(".mf4", ".plan.json")).read_bytes())
-                events.extend(event_plan["events"])
+    events = _verified_calibration_events(root, plan)
+    parent = plan.get("parent_calibration_history")
+    if parent is not None:
+        # Child groups bind to a fixed sibling parent session and immutable
+        # parent segment plan. Never resolve history through mutable parent
+        # capture-plan.json or a caller-provided path.
+        parent_root = root.parent
+        if (parent.get("recording_session_id") != plan.get("parent_recording_session_id") or
+                parent.get("segment") != "segment_000000.mf4" or
+                type(parent.get("event_start_index")) is not int or parent["event_start_index"] < 0):
+            raise ValueError("invalid parent calibration history reference")
+        end = parent.get("event_end_index")
+        if type(end) is not int or end < parent["event_start_index"]:
+            raise ValueError("invalid parent calibration history interval")
+        parent_manifest_path = parent_root / "manifest.json"
+        if parent_manifest_path.is_symlink() or not parent_manifest_path.is_file():
+            raise ValueError("missing parent recording manifest")
+        parent_manifest = json.loads(parent_manifest_path.read_bytes())
+        if parent["segment"] not in scan_probe_session(parent_root, manifest=parent_manifest)["complete"]:
+            raise ValueError("unverified parent recording segment")
+        parent_entry = next(item for item in parent_manifest["segments"] if item["name"] == parent["segment"])
+        parent_plan_path = parent_root / "segment_000000.plan.json"
+        parent_digest = parent_entry.get("plan_sha256")
+        if (not parent_digest or parent_plan_path.is_symlink() or not parent_plan_path.is_file() or
+                hashlib.sha256(parent_plan_path.read_bytes()).hexdigest() != parent_digest):
+            raise ValueError("missing or corrupt immutable parent history plan")
+        parent_plan = json.loads(parent_plan_path.read_bytes())
+        if (parent_plan.get("recording_session_id") != parent["recording_session_id"] or
+                parent_plan["source"]["catalog"] != catalog.sha256):
+            raise ValueError("parent recording identity or Catalog mismatch")
+        parent_events = _verified_calibration_events(parent_root, parent_plan)
+        if parent_plan.get("calibration_event_count") != len(parent_events):
+            raise ValueError("parent calibration event history is incomplete")
+        start = parent["event_start_index"]
+        if end > len(parent_events):
+            raise ValueError("parent calibration history reference is outside verified history")
+        events.extend(parent_events[start:end])
     checkpoints = checkpoints_from_events(bytes.fromhex(item["record_v1"]) for item in events)
     if not checkpoints or any(identity not in revisions for _, identity in checkpoints):
         raise ValueError("missing native checkpoint artifacts")
