@@ -33,8 +33,8 @@ def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None, expected_
 
 
 class NativeCore:
-    def __init__(self, root, binary):
-        self.root, self.binary = root, binary
+    def __init__(self, root, binary, session_id=None):
+        self.root, self.binary, self.session_id = root, binary, session_id
         self.writer = None
         self.segments = []
         self.failure = None
@@ -96,7 +96,8 @@ class NativeCore:
             self.segments.append({"name": name, "sha256": hashlib.sha256(final.read_bytes()).hexdigest()})
             # Preserve a crash-verifiable index before publishing any more segments.
             persist(self.root / "system-core-index.json",
-                    json.dumps({"segments": self.segments}, sort_keys=True).encode())
+                    json.dumps({"recording_session_id": str(self.session_id) if self.session_id else None,
+                                "segments": self.segments}, sort_keys=True).encode())
 
     def finalize(self):
         self.writer.stdin.close()

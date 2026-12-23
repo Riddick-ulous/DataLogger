@@ -44,7 +44,7 @@ class NativeSession:
         self.can_result = None
         self.diagnostic_results = {}
         self.diagnostics = {}
-        self.core = NativeCore(path, binary) if group == 0 else None
+        self.core = NativeCore(path, binary, self.session_id) if group == 0 else None
         self.core_result = None
         self.start_ns = now
         self.period_ns = interval if periodic else 0
@@ -71,6 +71,7 @@ class NativeSession:
         task_core = bank.capture_core_for(authored_task) if authored_task is not None else 0
         self.owner_identity = (boot, owner_generation)
         self.context = {"boot": boot, "generation": owner_generation,
+                        "recording_session_id": str(self.session_id),
                         "node": 1, "domain": 1 if authored_task is not None else 10,
                         "core": task_core, "task": authored_task or 9, "epoch": 0, "id": 1,
                         "catalog": plan.catalog_sha256, "interval_ns": interval,

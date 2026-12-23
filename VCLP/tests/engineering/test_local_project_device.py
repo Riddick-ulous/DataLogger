@@ -114,6 +114,9 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 plan = json.loads((capture / 'capture-plan.json').read_bytes())
                 self.assertEqual((plan['source']['boot'], plan['source']['generation']),
                                  (process.boot, before['generation']))
+                self.assertEqual(plan['source']['recording_session_id'], plan['recording_session_id'])
+                core_index = json.loads((capture / 'system-core-index.json').read_bytes())
+                self.assertEqual(core_index['recording_session_id'], plan['recording_session_id'])
                 self.assertEqual(status['mandatory_streams']['system_core'], 'CONNECTED')
                 self.assertEqual(status['mandatory_streams']['raw_can'], 'CONNECTED')
                 manifest = json.loads((capture / 'manifest.json').read_bytes())
