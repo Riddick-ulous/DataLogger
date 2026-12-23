@@ -239,11 +239,12 @@ class HostClient:
                 raise ValueError("Authored periodic Profile B requires its admitted bounded block pool")
             interval = args.get("interval_ns", 0)
             phase = args.get("phase_ns", 0)
+            minimum_periodic_interval = 500_000 if getattr(self.bank, "autonomous_mode", False) else 1_000_000
             authored_task = None
             if (type(periodic) is not bool or type(phase) is not int or
                     profile not in ("A", "B") or
                     periodic and (profile != "B" or type(interval) is not int or
-                                  not 1_000_000 <= interval <= 10**12 or not 0 <= phase < interval) or
+                                  not minimum_periodic_interval <= interval <= 10**12 or not 0 <= phase < interval) or
                     not periodic and (phase or profile == "B" and hasattr(self.bank, "capture_group_for"))):
                 raise ValueError("invalid native periodic schedule")
             if hasattr(self.bank, "capture_group_for"):

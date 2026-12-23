@@ -130,7 +130,16 @@ class HostService:
         while self.fault is None:
             try:
                 now = monotonic_ns() - self.origin
-                if project_interval is not None or self.host.can_observer is None:
+                process = getattr(self.host, "process", None)
+                if process is not None and process.autonomous_mode:
+                    status = process.autonomous_status()
+                    if status['faulted']:
+                        raise RuntimeError(f"Autonomous native owner faulted: task {status['failed_task']} status {status['failed_status']}")
+                    if not status['running']:
+                        raise RuntimeError('Autonomous native owner stopped unexpectedly')
+                    self.host.tick = status['logical_time_ns']
+                    self.host.acquire(self.host.tick)
+                elif project_interval is not None or self.host.can_observer is None:
                     self.host.call("frame", {}, now=now)
                 else:
                     self.host.receive_can(0, _PASSIVE_CLASSICAL, now, now)
@@ -145,7 +154,8 @@ class HostService:
                         self.peer.measured.acknowledge(self.peer.bridge, "5", "fault", self.host.tick)
             except (OSError, RuntimeError, ValueError) as error:
                 self.fault = str(error)
-                if project_interval is not None and self.host.writer:
+                process = getattr(self.host, "process", None)
+                if (project_interval is not None or process is not None and process.autonomous_mode) and self.host.writer:
                     self.host.writer.fail_input(error)
             await asyncio.sleep(interval)
 
@@ -539,7 +549,8 @@ async def run(args, credentials):
             host = owners.enter_context(open_project_device(args.trusted_local_project, args.root / "calibration.journal",
                                                             authorize, bytes.fromhex(args.project_rx_payload),
                                                             args.project_variable_rx, args.project_startup_dataset,
-                                                            args.project_native_writer, args.project_native_can_writer))
+                                                            args.project_native_writer, args.project_native_can_writer,
+                                                            autonomous=args.project_autonomous))
             model.nodes[1].boot_id = host.boot
         else:
             host = owners.enter_context(open_host(args.build, args.root / "calibration.journal", model.nodes[1].boot_id,
@@ -634,6 +645,8 @@ def main():
                         help="opt in to experimental native MDF Profile A capture for authored projects")
     parser.add_argument("--project-native-can-writer", type=Path,
                         help="optional bounded native Raw CAN writer for authored project recording")
+    parser.add_argument("--project-autonomous", action="store_true",
+                        help="run the trusted local authored native owner on its own monotonic clock")
     args = parser.parse_args()
     if args.project_recording_profile and not args.project_recording:
         parser.error("--project-recording-profile requires --project-recording")
@@ -642,7 +655,7 @@ def main():
     if args.trusted_local_project:
         if not args.project_rx_payload or args.deployment_profile or args.peer_demo or args.passive_can_demo or args.enable_stimulation:
             parser.error("Choose a project RX payload and use the local project owner on its own")
-    elif (args.project_rx_payload or args.project_variable_rx or args.project_recording or
+    elif (args.project_rx_payload or args.project_variable_rx or args.project_recording or args.project_autonomous or
           args.project_startup_dataset or args.project_native_writer or args.project_native_can_writer):
         parser.error("Authored project options require --trusted-local-project")
     credentials = json.loads(args.credentials.read_bytes())

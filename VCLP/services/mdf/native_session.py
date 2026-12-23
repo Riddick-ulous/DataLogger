@@ -334,9 +334,17 @@ class NativeSession:
             transport_failed = native["failed"]
         else:
             accepted, lost, pending, capacity, peak, pool_bytes = map(int, self._command("14" if close else "13"))
-        return {"values": accepted, "lost": lost, "queue_pending_bytes": pending, "queue_capacity_bytes": capacity,
-                "block_high_water": peak, "block_pool_bytes": pool_bytes,
-                "transport_failed": transport_failed}
+        result = {"values": accepted, "lost": lost, "queue_pending_bytes": pending,
+                  "queue_capacity_bytes": capacity, "block_high_water": peak,
+                  "block_pool_bytes": pool_bytes, "transport_failed": transport_failed}
+        if self.authored_group and "scheduled" in native:
+            result.update(scheduled_acquisition_intervals=native["scheduled"],
+                          missed_acquisition_intervals=native["missed"],
+                          unavailable_acquisition_intervals=native["unavailable"],
+                          last_capture_attempt_ns=native["last_capture_ns"],
+                          last_capture_monotonic_ns=native["last_capture_monotonic_ns"],
+                          max_dispatch_late_ns=native["max_lateness_ns"])
+        return result
 
     def publish_ready(self):
         if self.can:
@@ -414,7 +422,10 @@ class NativeSession:
         self._persist_context()
 
     def sample_periodic(self, now):
-        if not self.period_ns or now < self.next_sample_ns:
+        # Autonomous authored owners own Profile B deadlines and CaptureNs.
+        # Python continues to drain session/consumer work, but never issues a
+        # per-sample command into that native owner.
+        if getattr(self.bank, "autonomous_mode", False) or not self.period_ns or now < self.next_sample_ns:
             return
         skipped = (now - self.next_sample_ns) // self.period_ns
         self.missed_samples += skipped
@@ -445,7 +456,7 @@ class NativeSession:
                     self.sample_core(self.start_ns)
             self._logging_transition(now_ns, 2, 3)
             self.status.update(self.stats(close=True))
-            if self.period_ns:
+            if self.period_ns and not self.authored_group:
                 self.status.update(missed_acquisition_intervals=self.missed_samples,
                                    unavailable_acquisition_intervals=self.unavailable_samples,
                                    transport_rejected_acquisition_intervals=self.rejected_samples,

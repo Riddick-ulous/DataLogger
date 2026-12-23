@@ -33,10 +33,19 @@ struct ProjectTxSpec {
 #include <bit>
 #include <charconv>
 #include <cmath>
+#include <csignal>
 #include <cstdio>
+#include <cerrno>
+#if defined(__linux__)
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <unistd.h>
+#endif
 #include <sstream>
 #include <string_view>
 #include <time.h>
+#include <cstring>
 
 namespace {
 
@@ -50,6 +59,23 @@ bool hex_bytes(std::string_view text, std::span<std::uint8_t> bytes) {
         text.remove_prefix(2);
     }
     return true;
+}
+
+bool monotonic_ns(std::uint64_t& value) noexcept {
+    timespec stamp{};
+    if (clock_gettime(CLOCK_MONOTONIC, &stamp)) return false;
+    value = static_cast<std::uint64_t>(stamp.tv_sec) * 1'000'000'000ULL +
+            static_cast<std::uint64_t>(stamp.tv_nsec);
+    return true;
+}
+
+bool sleep_until_monotonic(std::uint64_t deadline_ns) noexcept {
+    const timespec deadline{static_cast<time_t>(deadline_ns / 1'000'000'000ULL),
+                            static_cast<long>(deadline_ns % 1'000'000'000ULL)};
+    int rc;
+    do { rc = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, nullptr); }
+    while (rc == EINTR);
+    return rc == 0;
 }
 
 // Scheduler callback for an independently loaded native application. Commit
@@ -171,9 +197,14 @@ public:
                                    if (group) group->observe(batch, identity);
 #endif
                                app.latest = identity;
+                           app.valid_primary_output = false;
                                app.published_count = batch.size();
-                               for (std::size_t i = 0; i < batch.size(); ++i)
+                           for (std::size_t i = 0; i < batch.size(); ++i) {
                                    app.published[i] = batch[i].slot;
+                               if (batch[i].slot == output_slot &&
+                                   batch[i].value.quality == vclp::signal_store::kQualityValid)
+                                   app.valid_primary_output = true;
+                           }
                            });
                            return received == VCLP_NOT_FOUND ? VCLP_OK : received;
                        }});
@@ -195,6 +226,7 @@ public:
     BatchRing ring;
     StoreReceiver receiver;
     std::optional<CommitIdentity> latest;
+    bool valid_primary_output = false;
     std::vector<std::pair<std::uint16_t, std::uint8_t>> outputs;
     std::unique_ptr<vclp::capture::HostProfileB> capture;
 #if defined(__linux__)
@@ -217,6 +249,20 @@ public:
         unsigned high_water = 0;
         std::size_t pool_bytes = 0;
     };
+    struct PeriodicCaptureStatus {
+        bool active = false;
+        std::uint64_t interval_ns = 0, scheduled = 0, missed = 0, unavailable = 0;
+        std::uint64_t next_capture_ns = 0, last_capture_ns = 0, last_lateness_ns = 0, max_lateness_ns = 0;
+        std::uint64_t last_capture_monotonic_ns = 0;
+    };
+    struct AutonomousStatus {
+        bool running = false, faulted = false;
+        std::uint64_t logical_time_ns = 0, elapsed_ns = 0, executed = 0, missed = 0;
+        std::uint64_t last_dispatch_lateness_ns = 0, max_dispatch_lateness_ns = 0;
+        std::uint64_t next_deadline_monotonic_ns = 0;
+        std::uint32_t failed_task = 0;
+        unsigned failed_status = 0;
+    };
 
     explicit ProjectRuntime(const SourceIdentity& identity, unsigned node = 0, std::uint64_t anchor = 0,
                             std::uint32_t deployment_generation = 0)
@@ -235,6 +281,94 @@ public:
     const auto& source_boot() const { return primary.source.boot; }
     std::uint32_t deployment_generation_value() const { return deployment_generation; }
     const auto& rx_counts_value() const { return rx_counts; }
+    bool valid_primary_output() const noexcept { return primary.valid_primary_output; }
+    std::string revision_hex() const {
+        static constexpr char digits[] = "0123456789abcdef";
+        std::string output;
+        output.reserve(revision.size() * 2);
+        for (const auto byte : revision) {
+            output.push_back(digits[byte >> 4]);
+            output.push_back(digits[byte & 15]);
+        }
+        return output;
+    }
+
+    bool autonomous_start() {
+        if (node || !started || autonomous.running || calibration_fault) return false;
+        std::uint64_t now = 0;
+        if (!monotonic_ns(now) || project_tick_ns > UINT64_MAX - now) return false;
+        autonomous = {};
+        autonomous.running = true;
+        autonomous_start_ns = now;
+        last_dispatch_monotonic_ns = now;
+        next_owner_deadline_ns = now + project_tick_ns;
+        autonomous.next_deadline_monotonic_ns = next_owner_deadline_ns;
+        for (std::size_t group = 0; group < periodic_capture.size(); ++group) {
+            auto& capture = periodic_capture[group];
+            if (capture.reported.active && !capture.next_set) {
+                capture.next_deadline_ns = now + capture.phase_ns;
+                capture.next_set = true;
+            }
+            if (profile_b_groups[group]) profile_b_groups[group]->use_external_schedule();
+        }
+        return true;
+    }
+
+    void autonomous_stop() noexcept { autonomous.running = false; }
+
+    const AutonomousStatus& autonomous_status() {
+        std::uint64_t now = autonomous_start_ns;
+        if (autonomous.running && monotonic_ns(now))
+            autonomous.elapsed_ns = now >= autonomous_start_ns ? now - autonomous_start_ns : 0;
+        autonomous.logical_time_ns = time;
+        autonomous.next_deadline_monotonic_ns = autonomous.running ? next_autonomous_deadline_ns() : 0;
+        return autonomous;
+    }
+
+    bool autonomous_step_if_due(std::uint64_t now) {
+        if (!autonomous.running || now < next_owner_deadline_ns) return true;
+        const auto due = next_owner_deadline_ns;
+        const auto skipped = (now - due) / project_tick_ns;
+        autonomous.missed += skipped;
+        if (skipped + 1 > (UINT64_MAX - next_owner_deadline_ns) / project_tick_ns ||
+            project_tick_ns > UINT64_MAX - time) {
+            autonomous.running = false;
+            autonomous.faulted = true;
+            return false;
+        }
+        next_owner_deadline_ns += (skipped + 1) * project_tick_ns;
+        autonomous.next_deadline_monotonic_ns = next_owner_deadline_ns;
+        time += project_tick_ns;
+        autonomous.last_dispatch_lateness_ns = now - due;
+        autonomous.max_dispatch_lateness_ns = std::max(autonomous.max_dispatch_lateness_ns,
+                                                        autonomous.last_dispatch_lateness_ns);
+        if (!dispatch()) {
+            autonomous.running = false;
+            autonomous.faulted = true;
+            autonomous.failed_task = last_failed_task;
+            autonomous.failed_status = last_failed_status;
+            return false;
+        }
+        ++autonomous.executed;
+        if (!monotonic_ns(last_dispatch_monotonic_ns)) last_dispatch_monotonic_ns = now;
+        return true;
+    }
+
+    std::uint64_t next_autonomous_deadline_ns() const noexcept {
+        auto deadline = autonomous.running ? next_owner_deadline_ns : UINT64_MAX;
+        for (const auto& capture : periodic_capture)
+            if (autonomous.running && capture.reported.active && capture.next_set)
+                deadline = std::min(deadline, capture.next_deadline_ns);
+        return deadline;
+    }
+
+    void autonomous_sample_if_due(std::uint64_t actual_monotonic_ns) {
+        if (!autonomous.running) return;
+        std::uint64_t capture_ns = time;
+        if (actual_monotonic_ns > last_dispatch_monotonic_ns)
+            capture_ns += std::min(actual_monotonic_ns - last_dispatch_monotonic_ns, project_tick_ns);
+        sample_periodic_groups(actual_monotonic_ns, capture_ns);
+    }
 #if defined(__linux__)
     bool publication_start(const char* fifo,
                            std::span<const vclp::capture::HostPublication::Selection> selection,
@@ -357,7 +491,7 @@ public:
                              std::uint64_t phase, unsigned fifo_bytes, unsigned block_count,
                              std::span<const ProfileBSelection> selection) {
         if (group >= profile_b_groups.size() || !started || calibration_fault ||
-            !interval || phase >= interval || !block_count || block_count > 64 ||
+            interval < 500'000 || phase >= interval || !block_count || block_count > 64 ||
             selection.empty() || selection.size() > vclp::capture::HostProfileB::max_channels)
             return false;
         reap_profile_b_group(group);
@@ -385,11 +519,30 @@ public:
         }
 
         auto candidate = std::make_unique<vclp::capture::HostProfileB>();
-        if (!candidate->start(fifo, interval, contexts, bindings, fifo_bytes, false, block_count)) return false;
+        // The native owner is the sole periodic deadline authority in
+        // autonomous mode. Keep HostProfileB's snapshot and row implementation
+        // but disable its compatibility-side second interval gate.
+        const auto endpoint_interval = autonomous.running ? 0 : interval;
+        if (!candidate->start(fifo, endpoint_interval, contexts, bindings,
+                              fifo_bytes, false, block_count)) return false;
         profile_b_groups[group] = candidate.get();
         each_application([&](auto& app) { app.profile_b_groups[group] = candidate.get(); });
         owned_profile_b_groups[group] = std::move(candidate);
         profile_b_retired_status[group] = {};
+        periodic_capture[group] = {};
+        periodic_capture[group].reported.active = true;
+        periodic_capture[group].reported.interval_ns = interval;
+        periodic_capture[group].phase_ns = phase;
+        if (autonomous.running) {
+            std::uint64_t now = 0;
+            if (!monotonic_ns(now) || phase > UINT64_MAX - now) {
+                capture_group_stop(group);
+                return false;
+            }
+            periodic_capture[group].next_deadline_ns = now + phase;
+            periodic_capture[group].next_set = true;
+            if (phase == 0) autonomous_sample_if_due(now);
+        }
         return true;
     }
 
@@ -414,7 +567,13 @@ public:
         profile_b_groups[group]->detach();
         retired_profile_b_groups[group] = std::move(owned_profile_b_groups[group]);
         profile_b_groups[group] = nullptr;
+        periodic_capture[group].reported.active = false;
         return true;
+    }
+
+    const PeriodicCaptureStatus& periodic_capture_status(unsigned group) const {
+        static const PeriodicCaptureStatus unavailable{};
+        return group < periodic_capture.size() ? periodic_capture[group].reported : unavailable;
     }
 
     bool capture_group_status(unsigned group, ProfileBStatus& status) {
@@ -657,30 +816,22 @@ public:
         if (node || !started || !duration || duration % project_tick_ns ||
             duration > 600ULL * 1000000000ULL || duration > UINT64_MAX - time || calibration_fault)
             return false;
-        timespec start{};
-        if (clock_gettime(CLOCK_MONOTONIC, &start)) return false;
-        const auto start_ns = static_cast<std::uint64_t>(start.tv_sec) * 1000000000ULL + start.tv_nsec;
+        std::uint64_t start_ns = 0;
+        if (!monotonic_ns(start_ns)) return false;
         const auto count = duration / project_tick_ns;
         const auto spin_guard_ns = std::min<std::uint64_t>(50'000, project_tick_ns / 4);
         releases = late = max_late_ns = 0;
         for (std::uint64_t index = 1; index <= count; ++index) {
             const auto deadline_ns = start_ns + index * project_tick_ns;
             const auto sleep_until_ns = deadline_ns - spin_guard_ns;
-            timespec deadline{static_cast<time_t>(sleep_until_ns / 1000000000ULL),
-                              static_cast<long>(sleep_until_ns % 1000000000ULL)};
-            int rc;
-            do { rc = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, nullptr); }
-            while (rc == EINTR);
-            if (rc) {
+            if (!sleep_until_monotonic(sleep_until_ns)) {
                 failed_at = index;
                 return false;
             }
-            timespec actual{};
-            if (clock_gettime(CLOCK_MONOTONIC, &actual)) return false;
-            auto actual_ns = static_cast<std::uint64_t>(actual.tv_sec) * 1000000000ULL + actual.tv_nsec;
+            std::uint64_t actual_ns = 0;
+            if (!monotonic_ns(actual_ns)) return false;
             while (actual_ns < deadline_ns) {
-                if (clock_gettime(CLOCK_MONOTONIC, &actual)) return false;
-                actual_ns = static_cast<std::uint64_t>(actual.tv_sec) * 1000000000ULL + actual.tv_nsec;
+                if (!monotonic_ns(actual_ns)) return false;
             }
             time += project_tick_ns;
             if (!dispatch()) {
@@ -690,17 +841,16 @@ public:
                 return false;
             }
             ++releases;
-            if (clock_gettime(CLOCK_MONOTONIC, &actual)) return false;
-            actual_ns = static_cast<std::uint64_t>(actual.tv_sec) * 1000000000ULL + actual.tv_nsec;
+            if (!monotonic_ns(actual_ns)) return false;
             if (actual_ns > deadline_ns) {
                 const auto lateness = actual_ns - deadline_ns;
                 if (lateness > max_late_ns) max_late_ns = lateness;
                 if (lateness >= project_tick_ns) ++late;
             }
         }
-        timespec finish{};
-        if (clock_gettime(CLOCK_MONOTONIC, &finish)) return false;
-        elapsed_ns = static_cast<std::uint64_t>(finish.tv_sec) * 1000000000ULL + finish.tv_nsec - start_ns;
+        std::uint64_t finish_ns = 0;
+        if (!monotonic_ns(finish_ns) || finish_ns < start_ns) return false;
+        elapsed_ns = finish_ns - start_ns;
         return true;
     }
 
@@ -825,6 +975,45 @@ public:
     }
 
 private:
+    struct PeriodicCapture {
+        PeriodicCaptureStatus reported{};
+        std::uint64_t next_deadline_ns = 0;
+        std::uint64_t phase_ns = 0;
+        bool next_set = false;
+    };
+
+    void sample_periodic_groups(std::uint64_t actual_monotonic_ns, std::uint64_t capture_ns) {
+#if defined(__linux__)
+        for (std::size_t group = 0; group < periodic_capture.size(); ++group) {
+            auto& capture = periodic_capture[group];
+            if (!capture.reported.active || !profile_b_groups[group] || !capture.next_set ||
+                actual_monotonic_ns < capture.next_deadline_ns) continue;
+            const auto due_count = (actual_monotonic_ns - capture.next_deadline_ns) /
+                                   capture.reported.interval_ns + 1;
+            if (due_count > UINT64_MAX - capture.reported.scheduled ||
+                due_count - 1 > UINT64_MAX - capture.reported.missed ||
+                due_count > (UINT64_MAX - capture.next_deadline_ns) / capture.reported.interval_ns) {
+                capture.reported.active = false;
+                continue;
+            }
+            capture.reported.scheduled += due_count;
+            capture.reported.missed += due_count - 1;
+            const auto scheduled_ns = capture.next_deadline_ns + (due_count - 1) * capture.reported.interval_ns;
+            capture.next_deadline_ns += due_count * capture.reported.interval_ns;
+            capture.reported.next_capture_ns = capture_ns + capture.reported.interval_ns;
+            capture.reported.last_capture_ns = capture_ns;
+            capture.reported.last_capture_monotonic_ns = actual_monotonic_ns;
+            capture.reported.last_lateness_ns = actual_monotonic_ns - scheduled_ns;
+            capture.reported.max_lateness_ns = std::max(capture.reported.max_lateness_ns,
+                                                         capture.reported.last_lateness_ns);
+            const auto result = profile_b_groups[group]->sample(capture_ns);
+            if (result == vclp::capture::HostProfileB::SampleResult::unavailable ||
+                result == vclp::capture::HostProfileB::SampleResult::not_due)
+                ++capture.reported.unavailable;
+        }
+#endif
+    }
+
 #if defined(__linux__)
     static ProfileBStatus profile_b_status(const vclp::capture::HostProfileB& capture, bool active) {
         return {active, capture.transport_failed(), false, capture.accepted, capture.lost,
@@ -1017,6 +1206,11 @@ private:
     std::array<ProfileBStatus, 4> profile_b_retired_status{};
     bool raw_capture_active = false;
 #endif
+    std::array<PeriodicCapture, 4> periodic_capture{};
+    AutonomousStatus autonomous{};
+    std::uint64_t autonomous_start_ns = 0;
+    std::uint64_t last_dispatch_monotonic_ns = 0;
+    std::uint64_t next_owner_deadline_ns = 0;
     std::array<std::uint64_t, 4> rx_last_ns{};
     std::uint64_t time = 0, last_rx = 0;
     ParameterRevision revision = project_revision;
@@ -1030,7 +1224,311 @@ private:
     unsigned last_failed_status = 0;
 };
 
-int serve(ProjectRuntime& project, bool deferred) {
+int serve_autonomous(ProjectRuntime& project, bool deferred) {
+#if !defined(__linux__)
+    (void)project;
+    return 2;
+#else
+    std::signal(SIGPIPE, SIG_IGN);
+    const int old_flags = fcntl(STDOUT_FILENO, F_GETFL);
+    if (old_flags < 0 || fcntl(STDOUT_FILENO, F_SETFL, old_flags | O_NONBLOCK) < 0) return 2;
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    std::array<char, 4096> output{};
+    std::string pending;
+    pending.reserve(1U << 20);
+    bool overflow = false, input_closed = false, quit = false;
+    std::uint64_t dropped_replies = 0;
+    const auto emit = [&](std::string_view text) {
+        if (text.size() + 1 > output.size()) { ++dropped_replies; return; }
+        std::memcpy(output.data(), text.data(), text.size());
+        output[text.size()] = '\n';
+        const auto written = ::write(STDOUT_FILENO, output.data(), text.size() + 1);
+        if (written != static_cast<ssize_t>(text.size() + 1)) ++dropped_replies;
+    };
+    emit(deferred ? "loaded" : "ready");
+    while (!quit) {
+        std::uint64_t now = 0;
+        if (!monotonic_ns(now)) return 3;
+        const bool running = project.autonomous_status().running;
+        if (running && !project.autonomous_step_if_due(now)) {
+            const auto& status = project.autonomous_status();
+            emit("owner-fault " + std::to_string(status.failed_task) + " " +
+                 std::to_string(status.failed_status));
+        }
+        if (running) {
+            if (!monotonic_ns(now)) return 3;
+            project.autonomous_sample_if_due(now);
+        }
+        const auto newline = pending.find('\n');
+        if (newline != std::string::npos) {
+            std::string request_line = pending.substr(0, newline);
+            pending.erase(0, newline + 1);
+            if (overflow) {
+                emit("invalid request");
+                overflow = false;
+                continue;
+            }
+            std::istringstream request(request_line);
+            std::string command, extra, text;
+            std::uint64_t number = 0;
+            unsigned group = 0;
+            request >> command;
+            if (command == "quit" && !(request >> extra)) {
+                project.autonomous_stop();
+                quit = true;
+                emit("quit 1");
+            } else if (command == "autonomous-start" && !(request >> extra)) {
+                emit(project.autonomous_start() ? "autonomous 1" : "autonomous rejected");
+            } else if (command == "autonomous-stop" && !(request >> extra)) {
+                project.autonomous_stop();
+                emit("autonomous 0");
+            } else if (command == "begin" && !(request >> extra)) {
+                emit(project.start() ? "ready" : "startup rejected");
+            } else if (command == "revision" && !(request >> extra)) {
+                emit("revision " + project.revision_hex());
+            } else if (command == "rx" && (request >> group)) {
+                unsigned bus = group, id = 0, flags = 0;
+                std::uint64_t stamp = 0;
+                if ((request >> id >> flags >> stamp >> text) && !(request >> extra) && bus < 4 &&
+                    project.ingest(text, bus, id, flags, stamp)) emit("rx 0");
+                else emit("rx rejected");
+            } else if (command == "prepare-bank" && (request >> text >> extra)) {
+                const std::string base = text;
+                const std::string target = extra;
+                std::string remainder;
+                std::getline(request, remainder);
+                std::istringstream parameters(remainder);
+                emit(project.prepare(base, target, parameters) ? "cal 0" : "cal rejected");
+            } else if (command == "cal-boundary" && (request >> number) && !(request >> extra)) {
+                emit(project.at_task_boundary(number) ? "cal 0" : "cal rejected");
+            } else if (command == "cal-arm" && (request >> number) && !(request >> extra)) {
+                emit(project.arm(number) ? "cal 0" : "cal rejected");
+            } else if (command == "cal-apply" && (request >> number) && !(request >> extra)) {
+                emit(project.apply_armed(number) ? "cal 0" : "cal rejected");
+            } else if (command == "cal-resume" && (request >> text) && !(request >> extra)) {
+                emit(project.resume(text) ? "cal 0" : "cal rejected");
+            } else if (command == "activate" && !(request >> extra)) {
+                emit(project.activate() ? "cal 0" : "cal rejected");
+            } else if (command == "abort" && !(request >> extra)) {
+                emit(project.abort() ? "cal 0" : "cal rejected");
+            } else if ((command == "owner-time" || command == "owner-status") && !(request >> extra)) {
+                const auto& status = project.autonomous_status();
+                std::array<char, 2048> line{};
+                int length = std::snprintf(line.data(), line.size(),
+                    "owner %u %u %llu %llu %llu %llu %llu %llu %llu %u %u %llu",
+                    status.running, status.faulted,
+                    static_cast<unsigned long long>(status.logical_time_ns),
+                    static_cast<unsigned long long>(status.elapsed_ns),
+                    static_cast<unsigned long long>(status.executed),
+                    static_cast<unsigned long long>(status.missed),
+                    static_cast<unsigned long long>(status.last_dispatch_lateness_ns),
+                    static_cast<unsigned long long>(status.max_dispatch_lateness_ns),
+                    static_cast<unsigned long long>(status.next_deadline_monotonic_ns),
+                    status.failed_task, status.failed_status,
+                    static_cast<unsigned long long>(dropped_replies));
+                if (length <= 0 || static_cast<std::size_t>(length) >= line.size()) emit("owner status unavailable");
+                else emit(std::string_view(line.data(), static_cast<std::size_t>(length)));
+            } else if (command == "owner-output" && !(request >> extra)) {
+                emit(project.valid_primary_output() ? "owner-output 1" : "owner-output 0");
+            } else if (command == "core-counters" && !(request >> extra)) {
+                std::array<char, 256> line{};
+                int length = std::snprintf(line.data(), line.size(), "core ");
+                std::string result = "core ";
+                for (const auto byte : project.source_boot()) {
+                    char hex[3]{}; std::snprintf(hex, sizeof hex, "%02x", unsigned(byte)); result += hex;
+                }
+                result += " " + std::to_string(project.deployment_generation_value());
+                for (const auto count : project.rx_counts_value()) result += " " + std::to_string(count);
+                (void)length;
+                emit(result);
+#if defined(__linux__)
+            } else if (command == "capture-start") {
+                unsigned task = 0, depth = 0, count = 0;
+                std::string path_hex, digest;
+                bool valid = static_cast<bool>(request >> task >> path_hex >> depth >> digest >> count) &&
+                             count > 0 && count <= vclp::capture::HostProfileB::max_channels &&
+                             path_hex.size() <= 8192;
+                ParameterRevision revision{};
+                std::vector<vclp::capture::HostProfileB::Binding> selection;
+                if (valid) selection.reserve(count);
+                unsigned slot = 0, type = 0;
+                valid = valid && hex_bytes(digest, revision);
+                for (unsigned index = 0; index < count && valid; ++index) {
+                    valid = static_cast<bool>(request >> slot >> type) && slot <= UINT16_MAX && type <= UINT8_MAX;
+                    if (valid) selection.push_back({static_cast<std::uint16_t>(slot),
+                                                    static_cast<std::uint8_t>(type), 1});
+                }
+                valid = valid && !(request >> extra) && depth > 0 && depth <= 64 &&
+                        path_hex.size() % 2 == 0;
+                std::string path(path_hex.size() / 2, '\0');
+                valid = valid && hex_bytes(path_hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
+                        path.find('\0') == std::string::npos;
+                emit(valid && project.capture_start(task, path.c_str(), selection, depth, revision)
+                         ? "capture 1" : "capture rejected");
+            } else if (command == "capture-status" || command == "capture-stop") {
+                unsigned task = 0, high_water = 0;
+                std::uint64_t accepted = 0, lost = 0;
+                std::size_t pool_bytes = 0;
+                const bool valid = static_cast<bool>(request >> task) && !(request >> extra) &&
+                                   project.capture_stats(task, accepted, lost, high_water, pool_bytes);
+                if (valid && command == "capture-stop") {
+                    project.capture_stop(task);
+                    project.capture_stats(task, accepted, lost, high_water, pool_bytes);
+                }
+                emit(valid ? "capture " + std::to_string(accepted) + " " + std::to_string(lost) + " " +
+                                std::to_string(high_water) + " " + std::to_string(pool_bytes)
+                           : "capture rejected");
+            } else if (command == "capture-revision") {
+                unsigned task = 0;
+                std::string digest;
+                ParameterRevision revision{};
+                const bool valid = static_cast<bool>(request >> task >> digest) && !(request >> extra) &&
+                                   hex_bytes(digest, revision) && project.capture_revision(task, revision);
+                emit(valid ? "capture 1" : "capture rejected");
+            } else if ((command == "capture-group-status" || command == "capture-group-stop") &&
+                       (request >> group) && !(request >> extra)) {
+                ProjectRuntime::ProfileBStatus native{};
+                const auto& timing = project.periodic_capture_status(group);
+                const bool valid = group < 4 &&
+                    (command != "capture-group-stop" || project.capture_group_stop(group)) &&
+                    project.capture_group_status(group, native);
+                if (!valid) emit("capture-group rejected");
+                else {
+                    std::array<char, 512> line{};
+                    const int length = std::snprintf(line.data(), line.size(),
+                        "capture-group %u %u %u %llu %llu %u %zu %llu %llu %llu %llu %llu %llu %llu %llu",
+                        native.active, native.failed, native.drained,
+                        static_cast<unsigned long long>(native.accepted),
+                        static_cast<unsigned long long>(native.lost), native.high_water, native.pool_bytes,
+                        static_cast<unsigned long long>(timing.interval_ns),
+                        static_cast<unsigned long long>(timing.scheduled),
+                        static_cast<unsigned long long>(timing.missed),
+                        static_cast<unsigned long long>(timing.unavailable),
+                        static_cast<unsigned long long>(timing.last_capture_ns),
+                        static_cast<unsigned long long>(timing.last_lateness_ns),
+                        static_cast<unsigned long long>(timing.max_lateness_ns),
+                        static_cast<unsigned long long>(timing.last_capture_monotonic_ns));
+                    if (length <= 0 || static_cast<std::size_t>(length) >= line.size()) emit("capture-group status unavailable");
+                    else emit(std::string_view(line.data(), static_cast<std::size_t>(length)));
+                }
+            } else if (command == "capture-group-start") {
+                unsigned block_count = 0, count = 0, fifo_bytes = 0;
+                std::uint64_t interval = 0, phase = 0;
+                std::string path_hex;
+                bool valid = static_cast<bool>(request >> group >> path_hex >> interval >> phase >> fifo_bytes >> block_count >> count) &&
+                             group < 4 && count > 0 && count <= vclp::capture::HostProfileB::max_channels &&
+                             path_hex.size() <= 8192;
+                std::vector<ProjectRuntime::ProfileBSelection> selection;
+                if (valid) selection.reserve(count);
+                unsigned slot = 0, type = 0, task = 0;
+                std::uint32_t context = 0;
+                for (unsigned index = 0; index < count && valid; ++index) {
+                    valid = static_cast<bool>(request >> slot >> type >> task >> context) &&
+                            slot <= UINT16_MAX && type <= UINT8_MAX;
+                    if (valid) selection.push_back({static_cast<std::uint16_t>(slot),
+                                                    static_cast<std::uint8_t>(type), context, task});
+                }
+                valid = valid && !(request >> extra) && path_hex.size() % 2 == 0;
+                std::string path(path_hex.size() / 2, '\0');
+                valid = valid && hex_bytes(path_hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
+                        path.find('\0') == std::string::npos;
+                emit(valid && project.capture_group_start(group, path.c_str(), interval, phase,
+                                                          fifo_bytes, block_count, selection)
+                         ? "capture-group 1" : "capture-group rejected");
+            } else if (command == "capture-group-revision" && (request >> group >> text) && !(request >> extra)) {
+                ParameterRevision revision{};
+                emit(hex_bytes(text, revision) && project.capture_group_revision(group, revision)
+                         ? "capture-group 1" : "capture-group rejected");
+            } else if (command == "publication-start" || command == "publication-select") {
+                unsigned depth = 0, count = 0;
+                std::string path_hex;
+                bool valid = command == "publication-start"
+                    ? static_cast<bool>(request >> path_hex >> depth >> count)
+                    : static_cast<bool>(request >> count);
+                valid = valid && count > 0 && count <= vclp::capture::HostPublication::max_selected_slots;
+                std::vector<vclp::capture::HostPublication::Selection> selection;
+                if (valid) selection.reserve(count);
+                unsigned slot = 0, type = 0;
+                for (unsigned index = 0; index < count && valid; ++index) {
+                    valid = static_cast<bool>(request >> slot >> type) && slot <= UINT16_MAX && type <= UINT8_MAX;
+                    if (valid) selection.push_back({static_cast<std::uint16_t>(slot), static_cast<std::uint8_t>(type)});
+                }
+                valid = valid && !(request >> extra);
+                std::string path;
+                if (valid && command == "publication-start") {
+                    valid = depth > 0 && depth <= 64 && path_hex.size() % 2 == 0;
+                    path.resize(path_hex.size() / 2);
+                    valid = valid && hex_bytes(path_hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
+                            path.find('\0') == std::string::npos;
+                }
+                const bool accepted = valid && (command == "publication-start"
+                    ? project.publication_start(path.c_str(), selection, depth)
+                    : project.publication_select(selection));
+                emit(accepted ? "publication 1" : "publication rejected");
+            } else if (command == "publication-status" && !(request >> extra)) {
+                const auto status = project.publication_status();
+                std::array<char, 256> line{};
+                const int length = std::snprintf(line.data(), line.size(),
+                    "publication %u %u %llu %llu %u %u %u %zu", status.active, status.failed,
+                    static_cast<unsigned long long>(status.accepted),
+                    static_cast<unsigned long long>(status.lost), status.occupancy,
+                    status.depth, status.high_water, status.capacity_bytes);
+                if (length <= 0 || static_cast<std::size_t>(length) >= line.size()) emit("publication unavailable");
+                else emit(std::string_view(line.data(), static_cast<std::size_t>(length)));
+            } else if (command == "publication-stop" && !(request >> extra)) {
+                project.publication_stop();
+                emit("publication 1");
+            } else if ((command == "frame" || command == "tick" || command == "advance" ||
+                        command == "paced-run" || command == "capture-group-sample") ) {
+                emit("unavailable in autonomous mode");
+#endif
+            } else {
+                emit("unavailable in autonomous mode");
+            }
+            continue;
+        }
+
+        timespec timeout{0, 250'000'000};
+        const auto& status = project.autonomous_status();
+        if (status.running && status.next_deadline_monotonic_ns > now) {
+            const auto remaining = status.next_deadline_monotonic_ns - now;
+            timeout.tv_sec = static_cast<time_t>(remaining / 1'000'000'000ULL);
+            timeout.tv_nsec = static_cast<long>(remaining % 1'000'000'000ULL);
+        } else if (status.running) timeout = {};
+        if (input_closed && !running) break;
+        if (input_closed) {
+            ppoll(nullptr, 0, &timeout, nullptr);
+            continue;
+        }
+        pollfd descriptor{STDIN_FILENO, POLLIN, 0};
+        const int ready = ppoll(&descriptor, 1, &timeout, nullptr);
+        if (ready < 0) {
+            if (errno == EINTR) continue;
+            return 3;
+        }
+        if (!ready || !(descriptor.revents & (POLLIN | POLLHUP | POLLERR))) continue;
+        std::array<char, 16384> input{};
+        const auto count = ::read(STDIN_FILENO, input.data(), input.size());
+        if (count <= 0) { input_closed = true; continue; }
+        const auto size = static_cast<std::size_t>(count);
+        if (size > (1U << 20) - pending.size()) {
+            pending.clear();
+            overflow = true;
+        } else if (!overflow) {
+            pending.append(input.data(), size);
+        }
+    }
+    fcntl(STDOUT_FILENO, F_SETFL, old_flags);
+    return 0;
+#endif
+}
+
+int serve(ProjectRuntime& project, bool deferred, bool autonomous_mode = false) {
+#if defined(__linux__)
+    if (autonomous_mode) return serve_autonomous(project, deferred);
+#else
+    if (autonomous_mode) return 2;
+#endif
     std::vector<char> line(1024 * 1024);
     std::puts(deferred ? "loaded" : "ready");
     std::fflush(stdout);
@@ -1312,8 +1810,9 @@ int main(int argc, char** argv) {
         if (result.ec != std::errc{} || result.ptr != stamp.end() ||
             deploy.ec != std::errc{} || deploy.ptr != generation.end() || deployment_generation == 0) return 2;
     }
-    const bool deferred = argument == "--load" || node;
-    const bool streaming = deferred || argument == "--stream";
+    const bool autonomous_mode = argument == "--autonomous-stream" || argument == "--autonomous-load";
+    const bool deferred = argument == "--load" || argument == "--autonomous-load" || node;
+    const bool streaming = deferred || argument == "--stream" || autonomous_mode;
     if (streaming) {
         if (argc != (node ? 5 : 3) || !hex_bytes(argv[2], identity.boot)) return 2;
     } else if (argc != 2) {
@@ -1325,6 +1824,6 @@ int main(int argc, char** argv) {
         project.stop();
         return 5;
     }
-    const int status = streaming ? serve(project, deferred) : (project.frame(argument, false) ? 0 : 7);
+    const int status = streaming ? serve(project, deferred, autonomous_mode) : (project.frame(argument, false) ? 0 : 7);
     return project.stop() ? status : 8;
 }

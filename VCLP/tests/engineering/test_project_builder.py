@@ -2,6 +2,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic, sleep
 import unittest
 
 from engineering.sysadmin.project import build, create, smoke
@@ -9,6 +10,181 @@ from services.deployment.manifest import DeploymentManifest
 
 
 class ProjectBuilder(unittest.TestCase):
+    def test_autonomous_native_owner_and_periodic_capture(self):
+        import asyncio
+        import os
+        from struct import unpack_from
+
+        from engineering.network.project_host import open_project_device
+
+        with TemporaryDirectory() as folder:
+            project = create(folder)
+            spec = json.loads(project.read_bytes())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                        message='Intel', signal='Value', gain=2, period_ns=2_000_000)
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            payload = bytes.fromhex('0204000000000000')
+            with open_project_device(bundle['manifest'], Path(folder) / 'calibration.journal',
+                                     lambda *_: True, payload, autonomous=True) as host:
+                runtime, dataset = host.bank, host.service.active
+                deadline = monotonic() + 1
+                before = runtime.autonomous_status()
+                while not before['executed_releases'] and monotonic() < deadline:
+                    sleep(.002)
+                    before = runtime.autonomous_status()
+                self.assertTrue(before['running'])
+                self.assertGreater(before['executed_releases'], 0)
+                self.assertTrue(runtime.autonomous_output_valid())
+                observation_start = monotonic()
+                with self.assertRaisesRegex(RuntimeError, 'Manual task release'):
+                    host.call('frame', {})
+                with self.assertRaisesRegex(RuntimeError, 'Manual task release'):
+                    runtime.tick(0, 0, None)
+
+                objects = {row['name']: row['object_id']
+                           for row in json.loads(runtime.catalog.export())['objects']}
+                handle = runtime.catalog.handle(objects['App.Output'])
+                task, selected = runtime.capture_task_for((handle,))
+                fifo = Path(folder) / 'autonomous-profile-a.fifo'
+                os.mkfifo(fifo, 0o600)
+                reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+                try:
+                    runtime.capture_start(task, fifo, selected, dataset.identity, 8)
+                    group_selected, contexts = runtime.capture_group_for((handle,))
+                    periodic = Path(folder) / 'autonomous-profile-b.fifo'
+                    os.mkfifo(periodic, 0o600)
+                    periodic_reader = os.open(periodic, os.O_RDONLY | os.O_NONBLOCK)
+                    try:
+                        runtime.capture_group_start(0, periodic, 500_000, 0, 4096, 8,
+                                                    group_selected, contexts)
+                        runtime.capture_group_revision(0, dataset.identity)
+                        deadline = monotonic() + 0.15
+                        a_bytes = b''
+                        b_bytes = b''
+                        while monotonic() < deadline:
+                            for fd, name in ((reader, 'a'), (periodic_reader, 'b')):
+                                try:
+                                    chunk = os.read(fd, 65536)
+                                except BlockingIOError:
+                                    chunk = b''
+                                if name == 'a':
+                                    a_bytes += chunk
+                                else:
+                                    b_bytes += chunk
+                            sleep(.002)
+                        status = runtime.autonomous_status()
+                        capture = runtime.capture_group_status(0)
+                        self.assertGreater(status['executed_releases'], before['executed_releases'])
+                        self.assertGreater(capture['scheduled'], 0)
+                        self.assertGreater(capture['accepted'], 0)
+                        self.assertGreater(capture['last_capture_monotonic_ns'], 0)
+                        self.assertGreater(len(a_bytes), 0)
+                        self.assertGreater(len(b_bytes), 0)
+                        self.assertEqual(capture['interval_ns'], 500_000)
+                        runtime.capture_group_status(0, stop=True)
+                        drain_deadline = monotonic() + 1
+                        while monotonic() < drain_deadline:
+                            capture = runtime.capture_group_status(0)
+                            try:
+                                chunk = os.read(periodic_reader, 65536)
+                            except BlockingIOError:
+                                chunk = b''
+                            b_bytes += chunk
+                            if capture['drained']:
+                                break
+                            sleep(.001)
+                        self.assertTrue(capture['drained'])
+                        self.assertEqual(len(b_bytes), capture['accepted'] * 74)
+                        source_commits = set()
+                        held_rows = 0
+                        for offset in range(0, len(b_bytes), 74):
+                            capture_ns = unpack_from('<Q', b_bytes, offset + 8)[0]
+                            context = unpack_from('<I', b_bytes, offset + 24)[0]
+                            source_ns = unpack_from('<Q', b_bytes, offset + 32)[0]
+                            dispatch_ns = unpack_from('<Q', b_bytes, offset + 40)[0]
+                            commit = unpack_from('<Q', b_bytes, offset + 48)[0]
+                            release = unpack_from('<Q', b_bytes, offset + 56)[0]
+                            revision_ref = unpack_from('<I', b_bytes, offset + 64)[0]
+                            quality, held = b_bytes[offset + 72:offset + 74]
+                            self.assertGreaterEqual(capture_ns, dispatch_ns)
+                            self.assertGreaterEqual(dispatch_ns, source_ns)
+                            self.assertEqual(context, 1)
+                            self.assertGreater(commit, 0)
+                            self.assertGreater(release, 0)
+                            self.assertEqual(revision_ref, 1)
+                            self.assertTrue(quality & 1)
+                            self.assertIn(held, (0, 1))
+                            source_commits.add(commit)
+                            held_rows += held
+                        self.assertGreater(len(source_commits), 0)
+                        self.assertGreater(held_rows, 0)
+                        accepted_a, lost_a, _, _ = runtime.capture_status(task, stop=True)
+                        while True:
+                            try:
+                                chunk = os.read(reader, 65536)
+                            except BlockingIOError:
+                                break
+                            if not chunk:
+                                break
+                            a_bytes += chunk
+                        self.assertGreater(accepted_a, 0)
+                        # Profile A's fixed 60-byte header plus F64 bits and
+                        # quality/reserved bytes is 70 bytes per commit.
+                        self.assertEqual(len(a_bytes), accepted_a * 70)
+                        self.assertEqual(lost_a, 0)
+                        coherent_values = []
+                        for offset in range(0, len(a_bytes), 70):
+                            dispatch_ns = unpack_from('<Q', a_bytes, offset + 8)[0]
+                            source_ns = unpack_from('<Q', a_bytes, offset + 24)[0]
+                            commit = unpack_from('<Q', a_bytes, offset + 32)[0]
+                            value = unpack_from('<d', a_bytes, offset + 60)[0]
+                            quality = a_bytes[offset + 68]
+                            self.assertGreaterEqual(dispatch_ns, source_ns)
+                            self.assertGreater(commit, 0)
+                            self.assertTrue(quality & 1)
+                            self.assertFalse(quality & ~3)
+                            coherent_values.append(value)
+                        self.assertTrue(coherent_values)
+                        self.assertEqual(coherent_values[-1], 4.0)
+                        from engineering.network.host import HostService
+                        service = HostService(host, Path(folder) / 'service', {'operator': 'test-key'})
+
+                        async def service_window():
+                            task = asyncio.create_task(service.tick())
+                            await asyncio.sleep(.06)
+                            task.cancel()
+                            with self.assertRaises(asyncio.CancelledError):
+                                await task
+
+                        asyncio.run(service_window())
+                        self.assertGreater(service.frames, 0)
+                        self.assertIsNone(service.fault)
+                        final_status = runtime.autonomous_status()
+                        self.autonomous_metrics = {
+                            'wall_elapsed_ns': int((monotonic() - observation_start) * 1_000_000_000),
+                            'owner_elapsed_ns': final_status['elapsed_ns'],
+                            'owner_executed': final_status['executed_releases'],
+                            'owner_missed': final_status['missed_releases'],
+                            'owner_last_lateness_ns': final_status['last_lateness_ns'],
+                            'owner_max_lateness_ns': final_status['max_lateness_ns'],
+                            'profile_b_interval_ns': capture['interval_ns'],
+                            'profile_b_scheduled': capture['scheduled'],
+                            'profile_b_accepted': capture['accepted'],
+                            'profile_b_missed': capture['missed'],
+                            'profile_b_max_lateness_ns': capture['max_lateness_ns'],
+                            'profile_b_unavailable': capture['unavailable'],
+                            'profile_b_lost': capture['lost'],
+                            'profile_b_high_water': capture['high_water'],
+                            'profile_b_pool_bytes': capture['pool_bytes'],
+                            'profile_b_distinct_source_commits': len(source_commits),
+                            'profile_b_held_rows': held_rows,
+                        }
+                    finally:
+                        os.close(periodic_reader)
+                finally:
+                    os.close(reader)
+
     def test_edit_build_and_run_actual_native_source(self):
         with TemporaryDirectory() as folder:
             project = create(folder)

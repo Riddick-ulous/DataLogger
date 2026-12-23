@@ -34,10 +34,12 @@ class ProjectProcess:
     # Authored commits arrive on the project reply stream, without a separate selector.
     inline_publications = True
 
-    def __init__(self, process, catalog, gain, boot, configuration, logging, period, deployment_id):
+    def __init__(self, process, catalog, gain, boot, configuration, logging, period, deployment_id,
+                 autonomous=False):
         self.process, self.catalog, self.gain = process, catalog, gain
         self.boot, self.configuration, self.logging, self.period = boot, configuration, logging, period
         self.deployment_id = deployment_id
+        self.autonomous_mode = bool(autonomous)
         self.logging_limits = logging_limits(configuration)
         extra_tasks = configuration.get('tasks', [])
         self.owner_tick_ns = configuration.get('owner_tick_ns', period)
@@ -122,6 +124,24 @@ class ProjectProcess:
         releases, late, max_late_ns, elapsed_ns = map(int, result[1:])
         return {'releases': releases, 'deadline_misses': late,
                 'max_lateness_ns': max_late_ns, 'elapsed_ns': elapsed_ns}
+
+    def start_autonomous(self):
+        if not self.autonomous_mode or self.request('autonomous-start') != 'autonomous 1':
+            raise RuntimeError('Native autonomous owner start rejected')
+
+    def autonomous_status(self):
+        fields = self.request('owner-status').split()
+        if len(fields) != 13 or fields[0] != 'owner':
+            raise RuntimeError('Native autonomous owner status unavailable')
+        running, faulted, logical, elapsed, executed, missed, last_late, max_late, deadline, task, status, dropped = map(int, fields[1:])
+        return {'running': bool(running), 'faulted': bool(faulted), 'logical_time_ns': logical,
+                'elapsed_ns': elapsed, 'executed_releases': executed, 'missed_releases': missed,
+                'last_lateness_ns': last_late, 'max_lateness_ns': max_late,
+                'next_deadline_monotonic_ns': deadline, 'failed_task': task,
+                'failed_status': status, 'dropped_control_replies': dropped}
+
+    def autonomous_output_valid(self):
+        return self.request('owner-output') == 'owner-output 1'
 
     def core_counters(self):
         """Read counters from the native owner and fence them to this boot."""
@@ -255,6 +275,8 @@ class ProjectProcess:
             raise RuntimeError('Native Profile B group start rejected')
 
     def capture_group_sample(self, group, time):
+        if self.autonomous_mode:
+            raise RuntimeError('Profile B sampling is owned by the autonomous native clock')
         result = self.request(f'capture-group-sample {group} {time}').split()
         if len(result) != 2 or result[0] != 'sampled':
             raise RuntimeError('Native Profile B sample status unavailable')
@@ -263,12 +285,19 @@ class ProjectProcess:
     def capture_group_status(self, group, *, stop=False):
         command = 'capture-group-stop' if stop else 'capture-group-status'
         fields = self.request(f'{command} {group}').split()
-        if len(fields) != 8 or fields[0] != 'capture-group':
+        if len(fields) not in (8, 16) or fields[0] != 'capture-group':
             raise RuntimeError('Native Profile B group status unavailable')
-        active, failed, drained, accepted, lost, high_water, pool_bytes = map(int, fields[1:])
-        return {'active': bool(active), 'failed': bool(failed), 'drained': bool(drained),
+        active, failed, drained, accepted, lost, high_water, pool_bytes = map(int, fields[1:8])
+        result = {'active': bool(active), 'failed': bool(failed), 'drained': bool(drained),
                 'accepted': accepted, 'lost': lost,
                 'high_water': high_water, 'pool_bytes': pool_bytes}
+        if len(fields) == 16:
+            interval, scheduled, missed, unavailable, last_capture, last_late, max_late, last_actual = map(int, fields[8:])
+            result.update(interval_ns=interval, scheduled=scheduled, missed=missed,
+                          unavailable=unavailable, last_capture_ns=last_capture,
+                          last_lateness_ns=last_late, max_lateness_ns=max_late,
+                          last_capture_monotonic_ns=last_actual)
+        return result
 
     def capture_group_revision(self, group, digest):
         if self.request(f'capture-group-revision {group} {digest}') != 'capture-group 1':
@@ -382,6 +411,8 @@ class ProjectProcess:
 
     def tick(self, bus, identifier, payload, flags=0):
         """Release native tasks without exporting scalar rows on the control pipe."""
+        if self.autonomous_mode:
+            raise RuntimeError('Manual task release is unavailable for an autonomous owner')
         if (type(bus) is not int or type(identifier) is not int or type(flags) is not int or
                 not 0 <= bus < 4 or not 0 <= identifier <= 0x1fffffff or flags & ~13 or
                 payload is not None and (not isinstance(payload, bytes) or len(payload) > 64)):
@@ -639,7 +670,7 @@ def verify_local_project(manifest_path):
 
 
 @contextmanager
-def open_local_project(manifest_path, startup=None):
+def open_local_project(manifest_path, startup=None, *, autonomous=False, startup_rx=None):
     """Run an explicitly selected local build. Callers must trust its source."""
     manifest, project, executable = verify_local_project(manifest_path)
     directory = executable.parent
@@ -650,10 +681,12 @@ def open_local_project(manifest_path, startup=None):
     if active.identity != project.dataset.identity and not deferred:
         raise ValueError('Bundle lacks native startup calibration support')
     boot = uuid4().hex
-    with subprocess.Popen([executable, '--load' if deferred else '--stream', boot], cwd=directory, text=True,
+    mode = ('--autonomous-load' if deferred else '--autonomous-stream') if autonomous else ('--load' if deferred else '--stream')
+    with subprocess.Popen([executable, mode, boot], cwd=directory, text=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
         runtime = ProjectProcess(process, project.catalog, project.gain, boot,
-                                 project.descriptor, project.logging, project.period, manifest.identity)
+                                 project.descriptor, project.logging, project.period, manifest.identity,
+                                 autonomous=autonomous)
         try:
             if runtime.reply() != ('loaded' if deferred else 'ready') or runtime.revision() != project.dataset.identity:
                 raise RuntimeError('Native Host project startup verification failed')
@@ -662,6 +695,11 @@ def open_local_project(manifest_path, startup=None):
                 runtime.activate()
             if runtime.revision() != active.identity or deferred and runtime.request('begin') != 'ready':
                 raise RuntimeError('Native Host project working revision verification failed')
+            if startup_rx is not None:
+                bus, identifier, flags, payload = startup_rx
+                runtime.receive(bus, identifier, payload, flags, 0)
+            if autonomous:
+                runtime.start_autonomous()
             yield runtime, active
             process.stdin.write('quit\n')
             process.stdin.flush()

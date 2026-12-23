@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from core.can.frame import CanFrame
 from engineering.cli.__main__ import HostClient
 from engineering.network.can_observer import CanObserver
-from engineering.sysadmin.project_process import open_local_project
+from engineering.sysadmin.project_process import open_local_project, verify_local_project
 from engineering.sysadmin.rx_profile import route_frame, route_key
 from engineering.sysadmin.streaming_profile import streaming_profile
 from services.calibration.working import WorkingCalibration
@@ -29,7 +29,7 @@ class LocalProjectHost(HostClient):
         self.snapshots = 'extra_rx' in process.configuration
         if variable_rx and not self.snapshots:
             raise ValueError('Rebuild the local project to enable variable RX')
-        if not 1_000_000 <= process.period <= 1_000_000_000:
+        if not (500_000 if process.autonomous_mode else 1_000_000) <= process.period <= 1_000_000_000:
             raise ValueError('Loopback Host projects require a 1 ms to 1 s period')
         table = LoggingTable.compile(process.logging, process.catalog, **process.logging_limits)
         if any(selection.object_id not in process.record_outputs or selection.interval_ns < process.owner_tick_ns
@@ -56,7 +56,7 @@ class LocalProjectHost(HostClient):
         self.last_observed = {}
         if variable_rx and not self.independent_rx:
             self.rx_queue.append(self.primary_frame)
-        self.tick_interval = process.owner_tick_ns / 1e9
+        self.tick_interval = None if process.autonomous_mode else process.owner_tick_ns / 1e9
         self.process = process
         self.native_publication_supported = sys.platform == 'linux'
         self.native_publication_receiver = None
@@ -165,6 +165,8 @@ class LocalProjectHost(HostClient):
                 self.flush_recording()
 
     def call(self, cmd, args, *, now=None, engineering=None):
+        if self.process.autonomous_mode and cmd == 'frame':
+            raise RuntimeError('Manual task release is unavailable for an autonomous owner')
         if cmd == 'can-frame' and self.variable_rx:
             engineering._check('record', 'capture')
             bus, flags, payload = args['bus'], args['flags'], args['payload']
@@ -282,17 +284,37 @@ class LocalProjectHost(HostClient):
 
 @contextmanager
 def open_project_device(manifest, journal, authorize, payload, variable_rx=False, startup_dataset=None,
-                        native_writer=None, native_can_writer=None):
+                        native_writer=None, native_can_writer=None, autonomous=False):
     working = WorkingCalibration(journal, startup_dataset)
     with journal.with_name(journal.name + '.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        with open_local_project(Path(manifest), startup=working.startup) as (process, dataset):
+        startup_rx = None
+        if autonomous:
+            _, inspected, _ = verify_local_project(Path(manifest))
+            route = inspected.descriptor['rx_route']
+            frame = route_frame(route, payload)
+            startup_rx = (route['bus'], frame.identifier,
+                          int(frame.extended) | (4 if frame.fd else 0), payload)
+        with open_local_project(Path(manifest), startup=working.startup,
+                                autonomous=autonomous, startup_rx=startup_rx) as (process, dataset):
             host = LocalProjectHost(process, dataset, working, authorize, payload, variable_rx,
                                     native_writer, native_can_writer)
-            # Verify the first scheduled native publication before advertising HELLO.
-            host.call('frame', {})
-            if not host.last_samples[0].quality & 1:
-                raise RuntimeError('Initial native project output is invalid')
+            if autonomous:
+                deadline = monotonic_ns() + 5_000_000_000
+                while monotonic_ns() < deadline:
+                    status = process.autonomous_status()
+                    host.tick = status['logical_time_ns']
+                    if status['faulted']:
+                        raise RuntimeError('Autonomous native project faulted during startup')
+                    if status['executed_releases'] and process.autonomous_output_valid():
+                        break
+                else:
+                    raise RuntimeError('Autonomous native project did not publish an initial valid output')
+            else:
+                # Verify the first scheduled native publication before advertising HELLO.
+                host.call('frame', {})
+                if not host.last_samples[0].quality & 1:
+                    raise RuntimeError('Initial native project output is invalid')
             try:
                 yield host
             finally:

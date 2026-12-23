@@ -115,6 +115,14 @@ public:
         return true;
     }
 
+    // Autonomous ProjectRuntime owns acquisition deadlines independently of
+    // producer releases. Preserve the existing snapshot/row writer while
+    // removing its compatibility-side interval gate at that ownership switch.
+    void use_external_schedule() noexcept {
+        interval_ = 0;
+        next_ = 0;
+    }
+
     // Called at the accepted StoreReceiver commit boundary. A coherent row is
     // emitted only when this one committed publication contains every member;
     // no latest-value polling can erase an intermediate release.
