@@ -424,14 +424,20 @@ public:
     bool ingest(std::string_view payload, unsigned bus, unsigned id,
                 unsigned flags, std::uint64_t stamp, bool require_match = false) {
         if (!started || calibration_fault || (node && node != 1U + bus / 2) || stamp < time || stamp < last_rx || stamp - time > (!time ? project_period_ns : project_tick_ns) ||
-            payload.empty() || payload.size() > 128 || payload.size() % 2) return false;
-        const auto length = static_cast<std::uint8_t>(payload.size() / 2);
+            payload.empty() || payload.size() > 128 || (payload != "-" && payload.size() % 2)) return false;
+        const auto length = static_cast<std::uint8_t>(payload == "-" ? 0 : payload.size() / 2);
         const bool fd = (flags & 4) != 0;
+        static constexpr std::array<std::uint8_t, 16> dlc_lengths{
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64};
+        const bool canonical_length = length <= 8 ||
+            std::find(dlc_lengths.begin() + 9, dlc_lengths.end(), length) != dlc_lengths.end();
+        if (bus >= 4 || (flags & ~13U) || id > ((flags & 1U) ? 0x1fffffffU : 0x7ffU) ||
+            ((flags & 8U) && !fd) || (!fd && length > 8) || (fd && !canonical_length)) return false;
         vclp::can::Frame frame{.id = id, .sequence = sequence + 1,
                               .source_ns = stamp, .rx_ns = stamp,
                               .bus = static_cast<std::uint8_t>(bus), .length = length, .quality = 1,
                               .extended = (flags & 1) != 0};
-        if (!hex_bytes(payload, std::span(frame.payload).first(frame.length))) return false;
+        if (payload != "-" && !hex_bytes(payload, std::span(frame.payload).first(frame.length))) return false;
         bool decoded = false;
         for (std::size_t i = 0; i < routes.size(); ++i) {
             if (project_wires[i].length != length || project_wires[i].fd != fd) continue;
@@ -442,8 +448,6 @@ public:
         ++sequence;
         ++rx_counts[bus];
         if (raw_capture_active) {
-            static constexpr std::array<std::uint8_t, 16> dlc_lengths{
-                0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64};
             std::uint8_t dlc = 15;
             for (std::uint8_t candidate = 0; candidate < dlc_lengths.size(); ++candidate)
                 if (dlc_lengths[candidate] == length) { dlc = candidate; break; }

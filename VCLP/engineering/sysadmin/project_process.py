@@ -241,7 +241,7 @@ class ProjectProcess:
         return drops, traces
 
     def receive(self, bus, identifier, payload, flags, stamp):
-        if self.request(f'rx {bus} {identifier} {flags} {stamp} {payload.hex()}') != 'rx 0':
+        if self.request(f'rx {bus} {identifier} {flags} {stamp} {payload.hex() or "-"}') != 'rx 0':
             raise RuntimeError('Native project RX rejected')
 
     def revision(self):

@@ -79,21 +79,29 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 capture.mkdir()
                 from services.mdf.native_can_session import NativeCanSession
                 raw = NativeCanSession(capture, Path('/tmp/vclp-native-dp-can'), process)
+                with self.assertRaisesRegex(RuntimeError, 'RX rejected'):
+                    process.receive(0, 902, bytes(range(9)), 4, process.sample_time + 1)
+                process.receive(0, 901, b'', 0, process.sample_time + 1)
                 process.sample(0, 900, b'\xab')  # unmatched DBC ID still reaches raw capture
                 raw_result = raw.close({'source': {'boot': process.boot, 'generation': 1}})
-                self.assertEqual(raw_result['records'], 1)
+                self.assertEqual(raw_result['records'], 2)
                 raw_mdf = Mdf(str(capture / 'raw-can.mf4'), convert_after_read=False)
-                self.assertEqual(list(map(int, raw_mdf.get_channel_data('CAN_DataFrame.ID'))), [900])
-                self.assertEqual(bytes(raw_mdf.get_channel_data('CAN_DataFrame.DataBytes')[0])[:1], b'\xab')
+                self.assertEqual(list(map(int, raw_mdf.get_channel_data('CAN_DataFrame.ID'))), [901, 900])
+                from asammdf import MDF
+                with MDF(capture / 'raw-can.mf4') as independent:
+                    self.assertEqual(independent.get('CAN_DataFrame.DataLength', raw=True).samples.tolist(), [0, 1])
+                    payloads = independent.get('CAN_DataFrame.DataBytes', raw=True).samples
+                    self.assertEqual(bytes(payloads[0])[:0], b'')
+                    self.assertEqual(bytes(payloads[1])[:1], b'\xab')
                 after = process.core_counters()
                 self.assertEqual(after['boot'], process.boot)
                 self.assertEqual(after['generation'], 0)
-                self.assertEqual(after['can_rx'], (2, 0, 0, 0))
+                self.assertEqual(after['can_rx'], (3, 0, 0, 0))
                 from services.mdf.native_core import sample_runtime_core
                 samples = {sample.name: sample for sample in sample_runtime_core(
                     process.sample_time, process, expected_owner=(process.boot, 0))}
                 self.assertEqual((samples['System.Can.0.Rx'].value,
-                                  samples['System.Can.0.Rx'].quality), (2, 1))
+                                  samples['System.Can.0.Rx'].quality), (3, 1))
                 self.assertEqual(samples['System.Node.0.CpuBusy'].quality, 0)
                 with self.assertRaisesRegex(RuntimeError, 'changed owner'):
                     sample_runtime_core(process.sample_time, process,
