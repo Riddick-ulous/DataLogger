@@ -44,6 +44,22 @@ class NativeCalibrationHistory(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "capacity exhausted"):
             session.reserve_activation(candidate3)
         self.assertEqual(session.references, before)
+        invalid = SimpleNamespace(identity=identity, serialized=raw, catalog_hash="other-catalog")
+        with self.assertRaisesRegex(ValueError, "Catalog admission"):
+            session.reserve_activation(invalid)
+
+        parent = object.__new__(NativeSession)
+        parent.references = {}
+        parent.context = {"catalog": "catalog"}
+        parent.session_global = True
+        parent.event_exhausted = False
+        parent.event_errors = {}
+        parent.online_events = False
+        parent.events = []
+        parent.event_capacity = 3
+        with self.assertRaisesRegex(ValueError, "mandatory calibration event reservation"):
+            parent.reserve_activation(candidate)
+        self.assertEqual(parent.references, {})
 
     def test_child_history_uses_verified_parent_segment_plan(self):
         catalog_hash = "a" * 64

@@ -4197,3 +4197,45 @@ WP3.02, WP3.04 and WP3.09 remain partial pending real `NativeSession`, native
 writer, immutable session publication and independent MDF readback. WP3.10,
 WP3.11 and WP5.03 remain partial; no full WP, G5, REG-14, REG-13 2 kHz or
 physical acceptance is claimed.
+
+## VCLP-INT-004 — Authored CAL-D and recording revision integration
+
+**PARTIAL / focused Host artifact verification only.** Commit
+`9ea54c496f87230b87ceacb4b25ec4002e8c4148` adds recording-dependent Dataset
+preflight across the parent and every active authored group before candidate
+registration or calibration activation. The preflight checks the immutable
+Dataset digest, Catalog identity and each existing 32-entry native revision
+dictionary. Only the parent reserves mandatory CAL-D capacity. Native authored
+recording admission also reads back the currently active native revision before
+writing an initial checkpoint.
+
+Every completed native group now publishes an immutable segment plan. A child
+Profile B plan contains its typed start-Dataset checkpoint and a bounded index
+interval into the parent CAL-D history. `resolve_calibration` validates the
+child manifest, parent session identity, parent manifest and immutable parent
+segment plan, verifies the parent event history and Dataset artifacts, then
+reconstructs the child's start and in-interval effective checkpoints. Child
+groups do not create a second mandatory CAL-D writer. Child Profile A
+completion no longer treats parent-owned System Core as a missing local stream.
+The existing multi-group R05 runner now checks parent and child histories plus
+corrupted-parent-plan rejection.
+
+On exact source revision `9ea54c496f87230b87ceacb4b25ec4002e8c4148`, the new
+stdlib-only revision-admission and parent-history tests passed, as did the
+existing calibration restart test (3 tests, 0.017 s). Python compilation,
+`validate_plan.py`, `ci/check_policy.py`, and `git diff --check` passed. The
+structured Calibration checker passed its 11 numeric vectors and 31 acceptance
+traceability checks, then could not complete its Rust layout probe because
+`rustc` is unavailable.
+
+**Actual authored A→B→A, mixed-rate FIFO, child MDF and independent NativeSession
+MDF verification are NOT RUN.** The bounded environment preflight found about
+13 MiB free, no CMake/CTest, no `asammdf` or `mdfreader`, no existing native
+writer executable/build, and no generated `build/host` authored fixture. The
+existing R05 multi-group command therefore stops at import with
+`ModuleNotFoundError: asammdf`. No MDF stub, replacement writer, dependency-pin
+change or reduced-capacity workaround was used. The existing actual authored
+multi-task and NativeSession suites were not reported as passing. T01–T07 and
+full WP3.02/WP3.04/WP3.06/WP3.07/WP3.09 acceptance remain partial pending the
+pinned native application/writer environment and independent MDF evidence.
+See [INT-004 evidence](vclp-int-004-authored-calibration-recording-linux.json).

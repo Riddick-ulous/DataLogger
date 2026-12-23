@@ -1,0 +1,76 @@
+{
+  "schema": "vclp-int-004-authored-calibration-recording-v1",
+  "assignment": "VCLP-INT-004",
+  "tested_source_revision": "9ea54c496f87230b87ceacb4b25ec4002e8c4148",
+  "branch": "vclp-development",
+  "qualification": "Q2 focused Host artifact/history logic; assignment acceptance remains PARTIAL",
+  "implementation_commit": "9ea54c496f87230b87ceacb4b25ec4002e8c4148",
+  "implemented": [
+    "Preflight immutable Dataset digest, Catalog identity and per-group 32-reference capacity across all active native recording groups before candidate registration or activation.",
+    "Reserve mandatory CAL-D capacity only at the parent session; children keep their own revision references.",
+    "Read back actual authored native active revision at recording admission before initial checkpoint creation.",
+    "Persist child typed start-Dataset anchor and parent CAL-D event index interval; resolve through verified parent manifest and immutable segment plan.",
+    "Keep child groups free of duplicate mandatory CAL-D writers and correct authored child completion when System Core is parent-owned.",
+    "Extend existing R05 multi-group verification for per-child historical reconstruction and corrupt parent plan rejection."
+  ],
+  "executed": [
+    {
+      "command": "python -m unittest tests.mdf.test_native_calibration_history tests.calibration.test_restart -v",
+      "result": "PASS: 3 tests, 0.017 s (latest focused run including parent event capacity and Catalog rejection cases)"
+    },
+    {
+      "command": "python -m compileall -q engineering/cli/__main__.py services/mdf/native_session.py services/mdf/native_calibration.py ci/check_r05_multi_group.py tests/mdf/test_native_calibration_history.py",
+      "result": "PASS"
+    },
+    {
+      "command": "python validate_plan.py",
+      "result": "PASS: planning structure and dependency DAG; does not execute implementation tests"
+    },
+    {
+      "command": "python ci/check_policy.py",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "python ci/check_structured_calibration_spec.py",
+      "result": "PARTIAL: 11 numeric vectors and 31 acceptance traceability checks passed; Rust layout probe NOT_RUN because rustc is unavailable"
+    },
+    {
+      "command": "python ci/check_r05_multi_group.py /nonexistent",
+      "result": "NOT_RUN: command cannot import pinned asammdf (ModuleNotFoundError)"
+    }
+  ],
+  "not_run": [
+    "T01 actual native A\u2192B\u2192A revision transitions and FIFO comparison: authored native generated fixture and writer environment absent.",
+    "T02 actual held native values through calibration activation: authored native generated fixture and writer environment absent.",
+    "T03 actual release/capture mixed-rate history: integration runner unavailable.",
+    "T04 simultaneous actual NativeSession groups and group-local failure: native writer and MDF dependencies unavailable.",
+    "T05 actual group failure with NativeSession MDF reconstruction: native writer and MDF dependencies unavailable.",
+    "T06 authenticated actual Engineering child recording lifecycle: connected fixture dependencies unavailable.",
+    "T07 independent NativeSession MDF readback: NOT_RUN; no substitute MDF writer/API used.",
+    "Existing actual authored multi-task, active-calibration MDF, native Profile B and full Q3 suites: NOT_RUN."
+  ],
+  "environment": {
+    "free_storage_at_preflight": "approximately 13 MiB",
+    "gxx": "available",
+    "cmake": "unavailable",
+    "ctest": "unavailable",
+    "rustc": "unavailable",
+    "asammdf": "unavailable",
+    "mdfreader": "unavailable",
+    "native_writer_build_or_executable": "not found",
+    "generated_authored_build_host_fixture": "not found",
+    "dependency_pins_changed": false,
+    "replacement_writer_or_mdf_stub_used": false
+  },
+  "remaining": [
+    "Run actual authored A\u2192B\u2192A and held-value scenarios under the pinned native environment.",
+    "Run R05 multi-group test with real NativeSession MDF output and verify child history artifacts through independent readback.",
+    "Verify activation rejection, aborted/idempotent transactions and 32-reference/event-reservation failure against connected groups.",
+    "Run parent mandatory-stream failure and child status propagation with real writer artifacts.",
+    "Keep WP3.02, WP3.04, WP3.06, WP3.07 and WP3.09 PARTIAL; no G5, G6 or REG-14 closure."
+  ]
+}
