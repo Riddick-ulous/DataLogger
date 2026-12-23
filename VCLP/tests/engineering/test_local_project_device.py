@@ -79,6 +79,9 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 process_status = host.process.publication_status()
                 self.assertEqual(process_status['accepted'], 3)
                 self.assertEqual(process_status['lost'], 0)
+                self.assertEqual(process_status['capacity_bytes'], process_status['depth'] * 2160)
+                self.assertEqual(process_status['depth'], 16)
+                self.assertLessEqual(process_status['high_water'], process_status['depth'])
                 measured_result = service.dispatch(session, measurement, 'measure', {'object_id': object_id})
                 measured = [(row.source_ns, row) for row in measured_result['samples']]
                 measurement_drops = measured_result['dropped']

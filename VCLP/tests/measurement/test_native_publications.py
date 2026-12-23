@@ -104,6 +104,7 @@ class NativePublicationsTest(unittest.TestCase):
         reject(good[:-1])
         reject(good, bindings={})
         bad_type = bytearray(good); bad_type[HEADER_BYTES + 2] = 8; reject(bad_type)
+        bad_generation = bytearray(good); struct.pack_into('<I', bad_generation, 40, 7); reject(bad_generation)
         reject(good, boot=b'\xff' * 16)
 
 
