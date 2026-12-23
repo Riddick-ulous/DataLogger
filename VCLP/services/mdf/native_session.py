@@ -16,6 +16,11 @@ from services.mdf.native_segments import NativeSegments, manifest_prefix_hash, p
 from services.mdf.session_probe import publish_manifest
 
 
+def raw_can_failed(result):
+    return bool(result and any(result.get(key) for key in
+                               ("lost", "terminal_loss", "error", "writer_exit")))
+
+
 class NativeSession:
     def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None):
         self.bank = bank
@@ -374,7 +379,7 @@ class NativeSession:
                 self.status["mandatory_stream_errors"] = self.event_errors
             if self.event_exhausted:
                 self.status["mandatory_event_reservation_exhausted"] = True
-            can_failed = self.can_result and any(self.can_result.get(key) for key in ("lost", "error", "writer_exit"))
+            can_failed = raw_can_failed(self.can_result)
             direct_missing_core = self.authored_task is not None and not self.core
             if (self.event_errors or can_failed or (self.core and self.core.lost) or rc or self.status["lost"] or invalidated or self.event_exhausted or
                     any(key in self.status for key in ("mandatory_writer_error", "system_core_writer_error",

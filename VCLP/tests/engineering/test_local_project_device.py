@@ -43,6 +43,15 @@ def native_writer_path(environment, executable):
 
 
 class LocalProjectDeviceTest(unittest.TestCase):
+    def test_native_session_rejects_terminal_raw_can_loss_as_complete(self):
+        from services.mdf.native_session import raw_can_failed
+
+        self.assertFalse(raw_can_failed({"records": 2, "lost": 0, "terminal_loss": 0}))
+        self.assertTrue(raw_can_failed({"records": 2, "lost": 0, "terminal_loss": 1}))
+        self.assertTrue(raw_can_failed({"records": 2, "lost": 1, "terminal_loss": 0}))
+        self.assertTrue(raw_can_failed({"records": 0, "lost": 0, "terminal_loss": 0,
+                                        "writer_exit": 3}))
+
     def test_authored_capture_lease_tracks_native_owner_generation(self):
         from types import SimpleNamespace
         from unittest.mock import Mock
