@@ -4065,3 +4065,5 @@ The broader local-project suite was attempted earlier but stopped when its exist
 The existing connected loopback Engineering regression also passed on this source (`test_authored_catalog_calibration_measurement_and_recording_over_loopback`, 9.448 s), covering its authorized calibration, Measurement, recording, disconnect/reconnect, download and independent MDF checks. It is evidence for the existing Engineering service workflow, not evidence that native binary Measurement/Telemetry fanout is complete.
 
 Two additional existing host regressions passed (14.263 s): ingress/raw capture between releases at two periods, and three native applications exchanging commits at distinct periods. They demonstrate reusable authored scheduling and ingress behavior, but they still use the existing Host service/capture path and do not close native Profile B or binary consumer fanout.
+
+Commit `9922c522` closes a Raw CAN status-accounting gap: terminal loss now marks the common NativeSession incomplete, as do row loss, writer exit, and publication error. The focused loss-classification and connected MDF tests passed (2 tests, 4.807 s); no full-suite qualification is claimed.

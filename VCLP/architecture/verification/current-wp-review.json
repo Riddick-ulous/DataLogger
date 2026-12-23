@@ -1,8 +1,8 @@
 {
   "schema": "vclp-current-wp-review-v1",
   "date": "2026-12-23",
-  "central_baseline": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
-  "integration_tree_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+  "central_baseline": "9922c5221788c1defe68eccaccce4d7f3610877b",
+  "integration_tree_revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
     "HOST_PARTIAL",
@@ -119,11 +119,12 @@
       },
       "latest_connected_q2": {
         "status": "PARTIAL_PASS",
-        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "tested_revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
         "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
-        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration.",
+        "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
       }
     },
     {
@@ -169,11 +170,12 @@
       },
       "latest_connected_q2": {
         "status": "PARTIAL_PASS",
-        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "tested_revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
         "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
-        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration.",
+        "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
       }
     },
     {
@@ -379,10 +381,11 @@
       },
       "latest_connected_q2": {
         "status": "PARTIAL_PASS",
-        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "tested_revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
-        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
+        "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
       }
     },
     {
@@ -988,11 +991,12 @@
       },
       "latest_connected_q2": {
         "status": "PARTIAL_PASS",
-        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "tested_revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
         "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
-        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration.",
+        "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
       }
     },
     {
@@ -1038,11 +1042,12 @@
       },
       "latest_connected_q2": {
         "status": "PARTIAL_PASS",
-        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "tested_revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
         "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
-        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration.",
+        "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
       }
     },
     {
@@ -1102,11 +1107,12 @@
       },
       "latest_connected_q2": {
         "status": "PARTIAL_PASS",
-        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "tested_revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
         "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
-        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration.",
+        "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
       }
     },
     {
@@ -1318,11 +1324,12 @@
       },
       "latest_connected_q2": {
         "status": "PARTIAL_PASS",
-        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "tested_revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
         "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
-        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration.",
+        "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
       }
     },
     {
@@ -1755,11 +1762,12 @@
       },
       "latest_connected_q2": {
         "status": "PARTIAL_PASS",
-        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "tested_revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
         "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
-        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration.",
+        "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
       }
     },
     {

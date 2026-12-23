@@ -65,5 +65,14 @@
     },
     "full_local_project_suite": "Attempted at revision 0a219cb579739cc2a012863349df826c30ee30bc: 11 tests, 10 passed and one errored at retention admission because shared filesystem had 16 MB free; no required reservation was weakened. This was an environment resource failure, not a pass.",
     "full_q3": "NOT_RUN for this integration increment."
+  },
+  "follow_up_increment": {
+    "revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
+    "commit": "9922c522",
+    "change": "NativeSession classifies Raw CAN terminal loss as an incomplete mandatory stream, alongside row loss, writer exit, and publication error.",
+    "test_command": "PYTHONPATH=. /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_session_rejects_terminal_raw_can_loss_as_complete tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_native_core_counters_report_owner_and_bus_activity",
+    "outcome": "PASS",
+    "count": 2,
+    "duration_seconds": 4.807
   }
 }
