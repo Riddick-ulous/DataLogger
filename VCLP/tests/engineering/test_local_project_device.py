@@ -90,10 +90,14 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 self.assertEqual(after['generation'], 0)
                 self.assertEqual(after['can_rx'], (2, 0, 0, 0))
                 from services.mdf.native_core import sample_runtime_core
-                samples = {sample.name: sample for sample in sample_runtime_core(process.sample_time, process)}
+                samples = {sample.name: sample for sample in sample_runtime_core(
+                    process.sample_time, process, expected_owner=(process.boot, 0))}
                 self.assertEqual((samples['System.Can.0.Rx'].value,
                                   samples['System.Can.0.Rx'].quality), (2, 1))
                 self.assertEqual(samples['System.Node.0.CpuBusy'].quality, 0)
+                with self.assertRaisesRegex(RuntimeError, 'changed owner'):
+                    sample_runtime_core(process.sample_time, process,
+                                        expected_owner=(process.boot, 1))
 
     def test_native_paced_run_delivers_commits_without_sample_responses(self):
         from engineering.sysadmin.project_process import open_local_project

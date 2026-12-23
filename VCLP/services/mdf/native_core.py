@@ -9,9 +9,11 @@ from core.diagnostics.core_samples import core_samples
 from services.mdf.native_segments import persist
 
 
-def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None):
+def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None, expected_owner=None):
     if hasattr(bank, "core_counters"):
         snapshot = bank.core_counters()
+        if expected_owner is not None and (snapshot["boot"], snapshot["generation"]) != expected_owner:
+            raise RuntimeError("native System Core provider changed owner during recording")
         rx = snapshot["can_rx"]
         if len(rx) != 4:
             raise RuntimeError("native CAN counter provider returned an invalid bus set")
@@ -43,13 +45,13 @@ class NativeCore:
         self.missed_intervals = 0
         self.lost = 0
 
-    def sample(self, now, bank, recorder_stats):
+    def sample(self, now, bank, recorder_stats, *, expected_owner=None):
         if now < self.next_ns:
             return
         if self.next_ns:
             self.missed_intervals += (now - self.next_ns) // 1_000_000_000
         self.next_ns = (now // 1_000_000_000 + 1) * 1_000_000_000
-        samples = sample_runtime_core(now, bank, recorder_stats)
+        samples = sample_runtime_core(now, bank, recorder_stats, expected_owner=expected_owner)
         fields = ["f\t8\ttime", "u\t8\tCaptureNs"]
         payload = bytearray(pack("<dQ", now / 1e9, now))
         for sample in samples:

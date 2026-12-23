@@ -26,6 +26,12 @@ class NativeSession:
             actual_task, self.authored_bindings = bank.capture_task_for(handles)
             if actual_task != authored_task or profile != "A" or periodic:
                 raise ValueError("Authored direct Capture requires one coherent publication group")
+            owner = bank.core_counters()
+            if owner["boot"] != boot:
+                raise ValueError("authored Capture owner boot changed during admission")
+            owner_generation = owner["generation"]
+        else:
+            owner_generation = 3
         self.fifo_bytes = fifo_bytes
         self.binary = binary
         self.event_file_sha256 = None
@@ -54,14 +60,17 @@ class NativeSession:
         self.event_capacity = event_capacity
         self.event_exhausted = False
         self.encoder = CalibrationEvents(UUID(hex=boot), UUID(int=4), UUID(int=5),
-                                         generation=3, domain=10, node=1, core=0)
+                                         generation=owner_generation,
+                                         domain=1 if authored_task is not None else 10,
+                                         node=1, core=0)
         plan = compile_group(bank.catalog, handles, profile=profile)
         if not block_count and plan.record_bytes > min(fifo_bytes, 4096):
             raise ValueError("native recording row exceeds atomic FIFO write capacity")
         objects = [bank.catalog.resolve(handle)["object_id"] for handle in handles]
         slots = " ".join(str(bank.record_outputs[identity]) for identity in objects)
         task_core = bank.capture_core_for(authored_task) if authored_task is not None else 0
-        self.context = {"boot": boot, "generation": 1 if authored_task is not None else 3,
+        self.owner_identity = (boot, owner_generation)
+        self.context = {"boot": boot, "generation": owner_generation,
                         "node": 1, "domain": 1 if authored_task is not None else 10,
                         "core": task_core, "task": authored_task or 9, "epoch": 0, "id": 1,
                         "catalog": plan.catalog_sha256, "interval_ns": interval,
@@ -296,7 +305,8 @@ class NativeSession:
         if self.core and now >= self.core.next_ns:
             stats = self.stats()
             stats["committed_bytes"] = sum(path.stat().st_size for path in self.segments.committed.values())
-            self.core.sample(now, self.bank, stats)
+            self.core.sample(now, self.bank, stats,
+                             expected_owner=self.owner_identity if self.authored_task is not None else None)
 
     def close(self, *, now_ns, invalidated=False):
         try:
