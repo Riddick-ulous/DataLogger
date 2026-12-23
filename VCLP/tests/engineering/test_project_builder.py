@@ -149,6 +149,18 @@ class ProjectBuilder(unittest.TestCase):
                         self.assertEqual(coherent_values[-1], 4.0)
                         from engineering.network.host import HostService
                         service = HostService(host, Path(folder) / 'service', {'operator': 'test-key'})
+                        acquisitions = []
+                        acquire = host.acquire
+                        host.acquire = lambda now: (acquisitions.append((now, host.tick)), acquire(now))[1]
+                        forbidden = {'frame', 'tick', 'sample', 'capture-group-sample'}
+                        control_commands = []
+                        call = host.call
+                        def tracked_call(command, *args, **kwargs):
+                            control_commands.append(command)
+                            if command in forbidden:
+                                raise AssertionError(f'autonomous service attempted {command}')
+                            return call(command, *args, **kwargs)
+                        host.call = tracked_call
 
                         async def service_window():
                             task = asyncio.create_task(service.tick())
@@ -159,6 +171,9 @@ class ProjectBuilder(unittest.TestCase):
 
                         asyncio.run(service_window())
                         self.assertGreater(service.frames, 0)
+                        self.assertEqual(len(acquisitions), service.frames)
+                        self.assertTrue(all(now == owner_time for now, owner_time in acquisitions))
+                        self.assertFalse(forbidden.intersection(control_commands))
                         self.assertIsNone(service.fault)
                         final_status = runtime.autonomous_status()
                         self.autonomous_metrics = {

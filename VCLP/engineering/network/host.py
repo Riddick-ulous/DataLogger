@@ -137,6 +137,9 @@ class HostService:
                         raise RuntimeError(f"Autonomous native owner faulted: task {status['failed_task']} status {status['failed_status']}")
                     if not status['running']:
                         raise RuntimeError('Autonomous native owner stopped unexpectedly')
+                    # The native owner is authoritative for application time.
+                    # Service consumers once per management cycle without
+                    # replacing that time with this loop's unrelated clock.
                     self.host.tick = status['logical_time_ns']
                     self.host.acquire(self.host.tick)
                 elif project_interval is not None or self.host.can_observer is None:
@@ -144,7 +147,8 @@ class HostService:
                 else:
                     self.host.receive_can(0, _PASSIVE_CLASSICAL, now, now)
                     self.host.receive_can(1, _PASSIVE_FD, now, now, esi=True)
-                self.host.acquire(self.host.tick if project_interval is not None else now)
+                if process is None or not process.autonomous_mode:
+                    self.host.acquire(self.host.tick if project_interval is not None else now)
                 self.frames += 1
                 if self.peer and self.peer_fault is None:
                     try:
