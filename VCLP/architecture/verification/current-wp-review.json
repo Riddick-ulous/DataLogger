@@ -2,7 +2,7 @@
   "schema": "vclp-current-wp-review-v1",
   "date": "2026-12-23",
   "central_baseline": "30133205215e00caa24bae41b6e1ce5b5c973726",
-  "integration_tree_revision": "30133205215e00caa24bae41b6e1ce5b5c973726",
+  "integration_tree_revision": "3b971b418ccc2499db74ee008872e2bc31c6c367",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
     "HOST_PARTIAL",
@@ -94,9 +94,10 @@
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/authored-production-capacity-linux.json",
         "architecture/verification/native-authored-full-capacity-linux.json",
-        "architecture/verification/integrated-native-session-linux.json"
+        "architecture/verification/integrated-native-session-linux.json",
+        "architecture/verification/vclp-int-003-profile-b-linux.json"
       ],
-      "next_deliverable": "Integrate mandatory/system and asynchronous Profile B producers under generated binding admission; preserve group provenance and prove reproducible artifacts.",
+      "next_deliverable": "Run authored periodic groups through NativeSession and independently read back values and per-producer provenance from native MDF.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
@@ -350,9 +351,10 @@
         "architecture/verification/native-authored-full-capacity-linux.json",
         "architecture/verification/native-system-core-authored-linux.json",
         "architecture/verification/native-system-core-connected-authored-linux.json",
-        "architecture/verification/integrated-native-session-linux.json"
+        "architecture/verification/integrated-native-session-linux.json",
+        "architecture/verification/vclp-int-003-profile-b-linux.json"
       ],
-      "next_deliverable": "Admit mandatory Core, CAL-D, Raw CAN and independent consumer budgets on the production authored data path.",
+      "next_deliverable": "Qualify combined admitted Profile A/Profile B plus mandatory stream reservations and native-writer failure accounting.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
@@ -961,9 +963,10 @@
         "architecture/verification/native-system-core-connected-authored-linux.json",
         "architecture/verification/authored-native-raw-can-linux.json",
         "architecture/verification/integrated-native-session-linux.json",
-        "architecture/verification/native-publications-measurement-telemetry-linux.json"
+        "architecture/verification/native-publications-measurement-telemetry-linux.json",
+        "architecture/verification/vclp-int-003-profile-b-linux.json"
       ],
-      "next_deliverable": "Run the existing NativeSession/MDF writer readback concurrently with native Measurement/Telemetry under pinned MDF dependencies; retain independent stream admission and failure accounting.",
+      "next_deliverable": "Run the existing NativeSession/MDF readback with pinned writer dependencies; verify group-local loss, drain and session completion from actual MDF artifacts.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
@@ -1037,9 +1040,10 @@
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/recording-research/R05-closure.md",
         "architecture/verification/native-authored-full-capacity-linux.json",
-        "architecture/verification/integrated-native-session-linux.json"
+        "architecture/verification/integrated-native-session-linux.json",
+        "architecture/verification/vclp-int-003-profile-b-linux.json"
       ],
-      "next_deliverable": "Connect versioned logging tables, trigger and missed/dropped accounting to the native producer path.",
+      "next_deliverable": "Connect existing versioned LoggingTable trigger/change/delta semantics to native authored acquisition.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "NOT_RUN",
       "latest_revision_qualification": {
@@ -1091,9 +1095,10 @@
         "architecture/verification/native-commit-capture-linux.json",
         "architecture/verification/native-authored-full-capacity-linux.json",
         "architecture/verification/authored-native-raw-can-linux.json",
-        "architecture/verification/integrated-native-session-linux.json"
+        "architecture/verification/integrated-native-session-linux.json",
+        "architecture/verification/vclp-int-003-profile-b-linux.json"
       ],
-      "next_deliverable": "Complete native mandatory stream and Profile B integration, then rerun exact MDF-001 and MDF-002 with all required reserves.",
+      "next_deliverable": "Verify actual NativeSession Profile B MDF output, immutable segment publication and independent reader reconstruction.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
@@ -1264,9 +1269,10 @@
       "evidence_index": [
         "architecture/verification/recording-research/R05-closure.md",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
-        "architecture/verification/native-consumer-lifecycle-recording-linux.json"
+        "architecture/verification/native-consumer-lifecycle-recording-linux.json",
+        "architecture/verification/vclp-int-003-profile-b-linux.json"
       ],
-      "next_deliverable": "Unify portable sessions, Dataset anchors, downloads and future media links; qualify large sessions.",
+      "next_deliverable": "Verify child group artifacts under one parent recording identity through download, manifest validation and independent readback.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "NOT_RUN",
       "latest_int002_q2": {
@@ -1793,9 +1799,10 @@
         "architecture/verification/native-system-core-authored-linux.json",
         "architecture/verification/native-system-core-connected-authored-linux.json",
         "architecture/verification/authored-native-raw-can-linux.json",
-        "architecture/verification/integrated-native-session-linux.json"
+        "architecture/verification/integrated-native-session-linux.json",
+        "architecture/verification/vclp-int-003-profile-b-linux.json"
       ],
-      "next_deliverable": "Exercise native binary acquisition with split owners and peer-loss recovery on the same product recording path.",
+      "next_deliverable": "Exercise asynchronous groups under independent owner restart/peer loss using the product recording path.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {

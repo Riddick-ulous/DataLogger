@@ -4152,3 +4152,47 @@ native recording control was tested for validation/forwarding, not for actual
 native writer execution. WP3.09, WP3.10 and WP3.11 remain partial; INT-001 and
 INT-002 are not closed. Full writer readback, integrated NativeSession stream
 comparison, full suites and Q3 remain outstanding.
+
+## VCLP-INT-003 — Authored asynchronous Profile B integration
+
+**Q2 focused Host integration PASS; acceptance remains partial.** Commits
+`75e09bd5` and `3b971b41` connect the existing `HostProfileB` engine to actual
+authored task commits. The engine now admits a bounded source-context table
+using native `SourceIdentity` and publication generation, while retaining the
+legacy reference-runtime overload and the existing Profile A/Profile B row
+layouts. `ProjectProcess` resolves ordered Catalog slots to their actual task,
+core and type. Authored ProjectRuntime group IDs 0–3 use independent existing
+`HostRecordBlocks` pools; group samples use the existing logical service clock
+and keep source timestamps and sequences attached to held values. The native
+control boundary reports retirement drain completion so Engineering can wait
+outside the owner strand. Authenticated start/add/stop/renew operations reuse
+the existing recording commands and ownership checks. Python remains the
+default recorder.
+
+Focused verification on `3b971b41` passed: all 12 scalar types matched the
+existing Profile B row layout over a direct C++ FIFO vector; an actual
+Project-Builder native application with task owners 9, 32 and 33 fed a coherent
+Profile A group and two overlapping periodic Profile B groups with independent
+pools; source bits/timestamps/sequences matched authored observations; a
+stalled and then closed optional reader produced bounded group-local losses
+without stopping the healthy group; delayed sampling recorded one actual
+attempt and explicit missed intervals without backfill. The existing authored
+Capture/Publication checks, six VCPB Publication tests, four AcquisitionManager
+tests, authenticated recording-command tests, Python compilation, plan and
+policy checks also passed. Direct Profile A and Profile B FIFO evidence is not
+NativeSession/MDF evidence.
+
+**T07 NativeSession/MDF readback: NOT RUN.** The pinned native writer binaries,
+`asammdf` and `mdfreader` environments were unavailable. The shared filesystem
+had about 14 MiB free, so dependencies were not installed. No MDF API stub or
+replacement writer was used as evidence. Focused non-MDF tests used import-only
+symbols where module loading required them and did not invoke MDF APIs. The
+structured Calibration checker passed its 31 criteria/vector/traceability
+checks and C/C++ layout probes, then stopped because `rustc` is unavailable.
+The full pinned Q3 regression was not run. See
+[VCLP-INT-003 Profile B evidence](vclp-int-003-profile-b-linux.json).
+
+WP3.02, WP3.04 and WP3.09 remain partial pending real `NativeSession`, native
+writer, immutable session publication and independent MDF readback. WP3.10,
+WP3.11 and WP5.03 remain partial; no full WP, G5, REG-14, REG-13 2 kHz or
+physical acceptance is claimed.

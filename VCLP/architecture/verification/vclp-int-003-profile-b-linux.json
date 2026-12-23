@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "assignment": "VCLP-INT-003",
+  "title": "Integration of existing asynchronous Profile B into authored native recording",
+  "tested_source_revision": "3b971b418ccc2499db74ee008872e2bc31c6c367",
+  "implementation_commits": [
+    "75e09bd511e8cd605ba7b7450b5a1215ae22acbc",
+    "3b971b418ccc2499db74ee008872e2bc31c6c367"
+  ],
+  "qualification": {
+    "level": "Q2",
+    "state": "PARTIAL_PASS",
+    "target": "Linux x86-64 authored Virtual ECU",
+    "physical_qualification": "NOT_APPLICABLE_NOT_RUN",
+    "full_q3": "NOT_RUN",
+    "t07_native_mdf_readback": {
+      "state": "NOT_RUN",
+      "reason": "Pinned native writer executables were absent, and the pinned asammdf/mdfreader Python environments were unavailable. No substitute MDF writer or MDF API stub was used as test evidence."
+    }
+  },
+  "environment": {
+    "compiler": "g++ 14.2.0",
+    "python": "3.12.14",
+    "cmake": "NOT_AVAILABLE",
+    "ctest": "NOT_AVAILABLE",
+    "rustc": "NOT_AVAILABLE",
+    "pinned_asammdf": "NOT_AVAILABLE",
+    "pinned_mdfreader": "NOT_AVAILABLE",
+    "native_mdf_writer": "NOT_AVAILABLE",
+    "mdflib_source": "present_without_usable_writer_build",
+    "available_storage_bytes_at_check": 14036992,
+    "platform": "Linux x86_64"
+  },
+  "implemented": [
+    "Generalized HostProfileB source-context admission keyed by actual SourceIdentity and publication generation; the legacy reference-runtime start overload remains available.",
+    "Authored ProjectRuntime group IDs 0-3 connect actual accepted native commits to independent Profile B instances and existing HostRecordBlocks pools; Profile A remains on its existing task-addressed route.",
+    "ProjectProcess resolves Catalog slot, scalar type and actual task/core ownership before start, with publication generation 1 kept separate from deployment generation.",
+    "NativeSession and HostClient use the existing Profile B compile_group layout, periodic service-clock sampling, Dataset revision references, child-group identity and parent recording identity.",
+    "Authenticated Engineering commands expose native periodic Profile B start, group add/stop/renew and status with bounded group IDs and validated options; Python remains the default backend.",
+    "Group stop detaches on the native control strand and reports drain completion for bounded cleanup outside the native execution path. Child transport failure/loss propagates to recording status."
+  ],
+  "tests": [
+    {
+      "id": "T01-profile-b-layout",
+      "command": "python3 -m unittest (targeted test_profile_b_binary_layout_matches_existing_writer_for_every_scalar_type)",
+      "result": "PASS",
+      "detail": "Compiled a C++ HostProfileB producer and compared the FIFO row byte-for-byte by field for all 12 supported scalar codes, quality 0/1, context, source sequence/time, dispatch, commit, release and revision reference. Existing Profile A row readback remains covered in the authored Capture integration test.",
+      "selected_tests": [
+        "AuthoredMultiTaskTest.test_profile_b_binary_layout_matches_existing_writer_for_every_scalar_type"
+      ],
+      "execution_seconds": 1.294
+    },
+    {
+      "id": "T02-authored-producers",
+      "command": "python3 -m unittest (targeted test_authored_profile_b_uses_three_native_producers_and_independent_group_pools)",
+      "result": "PASS",
+      "detail": "Built actual Project Builder C applications with task identities 9, 32 and 33. Captured committed values from all three task owners and compared last sampled value bits, source timestamps and sequences with native authored observations.",
+      "selected_tests": [
+        "AuthoredMultiTaskTest.test_authored_profile_b_uses_three_native_producers_and_independent_group_pools"
+      ],
+      "execution_seconds": 5.521
+    },
+    {
+      "id": "T03-periodic-semantics",
+      "command": "python3 -m unittest (targeted delayed-cycle unit test and authored mixed-rate integration test)",
+      "result": "PASS",
+      "detail": "Verified source commits faster and slower than periodic capture, held-value Local flags, unavailable-before-first-source semantics, and delayed-cycle accounting without historical backfill.",
+      "selected_tests": [
+        "AuthoredMultiTaskTest.test_authored_periodic_schedule_does_not_backfill_delayed_cycles",
+        "AuthoredMultiTaskTest.test_authored_profile_b_uses_three_native_producers_and_independent_group_pools"
+      ],
+      "execution_seconds": 5.521
+    },
+    {
+      "id": "T04-concurrent-groups",
+      "command": "python3 -m unittest (targeted test_authored_profile_b_uses_three_native_producers_and_independent_group_pools)",
+      "result": "PASS",
+      "detail": "Ran one coherent Profile A group and two overlapping/disjoint periodic Profile B groups with separate pools and different intervals. Stopped one group while the other continued; verified group drain completion.",
+      "selected_tests": [
+        "AuthoredMultiTaskTest.test_authored_profile_b_uses_three_native_producers_and_independent_group_pools"
+      ],
+      "execution_seconds": 5.521
+    },
+    {
+      "id": "T05-failure-isolation",
+      "command": "python3 -m unittest (targeted test_authored_profile_b_uses_three_native_producers_and_independent_group_pools)",
+      "result": "PASS",
+      "detail": "A small optional group pool with a stalled FIFO reader accumulated explicit losses; closing its reader produced transport failure without terminating native execution or the healthy group. Pool occupancy remained within admission depth.",
+      "selected_tests": [
+        "AuthoredMultiTaskTest.test_authored_profile_b_uses_three_native_producers_and_independent_group_pools"
+      ],
+      "execution_seconds": 5.521
+    },
+    {
+      "id": "T06-engineering-control",
+      "command": "python3 -m unittest (targeted test_network_record_start_forwards_only_admitted_native_profile_a_options)",
+      "result": "PASS",
+      "detail": "Verified authenticated forwarding for Profile B periodic start, group add/stop/renew, invalid group rejection, unauthorized stop rejection and rejection of arbitrary paths/options. This validates command routing, not NativeSession writer execution.",
+      "selected_tests": [
+        "LocalProjectDeviceTest.test_network_record_start_forwards_only_admitted_native_profile_a_options"
+      ],
+      "execution_seconds": 4.765
+    },
+    {
+      "id": "T07-native-mdf",
+      "command": "NOT_RUN",
+      "result": "NOT_RUN",
+      "detail": "NativeSession/MDF independent readback could not run because no native MDF writer executable or pinned asammdf/mdfreader environment was available.",
+      "selected_tests": []
+    },
+    {
+      "id": "existing-acquisition-manager",
+      "command": "python3 -m unittest discover -s tests/measurement -p test_acquisition.py -v",
+      "result": "PASS",
+      "detail": "4 tests; independent queue, lease, loss, telemetry admission and rollback behavior.",
+      "execution_seconds": 0.002
+    },
+    {
+      "id": "existing-vcpb-publication-regression",
+      "command": "Targeted tests/measurement/test_native_publications.py suite",
+      "result": "PASS",
+      "detail": "6 tests; golden VCPB vector, all types, selection changes, bounded reads, saturation and closed-reader SIGPIPE containment. Import-only module stubs were used solely to load Observation definitions; no MDF APIs were called.",
+      "selected_tests": [
+        "NativePublicationsTest.test_closed_reader_failure_is_reported_without_sigpipe_termination",
+        "NativePublicationsTest.test_cpp_python_golden_vector_and_slot_65535",
+        "NativePublicationsTest.test_rejects_bad_version_count_length_slot_type_and_owner",
+        "NativePublicationsTest.test_selection_changes_filter_queued_blocks_without_misclassifying_sources",
+        "NativePublicationsTest.test_stalled_reader_detaches_without_waiting_on_control_path",
+        "NativePublicationsTest.test_supported_types_and_partial_nonblocking_reads"
+      ],
+      "execution_seconds": 6.829
+    },
+    {
+      "id": "existing-authored-capture-and-publication",
+      "command": "Targeted authored multi-task native Capture/Publication tests",
+      "result": "PASS",
+      "detail": "The existing authored task publication bridge test and per-producer VCPB admission test passed; Project Builder compiled the actual native runner.",
+      "selected_tests": [
+        "AuthoredMultiTaskTest.test_native_publication_admission_is_per_producer",
+        "AuthoredMultiTaskTest.test_native_publication_bridge_preserves_additional_task_identity"
+      ],
+      "execution_seconds": 16.988
+    },
+    {
+      "id": "plan-policy-python-diff",
+      "command": "python3 validate_plan.py; python3 ci/check_policy.py; python3 -m py_compile <changed Python files>; git diff --check",
+      "result": "PASS",
+      "detail": "Plan structure/dependency validation, policy and 11 numeric specification vectors passed; changed Python files compiled; diff check passed.",
+      "execution_seconds": 0.2
+    },
+    {
+      "id": "structured-calibration-spec",
+      "command": "python3 ci/check_structured_calibration_spec.py",
+      "result": "PARTIAL_ENVIRONMENT_BLOCKED",
+      "detail": "31 calibration criteria/vector/traceability checks passed; C and C++ layout compilation ran, then Rust layout probe could not start because rustc is unavailable."
+    }
+  ],
+  "limitations": [
+    "NativeSession Profile B MDF output, immutable segment publication and independent MDF readback remain unverified in this environment.",
+    "The existing logical Host service clock remains the Profile B sample clock; this is not physical timing or REG-13 2 kHz qualification.",
+    "Full T06 lifecycle through a real NativeSession writer, active recording download and MDF verification remains open.",
+    "WP3.02, WP3.04, WP3.09, WP3.10, WP3.11 and WP5.03 remain partial; no full Q3, G5, REG-14 or physical acceptance is claimed."
+  ]
+}
