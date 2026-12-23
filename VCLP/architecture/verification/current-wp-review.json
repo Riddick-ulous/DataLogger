@@ -1,8 +1,8 @@
 {
   "schema": "vclp-current-wp-review-v1",
   "date": "2026-12-23",
-  "central_baseline": "9922c5221788c1defe68eccaccce4d7f3610877b",
-  "integration_tree_revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
+  "central_baseline": "bbd8bb9df4db69c88d510633c47338607b320e9f",
+  "integration_tree_revision": "bbd8bb9df4db69c88d510633c47338607b320e9f",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
     "HOST_PARTIAL",
@@ -960,9 +960,10 @@
         "architecture/verification/native-system-core-authored-linux.json",
         "architecture/verification/native-system-core-connected-authored-linux.json",
         "architecture/verification/authored-native-raw-can-linux.json",
-        "architecture/verification/integrated-native-session-linux.json"
+        "architecture/verification/integrated-native-session-linux.json",
+        "architecture/verification/native-publications-measurement-telemetry-linux.json"
       ],
-      "next_deliverable": "Integrate mandatory Core/CAL-D/Raw CAN and Profile B with independent reservations and failure isolation.",
+      "next_deliverable": "Run the existing NativeSession/MDF writer readback concurrently with native Measurement/Telemetry under pinned MDF dependencies; retain independent stream admission and failure accounting.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
@@ -990,6 +991,20 @@
         "full_wp_acceptance": "PARTIAL; no closure claimed"
       },
       "latest_connected_q2": {
+        "status": "PARTIAL_PASS",
+        "tested_revision": "bbd8bb9df4db69c88d510633c47338607b320e9f",
+        "evidence": "architecture/verification/native-publications-measurement-telemetry-linux.json",
+        "scope": "Actual authored commit callback feeds the bounded Host Publication adapter while existing HostProfileB Capture remains independent. Queue capacity and high-water are explicit; closed-reader transport failure is reported without SIGPIPE termination.",
+        "open_acceptance": "NativeSession/MDF writer readback concurrent with this bridge, asynchronous Profile B, mandatory stream integration, long-duration/consumer stress and full G5 remain open. No WP closure claimed."
+      },
+      "latest_product_path_q2": {
+        "status": "PASS_FOCUSED",
+        "tested_revision": "bbd8bb9df4db69c88d510633c47338607b320e9f",
+        "evidence": "architecture/verification/native-publications-measurement-telemetry-linux.json",
+        "scope": "Actual authored commit callback feeds the bounded Host Publication adapter while existing HostProfileB Capture remains independent. Queue capacity and high-water are explicit; closed-reader transport failure is reported without SIGPIPE termination.",
+        "open_acceptance": "NativeSession/MDF writer readback concurrent with this bridge, asynchronous Profile B, mandatory stream integration, long-duration/consumer stress and full G5 remain open."
+      },
+      "previous_connected_q2": {
         "status": "PARTIAL_PASS",
         "tested_revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
@@ -1275,11 +1290,19 @@
       "provisional_review_state": "HOST_PARTIAL",
       "evidence_index": [
         "architecture/verification/sn01-mvp-sprint15-linux.json",
-        "architecture/verification/sn01-mvp-sprint16-linux.json"
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/native-publications-measurement-telemetry-linux.json"
       ],
-      "next_deliverable": "Verify one vehicle stream per admitted profile and independent subscriber/recording budgets at product scale.",
+      "next_deliverable": "Exercise the full eight-stream Telemetry profile and sustained offers alongside native recording using pinned MDF dependencies.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "NOT_RUN",
+      "latest_product_path_q2": {
+        "status": "PASS_FOCUSED",
+        "tested_revision": "bbd8bb9df4db69c88d510633c47338607b320e9f",
+        "evidence": "architecture/verification/native-publications-measurement-telemetry-linux.json",
+        "scope": "Telemetry Profiles consume the same authoritative decoded native commits through AcquisitionManager; disjoint task output and overlapping subscriber delivery were exercised with independent consumer queues.",
+        "open_acceptance": "Eight concurrent profiles, sustained stream rates, full client churn, telemetry relay loss and G5 acceptance remain open."
+      }
     },
     {
       "id": "WP3.11",
@@ -1304,9 +1327,10 @@
         "architecture/verification/implementation-status.md",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/native-authored-full-capacity-linux.json",
-        "architecture/verification/integrated-native-session-linux.json"
+        "architecture/verification/integrated-native-session-linux.json",
+        "architecture/verification/native-publications-measurement-telemetry-linux.json"
       ],
-      "next_deliverable": "Provide admitted native Measurement/Telemetry fanout and verify slow/disconnected clients do not affect capture.",
+      "next_deliverable": "Run the complete 16-client and rate-admission profile under the pinned dependency environment; verify concurrent NativeSession MDF readback and active download.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "NOT_RUN",
       "latest_revision_qualification": {
@@ -1323,6 +1347,20 @@
         "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
       },
       "latest_connected_q2": {
+        "status": "PARTIAL_PASS",
+        "tested_revision": "bbd8bb9df4db69c88d510633c47338607b320e9f",
+        "evidence": "architecture/verification/native-publications-measurement-telemetry-linux.json",
+        "scope": "Actual authored primary and additional-task publications cross one bounded binary bridge into existing Measurement routes. Overlapping and disjoint selections, a depth-one saturated Measurement consumer, healthy Telemetry delivery, lease expiry and duplicate-text suppression passed.",
+        "open_acceptance": "Full 16-client admission, all rate combinations, active NativeSession/MDF readback, long-duration slow-reader isolation and product G5 acceptance remain open. No WP closure claimed."
+      },
+      "latest_product_path_q2": {
+        "status": "PASS_FOCUSED",
+        "tested_revision": "bbd8bb9df4db69c88d510633c47338607b320e9f",
+        "evidence": "architecture/verification/native-publications-measurement-telemetry-linux.json",
+        "scope": "Actual authored primary and additional-task publications cross one bounded binary bridge into existing Measurement routes. Overlapping and disjoint selections, a depth-one saturated Measurement consumer, healthy Telemetry delivery, lease expiry and duplicate-text suppression passed.",
+        "open_acceptance": "Full 16-client admission, all rate combinations, active NativeSession/MDF readback, long-duration slow-reader isolation and product G5 acceptance remain open."
+      },
+      "previous_connected_q2": {
         "status": "PARTIAL_PASS",
         "tested_revision": "9922c5221788c1defe68eccaccce4d7f3610877b",
         "evidence": "architecture/verification/integrated-native-session-linux.json",

@@ -1,0 +1,108 @@
+{
+  "schema": "vclp-native-publications-measurement-telemetry-v1",
+  "branch": "vclp-development",
+  "reviewed_baseline": "6f320924cfafde9d6fab93713d2491b3794f892d",
+  "tested_revision": "bbd8bb9df4db69c88d510633c47338607b320e9f",
+  "commits": [
+    "7a29420eb2a8a518cca440800e76998723f8aca4 Add bounded native authored publication bridge",
+    "393aa4b6ad4edff559d341b1a5eadb2ec7268ff4 Route authored native publications to Engineering consumers",
+    "20917d4f5017de8d5d71c053414e0090732974fb Verify bridge leases and independent native capture",
+    "0a19dc23a4073e3338eeff7a38c08f9c8295670d Cover disjoint native publication consumers with capture",
+    "bbd8bb9df4db69c88d510633c47338607b320e9f Assert publication pool admission and generation fences"
+  ],
+  "target": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "python": "3.12.14",
+    "cxx": "g++ (Debian 14.2.0-19) 14.2.0",
+    "format": "VCPB v1 fixed-width little-endian Host-private FIFO blocks"
+  },
+  "configuration": {
+    "block_bytes": 2160,
+    "header_bytes": 112,
+    "observation_bytes": 32,
+    "observations_per_block_max": 64,
+    "selection_union_max": 256,
+    "publication_depth_default": 16,
+    "publication_depth_max": 64,
+    "default_allocated_capacity_bytes": 34560,
+    "observed_connected_high_water_blocks": 1,
+    "producer_loss_counter": "UNAVAILABLE from current runtime commit contract; encoded as unavailable, not inferred from unrelated Capture loss"
+  },
+  "qualification": {
+    "level": "Q2 focused component and connected Host integration",
+    "results": {
+      "T01_binary_golden_all_scalar_types_slot_65535_partial_read_and_rejections": "PASS",
+      "T02_actual_authored_primary_and_additional_task_publications": "PASS",
+      "T03_overlapping_and_disjoint_measurement_telemetry_consumers": "PASS",
+      "T04_separate_native_profile_b_capture_transport_concurrent_with_bridge": "PASS",
+      "T04_native_session_mdf_independent_readback": "NOT_RUN",
+      "T05_small_pool_closed_reader_failure_and_sigpipe_containment": "PASS",
+      "T06_lease_expiry_selection_release_and_no_duplicate_text_delivery": "PASS",
+      "T07_acquisition_manager_regressions": "PASS",
+      "T07_existing_authored_native_capture_and_paced_run_regressions": "PASS",
+      "full_local_project_device_suite": "NOT_RUN",
+      "full_multitask_authored_suite": "NOT_RUN",
+      "full_pinned_Q3": "NOT_RUN"
+    },
+    "executed": [
+      {
+        "command": "python -m unittest tests.measurement.test_acquisition -v",
+        "outcome": "PASS, 4 tests"
+      },
+      {
+        "command": "LocalProjectDeviceTest.test_native_paced_run_delivers_commits_without_sample_responses and test_authored_task_capture_uses_native_commit_blocks via unittest with import-only asammdf/mdfreader stubs",
+        "outcome": "PASS, 2 existing native Capture regressions"
+      },
+      {
+        "command": "tests.measurement.test_native_publications via unittest with import-only asammdf stubs",
+        "outcome": "PASS, 4 tests; no MDF APIs are called by this suite"
+      },
+      {
+        "command": "tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_publication_bridge_fans_out_once_and_isolates_measurement_loss via unittest with import-only asammdf/mdfreader stubs",
+        "outcome": "PASS; actual authored C application and HostService dispatch exercised"
+      },
+      {
+        "command": "tests.engineering.test_multitask_authored_project.AuthoredMultiTaskTest.test_native_publication_bridge_preserves_additional_task_identity via unittest with import-only asammdf/mdfreader stubs",
+        "outcome": "PASS; actual multi-task C application, independent Profile B capture FIFO and Measurement/Telemetry routes exercised"
+      },
+      {
+        "command": "Project Builder build of a fresh DBC-backed authored project",
+        "outcome": "PASS; generated project_runner compiled with g++ and ran connected tests"
+      },
+      {
+        "command": "python -m py_compile on changed Python implementation and test files",
+        "outcome": "PASS"
+      },
+      {
+        "command": "python validate_plan.py",
+        "outcome": "PASS; planning structure, policy references and regression-specification consistency"
+      },
+      {
+        "command": "git diff --check",
+        "outcome": "PASS"
+      }
+    ],
+    "environment_limits": [
+      "Pinned asammdf and mdfreader packages are not installed in the current Python environment. Import-only stubs were used only to load focused tests that do not invoke MDF APIs.",
+      "cmake is unavailable, so CTest and the complete pinned Q3 suites were not run.",
+      "The NativeSession MDF writer/readback portion of T04 was not run; the existing native HostProfileB Capture FIFO was independently drained and its accepted rows matched native bridge commit counts."
+    ]
+  },
+  "connected_observations": {
+    "source": "actual compiled authored Project Builder native application/task commits",
+    "route": "StoreReceiver accepted commit callback -> HostPublication -> HostRecordBlocks -> NativePublicationReceiver -> existing AcquisitionManager",
+    "measurement_and_telemetry": "share the same native slot selection and each retain independent downstream rate/depth/loss accounting",
+    "generation_fence": "native publication generation 1 validated independently from deployment generation",
+    "recording": "existing HostProfileB Capture transport remains independent; no publication is routed through it",
+    "text_compatibility": "legacy text sampling remains for Python recording, selected CAN input snapshots, diagnostics and compatibility functions; native-only publication/recording releases use a bounded tick acknowledgement instead of output rows"
+  },
+  "remaining_scope": [
+    "Independent NativeSession/native MDF writer readback concurrent with this bridge",
+    "Full existing Telemetry/Engineering and native Capture regression suites under the pinned dependency environment",
+    "Full 16-client WP3.11 and eight-stream WP3.10 acceptance",
+    "Slow-reader stress with sustained long-duration workloads",
+    "G5, REG-14 and physical ARM/RT qualification"
+  ],
+  "acceptance": "Focused native publication integration verified on Linux x86-64. WP3.11/WP3.10 remain HOST_PARTIAL; no G5, Q3, or product-wide acceptance claim."
+}

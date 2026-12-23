@@ -1,5 +1,54 @@
 # Implementation status — Run 001
 
+## VCLP-INT-001 — Native Measurement and Telemetry bridge
+
+**Focused Linux x86-64 Host integration: PASS.** On tested source
+`bbd8bb9df4db69c88d510633c47338607b320e9f`, an actual authored native commit
+now crosses the existing `StoreReceiver` callback into a per-`ProjectRuntime`
+VCPB v1 binary FIFO adapter. The adapter uses its own preallocated
+`HostRecordBlocks` pool; NativeSession/HostProfileB Recording keeps its
+separate transport. The Python receiver decodes bounded blocks on the existing
+HostService cycle and calls the existing AcquisitionManager. Measurement and
+Telemetry selection is deduplicated and updated through the existing control
+strand. Native publication generation is fenced separately from deployment
+generation.
+
+The focused connected tests exercised a freshly compiled authored primary
+application and an additional native task output, overlapping Measurement and
+Telemetry clients, a depth-one Measurement queue under saturation, a disjoint
+Telemetry output, concurrent native HostProfileB Capture, lease expiry and
+release of the bridge. The observed default Publication pool was 16 × 2160
+bytes (34,560 bytes); the connected run observed a one-block high-water mark.
+The closed-reader test reports transport failure/loss and does not terminate
+the native process with SIGPIPE. Native-only releases use a bounded `tick`
+acknowledgement instead of output text rows, so bridge-delivered outputs do
+not also enter Measurement through the legacy text route.
+
+The independent T01 vectors cover all scalar codes, slot 65535, exact bits,
+timestamps, sequence, epoch, quality and parameter revision, partial reads,
+malformed lengths/version/count/types, stale owner generation and closed-reader
+failure. `python -m unittest tests.measurement.test_acquisition -v` passed 4
+tests. The new native-publication suite passed 4 tests; its import-only
+`asammdf` stub was needed because no MDF APIs are used by those vectors. The
+two connected authored regressions passed using import-only `asammdf` and
+`mdfreader` stubs for test-module loading; both compiled and executed actual
+native project code. Project Builder compilation, Python compile checks,
+`git diff --check` and `python validate_plan.py` passed.
+The existing paced native Capture and authored native commit-block tests also
+passed (2 tests).
+
+**Still partial:** concurrent `NativeSession`/MDF writer readback (T04), full
+existing LocalProjectDevice and multi-task suites, all pinned Telemetry tests,
+full 16-client WP3.11 and eight-stream WP3.10 profiles, sustained slow-reader
+stress and Q3 were not run. The current environment lacks pinned `asammdf`
+and `mdfreader`, and `cmake` is unavailable; no MDF readback or full Q3 pass
+is claimed. Unsupported native producer-loss counts are marked unavailable in
+the block rather than inferred from the Recording Capture counter. Python
+remains the default recorder. WP3.11, WP3.10 and G5 remain open.
+
+Evidence: [native publication integration report](native-publications-measurement-telemetry-linux.json) ·
+[current WP review](current-wp-review.json)
+
 ## Authored product-path capacity — MDF-001 and MDF-002
 
 The full requests on `2855f76721edd59455d35ac71233359ff4d2ccae`
