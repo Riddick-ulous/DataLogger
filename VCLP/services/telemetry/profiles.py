@@ -33,3 +33,12 @@ class Profiles:
             key: {'samples': [row for _, row in rows], 'dropped': drops}
             for key in profile[0]
             for rows, drops in (self.owner.drain(token, self.routes[key], now_ns=now),)}}
+
+    def detach(self, token):
+        """Release an attached profile when a downstream native-source update fails."""
+        state = self.streams.pop(token, None)
+        if state is None:
+            return False
+        for key in state[0][0]:
+            self.owner.unsubscribe(token, self.routes[key])
+        return True

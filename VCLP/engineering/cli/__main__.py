@@ -83,6 +83,7 @@ class HostClient:
         self.measurement_ids = {}
         self.measurement_routes = {}
         self.measurement_selection = ()
+        self.native_publication_slots = set()
         for obj, slot in bank.record_outputs.items():
             entry = bank.catalog.resolve(bank.catalog.handle(obj))
             if "measurable" not in entry["capabilities"]:
@@ -560,8 +561,9 @@ class HostClient:
     def _publish_committed(self, row, extra=()):
         self.acquisition.publish((row.boot.hex(), row.generation), self.source, row.source_ns,
                                  row.bits, now_ns=self.tick)
-        self.acquisition.publish((row.boot.hex(), row.generation), self.observation, row.source_ns,
-                                 row, now_ns=self.tick)
+        if row.slot not in self.native_publication_slots:
+            self.acquisition.publish((row.boot.hex(), row.generation), self.observation, row.source_ns,
+                                     row, now_ns=self.tick)
         extra = tuple(extra)
         if self.logging_capture is not None:
             observed = (row, *extra)

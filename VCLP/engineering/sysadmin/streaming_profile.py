@@ -5,10 +5,12 @@
 DEFAULT_STREAMING = {
     'measurement_slots': 64, 'measurement_cells': 1024,
     'telemetry_streams': 4, 'telemetry_channels': 16,
+    'publication_blocks': 16,
 }
 MAX_STREAMING = {
     'measurement_slots': 128, 'measurement_cells': 4096,
     'telemetry_streams': 8, 'telemetry_channels': 16,
+    'publication_blocks': 64,
 }
 
 

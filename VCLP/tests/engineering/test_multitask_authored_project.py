@@ -14,6 +14,7 @@ from engineering.common.deployment_review import stage_bundle
 from engineering.network.client import Client
 from engineering.network.project_host import open_project_device
 from engineering.sysadmin.project import build, create
+from services.measurement.native_publications import NativePublicationReceiver
 import test_local_project_device
 
 SOURCE = r"""
@@ -72,6 +73,45 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
 
 
 class AuthoredMultiTaskTest(TestCase):
+    def test_native_publication_bridge_preserves_additional_task_identity(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            project = create(root)
+            (root / 'app.c').write_text(SOURCE)
+            config = json.loads(project.read_bytes())
+            config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()), message='Intel', signal='Value',
+                          active_cell=True,
+                          parameters=[{'token': 'CURVE', 'kind': 'curve',
+                                       'initial': {'x': [0, 1], 'values': [2, 3]}}],
+                          outputs=[{'token': 'FAST', 'name': 'App.Fast', 'kind': 'u32'},
+                                   {'token': 'COPY', 'name': 'App.Copy', 'kind': 'u32'}],
+                          tasks=[{'id': 32, 'application': 0, 'period_ns': 15_000_000,
+                                  'execution_budget_ns': 200_000, 'inputs': ['OUTPUT'],
+                                  'outputs': ['FAST', 'COPY']}],
+                          period_ns=40_000_000)
+            project.write_text(json.dumps(config))
+            bundle = build(project)
+            with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                     bytes.fromhex('0204000000000000')) as host:
+                object_id = next(row['object_id'] for row in json.loads(host.bank.catalog.export())['objects']
+                                 if row['name'] == 'App.Fast')
+                route = host.measurement_ids[object_id]
+                token = host.acquisition.open('operator', expires_ns=10**12, now_ns=host.tick)
+                host.acquisition.subscribe(token, route, interval_ns=0, depth=8)
+                host.sync_native_publications()
+                for _ in range(9):
+                    host.call('frame', {})
+                    sleep(.005)
+                    host.acquire(host.tick)
+                rows, drops = host.acquisition.drain(token, route, now_ns=host.tick)
+                status = host.process.publication_status()
+                self.assertGreaterEqual(len(rows), 2)
+                self.assertEqual(drops, 0)
+                self.assertEqual(status['accepted'], len(rows))
+                self.assertEqual({row.task for _, row in rows}, {32})
+                self.assertEqual({row.type for _, row in rows}, {5})
+                self.assertEqual([row.release for _, row in rows], sorted(row.release for _, row in rows))
+
     def test_native_task_bindings_revisions_and_every_fast_publication(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

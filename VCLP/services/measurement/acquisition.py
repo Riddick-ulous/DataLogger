@@ -88,6 +88,18 @@ class AcquisitionManager:
                 delivery.queue.append((source_ns, value))
         return True
 
+    def unsubscribe(self, token, source):
+        """Release one admitted route; used to roll back a failed source adapter update."""
+        self._owner()
+        _, _, routes = self.sessions[token]
+        delivery = routes.pop(source, None)
+        if delivery is None:
+            return False
+        self.routes[source].discard(token)
+        self.used_slots -= 1
+        self.used_queue_cells -= delivery.depth
+        return True
+
     def invalidate_source(self, source):
         """Discard queued samples at a source boundary, preserving local leases."""
         self._owner()

@@ -204,6 +204,10 @@ class HostService:
             self.telemetry.streams.pop(token, None)
             if token in host.acquisition.sessions:
                 host.acquisition.close(token)
+            try:
+                self.sync_native_publications()
+            except (RuntimeError, ValueError, OSError):
+                setattr(host, 'native_publication_fault', True)
             if session:
                 host.cancel_stimulation(session)
                 pending = host.service.pending if host.service else None
@@ -238,6 +242,11 @@ class HostService:
         if (type(depth) is not int or slots >= self.streaming['measurement_slots']
                 or cells + depth > self.streaming['measurement_cells']):
             raise ValueError('Measurement subscription budget exhausted')
+
+    def sync_native_publications(self):
+        updater = getattr(self.host, 'sync_native_publications', None)
+        if updater is not None:
+            updater()
 
     def dispatch(self, session, token, command, request):
         host = self.host
@@ -361,7 +370,14 @@ class HostService:
             return {"scheduled": True}
         if command == 'telemetry-attach':
             session._check('subscribe', 'telemetry')
-            return self.telemetry.attach(token, request['objects'], request.get('interval_ns', 0))
+            result = self.telemetry.attach(token, request['objects'], request.get('interval_ns', 0))
+            try:
+                self.sync_native_publications()
+            except BaseException:
+                self.telemetry.detach(token)
+                self.sync_native_publications()
+                raise
+            return result
         if command == 'telemetry-poll':
             session._check('read', 'telemetry')
             return self.telemetry.poll(token, host.tick)
@@ -386,6 +402,12 @@ class HostService:
             depth = request.get("depth", 8)
             self.admit_measurement_subscription(depth)
             host.acquisition.subscribe(token, source, interval_ns=request.get("interval_ns", 0), depth=depth)
+            try:
+                self.sync_native_publications()
+            except BaseException:
+                host.acquisition.unsubscribe(token, source)
+                self.sync_native_publications()
+                raise
             return {"object_id": object_id} if object_id is not None else {"source": source_name}
         if command == "measure":
             session._check("read", "measurement")

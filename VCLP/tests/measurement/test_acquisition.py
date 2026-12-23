@@ -4,6 +4,19 @@ from services.measurement.acquisition import AcquisitionManager
 
 
 class Acquisition(unittest.TestCase):
+    def test_unsubscribe_rolls_back_only_the_rejected_route(self):
+        first, second = ('signal', 1), ('signal', 2)
+        manager = AcquisitionManager(('boot', 1), [first, second], lambda *_: True,
+                                     max_slots=4, max_queue_cells=8)
+        token = manager.open('operator', expires_ns=100, now_ns=0)
+        manager.subscribe_many(token, ((first, 0, 2), (second, 5, 3)))
+        self.assertTrue(manager.unsubscribe(token, first))
+        self.assertFalse(manager.unsubscribe(token, first))
+        self.assertEqual(manager.used_slots, 1)
+        self.assertEqual(manager.used_queue_cells, 3)
+        self.assertTrue(manager.publish(('boot', 1), second, 11, 'kept', now_ns=11))
+        self.assertEqual(manager.drain(token, second, now_ns=11), (((11, 'kept'),), 0))
+
     def test_overlap_loss_rate_lease_and_generation(self):
         src = ("signal", 1)
         manager = AcquisitionManager(("boot", 3), [src], lambda principal, *_: principal != "deny")

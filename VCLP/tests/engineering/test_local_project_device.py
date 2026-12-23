@@ -19,6 +19,7 @@ from mdfreader import Mdf
 
 from engineering.network.client import Client, RemoteError
 from engineering.network.discovery import probe
+from engineering.network.project_host import open_project_device
 from engineering.common.deployment_review import read_manifest, stage_bundle
 from engineering.sysadmin.project import build, create
 from engineering.sysinspect.download import download
@@ -43,6 +44,60 @@ def native_writer_path(environment, executable):
 
 
 class LocalProjectDeviceTest(unittest.TestCase):
+    def test_native_publication_bridge_fans_out_once_and_isolates_measurement_loss(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'authored'
+            source.mkdir()
+            project = create(source)
+            spec = json.loads(project.read_text())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                        message='Intel', signal='Value', period_ns=20_000_000)
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                     bytes.fromhex('0204000000000000')) as host:
+                measurement = host.acquisition.open('operator', expires_ns=10**12, now_ns=host.tick)
+                telemetry_token = host.acquisition.open('operator', expires_ns=10**12, now_ns=host.tick)
+                from engineering.common.session import EngineeringSession
+                from engineering.network.host import HostService
+                service = HostService(host, root / 'service', {'operator': 'test-key'})
+                session = EngineeringSession('operator', calibration=host.service, authorize=service.authorize)
+                object_id = next(identity for identity, route in host.measurement_ids.items()
+                                 if route == host.observation)
+                service.dispatch(session, measurement, 'subscribe',
+                                 {'object_id': object_id, 'depth': 1, 'interval_ns': 0})
+                service.dispatch(session, telemetry_token, 'telemetry-attach',
+                                 {'objects': [object_id], 'interval_ns': 0})
+                previous_commit = host.last_samples[0].commit
+                for _ in range(3):
+                    host.call('frame', {})
+                    # The FIFO writer is asynchronous. This wait only gives the
+                    # test receiver a service opportunity; it does not pace the RT task.
+                    sleep(.005)
+                    host.acquire(host.tick)
+                process_status = host.process.publication_status()
+                self.assertEqual(process_status['accepted'], 3)
+                self.assertEqual(process_status['lost'], 0)
+                measured_result = service.dispatch(session, measurement, 'measure', {'object_id': object_id})
+                measured = [(row.source_ns, row) for row in measured_result['samples']]
+                measurement_drops = measured_result['dropped']
+                telemetered = service.dispatch(session, telemetry_token, 'telemetry-poll', {})[
+                    'observations'][object_id]['samples']
+                self.assertEqual(len(measured), 1)
+                self.assertEqual(measurement_drops, 2)
+                self.assertEqual(len(telemetered), 3)
+                self.assertEqual([row.commit for row in telemetered],
+                                 [previous_commit + index for index in (1, 2, 3)])
+                self.assertEqual([row.release for row in telemetered],
+                                 [previous_commit + index for index in (1, 2, 3)])
+                self.assertEqual({row.bits for row in telemetered}, {measured[0][1].bits})
+                host.acquisition.close(measurement)
+                service.telemetry.detach(telemetry_token)
+                host.acquisition.close(telemetry_token)
+                host.sync_native_publications()
+                self.assertFalse(host.process.publication_status()['active'])
+
     def test_native_session_rejects_terminal_raw_can_loss_as_complete(self):
         from services.mdf.native_session import raw_can_failed
 

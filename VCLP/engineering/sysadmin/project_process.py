@@ -27,6 +27,7 @@ from engineering.sysadmin.task_profile import task_bindings, task_resources
 from engineering.sysadmin.tx_profile import TX_NATIVE_DEPTH, admit_routes
 from services.logging.plan import authored_queue_payload
 from services.mdf.committed import Observation
+from services.measurement.native_publications import OwnerBinding
 
 
 class ProjectProcess:
@@ -73,6 +74,7 @@ class ProjectProcess:
             row['token'] & 0xFFFF: (row['object_id'], task['id'], task['core'])
             for task in extra_tasks for row in task['bindings']['bindings'] if row['writable']
         })
+        self.publication_depth = streaming_profile(configuration.get('streaming', {}))['publication_blocks']
         self.application_slots.update({
             slot: (identity, 9, int(configuration.get('primary_core', 0)))
             for identity, slot in self.record_outputs.items() if slot != self.primary_slot
@@ -175,6 +177,57 @@ class ProjectProcess:
             raise RuntimeError('Native Capture status unavailable')
         return tuple(map(int, result[1:]))
 
+    def publication_bindings(self, slots):
+        """Build slot fences from admitted Catalog bindings, never deployment identity."""
+        descriptors = {row['object_id']: row for row in json.loads(self.catalog.export())['objects']}
+        bindings = {}
+        for object_id, slot in self.record_outputs.items():
+            if slot not in slots:
+                continue
+            descriptor = descriptors.get(object_id)
+            if descriptor is None:
+                raise ValueError('Native publication binding is absent from the Catalog')
+            scalar_type = SCALAR_CODES[descriptor['type']['kind']]
+            if slot == self.primary_slot:
+                task, core = 9, int(self.configuration.get('primary_core', 0))
+            else:
+                try:
+                    _, task, core = self.application_slots[slot]
+                except KeyError as error:
+                    raise ValueError('Native publication output has no admitted task owner') from error
+            bindings[slot] = OwnerBinding(scalar_type, 1, core, task, 1, 1)
+        if set(bindings) != set(slots):
+            raise ValueError('Native publication selection is not an authored output set')
+        return bindings
+
+    def publication_start(self, receiver):
+        bindings = receiver.bindings
+        selection = ' '.join(f'{slot} {binding.scalar_type}' for slot, binding in sorted(bindings.items()))
+        path = receiver.path.resolve().as_posix().encode().hex()
+        result = self.request(f'publication-start {path} {self.publication_depth} {len(bindings)} {selection}')
+        if result != 'publication 1':
+            raise RuntimeError(f'Native publication transport start rejected: {result}')
+
+    def publication_select(self, receiver):
+        bindings = receiver.bindings
+        selection = ' '.join(f'{slot} {binding.scalar_type}' for slot, binding in sorted(bindings.items()))
+        result = self.request(f'publication-select {len(bindings)} {selection}')
+        if result != 'publication 1':
+            raise RuntimeError(f'Native publication selection rejected: {result}')
+
+    def publication_status(self):
+        fields = self.request('publication-status').split()
+        if len(fields) != 9 or fields[0] != 'publication':
+            raise RuntimeError('Native publication status unavailable')
+        active, failed, accepted, lost, occupancy, depth, peak, capacity = map(int, fields[1:])
+        return {'active': bool(active), 'failed': bool(failed), 'accepted': accepted, 'lost': lost,
+                'occupancy': occupancy, 'depth': depth, 'high_water': peak, 'capacity_bytes': capacity}
+
+    def publication_stop(self):
+        result = self.request('publication-stop')
+        if result != 'publication 1':
+            raise RuntimeError('Native publication transport stop failed')
+
     def frame(self, payload):
         if not isinstance(payload, bytes) or len(payload) != 8:
             raise ValueError('Host project expects eight CAN payload bytes')
@@ -215,6 +268,19 @@ class ProjectProcess:
         if not expected <= inputs_seen <= expected | self.application_slots.keys():
             raise RuntimeError('Native project input snapshot differs from admitted bindings')
         return output, inputs
+
+    def tick(self, bus, identifier, payload, flags=0):
+        """Release native tasks without exporting scalar rows on the control pipe."""
+        if (type(bus) is not int or type(identifier) is not int or type(flags) is not int or
+                not 0 <= bus < 4 or not 0 <= identifier <= 0x1fffffff or flags & ~13 or
+                payload is not None and (not isinstance(payload, bytes) or len(payload) > 64)):
+            raise ValueError('Invalid native authored tick input')
+        encoded = payload.hex() if payload is not None else '-'
+        if self.request(f'tick {bus} {identifier} {flags} {encoded}') != 'tick 0':
+            raise RuntimeError('Native project task release rejected')
+        previous = self.sample_time
+        self.sample_time = previous + (self.owner_tick_ns if previous else self.period)
+        return self.sample_time
 
     def lookups(self, rows):
         if not self.active_cell:

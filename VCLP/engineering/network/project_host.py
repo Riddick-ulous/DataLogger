@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import fcntl
 from pathlib import Path
 from time import monotonic_ns
+from tempfile import TemporaryDirectory
 
 from core.can.frame import CanFrame
 from engineering.cli.__main__ import HostClient
@@ -16,6 +17,7 @@ from services.capture.raw import RawFrame
 from services.mdf.native_core import sample_runtime_core
 from services.logging.plan import LoggingTable
 from services.mdf.segment_writer import Window
+from services.measurement.native_publications import NativePublicationReceiver
 
 
 class LocalProjectHost(HostClient):
@@ -54,13 +56,84 @@ class LocalProjectHost(HostClient):
         if variable_rx and not self.independent_rx:
             self.rx_queue.append(self.primary_frame)
         self.tick_interval = process.owner_tick_ns / 1e9
+        self.process = process
+        self.native_publication_receiver = None
+        self.native_publication_directory = None
+
+    def sync_native_publications(self):
+        selected = set()
+        native_slots = {self.primary_slot, *self.process.application_slots}
+        for object_id, route in self.measurement_ids.items():
+            if self.acquisition.routes.get(route):
+                slot = self.primary_slot if route == self.observation else route[1]
+                if slot in native_slots:
+                    selected.add(slot)
+        if len(selected) > 256:
+            raise ValueError('Native Measurement/Telemetry selection exceeds admitted union')
+        if not selected:
+            if self.native_publication_receiver is not None:
+                self.process.publication_stop()
+                self.native_publication_receiver.unlink()
+                self.native_publication_receiver = None
+                self.native_publication_directory.cleanup()
+                self.native_publication_directory = None
+            self.native_publication_slots.clear()
+            return
+        bindings = self.process.publication_bindings(selected)
+        receiver = self.native_publication_receiver
+        if receiver is None:
+            directory = TemporaryDirectory(prefix='vclp-publications-')
+            path = Path(directory.name) / 'commits.fifo'
+            candidate = NativePublicationReceiver.create(
+                path, boot=bytes.fromhex(self.boot), bindings=bindings,
+                max_blocks_per_cycle=8).open()
+            try:
+                self.process.publication_start(candidate)
+            except BaseException:
+                candidate.unlink()
+                directory.cleanup()
+                raise
+            self.native_publication_receiver = candidate
+            self.native_publication_directory = directory
+        elif receiver.bindings != bindings:
+            previous = receiver.bindings
+            receiver.bindings = bindings
+            try:
+                self.process.publication_select(receiver)
+            except BaseException:
+                receiver.bindings = previous
+                raise
+        self.native_publication_slots = set(selected)
+
+    def acquire(self, now):
+        super().acquire(now)
+        receiver = self.native_publication_receiver
+        if receiver is None:
+            return
+        for commit in receiver.drain():
+            for row in commit.observations:
+                route = self.observation if row.slot == self.primary_slot else self.measurement_routes.get(row.slot)
+                if route is None:
+                    receiver.malformed += 1
+                    continue
+                self.acquisition.publish((row.boot.hex(), row.generation), route,
+                                         row.source_ns, row, now_ns=self.tick)
+        # AcquisitionManager expires leases during publication. Reflect the
+        # resulting route set before the next native owner release.
+        self.sync_native_publications()
 
     def core_diagnostics(self):
         stats = None
         if self.writer:
             stats = {'lost': self.writer.dropped_observations + self.writer.dropped_raw,
                      'committed_bytes': self.writer.bytes_committed}
-        return sample_runtime_core(self.tick, self.bank, stats)
+        result = sample_runtime_core(self.tick, self.bank, stats)
+        publication = self.process.publication_status()
+        receiver = self.native_publication_receiver
+        publication['receiver_malformed'] = 0 if receiver is None else receiver.malformed
+        publication['receiver_transport_lost'] = 0 if receiver is None else receiver.transport_lost
+        result['authored_publication'] = publication
+        return result
 
     def ingress_time(self):
         elapsed = max(0, monotonic_ns() - self.release_wall_ns)
@@ -110,6 +183,20 @@ class LocalProjectHost(HostClient):
                     frame = None if self.tick else frame
                 else:
                     bus, frame = self.rx_queue.popleft() if self.rx_queue else (bus, None)
+            native_active = bool(self.native_publication_slots or self.native_recording is not None)
+            legacy_observer = any(
+                self.acquisition.routes.get(route) and
+                (self.primary_slot if route == self.observation else route[1]) not in self.native_publication_slots
+                for route in self.measurement_ids.values())
+            if native_active and not legacy_observer and self.writer is None and self.logging_capture is None:
+                stamp = self.process.tick(bus, frame.identifier if frame else 0,
+                                          frame.payload if frame else None,
+                                          (int(frame.extended) | (4 if frame.fd else 0)) if frame else 0)
+                self.tick = stamp
+                self.release_wall_ns = monotonic_ns()
+                if frame is not None:
+                    self.capture_rx(bus, frame, stamp)
+                return None
             if self.snapshots:
                 flags = (int(frame.extended) | (4 if frame.fd else 0)) if frame else 0
                 row, inputs = self.bank.sample(bus, frame.identifier if frame else 0,
@@ -123,6 +210,8 @@ class LocalProjectHost(HostClient):
             self.last_samples = (row, *inputs) if row is not None else tuple(inputs)
             self.last_observed.update((sample.slot, sample) for sample in self.last_samples)
             for sample in inputs:
+                if sample.slot in self.native_publication_slots:
+                    continue
                 self.acquisition.publish((self.boot, 1), self.measurement_routes[sample.slot],
                                          sample.source_ns, sample, now_ns=self.tick)
             if frame is not None:
@@ -162,6 +251,15 @@ class LocalProjectHost(HostClient):
             self.writer.submit(Window(terminal_loss=self.recording_rx_drops, end_ns=max(self.tick, self.last_rx_ns)))
         return super().stop_recording(invalidated=invalidated)
 
+    def close_publications(self):
+        if self.native_publication_receiver is not None:
+            self.process.publication_stop()
+            self.native_publication_receiver.unlink()
+            self.native_publication_receiver = None
+            self.native_publication_directory.cleanup()
+            self.native_publication_directory = None
+        self.native_publication_slots.clear()
+
     def apply_calibration_boundary(self, eng, tx, now, *, reconcile=False):
         # A calibration window may also contain raw RX observed after the last task release.
         return super().apply_calibration_boundary(eng, tx, max(now, self.last_rx_ns), reconcile=reconcile)
@@ -186,3 +284,4 @@ def open_project_device(manifest, journal, authorize, payload, variable_rx=False
                 if host.writer:
                     host.recording_rx_drops += len(host.rx_queue)
                 host.stop_recording()
+                host.close_publications()
