@@ -102,11 +102,11 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 recording = NativeSession(capture, profile_writer, process, (handle,), dataset,
                                           process.boot, 0, process.sample_time, profile='A',
                                           can_writer=can_writer, authored_task=task, block_count=4)
-                process.sample(0, 801, bytes.fromhex('0204000000000000'))
+                native_rows = [process.sample(0, 801, bytes.fromhex('0204000000000000'))]
                 with self.assertRaisesRegex(RuntimeError, 'RX rejected'):
                     process.receive(0, 902, bytes(range(9)), 4, process.sample_time + 1)
                 process.receive(0, 901, b'', 0, process.sample_time + 1)
-                process.sample(0, 900, b'\xab')  # unmatched DBC ID still reaches raw capture
+                native_rows.append(process.sample(0, 900, b'\xab'))  # unmatched DBC ID still reaches raw capture
                 recording.sample_core(process.sample_time)
                 status = recording.close(now_ns=process.sample_time + 1)
                 self.assertEqual(status['status'], 'COMPLETE', status)
@@ -116,6 +116,13 @@ class LocalProjectDeviceTest(unittest.TestCase):
                                  (process.boot, before['generation']))
                 self.assertEqual(status['mandatory_streams']['system_core'], 'CONNECTED')
                 self.assertEqual(status['mandatory_streams']['raw_can'], 'CONNECTED')
+                manifest = json.loads((capture / 'manifest.json').read_bytes())
+                self.assertEqual(len(manifest['segments']), 1)
+                user_mdf = Mdf(str(capture / manifest['segments'][0]['name']), convert_after_read=False)
+                from struct import unpack
+                expected_values = [unpack('<d', row[0].bits.to_bytes(8, 'little'))[0] for row in native_rows]
+                self.assertEqual(user_mdf.get_channel_data('App.Output').tolist(), expected_values)
+                self.assertEqual(user_mdf.get_channel_data('App.Output.Quality').tolist(), [1, 1])
                 raw_mdf = Mdf(str(capture / 'raw-can.mf4'), convert_after_read=False)
                 self.assertEqual(list(map(int, raw_mdf.get_channel_data('CAN_DataFrame.ID'))), [801, 901, 900])
                 from asammdf import MDF
