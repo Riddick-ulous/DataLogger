@@ -2,13 +2,14 @@
   "schema": "vclp-native-publications-measurement-telemetry-v1",
   "branch": "vclp-development",
   "reviewed_baseline": "6f320924cfafde9d6fab93713d2491b3794f892d",
-  "tested_revision": "bbd8bb9df4db69c88d510633c47338607b320e9f",
+  "tested_revision": "30133205215e00caa24bae41b6e1ce5b5c973726",
   "commits": [
     "7a29420eb2a8a518cca440800e76998723f8aca4 Add bounded native authored publication bridge",
     "393aa4b6ad4edff559d341b1a5eadb2ec7268ff4 Route authored native publications to Engineering consumers",
     "20917d4f5017de8d5d71c053414e0090732974fb Verify bridge leases and independent native capture",
     "0a19dc23a4073e3338eeff7a38c08f9c8295670d Cover disjoint native publication consumers with capture",
-    "bbd8bb9df4db69c88d510633c47338607b320e9f Assert publication pool admission and generation fences"
+    "bbd8bb9df4db69c88d510633c47338607b320e9f Assert publication pool admission and generation fences",
+    "30133205215e00caa24bae41b6e1ce5b5c973726 Preserve legacy project measurement outside Linux"
   ],
   "target": {
     "os": "Linux",
@@ -43,7 +44,8 @@
       "T07_existing_authored_native_capture_and_paced_run_regressions": "PASS",
       "full_local_project_device_suite": "NOT_RUN",
       "full_multitask_authored_suite": "NOT_RUN",
-      "full_pinned_Q3": "NOT_RUN"
+      "full_pinned_Q3": "NOT_RUN",
+      "non_linux_legacy_measurement_fallback": "PASS"
     },
     "executed": [
       {
@@ -81,6 +83,14 @@
       {
         "command": "git diff --check",
         "outcome": "PASS"
+      },
+      {
+        "command": "LocalProjectDeviceTest.test_nonlinux_project_host_keeps_legacy_measurement_route via unittest with import-only asammdf/mdfreader stubs",
+        "outcome": "PASS; platform guard keeps existing text Measurement route when Linux-only native adapter is unavailable"
+      },
+      {
+        "command": "NativePublicationsTest and AuthoredMultiTaskTest.test_native_publication_bridge_preserves_additional_task_identity via unittest with import-only asammdf/mdfreader stubs",
+        "outcome": "PASS, 5 tests; vectors and additional native task provenance rechecked after platform guard"
       }
     ],
     "environment_limits": [

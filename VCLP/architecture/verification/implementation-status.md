@@ -3,7 +3,7 @@
 ## VCLP-INT-001 — Native Measurement and Telemetry bridge
 
 **Focused Linux x86-64 Host integration: PASS.** On tested source
-`bbd8bb9df4db69c88d510633c47338607b320e9f`, an actual authored native commit
+`30133205215e00caa24bae41b6e1ce5b5c973726`, an actual authored native commit
 now crosses the existing `StoreReceiver` callback into a per-`ProjectRuntime`
 VCPB v1 binary FIFO adapter. The adapter uses its own preallocated
 `HostRecordBlocks` pool; NativeSession/HostProfileB Recording keeps its
@@ -35,7 +35,9 @@ two connected authored regressions passed using import-only `asammdf` and
 native project code. Project Builder compilation, Python compile checks,
 `git diff --check` and `python validate_plan.py` passed.
 The existing paced native Capture and authored native commit-block tests also
-passed (2 tests).
+passed (2 tests). The non-Linux adapter guard was added and verified: its
+legacy text Measurement route remains active where the Linux-only bridge is
+unavailable. Native publication status/control is not queried on those hosts.
 
 **Still partial:** concurrent `NativeSession`/MDF writer readback (T04), full
 existing LocalProjectDevice and multi-task suites, all pinned Telemetry tests,
