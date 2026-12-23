@@ -9,6 +9,7 @@ from struct import unpack, unpack_from
 import subprocess
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
+import types
 from unittest import TestCase
 from uuid import uuid4
 
@@ -77,6 +78,35 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
 
 
 class AuthoredMultiTaskTest(TestCase):
+    def test_failed_child_group_prevents_complete_parent_status(self):
+        from engineering.cli.__main__ import HostClient
+
+        class Session:
+            def __init__(self, path, status):
+                self.path = path
+                self.status = status
+                self.segments = types.SimpleNamespace(committed={})
+
+            def close(self, **_):
+                return dict(self.status)
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            primary = Session(root, {'status': 'COMPLETE', 'values': 2, 'lost': 0})
+            child = Session(root / 'group-1', {'status': 'INCOMPLETE', 'values': 3, 'lost': 1})
+            host = object.__new__(HostClient)
+            host.native_recording = primary
+            host.record_groups = {1: (child, 'child-token', ())}
+            host.closed_groups = {}
+            host.tick = 100
+            host.recorder = 'parent-token'
+            host.acquisition = types.SimpleNamespace(
+                sessions={'parent-token': object(), 'child-token': object()},
+                close=lambda token: host.acquisition.sessions.pop(token))
+            result = host.stop_recording()
+            self.assertEqual(result['status'], 'INCOMPLETE')
+            self.assertEqual(result['groups'][1]['status'], 'INCOMPLETE')
+
     def test_profile_b_binary_layout_matches_existing_writer_for_every_scalar_type(self):
         compiler = shutil.which('g++')
         self.assertIsNotNone(compiler)
