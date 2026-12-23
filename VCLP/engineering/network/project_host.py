@@ -150,6 +150,8 @@ class LocalProjectHost(HostClient):
         return {'authored_publication': publication}
 
     def ingress_time(self):
+        if self.process.autonomous_mode:
+            return self.process.autonomous_ingress_time()
         elapsed = max(0, monotonic_ns() - self.release_wall_ns)
         return self.tick + min(elapsed, self.bank.owner_tick_ns - 1)
 
@@ -181,7 +183,7 @@ class LocalProjectHost(HostClient):
             if self.independent_rx:
                 stamp = self.ingress_time() if now is None else now
                 wire = flags & 5
-                self.bank.receive(bus, frame.identifier, frame.payload, wire, stamp)
+                stamp = self.bank.receive(bus, frame.identifier, frame.payload, wire, stamp)
                 self.capture_rx(bus, frame, stamp)
                 return {'accepted': True, 'rx_ns': stamp, 'dropped': self.rx_dropped}
             if len(self.rx_queue) >= 16:

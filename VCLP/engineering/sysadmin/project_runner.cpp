@@ -362,6 +362,12 @@ public:
         return true;
     }
 
+    std::uint64_t autonomous_time_at(std::uint64_t actual_monotonic_ns) const noexcept {
+        if (!autonomous.running || actual_monotonic_ns <= last_dispatch_monotonic_ns) return time;
+        const auto elapsed = actual_monotonic_ns - last_dispatch_monotonic_ns;
+        return time + std::min(elapsed, project_tick_ns);
+    }
+
     std::uint64_t next_autonomous_deadline_ns() const noexcept {
         auto deadline = autonomous.running ? next_owner_deadline_ns : UINT64_MAX;
         for (const auto& capture : periodic_capture)
@@ -1298,9 +1304,22 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
             } else if (command == "rx" && (request >> group)) {
                 unsigned bus = group, id = 0, flags = 0;
                 std::uint64_t stamp = 0;
-                if ((request >> id >> flags >> stamp >> text) && !(request >> extra) && bus < 4 &&
-                    project.ingest(text, bus, id, flags, stamp)) emit("rx 0");
-                else emit("rx rejected");
+                if ((request >> id >> flags >> stamp >> text) && !(request >> extra) && bus < 4) {
+                    const auto ingress_ns = stamp ? stamp : project.autonomous_time_at(now);
+                    if (project.ingest(text, bus, id, flags, ingress_ns))
+                        emit("rx 0 " + std::to_string(ingress_ns));
+                    else emit("rx rejected");
+                } else emit("rx rejected");
+            } else if (command == "17" && (request >> text) && !(request >> extra)) {
+                std::string path(text.size() / 2, '\0');
+                const bool valid = text.size() % 2 == 0 && text.size() <= 8192 &&
+                    hex_bytes(text, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
+                    path.find('\0') == std::string::npos;
+                emit(valid && project.raw_start(path.c_str()) ? "raw 1" : "raw 0");
+            } else if (command == "18" && !(request >> extra)) {
+                const auto stats = project.raw_stop();
+                emit("raw " + std::to_string(stats[0]) + " " + std::to_string(stats[1]) + " " +
+                     std::to_string(stats[2]));
             } else if (command == "prepare-bank" && (request >> text >> extra)) {
                 const std::string base = text;
                 const std::string target = extra;
@@ -1339,6 +1358,10 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                 else emit(std::string_view(line.data(), static_cast<std::size_t>(length)));
             } else if (command == "owner-output" && !(request >> extra)) {
                 emit(project.valid_primary_output() ? "owner-output 1" : "owner-output 0");
+            } else if (command == "owner-ingress-time" && !(request >> extra)) {
+                std::uint64_t ingress_ns = 0;
+                if (!monotonic_ns(ingress_ns)) emit("owner-ingress unavailable");
+                else emit("owner-ingress " + std::to_string(project.autonomous_time_at(ingress_ns)));
             } else if (command == "core-counters" && !(request >> extra)) {
                 std::array<char, 256> line{};
                 int length = std::snprintf(line.data(), line.size(), "core ");

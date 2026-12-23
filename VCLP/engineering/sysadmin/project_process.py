@@ -140,6 +140,14 @@ class ProjectProcess:
                 'next_deadline_monotonic_ns': deadline, 'failed_task': task,
                 'failed_status': status, 'dropped_control_replies': dropped}
 
+    def autonomous_ingress_time(self):
+        if not self.autonomous_mode:
+            raise RuntimeError('Native owner time is available only in autonomous mode')
+        fields = self.request('owner-ingress-time').split()
+        if len(fields) != 2 or fields[0] != 'owner-ingress' or not fields[1].isdecimal():
+            raise RuntimeError('Native owner ingress time unavailable')
+        return int(fields[1])
+
     def autonomous_output_valid(self):
         return self.request('owner-output') == 'owner-output 1'
 
@@ -449,8 +457,14 @@ class ProjectProcess:
         return drops, traces
 
     def receive(self, bus, identifier, payload, flags, stamp):
-        if self.request(f'rx {bus} {identifier} {flags} {stamp} {payload.hex() or "-"}') != 'rx 0':
-            raise RuntimeError('Native project RX rejected')
+        supplied_stamp = 0 if self.autonomous_mode else stamp
+        result = self.request(f'rx {bus} {identifier} {flags} {supplied_stamp} {payload.hex() or "-"}')
+        fields = result.split()
+        if self.autonomous_mode and len(fields) == 3 and fields[:2] == ['rx', '0'] and fields[2].isdecimal():
+            return int(fields[2])
+        if result == 'rx 0':
+            return stamp
+        raise RuntimeError('Native project RX rejected')
 
     def revision(self):
         result = self.request('revision')

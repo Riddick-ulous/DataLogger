@@ -42,6 +42,60 @@ class ProjectBuilder(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'Manual task release'):
                     runtime.tick(0, 0, None)
 
+                raw_fifo = Path(folder) / 'autonomous-raw-can.fifo'
+                os.mkfifo(raw_fifo, 0o600)
+                raw_reader = os.open(raw_fifo, os.O_RDONLY | os.O_NONBLOCK)
+                try:
+                    runtime.send(f'17 {raw_fifo.resolve().as_posix().encode().hex()}')
+                    self.assertEqual(runtime.reply(), 'raw 1')
+                    ingress = [
+                        (0, 0x321, 0, bytes.fromhex('0204000000000000')),
+                        (2, 0x7FE, 0, b''),
+                        (3, 0x18DAF110, 5, bytes(range(64))),
+                    ]
+                    stamps = []
+                    for bus, identifier, flags, payload_bytes in ingress:
+                        stamp = runtime.receive(bus, identifier, payload_bytes, flags, 0)
+                        stamps.append(stamp)
+                    runtime.send('18')
+                    raw_status = runtime.reply().split()
+                    self.assertEqual(raw_status, ['raw', '3', '0', '0'])
+                    raw_bytes = b''
+                    while True:
+                        try:
+                            chunk = os.read(raw_reader, 65536)
+                        except BlockingIOError:
+                            break
+                        if not chunk:
+                            break
+                        raw_bytes += chunk
+                    self.assertEqual(len(raw_bytes), 3 * 117)
+                    for index, (bus, identifier, flags, payload_bytes) in enumerate(ingress):
+                        offset = index * 117
+                        frame_id = unpack_from('<I', raw_bytes, offset)[0]
+                        source_ns, rx_ns = unpack_from('<QQ', raw_bytes, offset + 4)
+                        frame_bus, length, dlc, actual_flags, quality = raw_bytes[offset + 44:offset + 49]
+                        self.assertEqual((frame_id, source_ns, rx_ns),
+                                         (identifier, stamps[index], stamps[index]))
+                        self.assertEqual((frame_bus, length, actual_flags, quality),
+                                         (bus, len(payload_bytes), flags, 1))
+                        self.assertEqual(raw_bytes[offset + 49:offset + 49 + len(payload_bytes)], payload_bytes)
+                        self.assertEqual(dlc, {0: 0, 8: 8, 64: 15}[len(payload_bytes)])
+                    closed_fifo = Path(folder) / 'autonomous-raw-closed.fifo'
+                    os.mkfifo(closed_fifo, 0o600)
+                    closed_reader = os.open(closed_fifo, os.O_RDONLY | os.O_NONBLOCK)
+                    runtime.send(f'17 {closed_fifo.resolve().as_posix().encode().hex()}')
+                    self.assertEqual(runtime.reply(), 'raw 1')
+                    os.close(closed_reader)
+                    runtime.receive(0, 0x321, bytes.fromhex('0204000000000000'), 0, 0)
+                    runtime.send('18')
+                    closed_status = runtime.reply().split()
+                    self.assertEqual(closed_status[0], 'raw')
+                    self.assertGreater(int(closed_status[2]), 0)
+                    self.assertTrue(runtime.autonomous_status()['running'])
+                finally:
+                    os.close(raw_reader)
+
                 objects = {row['name']: row['object_id']
                            for row in json.loads(runtime.catalog.export())['objects']}
                 handle = runtime.catalog.handle(objects['App.Output'])
