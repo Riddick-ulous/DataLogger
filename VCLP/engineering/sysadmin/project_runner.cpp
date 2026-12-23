@@ -294,11 +294,12 @@ public:
     }
 
     bool autonomous_start() {
-        if (node || !started || autonomous.running || calibration_fault) return false;
+        if (node || !started || autonomous.running || autonomous_ever_started || calibration_fault) return false;
         std::uint64_t now = 0;
         if (!monotonic_ns(now) || project_tick_ns > UINT64_MAX - now) return false;
         autonomous = {};
         autonomous.running = true;
+        autonomous_ever_started = true;
         autonomous_start_ns = now;
         last_dispatch_monotonic_ns = now;
         next_owner_deadline_ns = now + project_tick_ns;
@@ -314,7 +315,14 @@ public:
         return true;
     }
 
-    void autonomous_stop() noexcept { autonomous.running = false; }
+    void autonomous_stop() noexcept {
+        if (autonomous.running) {
+            std::uint64_t now = 0;
+            if (monotonic_ns(now) && now >= autonomous_start_ns)
+                autonomous.elapsed_ns = now - autonomous_start_ns;
+            autonomous.running = false;
+        }
+    }
 
     const AutonomousStatus& autonomous_status() {
         std::uint64_t now = autonomous_start_ns;
@@ -1211,6 +1219,7 @@ private:
     std::uint64_t autonomous_start_ns = 0;
     std::uint64_t last_dispatch_monotonic_ns = 0;
     std::uint64_t next_owner_deadline_ns = 0;
+    bool autonomous_ever_started = false;
     std::array<std::uint64_t, 4> rx_last_ns{};
     std::uint64_t time = 0, last_rx = 0;
     ParameterRevision revision = project_revision;

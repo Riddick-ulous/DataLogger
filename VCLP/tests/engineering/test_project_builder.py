@@ -180,6 +180,14 @@ class ProjectBuilder(unittest.TestCase):
                             'profile_b_distinct_source_commits': len(source_commits),
                             'profile_b_held_rows': held_rows,
                         }
+                        self.assertEqual(runtime.request('autonomous-stop'), 'autonomous 0')
+                        stopped = runtime.autonomous_status()
+                        self.assertFalse(stopped['running'])
+                        with self.assertRaisesRegex(RuntimeError, 'start rejected'):
+                            runtime.start_autonomous()
+                        sleep(.01)
+                        self.assertEqual(runtime.autonomous_status()['executed_releases'],
+                                         stopped['executed_releases'])
                     finally:
                         os.close(periodic_reader)
                 finally:
