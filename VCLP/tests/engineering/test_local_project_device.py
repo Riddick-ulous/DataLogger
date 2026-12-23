@@ -8,6 +8,7 @@ from pathlib import Path
 import select
 import subprocess
 import sys
+from tempfile import gettempdir
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 import unittest
@@ -23,6 +24,22 @@ from engineering.sysadmin.project import build, create
 from engineering.sysinspect.download import download
 from engineering.sysinspect.relay import Relay
 from engineering.ui.desktop_services import DesktopServices, device_record
+
+
+def native_writer_path(environment, executable):
+    configured = os.environ.get(environment)
+    if configured:
+        path = Path(configured).expanduser().resolve()
+        if path.is_file() and os.access(path, os.X_OK):
+            return path
+        raise RuntimeError(f'{environment} does not name an executable: {path}')
+    root = Path(__file__).resolve().parents[2]
+    candidates = (root / 'build/host' / executable, root / 'out/native' / executable,
+                  Path(gettempdir()) / executable)
+    for path in candidates:
+        if path.is_file() and os.access(path, os.X_OK):
+            return path.resolve()
+    raise RuntimeError(f'Native writer {executable} unavailable; set {environment} to its qualified build')
 
 
 class LocalProjectDeviceTest(unittest.TestCase):
@@ -70,29 +87,50 @@ class LocalProjectDeviceTest(unittest.TestCase):
                         signal='Value', period_ns=20_000_000)
             project.write_text(json.dumps(spec))
             bundle = build(project)
-            with open_local_project(bundle['manifest']) as (process, _):
+            with open_local_project(bundle['manifest']) as (process, dataset):
                 before = process.core_counters()
                 self.assertEqual(before['boot'], process.boot)
                 self.assertEqual(before['can_rx'], (0, 0, 0, 0))
-                process.sample(0, 801, bytes.fromhex('0204000000000000'))
                 capture = root / 'native-raw'
-                capture.mkdir()
-                from services.mdf.native_can_session import NativeCanSession
-                raw = NativeCanSession(capture, Path('/tmp/vclp-native-dp-can'), process)
+                profile_writer = native_writer_path('VCLP_NATIVE_PROFILE_B_WRITER', 'vclp-native-dp-b')
+                can_writer = native_writer_path('VCLP_NATIVE_CAN_WRITER', 'vclp-native-dp-can')
+                output_id = next(row['object_id'] for row in json.loads(process.catalog.export())['objects']
+                                 if row['name'] == 'App.Output')
+                handle = process.catalog.handle(output_id)
+                task, _ = process.capture_task_for((handle,))
+                from services.mdf.native_session import NativeSession
+                recording = NativeSession(capture, profile_writer, process, (handle,), dataset,
+                                          process.boot, 0, process.sample_time, profile='A',
+                                          can_writer=can_writer, authored_task=task, block_count=4)
+                process.sample(0, 801, bytes.fromhex('0204000000000000'))
                 with self.assertRaisesRegex(RuntimeError, 'RX rejected'):
                     process.receive(0, 902, bytes(range(9)), 4, process.sample_time + 1)
                 process.receive(0, 901, b'', 0, process.sample_time + 1)
                 process.sample(0, 900, b'\xab')  # unmatched DBC ID still reaches raw capture
-                raw_result = raw.close({'source': {'boot': process.boot, 'generation': 1}})
-                self.assertEqual(raw_result['records'], 2)
+                recording.sample_core(process.sample_time)
+                status = recording.close(now_ns=process.sample_time + 1)
+                self.assertEqual(status['status'], 'COMPLETE', status)
+                self.assertEqual(status['raw_can']['records'], 3)
+                plan = json.loads((capture / 'capture-plan.json').read_bytes())
+                self.assertEqual((plan['source']['boot'], plan['source']['generation']),
+                                 (process.boot, before['generation']))
+                self.assertEqual(status['mandatory_streams']['system_core'], 'CONNECTED')
+                self.assertEqual(status['mandatory_streams']['raw_can'], 'CONNECTED')
                 raw_mdf = Mdf(str(capture / 'raw-can.mf4'), convert_after_read=False)
-                self.assertEqual(list(map(int, raw_mdf.get_channel_data('CAN_DataFrame.ID'))), [901, 900])
+                self.assertEqual(list(map(int, raw_mdf.get_channel_data('CAN_DataFrame.ID'))), [801, 901, 900])
                 from asammdf import MDF
-                with MDF(capture / 'raw-can.mf4') as independent:
-                    self.assertEqual(independent.get('CAN_DataFrame.DataLength', raw=True).samples.tolist(), [0, 1])
+                with MDF(capture / 'raw-can.mf4') as independent, MDF(capture / 'system-core.mf4') as core:
+                    self.assertEqual(independent.get('CAN_DataFrame.DataLength', raw=True).samples.tolist(), [8, 0, 1])
                     payloads = independent.get('CAN_DataFrame.DataBytes', raw=True).samples
-                    self.assertEqual(bytes(payloads[0])[:0], b'')
-                    self.assertEqual(bytes(payloads[1])[:1], b'\xab')
+                    self.assertEqual(bytes(payloads[1])[:0], b'')
+                    self.assertEqual(bytes(payloads[2])[:1], b'\xab')
+                    self.assertEqual(core.get('System.Can.0.Rx', raw=True).samples.tolist(), [3])
+                    self.assertEqual(core.get('System.Can.0.Rx.Quality', raw=True).samples.tolist(), [1])
+                with MDF(capture / 'calibration-events.mf4') as calibration:
+                    events = calibration.get('System.Event.RecordV1', raw=True).samples
+                    self.assertEqual(len(events), 1)
+                    from core.diagnostics.events import RECORD
+                    self.assertEqual(RECORD.unpack(bytes(events[0]))[5], before['generation'])
                 after = process.core_counters()
                 self.assertEqual(after['boot'], process.boot)
                 self.assertEqual(after['generation'], 0)
