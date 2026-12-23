@@ -122,7 +122,8 @@
         "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
-        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
       }
     },
     {
@@ -171,7 +172,8 @@
         "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
-        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
       }
     },
     {
@@ -989,7 +991,8 @@
         "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
-        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
       }
     },
     {
@@ -1038,7 +1041,8 @@
         "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
-        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
       }
     },
     {
@@ -1101,7 +1105,8 @@
         "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
-        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
       }
     },
     {
@@ -1316,7 +1321,8 @@
         "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
-        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
       }
     },
     {
@@ -1752,7 +1758,8 @@
         "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
         "evidence": "architecture/verification/integrated-native-session-linux.json",
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
-        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
+        "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration."
       }
     },
     {

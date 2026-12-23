@@ -38,6 +38,16 @@
       "count": 1,
       "duration_seconds": 9.448,
       "scope": "Actual authored loopback Virtual ECU workflow with Catalog, authorized calibration, Measurement, recording, client disconnect/reconnect, session download and independent MDF verification; existing service path, not evidence of native binary Measurement/Telemetry fanout."
+    },
+    "existing_rate_and_multi_application_regressions": {
+      "outcome": "PASS",
+      "count": 2,
+      "duration_seconds": 14.263,
+      "tests": [
+        "test_ingress_and_raw_capture_between_releases_at_two_periods",
+        "test_three_native_applications_exchange_commits_at_distinct_periods"
+      ],
+      "scope": "Actual native authored apps and independent task periods plus CAN ingress between releases are covered by existing host tests. These remain existing Host/Python service paths and do not demonstrate authored native Profile B recording or native Measurement/Telemetry fanout."
     }
   },
   "not_qualified": [
