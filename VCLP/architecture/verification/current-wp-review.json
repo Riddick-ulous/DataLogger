@@ -1263,11 +1263,19 @@
       "provisional_review_state": "HOST_PARTIAL",
       "evidence_index": [
         "architecture/verification/recording-research/R05-closure.md",
-        "architecture/verification/sn01-mvp-sprint16-linux.json"
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/native-consumer-lifecycle-recording-linux.json"
       ],
       "next_deliverable": "Unify portable sessions, Dataset anchors, downloads and future media links; qualify large sessions.",
       "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "candidate_regression": "NOT_RUN",
+      "latest_int002_q2": {
+        "tested_revision": "9b976176d0874d2a97c2815c1d155c490331c914",
+        "evidence": "architecture/verification/native-consumer-lifecycle-recording-linux.json",
+        "status": "PARTIAL_CONTROL_INTEGRATION_Q2",
+        "scope": "Authenticated network record-start forwards a checked subset to the existing native Profile A NativeSession path; Python remains default. Native writer execution and independent NativeSession MDF verification were unavailable.",
+        "open_acceptance": "NativeSession MDF T04, integrated mandatory stream independent readback, lifecycle recovery, full session/download acceptance and Q3 remain open."
+      }
     },
     {
       "id": "WP3.10",
@@ -1291,7 +1299,8 @@
       "evidence_index": [
         "architecture/verification/sn01-mvp-sprint15-linux.json",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
-        "architecture/verification/native-publications-measurement-telemetry-linux.json"
+        "architecture/verification/native-publications-measurement-telemetry-linux.json",
+        "architecture/verification/native-consumer-lifecycle-recording-linux.json"
       ],
       "next_deliverable": "Exercise the full eight-stream Telemetry profile and sustained offers alongside native recording using pinned MDF dependencies.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -1302,6 +1311,13 @@
         "evidence": "architecture/verification/native-publications-measurement-telemetry-linux.json",
         "scope": "Telemetry Profiles consume the same authoritative decoded native commits through AcquisitionManager; disjoint task output and overlapping subscriber delivery were exercised with independent consumer queues.",
         "open_acceptance": "Eight concurrent profiles, sustained stream rates, full client churn, telemetry relay loss and G5 acceptance remain open."
+      },
+      "latest_int002_q2": {
+        "tested_revision": "9b976176d0874d2a97c2815c1d155c490331c914",
+        "evidence": "architecture/verification/native-consumer-lifecycle-recording-linux.json",
+        "status": "PASS_FOCUSED_Q2",
+        "scope": "Existing Telemetry Profile consumes decoded authored native publications from VCPB through the existing AcquisitionManager; per-producer admission, selection transition and optional consumer failure containment were exercised.",
+        "open_acceptance": "Full eight-stream profile, sustained offers, complete client churn and NativeSession/MDF integrated T04 remain open."
       }
     },
     {
@@ -1328,7 +1344,8 @@
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/native-authored-full-capacity-linux.json",
         "architecture/verification/integrated-native-session-linux.json",
-        "architecture/verification/native-publications-measurement-telemetry-linux.json"
+        "architecture/verification/native-publications-measurement-telemetry-linux.json",
+        "architecture/verification/native-consumer-lifecycle-recording-linux.json"
       ],
       "next_deliverable": "Run the complete 16-client and rate-admission profile under the pinned dependency environment; verify concurrent NativeSession MDF readback and active download.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -1368,6 +1385,13 @@
         "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
         "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration.",
         "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
+      },
+      "latest_int002_q2": {
+        "tested_revision": "9b976176d0874d2a97c2815c1d155c490331c914",
+        "evidence": "architecture/verification/native-consumer-lifecycle-recording-linux.json",
+        "status": "PASS_FOCUSED_Q2",
+        "scope": "Actual authored native task publications use the bounded VCPB bridge and existing Measurement routes. Producer-specific 64/65 admission, queued-selection changes, overlap/deduplication, downstream loss isolation and detach/reconnect were exercised.",
+        "open_acceptance": "Full 16-client profile, full rate combinations, native-session MDF readback/T04 and complete WP/G5 acceptance remain open."
       }
     },
     {

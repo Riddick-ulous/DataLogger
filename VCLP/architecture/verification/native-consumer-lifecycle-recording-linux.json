@@ -1,0 +1,86 @@
+{
+  "schema": "vclp-native-consumer-lifecycle-recording-linux-v1",
+  "branch": "vclp-development",
+  "reviewed_baseline": "d4fb44d5f7c261182f0c446d560dd835d6b638d0",
+  "tested_revision": "9b976176d0874d2a97c2815c1d155c490331c914",
+  "target": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "python": "3.12.14",
+    "cxx": "g++ 14.2.0",
+    "publication_format": "VCPB v1"
+  },
+  "environment_preflight": {
+    "compiler": "AVAILABLE: GCC 14.2.0",
+    "cmake_ctest": "UNAVAILABLE on PATH; full CTest/Q3 not run",
+    "pinned_python_environment": "AVAILABLE: /workspace/.vclp-poc-venv; asammdf 8.8.35, mdfreader 4.8.1, NumPy 2.5.5",
+    "requirements_reviewed": [
+      "ci/requirements.txt",
+      "ci/mdf-poc-requirements.txt",
+      "engineering/ui/requirements.txt"
+    ],
+    "mdflib_and_native_writers": "UNAVAILABLE: pinned mdflib source/build and vclp-native-dp-b / vclp-native-dp-can executables not present",
+    "free_storage": "approximately 14 MiB; shared filesystem 100% used; no cleanup of existing artifacts performed"
+  },
+  "implementation": {
+    "r01_diagnostics_contract": "PASS: System Core sample list remains the return value; publication status and counters are in separate Host status metadata; native publication failure is contained from HostService.tick.",
+    "r02_per_producer_admission": "PASS: VCPB's 64 observations are checked per actual authored task/source owner on start and selection replacement; the global union remains bounded at 256; failed replacement preserves the previous binding set.",
+    "r03_selection_transition": "PASS: source ownership bindings are validated independently from the active subscription selection; queued blocks are filtered after validation and selection replacement is atomic.",
+    "r04_transport_lifecycle": "PASS: owner-strand detach is nonblocking; one bounded retired endpoint is tracked and reaped by the existing transport worker lifecycle; explicit status/loss remains available; recording transport is separate.",
+    "native_record_start_control": "IMPLEMENTED: authenticated record-start forwards a validated native Profile A option subset; Python remains default; arbitrary paths, executable options, unknown options and incompatible Profile B options are rejected.",
+    "native_session_mdf_readback": "NOT_RUN: required native writer and mdflib build unavailable. No native MDF pass is claimed."
+  },
+  "qualification": {
+    "level": "Q2 focused functional and connected Host checks",
+    "tested_revision": "9b976176d0874d2a97c2815c1d155c490331c914",
+    "results": {
+      "binary_vectors_and_acquisition": "PASS: 10 tests; C++/Python VCPB vectors, supported scalar types, slot 65535, invalid and stale records, partial reads, stalled/closed readers and AcquisitionManager behavior.",
+      "diagnostics_admission_lifecycle_and_native_multitask_bridge": "PASS: 5 tests; actual authored applications, 64/65 per-producer boundary, cross-producer selections, consumer saturation, detach and reconnect.",
+      "existing_authored_calibration_measurement_record_reconnect_download": "PASS: 1 test using pinned asammdf/mdfreader Python packages and independent MDF readback; this exercises the existing Python recorder path.",
+      "T04_native_session_mdf_independent_readback": "NOT_RUN",
+      "full_local_project_device_suite": "NOT_RUN",
+      "full_multitask_authored_suite": "NOT_RUN",
+      "full_pinned_Q3": "NOT_RUN",
+      "Q4_and_physical_target_qualification": "OUT_OF_SCOPE / NOT_RUN"
+    },
+    "commands": [
+      {
+        "command": "/workspace/.vclp-poc-venv/bin/python -m unittest tests.measurement.test_native_publications tests.measurement.test_acquisition",
+        "result": "PASS, 10 tests, 8.163 s"
+      },
+      {
+        "command": "PYTHONPATH=tests/engineering /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_publication_status_stays_outside_system_core_sample_list tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_network_record_start_forwards_only_admitted_native_profile_a_options tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_publication_bridge_fans_out_once_and_isolates_measurement_loss tests.engineering.test_multitask_authored_project.AuthoredMultiTaskTest.test_native_publication_admission_is_per_producer tests.engineering.test_multitask_authored_project.AuthoredMultiTaskTest.test_native_publication_bridge_preserves_additional_task_identity",
+        "result": "PASS, 5 tests, 17.603 s"
+      },
+      {
+        "command": "PYTHONPATH=tests/engineering /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_catalog_calibration_measurement_and_recording_over_loopback",
+        "result": "PASS, 1 test, 9.912 s; independent Python-recorder MDF readback"
+      },
+      {
+        "command": "python validate_plan.py",
+        "result": "PASS: planning structure, policy references, regression specifications and document anchors"
+      },
+      {
+        "command": "python ci/check_policy.py",
+        "result": "PASS, exit 0"
+      },
+      {
+        "command": "python ci/check_structured_calibration_spec.py --rustc /workspace/.vclp-rustup/toolchains/1.85.1-x86_64-unknown-linux-gnu/bin/rustc",
+        "result": "PASS: 11 numeric vectors, 31 criteria, C/C++/Rust LP64 candidate layout"
+      },
+      {
+        "command": "python -m py_compile on changed Engineering and test modules",
+        "result": "PASS"
+      },
+      {
+        "command": "git diff --check",
+        "result": "PASS"
+      }
+    ],
+    "unexecuted_due_to_environment": [
+      "NativeSession with the native MDF writer and independent MDF readback: native writers/mdflib unavailable.",
+      "Complete pinned host CTest and Q3: CMake/CTest unavailable; only approximately 14 MiB storage free, preventing approved dependency/build restoration."
+    ]
+  },
+  "acceptance": "Focused R01-R04 and native record-start control integration verified at Q2 scope. INT-001/INT-002 and WP3.09/WP3.10/WP3.11 remain partial; native-session MDF T04 and full regression are not accepted or claimed. Python remains the default recorder."
+}

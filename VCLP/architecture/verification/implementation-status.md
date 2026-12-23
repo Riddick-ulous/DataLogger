@@ -4118,3 +4118,37 @@ The existing connected loopback Engineering regression also passed on this sourc
 Two additional existing host regressions passed (14.263 s): ingress/raw capture between releases at two periods, and three native applications exchanging commits at distinct periods. They demonstrate reusable authored scheduling and ingress behavior, but they still use the existing Host service/capture path and do not close native Profile B or binary consumer fanout.
 
 Commit `9922c522` closes a Raw CAN status-accounting gap: terminal loss now marks the common NativeSession incomplete, as do row loss, writer exit, and publication error. The focused loss-classification and connected MDF tests passed (2 tests, 4.807 s); no full-suite qualification is claimed.
+
+## VCLP-INT-002 — Native consumer lifecycle and Engineering recording
+
+**Q2 focused integration PASS; acceptance remains partial.** Commit
+`9b976176d0874d2a97c2815c1d155c490331c914` addresses the review findings in
+the retained VCPB v1 bridge. `core_diagnostics()` preserves the existing
+System Core sample list; publication diagnostics are exposed in separate Host
+status metadata. Native publication selection is admitted by actual producer
+with the existing 64-observation VCPB limit and 256-slot union bound. Receiver
+source ownership is validated separately from the active subscription set, so
+queued commits survive selection changes and are filtered only after source
+validation. Transport detachment is nonblocking on the owner strand, with one
+bounded retired endpoint slot and explicit terminal transport/loss status.
+The authenticated Engineering `record-start` command now forwards a validated
+native Profile A option subset; Python remains the default and arbitrary paths
+or native commands are rejected.
+
+On that exact implementation revision, 10 binary/Acquisition tests passed in
+8.163 s, five connected diagnostics/admission/lifecycle/multi-task tests passed
+in 17.603 s, and the existing authored calibration/Measurement/Python-recording
+reconnect/download test passed in 9.912 s with pinned `asammdf 8.8.35` and
+`mdfreader 4.8.1` and independent MDF readback. The evidence is
+[native-consumer-lifecycle-recording-linux.json](native-consumer-lifecycle-recording-linux.json).
+The latter readback covers the existing Python recorder workflow; it does not
+complete INT-001 T04.
+
+**NativeSession MDF T04 and full Q3 are NOT RUN.** The pinned mdflib source/build
+and native writer executables were absent, CMake/CTest were unavailable, and
+the shared filesystem had about 14 MiB free. No substitute MDF implementation
+or import-only MDF stub was used as evidence. Therefore the newly exposed
+native recording control was tested for validation/forwarding, not for actual
+native writer execution. WP3.09, WP3.10 and WP3.11 remain partial; INT-001 and
+INT-002 are not closed. Full writer readback, integrated NativeSession stream
+comparison, full suites and Q3 remain outstanding.
