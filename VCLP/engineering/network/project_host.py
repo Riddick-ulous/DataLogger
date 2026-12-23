@@ -3,6 +3,7 @@ from collections import deque
 from contextlib import contextmanager
 import fcntl
 from pathlib import Path
+import sys
 from time import monotonic_ns
 from tempfile import TemporaryDirectory
 
@@ -57,10 +58,14 @@ class LocalProjectHost(HostClient):
             self.rx_queue.append(self.primary_frame)
         self.tick_interval = process.owner_tick_ns / 1e9
         self.process = process
+        self.native_publication_supported = sys.platform == 'linux'
         self.native_publication_receiver = None
         self.native_publication_directory = None
 
     def sync_native_publications(self):
+        if not self.native_publication_supported:
+            self.native_publication_slots.clear()
+            return
         selected = set()
         native_slots = {self.primary_slot, *self.process.application_slots}
         for object_id, route in self.measurement_ids.items():
@@ -128,7 +133,8 @@ class LocalProjectHost(HostClient):
             stats = {'lost': self.writer.dropped_observations + self.writer.dropped_raw,
                      'committed_bytes': self.writer.bytes_committed}
         result = sample_runtime_core(self.tick, self.bank, stats)
-        publication = self.process.publication_status()
+        publication = (self.process.publication_status() if self.native_publication_supported
+                       else {'active': False, 'available': False})
         receiver = self.native_publication_receiver
         publication['receiver_malformed'] = 0 if receiver is None else receiver.malformed
         publication['receiver_transport_lost'] = 0 if receiver is None else receiver.transport_lost
@@ -183,7 +189,8 @@ class LocalProjectHost(HostClient):
                     frame = None if self.tick else frame
                 else:
                     bus, frame = self.rx_queue.popleft() if self.rx_queue else (bus, None)
-            native_active = bool(self.native_publication_slots or self.native_recording is not None)
+            native_active = self.native_publication_supported and bool(
+                self.native_publication_slots or self.native_recording is not None)
             legacy_observer = any(
                 self.acquisition.routes.get(route) and
                 (self.primary_slot if route == self.observation else route[1]) not in self.native_publication_slots

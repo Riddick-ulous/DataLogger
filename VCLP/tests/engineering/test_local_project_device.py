@@ -44,6 +44,30 @@ def native_writer_path(environment, executable):
 
 
 class LocalProjectDeviceTest(unittest.TestCase):
+    def test_nonlinux_project_host_keeps_legacy_measurement_route(self):
+        from unittest.mock import patch
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'authored'
+            source.mkdir()
+            project = create(source)
+            spec = json.loads(project.read_text())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                        message='Intel', signal='Value')
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            with patch('engineering.network.project_host.sys.platform', 'win32'):
+                with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                         bytes.fromhex('0204000000000000')) as host:
+                    token = host.acquisition.open('operator', expires_ns=10**12, now_ns=host.tick)
+                    host.acquisition.subscribe(token, host.observation, interval_ns=0, depth=2)
+                    host.sync_native_publications()
+                    self.assertIsNone(host.native_publication_receiver)
+                    host.call('frame', {})
+                    rows, dropped = host.acquisition.drain(token, host.observation, now_ns=host.tick)
+                    self.assertEqual((len(rows), dropped), (1, 0))
+
     def test_native_publication_bridge_fans_out_once_and_isolates_measurement_loss(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
