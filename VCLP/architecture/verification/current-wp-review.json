@@ -2,7 +2,7 @@
   "schema": "vclp-current-wp-review-v1",
   "date": "2026-12-23",
   "central_baseline": "30133205215e00caa24bae41b6e1ce5b5c973726",
-  "integration_tree_revision": "3b971b418ccc2499db74ee008872e2bc31c6c367",
+  "integration_tree_revision": "ab4f679c02d1ff030628e0c7ebb91f335aa55404",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
     "HOST_PARTIAL",

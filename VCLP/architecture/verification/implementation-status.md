@@ -4156,7 +4156,7 @@ comparison, full suites and Q3 remain outstanding.
 ## VCLP-INT-003 — Authored asynchronous Profile B integration
 
 **Q2 focused Host integration PASS; acceptance remains partial.** Commits
-`75e09bd5` and `3b971b41` connect the existing `HostProfileB` engine to actual
+`75e09bd5`, `3b971b41` and `ab4f679c` connect the existing `HostProfileB` engine to actual
 authored task commits. The engine now admits a bounded source-context table
 using native `SourceIdentity` and publication generation, while retaining the
 legacy reference-runtime overload and the existing Profile A/Profile B row
@@ -4178,8 +4178,9 @@ stalled and then closed optional reader produced bounded group-local losses
 without stopping the healthy group; delayed sampling recorded one actual
 attempt and explicit missed intervals without backfill. The existing authored
 Capture/Publication checks, six VCPB Publication tests, four AcquisitionManager
-tests, authenticated recording-command tests, Python compilation, plan and
-policy checks also passed. Direct Profile A and Profile B FIFO evidence is not
+tests, authenticated recording-command tests and the added parent-status
+propagation test also passed, along with Python compilation, plan and policy
+checks. Direct Profile A and Profile B FIFO evidence is not
 NativeSession/MDF evidence.
 
 **T07 NativeSession/MDF readback: NOT RUN.** The pinned native writer binaries,

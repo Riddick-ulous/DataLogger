@@ -2,10 +2,11 @@
   "schema": 1,
   "assignment": "VCLP-INT-003",
   "title": "Integration of existing asynchronous Profile B into authored native recording",
-  "tested_source_revision": "3b971b418ccc2499db74ee008872e2bc31c6c367",
+  "tested_source_revision": "ab4f679c02d1ff030628e0c7ebb91f335aa55404",
   "implementation_commits": [
     "75e09bd511e8cd605ba7b7450b5a1215ae22acbc",
-    "3b971b418ccc2499db74ee008872e2bc31c6c367"
+    "3b971b418ccc2499db74ee008872e2bc31c6c367",
+    "ab4f679c02d1ff030628e0c7ebb91f335aa55404"
   ],
   "qualification": {
     "level": "Q2",
@@ -153,6 +154,16 @@
       "command": "python3 ci/check_structured_calibration_spec.py",
       "result": "PARTIAL_ENVIRONMENT_BLOCKED",
       "detail": "31 calibration criteria/vector/traceability checks passed; C and C++ layout compilation ran, then Rust layout probe could not start because rustc is unavailable."
+    },
+    {
+      "id": "failed-child-group-status-propagation",
+      "command": "Targeted unittest AuthoredMultiTaskTest.test_failed_child_group_prevents_complete_parent_status",
+      "selected_tests": [
+        "AuthoredMultiTaskTest.test_failed_child_group_prevents_complete_parent_status"
+      ],
+      "result": "PASS",
+      "execution_seconds": 0.002,
+      "detail": "A failed additional native recording group prevents the parent recording from reporting COMPLETE at stop."
     }
   ],
   "limitations": [
