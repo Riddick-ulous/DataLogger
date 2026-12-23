@@ -131,10 +131,14 @@ class ProjectProcess:
 
     def autonomous_status(self):
         fields = self.request('owner-status').split()
-        if len(fields) != 13 or fields[0] != 'owner':
+        if len(fields) != 14 or fields[0] != 'owner':
             raise RuntimeError('Native autonomous owner status unavailable')
-        running, faulted, logical, elapsed, executed, missed, last_late, max_late, deadline, task, status, dropped = map(int, fields[1:])
+        (running, faulted, logical, elapsed, executed, missed, last_late, max_late,
+         deadline, task, status, dropped, logical_origin) = map(int, fields[1:])
+        logical_elapsed = max(0, logical - logical_origin)
         return {'running': bool(running), 'faulted': bool(faulted), 'logical_time_ns': logical,
+                'logical_origin_ns': logical_origin, 'logical_elapsed_ns': logical_elapsed,
+                'time_divergence_ns': logical_elapsed - elapsed,
                 'elapsed_ns': elapsed, 'executed_releases': executed, 'missed_releases': missed,
                 'last_lateness_ns': last_late, 'max_lateness_ns': max_late,
                 'next_deadline_monotonic_ns': deadline, 'failed_task': task,
@@ -299,7 +303,7 @@ class ProjectProcess:
     def capture_group_status(self, group, *, stop=False):
         command = 'capture-group-stop' if stop else 'capture-group-status'
         fields = self.request(f'{command} {group}').split()
-        if len(fields) not in (8, 16) or fields[0] != 'capture-group':
+        if len(fields) not in (8, 16, 18) or fields[0] != 'capture-group':
             raise RuntimeError('Native Profile B group status unavailable')
         active, failed, drained, accepted, lost, high_water, pool_bytes = map(int, fields[1:8])
         result = {'active': bool(active), 'failed': bool(failed), 'drained': bool(drained),
@@ -311,6 +315,13 @@ class ProjectProcess:
                           unavailable=unavailable, last_capture_ns=last_capture,
                           last_lateness_ns=last_late, max_lateness_ns=max_late,
                           last_capture_monotonic_ns=last_actual)
+        elif len(fields) == 18:
+            interval, scheduled, missed, unavailable, last_capture, last_late, max_late, last_actual, fresh, distinct = map(int, fields[8:])
+            result.update(interval_ns=interval, scheduled=scheduled, missed=missed,
+                          unavailable=unavailable, last_capture_ns=last_capture,
+                          last_lateness_ns=last_late, max_lateness_ns=max_late,
+                          last_capture_monotonic_ns=last_actual,
+                          fresh_values=fresh, distinct_source_commits=distinct)
         return result
 
     def capture_group_revision(self, group, digest):

@@ -1,6 +1,8 @@
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
+import signal
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 import unittest
@@ -57,6 +59,7 @@ class ProjectBuilder(unittest.TestCase):
                     for bus, identifier, flags, payload_bytes in ingress:
                         stamp = runtime.receive(bus, identifier, payload_bytes, flags, 0)
                         stamps.append(stamp)
+                    self.assertEqual(stamps, sorted(stamps))
                     runtime.send('18')
                     raw_status = runtime.reply().split()
                     self.assertEqual(raw_status, ['raw', '3', '0', '0'])
@@ -132,6 +135,9 @@ class ProjectBuilder(unittest.TestCase):
                         self.assertGreater(status['executed_releases'], before['executed_releases'])
                         self.assertGreater(capture['scheduled'], 0)
                         self.assertGreater(capture['accepted'], 0)
+                        self.assertGreater(capture['distinct_source_commits'], 0)
+                        self.assertGreater(capture['fresh_values'], 0)
+                        self.assertLessEqual(capture['distinct_source_commits'], capture['fresh_values'])
                         self.assertGreater(capture['last_capture_monotonic_ns'], 0)
                         self.assertGreater(len(a_bytes), 0)
                         self.assertGreater(len(b_bytes), 0)
@@ -296,6 +302,16 @@ class ProjectBuilder(unittest.TestCase):
                         host.acquisition.close(measurement_token)
                         host.sync_native_publications()
                         self.assertIsNone(service.fault)
+                        os.kill(runtime.process.pid, signal.SIGSTOP)
+                        sleep(.03)
+                        os.kill(runtime.process.pid, signal.SIGCONT)
+                        recovery_deadline = monotonic() + 1
+                        delayed_status = runtime.autonomous_status()
+                        while delayed_status['missed_releases'] == 0 and monotonic() < recovery_deadline:
+                            sleep(.002)
+                            delayed_status = runtime.autonomous_status()
+                        self.assertGreater(delayed_status['missed_releases'], 0)
+                        self.assertLess(delayed_status['time_divergence_ns'], -10_000_000)
                         final_status = runtime.autonomous_status()
                         self.autonomous_metrics = {
                             'wall_elapsed_ns': int((monotonic() - observation_start) * 1_000_000_000),
@@ -307,13 +323,15 @@ class ProjectBuilder(unittest.TestCase):
                             'profile_b_interval_ns': capture['interval_ns'],
                             'profile_b_scheduled': capture['scheduled'],
                             'profile_b_accepted': capture['accepted'],
+                            'profile_b_fresh_values': capture['fresh_values'],
+                            'profile_b_distinct_source_commits': capture['distinct_source_commits'],
                             'profile_b_missed': capture['missed'],
                             'profile_b_max_lateness_ns': capture['max_lateness_ns'],
                             'profile_b_unavailable': capture['unavailable'],
                             'profile_b_lost': capture['lost'],
                             'profile_b_high_water': capture['high_water'],
                             'profile_b_pool_bytes': capture['pool_bytes'],
-                            'profile_b_distinct_source_commits': len(source_commits),
+                            'profile_b_fifo_distinct_source_commits': len(source_commits),
                             'profile_b_held_rows': held_rows,
                         }
                         self.assertEqual(runtime.request('autonomous-stop'), 'autonomous 0')

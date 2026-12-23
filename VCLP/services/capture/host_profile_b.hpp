@@ -58,11 +58,16 @@ public:
             snapshots_.assign(selection.size(), Snapshot{});
             selected_outputs_.assign(selection.size(), nullptr);
             slot_to_index_.assign(65536, -1);
+            binding_context_indexes_.resize(selection.size());
+            last_sampled_commit_by_context_.assign(contexts.size(), 0);
+            pending_sampled_commit_by_context_.assign(contexts.size(), 0);
             for (std::size_t i = 0; i < selection.size(); ++i) {
                 if (slot_to_index_[selection[i].slot] >= 0) return false;
-                if (std::none_of(contexts.begin(), contexts.end(), [&](const auto& context) {
-                        return context.reference == selection[i].context;
-                    })) return false;
+                const auto context = std::find_if(contexts.begin(), contexts.end(), [&](const auto& entry) {
+                    return entry.reference == selection[i].context;
+                });
+                if (context == contexts.end()) return false;
+                binding_context_indexes_[i] = static_cast<std::size_t>(context - contexts.begin());
                 slot_to_index_[selection[i].slot] = static_cast<std::int32_t>(i);
             }
             row_.resize(row_bytes);
@@ -91,6 +96,7 @@ public:
         next_ = accepted = lost = 0;
         transport_failed_ = false;
         revisions_ = 0;
+        last_fresh_values_ = last_fresh_commits_ = 0;
         invalidated_ = false;
         block_high_water = 0;
         block_bytes = 0;
@@ -240,6 +246,19 @@ public:
         if (time < next_) return SampleResult::not_due;
         for (std::size_t i = 0; i < selected_; ++i)
             if (!snapshots_[i].valid) return SampleResult::unavailable;
+        std::fill(pending_sampled_commit_by_context_.begin(),
+                  pending_sampled_commit_by_context_.end(), 0);
+        std::uint64_t fresh_values = 0, fresh_commits = 0;
+        for (std::size_t index = 0; index < selected_; ++index) {
+            const auto context = binding_context_indexes_[index];
+            const auto commit = snapshots_[index].id.commit_sequence;
+            if (commit == last_sampled_commit_by_context_[context]) continue;
+            ++fresh_values;
+            if (pending_sampled_commit_by_context_[context] != commit) {
+                pending_sampled_commit_by_context_[context] = commit;
+                ++fresh_commits;
+            }
+        }
         const auto& first = snapshots_[0];
         if (coherent_) {
             if (first.id.dispatch_ns != time) return SampleResult::unavailable;
@@ -299,6 +318,11 @@ public:
                                     : ::write(fd_, row_.data(), size) == static_cast<ssize_t>(size);
         if (queued) {
             ++accepted;
+            last_fresh_values_ = fresh_values;
+            last_fresh_commits_ = fresh_commits;
+            for (std::size_t context = 0; context < pending_sampled_commit_by_context_.size(); ++context)
+                if (pending_sampled_commit_by_context_[context])
+                    last_sampled_commit_by_context_[context] = pending_sampled_commit_by_context_[context];
             return SampleResult::accepted;
         }
         ++lost;
@@ -342,6 +366,8 @@ public:
     std::size_t block_bytes = 0;
     bool transport_failed() const noexcept { return transport_failed_ || (blocks_ && blocks_->failed()); }
     unsigned pool_peak() const noexcept { return blocks_ ? blocks_->high_water : block_high_water; }
+    std::uint64_t last_fresh_values() const noexcept { return last_fresh_values_; }
+    std::uint64_t last_fresh_commits() const noexcept { return last_fresh_commits_; }
 
 private:
     static constexpr std::array<unsigned, 12> widths{1,1,2,2,4,4,8,8,4,8,1,4};
@@ -362,6 +388,8 @@ private:
     std::vector<const runtime::Output*> selected_outputs_;
     std::vector<Binding> bindings_;
     std::vector<std::int32_t> slot_to_index_;
+    std::vector<std::size_t> binding_context_indexes_;
+    std::vector<std::uint64_t> last_sampled_commit_by_context_, pending_sampled_commit_by_context_;
     std::vector<std::byte> row_;
     std::size_t selected_ = 0;
     bool coherent_ = false;
@@ -369,6 +397,7 @@ private:
     bool transport_failed_ = false;
     std::array<runtime::ParameterRevision, 32> references_{};
     std::size_t revisions_ = 0;
+    std::uint64_t last_fresh_values_ = 0, last_fresh_commits_ = 0;
 };
 }
 #endif

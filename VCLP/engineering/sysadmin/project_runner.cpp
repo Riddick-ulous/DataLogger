@@ -309,12 +309,14 @@ public:
         std::uint64_t interval_ns = 0, scheduled = 0, missed = 0, unavailable = 0;
         std::uint64_t next_capture_ns = 0, last_capture_ns = 0, last_lateness_ns = 0, max_lateness_ns = 0;
         std::uint64_t last_capture_monotonic_ns = 0;
+        std::uint64_t fresh_values = 0, distinct_source_commits = 0;
     };
     struct AutonomousStatus {
         bool running = false, faulted = false;
         std::uint64_t logical_time_ns = 0, elapsed_ns = 0, executed = 0, missed = 0;
         std::uint64_t last_dispatch_lateness_ns = 0, max_dispatch_lateness_ns = 0;
         std::uint64_t next_deadline_monotonic_ns = 0;
+        std::uint64_t logical_origin_ns = 0;
         std::uint32_t failed_task = 0;
         unsigned failed_status = 0;
     };
@@ -356,6 +358,7 @@ public:
         autonomous.running = true;
         autonomous_ever_started = true;
         autonomous_start_ns = now;
+        autonomous.logical_origin_ns = time;
         last_dispatch_monotonic_ns = now;
         next_owner_deadline_ns = now + project_tick_ns;
         autonomous.next_deadline_monotonic_ns = next_owner_deadline_ns;
@@ -1071,6 +1074,10 @@ private:
             capture.reported.max_lateness_ns = std::max(capture.reported.max_lateness_ns,
                                                          capture.reported.last_lateness_ns);
             const auto result = profile_b_groups[group]->sample(capture_ns);
+            if (result == vclp::capture::HostProfileB::SampleResult::accepted) {
+                capture.reported.fresh_values += profile_b_groups[group]->last_fresh_values();
+                capture.reported.distinct_source_commits += profile_b_groups[group]->last_fresh_commits();
+            }
             if (result == vclp::capture::HostProfileB::SampleResult::unavailable ||
                 result == vclp::capture::HostProfileB::SampleResult::not_due)
                 ++capture.reported.unavailable;
@@ -1393,7 +1400,7 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                 const auto& status = project.autonomous_status();
                 std::array<char, 2048> line{};
                 int length = std::snprintf(line.data(), line.size(),
-                    "owner %u %u %llu %llu %llu %llu %llu %llu %llu %u %u %llu",
+                    "owner %u %u %llu %llu %llu %llu %llu %llu %llu %u %u %llu %llu",
                     status.running, status.faulted,
                     static_cast<unsigned long long>(status.logical_time_ns),
                     static_cast<unsigned long long>(status.elapsed_ns),
@@ -1403,7 +1410,8 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                     static_cast<unsigned long long>(status.max_dispatch_lateness_ns),
                     static_cast<unsigned long long>(status.next_deadline_monotonic_ns),
                     status.failed_task, status.failed_status,
-                    static_cast<unsigned long long>(dropped_replies));
+                    static_cast<unsigned long long>(dropped_replies),
+                    static_cast<unsigned long long>(status.logical_origin_ns));
                 if (length <= 0 || static_cast<std::size_t>(length) >= line.size()) emit("owner status unavailable");
                 else emit(std::string_view(line.data(), static_cast<std::size_t>(length)));
             } else if (command == "owner-output" && !(request >> extra)) {
@@ -1481,7 +1489,7 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                 else {
                     std::array<char, 512> line{};
                     const int length = std::snprintf(line.data(), line.size(),
-                        "capture-group %u %u %u %llu %llu %u %zu %llu %llu %llu %llu %llu %llu %llu %llu",
+                        "capture-group %u %u %u %llu %llu %u %zu %llu %llu %llu %llu %llu %llu %llu %llu %llu %llu",
                         native.active, native.failed, native.drained,
                         static_cast<unsigned long long>(native.accepted),
                         static_cast<unsigned long long>(native.lost), native.high_water, native.pool_bytes,
@@ -1492,7 +1500,9 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                         static_cast<unsigned long long>(timing.last_capture_ns),
                         static_cast<unsigned long long>(timing.last_lateness_ns),
                         static_cast<unsigned long long>(timing.max_lateness_ns),
-                        static_cast<unsigned long long>(timing.last_capture_monotonic_ns));
+                        static_cast<unsigned long long>(timing.last_capture_monotonic_ns),
+                        static_cast<unsigned long long>(timing.fresh_values),
+                        static_cast<unsigned long long>(timing.distinct_source_commits));
                     if (length <= 0 || static_cast<std::size_t>(length) >= line.size()) emit("capture-group status unavailable");
                     else emit(std::string_view(line.data(), static_cast<std::size_t>(length)));
                 }

@@ -358,6 +358,8 @@ class NativeSession:
             result.update(scheduled_acquisition_intervals=native["scheduled"],
                           missed_acquisition_intervals=native["missed"],
                           unavailable_acquisition_intervals=native["unavailable"],
+                          fresh_values=native.get("fresh_values", 0),
+                          distinct_source_commits=native.get("distinct_source_commits", 0),
                           last_capture_attempt_ns=native["last_capture_ns"],
                           last_capture_monotonic_ns=native["last_capture_monotonic_ns"],
                           max_dispatch_late_ns=native["max_lateness_ns"])
