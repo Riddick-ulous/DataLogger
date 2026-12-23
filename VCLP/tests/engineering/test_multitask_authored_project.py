@@ -97,8 +97,15 @@ class AuthoredMultiTaskTest(TestCase):
                 object_id = next(row['object_id'] for row in json.loads(host.bank.catalog.export())['objects']
                                  if row['name'] == 'App.Fast')
                 route = host.measurement_ids[object_id]
+                copy_id = next(row['object_id'] for row in json.loads(host.bank.catalog.export())['objects']
+                               if row['name'] == 'App.Copy')
+                copy_route = host.measurement_ids[copy_id]
                 token = host.acquisition.open('operator', expires_ns=10**12, now_ns=host.tick)
+                telemetry_token = host.acquisition.open('operator', expires_ns=10**12, now_ns=host.tick)
                 host.acquisition.subscribe(token, route, interval_ns=0, depth=8)
+                from services.telemetry.profiles import Profiles
+                telemetry = Profiles(host.acquisition, host.measurement_ids, max_streams=8, max_channels=16)
+                telemetry.attach(telemetry_token, [copy_id], 0)
                 host.sync_native_publications()
                 capture_path = root / 'native-capture.fifo'
                 os.mkfifo(capture_path, 0o600)
@@ -110,6 +117,7 @@ class AuthoredMultiTaskTest(TestCase):
                     sleep(.005)
                     host.acquire(host.tick)
                 rows, drops = host.acquisition.drain(token, route, now_ns=host.tick)
+                copies = telemetry.poll(telemetry_token, host.tick)['observations'][copy_id]['samples']
                 status = host.process.publication_status()
                 capture_accepted, capture_lost, _, _ = host.bank.capture_status(task, stop=True)
                 capture_bytes = bytearray()
@@ -127,9 +135,12 @@ class AuthoredMultiTaskTest(TestCase):
                 self.assertEqual(status['accepted'], len(rows))
                 self.assertEqual((capture_accepted, capture_lost), (status['accepted'], 0))
                 self.assertEqual(len(capture_bytes), capture_accepted * 66)
+                self.assertEqual(len(copies), len(rows))
                 self.assertEqual({row.task for _, row in rows}, {32})
                 self.assertEqual({row.type for _, row in rows}, {5})
                 self.assertEqual([row.release for _, row in rows], sorted(row.release for _, row in rows))
+                self.assertEqual([(row.commit, row.release) for row in copies],
+                                 [(row.commit, row.release) for _, row in rows])
 
     def test_native_task_bindings_revisions_and_every_fast_publication(self):
         with TemporaryDirectory() as folder:
