@@ -274,10 +274,11 @@ class HostService:
         if receiver is None or receiver.fd < 0:
             await asyncio.sleep(interval)
             return
+        fd = receiver.fd
         loop = asyncio.get_running_loop()
         ready = asyncio.Event()
         try:
-            loop.add_reader(receiver.fd, ready.set)
+            loop.add_reader(fd, ready.set)
         except (NotImplementedError, OSError, ValueError):
             await asyncio.sleep(interval)
             return
@@ -287,7 +288,7 @@ class HostService:
             except TimeoutError:
                 pass
         finally:
-            loop.remove_reader(receiver.fd)
+            loop.remove_reader(fd)
 
     def dispatch(self, session, token, command, request):
         host = self.host
