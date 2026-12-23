@@ -61,6 +61,7 @@ class LocalProjectHost(HostClient):
         self.native_publication_supported = sys.platform == 'linux'
         self.native_publication_receiver = None
         self.native_publication_directory = None
+        self.native_publication_fault = None
 
     def sync_native_publications(self):
         if not self.native_publication_supported:
@@ -91,6 +92,7 @@ class LocalProjectHost(HostClient):
             path = Path(directory.name) / 'commits.fifo'
             candidate = NativePublicationReceiver.create(
                 path, boot=bytes.fromhex(self.boot), bindings=bindings,
+                source_bindings=self.process.publication_source_bindings(),
                 max_blocks_per_cycle=8).open()
             try:
                 self.process.publication_start(candidate)
@@ -102,13 +104,14 @@ class LocalProjectHost(HostClient):
             self.native_publication_directory = directory
         elif receiver.bindings != bindings:
             previous = receiver.bindings
-            receiver.bindings = bindings
+            receiver.replace_bindings(bindings)
             try:
                 self.process.publication_select(receiver)
             except BaseException:
-                receiver.bindings = previous
+                receiver.replace_bindings(previous)
                 raise
         self.native_publication_slots = set(selected)
+        self.native_publication_fault = None
 
     def acquire(self, now):
         super().acquire(now)
@@ -125,21 +128,26 @@ class LocalProjectHost(HostClient):
                                          row.source_ns, row, now_ns=self.tick)
         # AcquisitionManager expires leases during publication. Reflect the
         # resulting route set before the next native owner release.
-        self.sync_native_publications()
+        try:
+            self.sync_native_publications()
+        except (OSError, RuntimeError, ValueError) as error:
+            self.native_publication_fault = str(error)
 
     def core_diagnostics(self):
         stats = None
         if self.writer:
             stats = {'lost': self.writer.dropped_observations + self.writer.dropped_raw,
                      'committed_bytes': self.writer.bytes_committed}
-        result = sample_runtime_core(self.tick, self.bank, stats)
+        return sample_runtime_core(self.tick, self.bank, stats)
+
+    def status_metadata(self):
         publication = (self.process.publication_status() if self.native_publication_supported
                        else {'active': False, 'available': False})
         receiver = self.native_publication_receiver
         publication['receiver_malformed'] = 0 if receiver is None else receiver.malformed
         publication['receiver_transport_lost'] = 0 if receiver is None else receiver.transport_lost
-        result['authored_publication'] = publication
-        return result
+        publication['failure'] = self.native_publication_fault
+        return {'authored_publication': publication}
 
     def ingress_time(self):
         elapsed = max(0, monotonic_ns() - self.release_wall_ns)

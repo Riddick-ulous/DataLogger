@@ -44,6 +44,98 @@ def native_writer_path(environment, executable):
 
 
 class LocalProjectDeviceTest(unittest.TestCase):
+    def test_publication_status_stays_outside_system_core_sample_list(self):
+        from engineering.common.session import EngineeringSession
+        from engineering.network.host import HostService
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'authored'
+            source.mkdir()
+            project = create(source)
+            spec = json.loads(project.read_text())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                        message='Intel', signal='Value')
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                     bytes.fromhex('0204000000000000')) as host:
+                service = HostService(host, root / 'service', {'operator': 'test-key'})
+                session = EngineeringSession('operator', calibration=host.service, authorize=service.authorize)
+                token = host.acquisition.open('operator', expires_ns=10**12, now_ns=host.tick)
+                try:
+                    before_status = service.status(session)
+                    before_samples = service.diagnostics(session)
+                    self.assertIsInstance(before_samples, list)
+                    self.assertEqual(len(before_samples), 76)
+                    before_core = {sample.name: sample for sample in before_samples}
+                    self.assertEqual(before_core['System.Node.0.CpuBusy'].quality, 0)
+                    self.assertIn(before_core['System.Can.0.Rx'].quality, (1, 3))
+                    self.assertFalse(before_status['metadata']['authored_publication']['active'])
+
+                    service.dispatch(session, token, 'subscribe', {'source': 'Signal.Value1', 'depth': 8})
+                    host.call('frame', {})
+                    sleep(.005)
+                    host.acquire(host.tick)
+                    during_status = service.status(session)
+                    during_samples = service.diagnostics(session)
+                    self.assertTrue(during_status['metadata']['authored_publication']['active'])
+                    self.assertFalse(during_status['metadata']['authored_publication']['failed'])
+                    self.assertEqual(len(during_samples), 76)
+
+                    host.acquisition.close(token)
+                    host.sync_native_publications()
+                    after_status = service.status(session)
+                    after_samples = service.diagnostics(session)
+                    self.assertFalse(after_status['metadata']['authored_publication']['active'])
+                    self.assertEqual(len(after_samples), 76)
+                finally:
+                    if token in host.acquisition.sessions:
+                        host.acquisition.close(token)
+                    session.close()
+
+    def test_network_record_start_forwards_only_admitted_native_profile_a_options(self):
+        from engineering.common.session import EngineeringSession
+        from engineering.network.host import HostService
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'authored'
+            source.mkdir()
+            project = create(source)
+            spec = json.loads(project.read_text())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                        message='Intel', signal='Value')
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                     bytes.fromhex('0204000000000000')) as host:
+                service = HostService(host, root / 'service', {'operator': 'test-key'})
+                session = EngineeringSession('operator', calibration=host.service, authorize=service.authorize)
+                try:
+                    object_id = next(identity for identity, route in host.measurement_ids.items()
+                                     if route == host.observation)
+                    with patch.object(host, 'call', return_value={'status': 'OPEN', 'backend': 'native'}) as call:
+                        result = service.dispatch(session, None, 'record-start', {
+                            'command': 'record-start', 'name': 'safe-run', 'backend': 'native', 'objects': [object_id],
+                            'raw_can': True, 'online_events': True})
+                    self.assertEqual(result['backend'], 'native')
+                    forwarded = call.call_args.args[1]
+                    self.assertEqual(forwarded['profile'], 'A')
+                    self.assertEqual(forwarded['backend'], 'native')
+                    self.assertEqual(forwarded['path'], str(root / 'service' / 'recordings' / 'safe-run'))
+                    self.assertEqual(forwarded['objects'], [object_id])
+                    with self.assertRaisesRegex(ValueError, 'unknown or incompatible'):
+                        service.dispatch(session, None, 'record-start', {
+                            'command': 'record-start', 'name': 'unsafe', 'backend': 'native', 'objects': [],
+                            'path': '/tmp/escape'})
+                    with self.assertRaisesRegex(ValueError, 'Profile A'):
+                        service.dispatch(session, None, 'record-start', {
+                            'command': 'record-start', 'name': 'periodic', 'backend': 'native', 'objects': [],
+                            'profile': 'B'})
+                finally:
+                    session.close()
+
     def test_nonlinux_project_host_keeps_legacy_measurement_route(self):
         from unittest.mock import patch
 

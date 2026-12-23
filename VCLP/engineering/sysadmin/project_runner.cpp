@@ -223,15 +223,9 @@ public:
     bool publication_start(const char* fifo,
                            std::span<const vclp::capture::HostPublication::Selection> selection,
                            unsigned depth) {
-        if (!started || publication) return false;
-        for (const auto& item : selection) {
-            bool found = false;
-            each_application([&](const auto& app) {
-                found |= std::find(app.outputs.begin(), app.outputs.end(),
-                                   std::pair{item.slot, item.type}) != app.outputs.end();
-            });
-            if (!found) return false;
-        }
+        reap_publication();
+        if (retired_publication) return false;
+        if (!started || publication || !valid_publication_selection(selection)) return false;
         auto candidate = std::make_unique<vclp::capture::HostPublication>();
         if (!candidate->start(fifo, selection, depth)) return false;
         publication = std::move(candidate);
@@ -239,25 +233,20 @@ public:
         return true;
     }
     bool publication_select(std::span<const vclp::capture::HostPublication::Selection> selection) {
-        if (!publication || !started) return false;
-        for (const auto& item : selection) {
-            bool found = false;
-            each_application([&](const auto& app) {
-                found |= std::find(app.outputs.begin(), app.outputs.end(),
-                                   std::pair{item.slot, item.type}) != app.outputs.end();
-            });
-            if (!found) return false;
-        }
+        if (!publication || !started || !valid_publication_selection(selection)) return false;
         return publication->replace_selection(selection);
     }
     vclp::capture::HostPublication::Status publication_status() const {
-        return publication ? publication->status() : vclp::capture::HostPublication::Status{};
+        if (publication) return publication->status();
+        if (retired_publication) return retired_publication->status();
+        return last_publication_status;
     }
     void publication_stop() {
         if (!publication) return;
         each_application([&](auto& app) { app.publication = nullptr; });
-        publication->stop();
-        publication.reset();
+        publication->detach();
+        last_publication_status = publication->status();
+        retired_publication = std::move(publication);
     }
     bool raw_start(const char* fifo) {
         if (raw_capture_active || !raw_capture.start(fifo)) return false;
@@ -273,6 +262,9 @@ public:
 #endif
 
     bool advance(std::uint64_t stamp) {
+#if defined(__linux__)
+        reap_publication();
+#endif
         if (!node || !started || calibration_fault || stamp < time ||
             stamp - time != (advanced ? project_tick_ns : 0) ||
             (armed && stamp >= *armed) || calibration_pause) return false;
@@ -733,6 +725,38 @@ public:
     }
 
 private:
+#if defined(__linux__)
+    void reap_publication() {
+        if (!retired_publication || !retired_publication->finish_if_ready()) return;
+        last_publication_status = retired_publication->status();
+        retired_publication.reset();
+    }
+
+    bool valid_publication_selection(
+        std::span<const vclp::capture::HostPublication::Selection> selection) const {
+        if (selection.empty() || selection.size() > vclp::capture::HostPublication::max_selected_slots)
+            return false;
+        for (const auto& item : selection) {
+            unsigned matches = 0;
+            each_application([&](const auto& app) {
+                if (std::find(app.outputs.begin(), app.outputs.end(),
+                              std::pair{item.slot, item.type}) != app.outputs.end()) ++matches;
+            });
+            if (matches != 1) return false;
+        }
+        bool admitted = true;
+        each_application([&](const auto& app) {
+            unsigned selected_count = 0;
+            for (const auto& item : selection)
+                if (std::find(app.outputs.begin(), app.outputs.end(),
+                              std::pair{item.slot, item.type}) != app.outputs.end()) ++selected_count;
+            if (selected_count > vclp::capture::HostPublication::max_observations_per_commit)
+                admitted = false;
+        });
+        return admitted;
+    }
+#endif
+
     template<class Function> void each_application(Function&& function) {
         if (local(project_core)) function(primary);
         for (auto& app : applications) if (app) function(*app);
@@ -867,6 +891,8 @@ private:
 #if defined(__linux__)
     std::unique_ptr<vclp::capture::HostPublication> publication;
     vclp::capture::HostRawCan raw_capture;
+    std::unique_ptr<vclp::capture::HostPublication> retired_publication;
+    vclp::capture::HostPublication::Status last_publication_status{};
     bool raw_capture_active = false;
 #endif
     std::array<std::uint64_t, 4> rx_last_ns{};

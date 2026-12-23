@@ -108,6 +108,9 @@ class HostService:
         result = view(operating=operating, time=self.peer.time if self.peer and not self.peer_fault else None,
                       link=link)
         result["health"]["logging"] = logging["status"]
+        metadata = getattr(self.host, "status_metadata", None)
+        if metadata is not None:
+            result["metadata"] = metadata()
         if self.deployment:
             deployment = self.deployment.system_status()
             result["domains"] = {"deployment": deployment["operating"]}
@@ -206,8 +209,8 @@ class HostService:
                 host.acquisition.close(token)
             try:
                 self.sync_native_publications()
-            except (RuntimeError, ValueError, OSError):
-                setattr(host, 'native_publication_fault', True)
+            except (RuntimeError, ValueError, OSError) as error:
+                setattr(host, 'native_publication_fault', str(error))
             if session:
                 host.cancel_stimulation(session)
                 pending = host.service.pending if host.service else None
@@ -419,14 +422,31 @@ class HostService:
         if "time_ns" in request:
             raise ValueError("remote commands use the owner clock")
         if command == "record-start":
+            session._check('record', 'capture')
             name = request["name"]
             if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", name):
                 raise ValueError("invalid recording name")
-            # Only the existing Python backend is admitted by this adapter.
+            backend = request.get('backend', 'python')
+            python_options = {'logging_table', 'retention', 'trigger_rules', 'record_lookups'}
+            native_options = {'objects', 'profile', 'raw_can', 'can_segment_rows', 'fifo_bytes',
+                              'block_count', 'segment_rows', 'online_events', 'event_capacity',
+                              'diagnostics', 'diagnostic_segment_rows', 'lease_ns', 'interval_ns',
+                              'periodic', 'phase_ns'}
+            allowed = {'command', 'name', 'backend'} | (native_options if backend == 'native' else python_options)
+            if backend not in ('python', 'native') or set(request) - allowed:
+                raise ValueError('record-start contains unknown or incompatible options')
+            if backend == 'native' and (request.get('profile', 'A') != 'A' or
+                                        request.get('periodic', False) is not False or
+                                        request.get('phase_ns', 0) != 0):
+                raise ValueError('authored native recording requires coherent Profile A')
             path = self.root / "recordings" / name
             if path.exists() or path.is_symlink():
                 raise ValueError("recording name already exists")
-            request = {"path": str(path), **{key: request[key] for key in ("logging_table", "retention", "trigger_rules", "record_lookups") if key in request}}
+            options = native_options if backend == 'native' else python_options
+            request = {'path': str(path), 'backend': backend,
+                       **{key: request[key] for key in options if key in request}}
+            if backend == 'native':
+                request.setdefault('profile', 'A')
         if command in {'calibration-patch', 'cell', 'scalar', 'calibration-rollback'}:
             context = self.calibration_context()
             identity = str(UUID(transaction))

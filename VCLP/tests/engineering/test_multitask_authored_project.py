@@ -1,5 +1,6 @@
 """One compiled native application with two admitted cyclic task contexts."""
 from hashlib import sha256
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -74,6 +75,35 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
 
 
 class AuthoredMultiTaskTest(TestCase):
+    def test_native_publication_admission_is_per_producer(self):
+        from engineering.sysadmin.project_process import ProjectProcess
+
+        class Catalog:
+            @staticmethod
+            def export():
+                return json.dumps({'objects': [
+                    {'object_id': f'output-{slot}', 'type': {'kind': 'u32'}}
+                    for slot in range(1, 66)]})
+
+        def process_with_owners(split):
+            process = object.__new__(ProjectProcess)
+            process.catalog = Catalog()
+            process.primary_slot = 65535
+            process.configuration = {'primary_core': 0}
+            process.record_outputs = {f'output-{slot}': slot for slot in range(1, 66)}
+            process.application_slots = {
+                slot: (f'output-{slot}', 32 if not split or slot <= 32 else 33,
+                       slot % 2 if split else 0)
+                for slot in range(1, 66)}
+            return process
+
+        one = process_with_owners(False)
+        self.assertEqual(len(one.publication_bindings(set(range(1, 65)))), 64)
+        with self.assertRaisesRegex(ValueError, '64-output producer limit'):
+            one.publication_bindings(set(range(1, 66)))
+        distributed = process_with_owners(True)
+        self.assertEqual(len(distributed.publication_bindings(set(range(1, 66)))), 65)
+
     def test_native_publication_bridge_preserves_additional_task_identity(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
@@ -107,6 +137,7 @@ class AuthoredMultiTaskTest(TestCase):
                 telemetry = Profiles(host.acquisition, host.measurement_ids, max_streams=8, max_channels=16)
                 telemetry.attach(telemetry_token, [copy_id], 0)
                 host.sync_native_publications()
+                fcntl.fcntl(host.native_publication_receiver.fd, fcntl.F_SETPIPE_SZ, 4096)
                 capture_path = root / 'native-capture.fifo'
                 os.mkfifo(capture_path, 0o600)
                 capture_fd = os.open(capture_path, os.O_RDONLY | os.O_NONBLOCK)
@@ -119,6 +150,19 @@ class AuthoredMultiTaskTest(TestCase):
                 rows, drops = host.acquisition.drain(token, route, now_ns=host.tick)
                 copies = telemetry.poll(telemetry_token, host.tick)['observations'][copy_id]['samples']
                 status = host.process.publication_status()
+                for _ in range(70):
+                    host.call('frame', {})
+                    sleep(.001)
+                host.acquisition.close(token)
+                host.acquisition.close(telemetry_token)
+                detached_at = monotonic()
+                host.sync_native_publications()
+                self.assertLess(monotonic() - detached_at, .1)
+                for _ in range(10):
+                    host.call('frame', {})
+                    sleep(.001)
+                sleep(.01)
+                failed_status = host.process.publication_status()
                 capture_accepted, capture_lost, _, _ = host.bank.capture_status(task, stop=True)
                 capture_bytes = bytearray()
                 while True:
@@ -133,7 +177,22 @@ class AuthoredMultiTaskTest(TestCase):
                 self.assertGreaterEqual(len(rows), 2)
                 self.assertEqual(drops, 0)
                 self.assertEqual(status['accepted'], len(rows))
-                self.assertEqual((capture_accepted, capture_lost), (status['accepted'], 0))
+                self.assertEqual(capture_lost, 0)
+                self.assertTrue(failed_status['failed'])
+                self.assertGreater(failed_status['lost'], 0)
+                self.assertGreater(capture_accepted, status['accepted'])
+                self.assertEqual(failed_status['active'], False)
+                replacement = host.acquisition.open('operator', expires_ns=10**12, now_ns=host.tick)
+                host.acquisition.subscribe(replacement, route, interval_ns=0, depth=8)
+                host.sync_native_publications()
+                host.call('frame', {})
+                sleep(.005)
+                host.acquire(host.tick)
+                resumed, resumed_drops = host.acquisition.drain(replacement, route, now_ns=host.tick)
+                self.assertGreater(len(resumed), 0)
+                self.assertEqual(resumed_drops, 0)
+                host.acquisition.close(replacement)
+                host.sync_native_publications()
                 self.assertEqual(len(capture_bytes), capture_accepted * 66)
                 self.assertEqual(len(copies), len(rows))
                 self.assertEqual({row.task for _, row in rows}, {32})

@@ -83,6 +83,9 @@ public:
             return false;
         }
         fd_ = fd;
+        depth_ = depth;
+        capacity_bytes_ = block_bytes * depth;
+        transport_failed_ = false;
         active_ = true;
         return true;
     }
@@ -160,23 +163,35 @@ public:
     }
 
     Status status() const noexcept {
-        return {active_, blocks_ && blocks_->failed(), accepted_, lost_,
-                blocks_ ? blocks_->occupancy() : 0, blocks_ ? blocks_->depth() : 0,
+        return {active_, transport_failed_ || (blocks_ && blocks_->failed()), accepted_, lost_,
+                blocks_ ? blocks_->occupancy() : 0, depth_,
                 blocks_ ? blocks_->high_water : high_water_,
-                blocks_ ? blocks_->capacity_bytes() : 0};
+                blocks_ ? blocks_->capacity_bytes() : capacity_bytes_};
     }
 
-    void stop() noexcept {
+    void detach() noexcept {
+        active_ = false;
+        selected_count_ = 0;
+        if (blocks_) blocks_->request_drain();
+    }
+
+    bool finish_if_ready() noexcept {
+        if (blocks_ && !blocks_->finish_if_ready()) return false;
         if (blocks_) {
-            blocks_->drain();
+            transport_failed_ = blocks_->failed();
             lost_ += blocks_->abandoned();
             high_water_ = std::max(high_water_, blocks_->high_water);
             blocks_.reset();
         }
         if (fd_ >= 0) ::close(fd_);
         fd_ = -1;
-        active_ = false;
-        selected_count_ = 0;
+        return true;
+    }
+
+    void stop() noexcept {
+        detach();
+        if (blocks_) blocks_->drain();
+        (void)finish_if_ready();
     }
 
 private:
@@ -216,8 +231,10 @@ private:
     std::unique_ptr<HostRecordBlocks> blocks_;
     int fd_ = -1;
     bool active_ = false;
+    bool transport_failed_ = false;
     std::uint64_t accepted_ = 0, lost_ = 0;
-    unsigned high_water_ = 0;
+    unsigned high_water_ = 0, depth_ = 0;
+    std::size_t capacity_bytes_ = 0;
 };
 }
 #endif

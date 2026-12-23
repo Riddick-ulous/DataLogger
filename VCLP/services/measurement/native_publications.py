@@ -17,6 +17,7 @@ from services.mdf.committed import Observation
 HEADER_BYTES = 112
 OBSERVATION_BYTES = 32
 MAX_OBSERVATIONS = 64
+MAX_SOURCE_SLOTS = 1 << 16
 BLOCK_BYTES = HEADER_BYTES + OBSERVATION_BYTES * MAX_OBSERVATIONS
 _HEADER = struct.Struct('<4sHHIHH16sBBHI IQQQ B3x32sII')
 _OBSERVATION = struct.Struct('<HBBQQIII')
@@ -85,7 +86,7 @@ def decode_block(block, *, boot, bindings):
 class NativePublicationReceiver:
     """FIFO reader with fixed memory and bounded work per caller service cycle."""
 
-    def __init__(self, path, *, boot, bindings, max_blocks_per_cycle=8):
+    def __init__(self, path, *, boot, bindings, source_bindings=None, max_blocks_per_cycle=8):
         if (not isinstance(boot, bytes) or len(boot) != 16 or
                 type(max_blocks_per_cycle) is not int or not 1 <= max_blocks_per_cycle <= 64):
             raise ValueError('invalid native publication receiver admission')
@@ -94,6 +95,11 @@ class NativePublicationReceiver:
         self.bindings = dict(bindings)
         if not 1 <= len(self.bindings) <= 256:
             raise ValueError('native publication selection exceeds admitted bounds')
+        self.source_bindings = dict(self.bindings if source_bindings is None else source_bindings)
+        if (len(self.source_bindings) > MAX_SOURCE_SLOTS or
+                not self.bindings.keys() <= self.source_bindings.keys() or
+                any(self.bindings[slot] != self.source_bindings[slot] for slot in self.bindings)):
+            raise ValueError('native publication selection has no authoritative source binding')
         self.max_blocks_per_cycle = max_blocks_per_cycle
         self.fd = -1
         self.pending = bytearray()
@@ -125,7 +131,7 @@ class NativePublicationReceiver:
         while processed < limit:
             needed = BLOCK_BYTES - len(self.pending)
             try:
-                chunk = os.read(self.fd, min(needed, BLOCK_BYTES * (limit - len(commits))))
+                chunk = os.read(self.fd, min(needed, BLOCK_BYTES * (limit - processed)))
             except BlockingIOError:
                 break
             if not chunk:
@@ -137,7 +143,7 @@ class NativePublicationReceiver:
             del self.pending[:BLOCK_BYTES]
             processed += 1
             try:
-                decoded = decode_block(block, boot=self.boot, bindings=self.bindings)
+                decoded = decode_block(block, boot=self.boot, bindings=self.source_bindings)
             except (ValueError, struct.error):
                 self.malformed += 1
                 continue
@@ -146,8 +152,20 @@ class NativePublicationReceiver:
                 continue
             self.transport_lost += decoded.transport_lost_before - self._last_transport_lost
             self._last_transport_lost = decoded.transport_lost_before
-            commits.append(decoded)
+            selected = tuple(row for row in decoded.observations if row.slot in self.bindings)
+            if selected:
+                commits.append(DecodedCommit(selected, decoded.producer_lost_before,
+                                             decoded.transport_lost_before))
         return tuple(commits)
+
+    def replace_bindings(self, bindings):
+        """Atomically change delivery selection while retaining source validation."""
+        selected = dict(bindings)
+        if (not 1 <= len(selected) <= 256 or
+                not selected.keys() <= self.source_bindings.keys() or
+                any(selected[slot] != self.source_bindings[slot] for slot in selected)):
+            raise ValueError('native publication selection has no authoritative source binding')
+        self.bindings = selected
 
     def close(self):
         if self.fd >= 0:

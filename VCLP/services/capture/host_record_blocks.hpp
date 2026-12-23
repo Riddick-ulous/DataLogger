@@ -46,8 +46,18 @@ public:
     }
 
     void drain() noexcept {
-        stop_.store(true, std::memory_order_release);
+        request_drain();
         if (worker_.joinable()) worker_.join();
+    }
+
+    void request_drain() noexcept {
+        stop_.store(true, std::memory_order_release);
+    }
+
+    bool finish_if_ready() noexcept {
+        if (!finished_.load(std::memory_order_acquire)) return false;
+        if (worker_.joinable()) worker_.join();
+        return true;
     }
 
     std::uint64_t abandoned() const noexcept {
@@ -77,6 +87,7 @@ private:
         sigaddset(&blocked, SIGPIPE);
         if (::pthread_sigmask(SIG_BLOCK, &blocked, nullptr) != 0) {
             failed_.store(true, std::memory_order_release);
+            finished_.store(true, std::memory_order_release);
             return;
         }
 #endif
@@ -88,7 +99,10 @@ private:
             if (stopping && deadline == Clock::time_point::max())
                 deadline = Clock::now() + std::chrono::seconds(3);
             if (tail == head_.load(std::memory_order_acquire)) {
-                if (stopping) return;
+                if (stopping) {
+                    finished_.store(true, std::memory_order_release);
+                    return;
+                }
                 std::this_thread::sleep_for(std::chrono::microseconds(100));
                 continue;
             }
@@ -110,13 +124,14 @@ private:
             }
         }
         failed_.store(true, std::memory_order_release);
+        finished_.store(true, std::memory_order_release);
     }
 
     std::vector<std::byte> storage_;
     std::size_t width_ = 0;
     unsigned depth_ = 0;
     alignas(64) std::atomic<std::uint64_t> head_{0}, tail_{0};
-    std::atomic<bool> stop_{false}, failed_{false};
+    std::atomic<bool> stop_{false}, failed_{false}, finished_{false};
     std::thread worker_;
 };
 }

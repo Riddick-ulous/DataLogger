@@ -177,8 +177,11 @@ class ProjectProcess:
             raise RuntimeError('Native Capture status unavailable')
         return tuple(map(int, result[1:]))
 
-    def publication_bindings(self, slots):
+    def publication_bindings(self, slots, *, enforce_producer_limit=True):
         """Build slot fences from admitted Catalog bindings, never deployment identity."""
+        slots = set(slots)
+        if not slots or (enforce_producer_limit and len(slots) > 256):
+            raise ValueError('Native publication selection exceeds admitted union')
         descriptors = {row['object_id']: row for row in json.loads(self.catalog.export())['objects']}
         bindings = {}
         for object_id, slot in self.record_outputs.items():
@@ -198,7 +201,18 @@ class ProjectProcess:
             bindings[slot] = OwnerBinding(scalar_type, 1, core, task, 1, 1)
         if set(bindings) != set(slots):
             raise ValueError('Native publication selection is not an authored output set')
+        by_producer = {}
+        for binding in bindings.values():
+            producer = (binding.node, binding.core, binding.task)
+            by_producer[producer] = by_producer.get(producer, 0) + 1
+        if enforce_producer_limit and any(count > 64 for count in by_producer.values()):
+            raise ValueError('Native publication selection exceeds the 64-output producer limit')
         return bindings
+
+    def publication_source_bindings(self):
+        """Catalog/task ownership used to validate queued blocks across selection changes."""
+        return self.publication_bindings({self.primary_slot, *self.application_slots},
+                                         enforce_producer_limit=False)
 
     def publication_start(self, receiver):
         bindings = receiver.bindings

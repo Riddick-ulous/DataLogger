@@ -70,6 +70,20 @@ class NativePublicationsTest(unittest.TestCase):
                                     check=True, capture_output=True, text=True, timeout=5)
         self.assertIn('contained', result.stdout)
 
+    def test_stalled_reader_detaches_without_waiting_on_control_path(self):
+        compiler = shutil.which('g++')
+        self.assertIsNotNone(compiler)
+        root = Path(__file__).resolve().parents[2]
+        source = root / 'tests/measurement/native_publication_vector.cpp'
+        with tempfile.TemporaryDirectory() as folder:
+            binary = Path(folder) / 'vector'
+            subprocess.run([compiler, '-std=c++20', '-pthread', '-I', str(root),
+                            '-I', str(root / 'contracts/abi'), str(source), '-o', str(binary)],
+                           check=True, capture_output=True, text=True, timeout=60)
+            result = subprocess.run([str(binary), str(Path(folder) / 'stalled.fifo'), 'stalled-reader'],
+                                    check=True, capture_output=True, text=True, timeout=8)
+        self.assertIn('stalled-reader detached', result.stdout)
+
     def test_supported_types_and_partial_nonblocking_reads(self):
         bindings = {slot: OwnerBinding(slot + 1, 2, 3, 5, 4, 6) for slot in range(12)}
         encoded = block_for([(slot, slot + 1) for slot in range(12)], revision=bytes(range(32)))
@@ -89,6 +103,34 @@ class NativePublicationsTest(unittest.TestCase):
             self.assertEqual(len(receiver.drain()), 1)
             receiver.close()
         finally:
+            os.close(write_fd)
+            if read_fd >= 0:
+                os.close(read_fd)
+
+    def test_selection_changes_filter_queued_blocks_without_misclassifying_sources(self):
+        source = {slot: OwnerBinding(5, 2, 3, 5, 4, 6) for slot in (1, 2, 3)}
+        receiver = NativePublicationReceiver('/unused', boot=bytes(range(16)),
+                                             bindings={1: source[1], 2: source[2]},
+                                             source_bindings=source)
+        read_fd, write_fd = os.pipe()
+        try:
+            os.set_blocking(read_fd, False)
+            receiver.fd = read_fd
+            read_fd = -1
+            queued = block_for([(1, 5), (2, 5)])
+            os.write(write_fd, queued)
+            receiver.replace_bindings({1: source[1]})
+            result = receiver.drain()
+            self.assertEqual([[row.slot for row in commit.observations] for commit in result], [[1]])
+            self.assertEqual(receiver.malformed, 0)
+
+            os.write(write_fd, queued)
+            receiver.replace_bindings({1: source[1], 3: source[3]})
+            result = receiver.drain()
+            self.assertEqual([[row.slot for row in commit.observations] for commit in result], [[1]])
+            self.assertEqual(receiver.malformed, 0)
+        finally:
+            receiver.close()
             os.close(write_fd)
             if read_fd >= 0:
                 os.close(read_fd)
