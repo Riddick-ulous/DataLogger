@@ -1,8 +1,8 @@
 {
   "schema": "vclp-current-wp-review-v1",
-  "date": "2026-12-22",
-  "central_baseline": "434647212cd5c9008e4c0e710c77ea443261d925",
-  "integration_tree_revision": "29b77ca257c0afab3fc0c7a07bab42880c2deb6f",
+  "date": "2026-12-23",
+  "central_baseline": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+  "integration_tree_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
     "HOST_PARTIAL",
@@ -93,7 +93,8 @@
         "architecture/verification/sn01-mvp-sprint13-linux.json",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/authored-production-capacity-linux.json",
-        "architecture/verification/native-authored-full-capacity-linux.json"
+        "architecture/verification/native-authored-full-capacity-linux.json",
+        "architecture/verification/integrated-native-session-linux.json"
       ],
       "next_deliverable": "Integrate mandatory/system and asynchronous Profile B producers under generated binding admission; preserve group provenance and prove reproducible artifacts.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -115,6 +116,13 @@
         "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
         "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
         "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
+      },
+      "latest_connected_q2": {
+        "status": "PARTIAL_PASS",
+        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "evidence": "architecture/verification/integrated-native-session-linux.json",
+        "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
       }
     },
     {
@@ -139,7 +147,8 @@
       "evidence_index": [
         "architecture/verification/WP1.04-acceptance-review.md",
         "architecture/verification/sn01-mvp-sprint14-linux.json",
-        "architecture/verification/native-authored-full-capacity-linux.json"
+        "architecture/verification/native-authored-full-capacity-linux.json",
+        "architecture/verification/integrated-native-session-linux.json"
       ],
       "next_deliverable": "Connect independently bounded native Measurement/Telemetry fanout and complete producer/source lifecycle admission.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -156,6 +165,13 @@
         "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
         "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
         "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
+      },
+      "latest_connected_q2": {
+        "status": "PARTIAL_PASS",
+        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "evidence": "architecture/verification/integrated-native-session-linux.json",
+        "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
       }
     },
     {
@@ -329,7 +345,8 @@
         "architecture/verification/authored-production-capacity-linux.json",
         "architecture/verification/native-authored-full-capacity-linux.json",
         "architecture/verification/native-system-core-authored-linux.json",
-        "architecture/verification/native-system-core-connected-authored-linux.json"
+        "architecture/verification/native-system-core-connected-authored-linux.json",
+        "architecture/verification/integrated-native-session-linux.json"
       ],
       "next_deliverable": "Admit mandatory Core, CAL-D, Raw CAN and independent consumer budgets on the production authored data path.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -359,10 +376,11 @@
         "full_wp_acceptance": "PARTIAL; no closure claimed"
       },
       "latest_connected_q2": {
-        "status": "PASS",
-        "scope": "Authored native CAN RX counters through LocalProjectHost System Core materializer and independent MDF readback; missing CPU provider remains invalid",
-        "evidence": "architecture/verification/native-system-core-connected-authored-linux.json",
-        "full_wp_acceptance": "PARTIAL"
+        "status": "PARTIAL_PASS",
+        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "evidence": "architecture/verification/integrated-native-session-linux.json",
+        "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
       }
     },
     {
@@ -936,7 +954,8 @@
         "architecture/verification/native-authored-full-capacity-linux.json",
         "architecture/verification/native-system-core-authored-linux.json",
         "architecture/verification/native-system-core-connected-authored-linux.json",
-        "architecture/verification/authored-native-raw-can-linux.json"
+        "architecture/verification/authored-native-raw-can-linux.json",
+        "architecture/verification/integrated-native-session-linux.json"
       ],
       "next_deliverable": "Integrate mandatory Core/CAL-D/Raw CAN and Profile B with independent reservations and failure isolation.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -967,8 +986,10 @@
       },
       "latest_connected_q2": {
         "status": "PARTIAL_PASS",
-        "scope": "Native unmatched-ID RX to bounded Profile-C binary packet; no authored raw MDF finalization/readback claimed",
-        "evidence": "architecture/verification/authored-native-raw-can-linux.json"
+        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "evidence": "architecture/verification/integrated-native-session-linux.json",
+        "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
       }
     },
     {
@@ -993,7 +1014,8 @@
       "evidence_index": [
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/recording-research/R05-closure.md",
-        "architecture/verification/native-authored-full-capacity-linux.json"
+        "architecture/verification/native-authored-full-capacity-linux.json",
+        "architecture/verification/integrated-native-session-linux.json"
       ],
       "next_deliverable": "Connect versioned logging tables, trigger and missed/dropped accounting to the native producer path.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -1010,6 +1032,13 @@
         "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
         "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
         "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
+      },
+      "latest_connected_q2": {
+        "status": "PARTIAL_PASS",
+        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "evidence": "architecture/verification/integrated-native-session-linux.json",
+        "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
       }
     },
     {
@@ -1037,7 +1066,8 @@
         "architecture/verification/authored-production-capacity-linux.json",
         "architecture/verification/native-commit-capture-linux.json",
         "architecture/verification/native-authored-full-capacity-linux.json",
-        "architecture/verification/authored-native-raw-can-linux.json"
+        "architecture/verification/authored-native-raw-can-linux.json",
+        "architecture/verification/integrated-native-session-linux.json"
       ],
       "next_deliverable": "Complete native mandatory stream and Profile B integration, then rerun exact MDF-001 and MDF-002 with all required reserves.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -1068,8 +1098,10 @@
       },
       "latest_connected_q2": {
         "status": "PARTIAL_PASS",
-        "scope": "Native unmatched-ID RX to bounded Profile-C binary packet; no authored raw MDF finalization/readback claimed",
-        "evidence": "architecture/verification/authored-native-raw-can-linux.json"
+        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "evidence": "architecture/verification/integrated-native-session-linux.json",
+        "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
       }
     },
     {
@@ -1260,7 +1292,8 @@
       "evidence_index": [
         "architecture/verification/implementation-status.md",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
-        "architecture/verification/native-authored-full-capacity-linux.json"
+        "architecture/verification/native-authored-full-capacity-linux.json",
+        "architecture/verification/integrated-native-session-linux.json"
       ],
       "next_deliverable": "Provide admitted native Measurement/Telemetry fanout and verify slow/disconnected clients do not affect capture.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -1277,6 +1310,13 @@
         "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
         "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
         "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
+      },
+      "latest_connected_q2": {
+        "status": "PARTIAL_PASS",
+        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "evidence": "architecture/verification/integrated-native-session-linux.json",
+        "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
       }
     },
     {
@@ -1677,7 +1717,8 @@
         "architecture/verification/native-authored-full-capacity-linux.json",
         "architecture/verification/native-system-core-authored-linux.json",
         "architecture/verification/native-system-core-connected-authored-linux.json",
-        "architecture/verification/authored-native-raw-can-linux.json"
+        "architecture/verification/authored-native-raw-can-linux.json",
+        "architecture/verification/integrated-native-session-linux.json"
       ],
       "next_deliverable": "Exercise native binary acquisition with split owners and peer-loss recovery on the same product recording path.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -1708,8 +1749,10 @@
       },
       "latest_connected_q2": {
         "status": "PARTIAL_PASS",
-        "scope": "Native unmatched-ID RX to bounded Profile-C binary packet; no authored raw MDF finalization/readback claimed",
-        "evidence": "architecture/verification/authored-native-raw-can-linux.json"
+        "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+        "evidence": "architecture/verification/integrated-native-session-linux.json",
+        "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
+        "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed."
       }
     },
     {

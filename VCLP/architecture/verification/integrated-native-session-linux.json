@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "date": "2026-12-23",
+  "tested_revision": "016b17ef1858364bcdadb37ce180c3ec5ad0ef50",
+  "qualification_level": "Q2",
+  "status": "PARTIAL_PASS",
+  "scope": "One trusted authored native project records its native User Capture, System Core, Raw CAN and CAL-D checkpoint through NativeSession.",
+  "implementation_commits": [
+    "31b57d91429a1ee2ea49ab9bdb0255c68dd41950",
+    "0a219cb579739cc2a012863349df826c30ee30bc",
+    "420f7618726fb5dac91a367411f2a281a0534595",
+    "7332035d05bc489714b869b579bfd5c5d2ab6ed1",
+    "016b17ef1858364bcdadb37ce180c3ec5ad0ef50"
+  ],
+  "environment": {
+    "host": "Linux x86_64",
+    "python": "3.12",
+    "independent_readers": [
+      "mdfreader",
+      "asammdf"
+    ],
+    "native_writer_selection": "VCLP_NATIVE_PROFILE_B_WRITER and VCLP_NATIVE_CAN_WRITER overrides; otherwise build/host, out/native, then system temporary directory by executable name"
+  },
+  "results": {
+    "connected_test_command": "PYTHONPATH=. /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_native_core_counters_report_owner_and_bus_activity tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_task_capture_uses_native_commit_blocks tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_paced_run_delivers_commits_without_sample_responses",
+    "connected_test_outcome": "PASS",
+    "connected_test_count": 3,
+    "connected_test_duration_seconds": 12.448,
+    "user_capture": "Two native App.Output commits were independently read from the committed MDF segment; exact values matched native commit return bits and both qualities were valid.",
+    "system_core": "Three accepted bus-0 ingress frames were independently read from MDF with quality 1. Owner boot and deployment generation were checked against the session source context.",
+    "raw_can": "Three frames (IDs 801, 901, 900; payload lengths 8, 0, 1) were independently read. Unmatched DBC traffic remained in Raw CAN; a noncanonical 9-byte FD payload was rejected and did not advance counters or Capture.",
+    "cal_d": "The CAL-D initial checkpoint was written in the same NativeSession; its Core event generation matched the actual owner deployment generation.",
+    "session_identity": "User Capture plan, System Core index, and session context share the same recording_session_id.",
+    "unavailable_core_channels": "Unsupported provider values retain invalid quality; this increment does not claim complete System Core coverage.",
+    "existing_engineering_workflow": {
+      "command": "PYTHONPATH=. /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_catalog_calibration_measurement_and_recording_over_loopback",
+      "outcome": "PASS",
+      "count": 1,
+      "duration_seconds": 9.448,
+      "scope": "Actual authored loopback Virtual ECU workflow with Catalog, authorized calibration, Measurement, recording, client disconnect/reconnect, session download and independent MDF verification; existing service path, not evidence of native binary Measurement/Telemetry fanout."
+    }
+  },
+  "not_qualified": [
+    "Independent Measurement and Telemetry native fanout",
+    "Authored asynchronous Profile B multi-group capture",
+    "Calibration edits and revision-transition recording in this combined scenario",
+    "Writer failure isolation and restart recovery across all streams",
+    "MDF-001, MDF-002, full G5, REG-14, Q3, target timing, AMP/Ethernet, and physical storage"
+  ],
+  "regression_boundary": {
+    "checks": {
+      "plan_validator": "PASS: validate_plan.py; dependency and regression-spec structure only",
+      "policy": "PASS: ci/check_policy.py",
+      "structured_calibration": "PASS: ci/check_structured_calibration_spec.py --rustc /workspace/.vclp-rustup/toolchains/1.85.1-x86_64-unknown-linux-gnu/bin/rustc; 11 vectors, 31 criteria, C/C++/Rust LP64 layout"
+    },
+    "full_local_project_suite": "Attempted at revision 0a219cb579739cc2a012863349df826c30ee30bc: 11 tests, 10 passed and one errored at retention admission because shared filesystem had 16 MB free; no required reservation was weakened. This was an environment resource failure, not a pass.",
+    "full_q3": "NOT_RUN for this integration increment."
+  }
+}
