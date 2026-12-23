@@ -1,6 +1,7 @@
 """One compiled native application with two admitted cyclic task contexts."""
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 from struct import unpack
 from tempfile import TemporaryDirectory
@@ -99,15 +100,33 @@ class AuthoredMultiTaskTest(TestCase):
                 token = host.acquisition.open('operator', expires_ns=10**12, now_ns=host.tick)
                 host.acquisition.subscribe(token, route, interval_ns=0, depth=8)
                 host.sync_native_publications()
+                capture_path = root / 'native-capture.fifo'
+                os.mkfifo(capture_path, 0o600)
+                capture_fd = os.open(capture_path, os.O_RDONLY | os.O_NONBLOCK)
+                task, selection = host.bank.capture_task_for((host.bank.catalog.handle(object_id),))
+                host.bank.capture_start(task, capture_path, selection, host.service.active.identity, 2)
                 for _ in range(9):
                     host.call('frame', {})
                     sleep(.005)
                     host.acquire(host.tick)
                 rows, drops = host.acquisition.drain(token, route, now_ns=host.tick)
                 status = host.process.publication_status()
+                capture_accepted, capture_lost, _, _ = host.bank.capture_status(task, stop=True)
+                capture_bytes = bytearray()
+                while True:
+                    try:
+                        payload = os.read(capture_fd, 4096)
+                    except BlockingIOError:
+                        break
+                    if not payload:
+                        break
+                    capture_bytes.extend(payload)
+                os.close(capture_fd)
                 self.assertGreaterEqual(len(rows), 2)
                 self.assertEqual(drops, 0)
                 self.assertEqual(status['accepted'], len(rows))
+                self.assertEqual((capture_accepted, capture_lost), (status['accepted'], 0))
+                self.assertEqual(len(capture_bytes), capture_accepted * 66)
                 self.assertEqual({row.task for _, row in rows}, {32})
                 self.assertEqual({row.type for _, row in rows}, {5})
                 self.assertEqual([row.release for _, row in rows], sorted(row.release for _, row in rows))

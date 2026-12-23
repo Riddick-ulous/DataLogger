@@ -92,10 +92,11 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 self.assertEqual([row.release for row in telemetered],
                                  [previous_commit + index for index in (1, 2, 3)])
                 self.assertEqual({row.bits for row in telemetered}, {measured[0][1].bits})
-                host.acquisition.close(measurement)
-                service.telemetry.detach(telemetry_token)
-                host.acquisition.close(telemetry_token)
-                host.sync_native_publications()
+                host.acquisition.renew(measurement, expires_ns=host.tick + 1, now_ns=host.tick)
+                host.acquisition.renew(telemetry_token, expires_ns=host.tick + 1, now_ns=host.tick)
+                host.call('frame', {})
+                sleep(.005)
+                host.acquire(host.tick)
                 self.assertFalse(host.process.publication_status()['active'])
 
     def test_native_session_rejects_terminal_raw_can_loss_as_complete(self):
