@@ -132,5 +132,13 @@
     "The existing capacity runner has an autonomous owner profile but no approved Raw CAN workload injector; mandatory Raw CAN acceptance stays FAIL until that existing test profile is wired in.",
     "NativeSession/MDF readback and sustained Profile A/B/Raw CAN/System Core/CAL-D integration were not executed.",
     "No Q3/Q4, full MDF-001/002, physical RT/WCET, ARM, physical CAN or storage qualification is claimed."
+  ],
+  "non_qualifying_test_attempts": [
+    {
+      "status": "EXCLUDED_NOT_A_VALID_MDF_REGRESSION_RESULT",
+      "scope": "A broader exploratory test-module sweep used non-callable import-only MDF placeholders; it was not run with the pinned MDF environment.",
+      "observed": "MDF-dependent cases failed at placeholder construction or writer initialization, and a spawned child process did not inherit the in-memory import shim. These results are not counted as passes or software failures. One parent/child test-fixture optional-identity assumption was corrected in c3576889 and its focused regression now passes.",
+      "action": "Run the complete module regressions with the pinned asammdf/mdfreader and native writer environment; do not use import-only placeholders for MDF API tests."
+    }
   ]
 }
