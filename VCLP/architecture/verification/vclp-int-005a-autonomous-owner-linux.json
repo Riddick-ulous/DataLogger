@@ -1,0 +1,109 @@
+{
+  "schema": "vclp-int-005a-autonomous-owner-linux-v1",
+  "assignment": "VCLP-INT-005A",
+  "branch": "vclp-development",
+  "tested_source_revision": "d7bdd348333839ace6cc23a576a64eccb841da5e",
+  "implementation_commits": [
+    "168d0cde9ff8d7bc0e17ba2a6957929858a72ff6",
+    "97f5511fb60f2758c7a95797f10e691926f21ddb",
+    "d7bdd348333839ace6cc23a576a64eccb841da5e"
+  ],
+  "target": "Linux x86-64 local authored ProjectRuntime; Host evidence only",
+  "toolchain": {
+    "compiler": "system c++ (GNU C++), -std=c++20 -pthread",
+    "build_path": "engineering.sysadmin.project.build",
+    "cmake_ctest": "unavailable",
+    "compiler_version": "c++ (Debian 14.2.0-19) 14.2.0",
+    "python": "3.12.14",
+    "host": "Linux x86_64, kernel 6.18.64"
+  },
+  "results": {
+    "int004_r01_child_start_checkpoint": {
+      "status": "PASS",
+      "test": "tests.mdf.test_native_calibration_history.NativeCalibrationHistory.test_child_start_anchor_uses_native_session_checkpoint_path",
+      "result": "Actual NativeSession helper path unpacks the timestamp/CoreEvent pair and round-trips the typed checkpoint."
+    },
+    "int004_r02_parent_history": {
+      "status": "PASS_FOCUSED",
+      "test": "tests.mdf.test_native_calibration_history.NativeCalibrationHistory.test_child_history_uses_final_manifest_bound_parent_plan",
+      "result": "Closed-session reconstruction passed for a parent with early segment rotation and later events, plus an unsegmented parent. Corrupt final plan and Dataset artifact were rejected."
+    },
+    "autonomous_owner": {
+      "status": "PASS_FOCUSED",
+      "test": "tests.engineering.test_project_builder.ProjectBuilder.test_autonomous_native_owner_and_periodic_capture",
+      "result": "Actual Project Builder native application ran without frame/tick/paced-run calls. Initial valid output came from the existing startup RX stimulus. Owner status, manual-step rejection, native Capture, native Profile B and HostService management-cycle progression were verified."
+    },
+    "capture_fifo": {
+      "status": "PASS_FOCUSED",
+      "result": "Profile A records independently read as exact 70-byte F64 rows; values, quality, source/dispatch time and commit identity were checked. Profile B records independently read as exact 74-byte F64 rows; context, source/dispatch/capture time, commit/release, revision reference, quality and held-value flags were checked. This is native FIFO evidence, not MDF evidence."
+    },
+    "profile_b_timing_sample": {
+      "status": "HOST_CHARACTERIZATION",
+      "configuration": "2 ms native producer period (nominal 500 Hz), 500000 ns Profile B capture interval, 8 admitted blocks, 4096-byte FIFO, approximately 150 ms capture observation window",
+      "wall_elapsed_ns": 252589934,
+      "owner_elapsed_ns": 254640538,
+      "owner_executed_releases": 127,
+      "owner_missed_ticks": 0,
+      "owner_max_dispatch_lateness_ns": 1084578,
+      "profile_b_scheduled": 313,
+      "profile_b_accepted": 308,
+      "profile_b_missed_deadlines": 2,
+      "profile_b_unavailable": 3,
+      "profile_b_transport_losses": 0,
+      "profile_b_pool_bytes": 592,
+      "profile_b_pool_high_water_blocks": 1,
+      "profile_b_distinct_source_commits": 78,
+      "profile_b_held_rows": 308,
+      "profile_b_max_capture_lateness_ns": 392234,
+      "interpretation": "Observed approximately 2 kHz scheduled captures and 500 Hz distinct producer commits in this short Host run; three initial observations were unavailable and two deadlines were missed. Results characterize this soft-real-time Linux run only and are not RT/WCET or sustained-performance qualification."
+    },
+    "targeted_cpp_project_builder": {
+      "status": "PASS",
+      "test": "tests.engineering.test_project_builder.ProjectBuilder.test_edit_build_and_run_actual_native_source",
+      "result": "Actual C/C++ project was built and its ordinary native smoke path passed."
+    },
+    "native_calibration_history_suite": {
+      "status": "PASS",
+      "command": "python -m unittest tests.mdf.test_native_calibration_history -v",
+      "tests_passed": 3
+    },
+    "plan_policy_python_diff": {
+      "status": "PASS",
+      "checks": [
+        "python validate_plan.py",
+        "python ci/check_policy.py",
+        "python -m py_compile engineering/sysadmin/project_process.py engineering/network/project_host.py engineering/network/host.py engineering/cli/__main__.py services/mdf/native_session.py services/mdf/native_calibration.py",
+        "git diff --check"
+      ]
+    },
+    "structured_calibration": {
+      "status": "PARTIAL_ENVIRONMENT",
+      "passed": [
+        "11 numeric vectors",
+        "31 acceptance-to-test references"
+      ],
+      "blocked": "Rust layout probe could not run because rustc is unavailable."
+    },
+    "native_mdf_readback": {
+      "status": "NOT_RUN",
+      "reason": "Pinned asammdf/mdfreader and native MDF writer binaries/build are unavailable. No MDF API was invoked through a substitute."
+    }
+  },
+  "test_environment_note": "The focused autonomous test was run with import-only asammdf and Source names supplied because this worker lacks the package. The test did not call an MDF API; the authored C++ project, owner process and Capture FIFOs were real. The ordinary test command therefore remains environment-blocked here and must run in the pinned qualification environment. Available workspace storage at qualification was approximately 13 MiB; CMake/CTest and rustc are absent.",
+  "qualification": {
+    "int005a": "PARTIAL_HOST_FUNCTIONAL",
+    "wp1_07": "HOST_PARTIAL",
+    "wp3_02": "HOST_PARTIAL",
+    "wp5_03": "HOST_PARTIAL",
+    "q3": "NOT_RUN",
+    "q4": "NOT_RUN",
+    "physical_rt_wcET": "OPEN"
+  },
+  "remaining_scope": [
+    "Pinned no-stub Engineering and MDF regressions.",
+    "NativeSession and independent MDF readback of autonomous Profile A/B sessions.",
+    "Owner control saturation, stalled/closed optional consumers and failure isolation tests.",
+    "Broader multi-task/multi-group and calibration integration under autonomous execution.",
+    "Full Q3, target RT/WCET, ARM, physical CAN and storage qualification."
+  ]
+}

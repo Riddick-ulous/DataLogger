@@ -4239,3 +4239,63 @@ multi-task and NativeSession suites were not reported as passing. T01–T07 and
 full WP3.02/WP3.04/WP3.06/WP3.07/WP3.09 acceptance remain partial pending the
 pinned native application/writer environment and independent MDF evidence.
 See [INT-004 evidence](vclp-int-004-authored-calibration-recording-linux.json).
+
+## VCLP-INT-005A — Autonomous authored native owner
+
+**PARTIAL / focused Linux Host functional pass.** Commit
+`168d0cde9ff8d7bc0e17ba2a6957929858a72ff6` corrects the child startup
+checkpoint tuple handling and reconstructs closed child calibration history
+from the manifest-checksummed final parent plan. The focused history tests
+pass for early parent segment rotation followed by later activation events,
+unsegmented parent recording, corruption rejection and the actual
+NativeSession checkpoint-construction helper.
+
+Commits `97f5511fb60f2758c7a95797f10e691926f21ddb` and
+`d7bdd348333839ace6cc23a576a64eccb841da5e` add an explicit trusted
+local autonomous launch mode to the existing authored ProjectRuntime. Its
+single owner strand advances the existing scheduler using monotonic deadlines;
+the existing finite `paced-run` and manual stepping modes remain unchanged.
+The ProjectRuntime also schedules admitted Profile B groups on independent
+absolute monotonic deadlines, including 500,000 ns intervals. CaptureNs is
+mapped from the native owner clock, while capture timing/lateness and owner
+release timing are reported separately. Python's HostService now manages the
+owner and drains consumers without issuing per-release `frame` calls or
+per-capture `capture-group-sample` calls. Initial Dataset verification and the
+first valid native publication are checked after the admitted startup RX input.
+Manual release is rejected while autonomous execution is active.
+
+The actual Project Builder test verified a native application over about
+253 ms: 127 owner ticks, zero owner ticks missed, maximum observed owner
+dispatch lateness 1.08 ms. During about 150 ms, a requested 500 us Profile B
+schedule produced 313 scheduled captures, 308 accepted rows, two missed
+deadlines, three initial unavailable samples and zero transport losses. The
+8-block/592-byte pool high-water was one block. The source produced 78
+distinct commit identities and all 308 captured rows retained held-value
+provenance. A controlled stop fenced further releases and a second start was
+rejected for the same owner process. Profile A and Profile B FIFO records were independently decoded
+for row lengths, exact values, quality, timestamps, producer identities and
+Dataset revision reference. The earlier millisecond-rounded poll produced
+160 missed captures in the same profile; switching the owner loop to
+sub-millisecond `ppoll` deadlines reduced that to a small measured count.
+These are short soft-real-time Linux Host observations, not physical timing or
+sustained qualification.
+
+Verification on the exact native implementation revision included the actual
+Project Builder smoke test, the autonomous owner/Profile A/Profile B FIFO and
+HostService test, three calibration-history tests, plan and policy validation,
+Python compilation and diff validation. The autonomous Python test required
+import-only `asammdf`/Source names because this worker lacks pinned MDF Python
+packages; it invoked no MDF API, and the compiled native project/owner and
+Capture FIFOs were real. The ordinary no-shim test remains blocked by the
+missing `asammdf` package. NativeSession/MDF readback, failure saturation,
+full multi-client commissioning, Q3/Q4 and physical qualification were not
+run. The structured Calibration checker passed its 11 numeric vectors and 31
+acceptance traceability checks but could not run its Rust layout probe because
+`rustc` is unavailable. See
+[INT-005A evidence](vclp-int-005a-autonomous-owner-linux.json).
+
+WP1.07, WP3.02 and WP5.03 remain HOST_PARTIAL. INT-005A is partial rather than
+full WP acceptance. Remaining work includes pinned no-shim Engineering/MDF
+regressions, independent MDF readback, stalled/closed consumer and control
+channel failure tests, autonomous NativeSession lifecycle verification,
+multi-task/multi-group calibration integration and all Target RT/WCET gates.

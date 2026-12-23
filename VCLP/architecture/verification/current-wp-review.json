@@ -257,9 +257,10 @@
       "evidence_index": [
         "architecture/verification/sn01-mvp-sprint11-linux.json",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
-        "architecture/verification/native-authored-full-capacity-linux.json"
+        "architecture/verification/native-authored-full-capacity-linux.json",
+        "architecture/verification/vclp-int-005a-autonomous-owner-linux.json"
       ],
-      "next_deliverable": "Reduce and characterize paced host lateness; qualify target scheduler timing separately.",
+      "next_deliverable": "Run autonomous scheduler tests in the pinned no-shim environment and qualify Target timing separately.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "NOT_RUN",
       "latest_revision_qualification": {
@@ -274,6 +275,12 @@
         "tested_revision": "2e7acce3dcb6a3a78bed951314f0025d33758216",
         "evidence": "architecture/verification/fl08-native-data-plane-q3.json",
         "scope": "Complete pinned FL08 runner, including library-disabled/enabled central builds, all 16 suites, admission and selective REG-14. This is regression evidence, not full WP acceptance."
+      },
+      "latest_int005a_q2_partial": {
+        "tested_revision": "d7bdd348333839ace6cc23a576a64eccb841da5e",
+        "status": "PASS_FOCUSED_HOST / PARTIAL",
+        "evidence": "architecture/verification/vclp-int-005a-autonomous-owner-linux.json",
+        "scope": "Actual authored owner runs on its monotonic clock without per-release Python calls. A short 2 ms producer / 500 us capture Host profile had zero missed owner ticks; maximum dispatch lateness was 1.43 ms. No Target/WCET claim."
       }
     },
     {
@@ -965,9 +972,10 @@
         "architecture/verification/integrated-native-session-linux.json",
         "architecture/verification/native-publications-measurement-telemetry-linux.json",
         "architecture/verification/vclp-int-003-profile-b-linux.json",
-        "architecture/verification/vclp-int-004-authored-calibration-recording-linux.json"
+        "architecture/verification/vclp-int-004-authored-calibration-recording-linux.json",
+        "architecture/verification/vclp-int-005a-autonomous-owner-linux.json"
       ],
-      "next_deliverable": "Preserve parent-owned CAL-D history through native Profile B child groups, then run the mixed-group NativeSession/MDF regression with pinned writer dependencies.",
+      "next_deliverable": "Run autonomous Profile A/B through NativeSession and pinned MDF readback, then exercise stalled/closed group transport and session failure propagation.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
@@ -1024,6 +1032,12 @@
         "executed": "Three stdlib/focused calibration tests; Python compile; plan and policy checks; diff validation.",
         "not_run": "Actual authored A→B→A and NativeSession/MDF integration; pinned MDF dependencies and native writer unavailable.",
         "acceptance_effect": "No WP closure or full MDF/G5 acceptance. Existing qualification evidence is preserved but not inherited as a pass for this revision."
+      },
+      "latest_int005a_q2_partial": {
+        "tested_revision": "d7bdd348333839ace6cc23a576a64eccb841da5e",
+        "status": "PASS_FOCUSED_HOST / PARTIAL",
+        "evidence": "architecture/verification/vclp-int-005a-autonomous-owner-linux.json",
+        "scope": "Actual native Profile A and Profile B FIFO rows were decoded and checked. Profile B used a 500 us owner-managed schedule, 299 accepted of 302 scheduled, three initially unavailable, zero missed deadlines/losses, 75 source commits and held provenance. Native MDF readback is NOT_RUN."
       }
     },
     {
@@ -1845,9 +1859,10 @@
         "architecture/verification/native-system-core-connected-authored-linux.json",
         "architecture/verification/authored-native-raw-can-linux.json",
         "architecture/verification/integrated-native-session-linux.json",
-        "architecture/verification/vclp-int-003-profile-b-linux.json"
+        "architecture/verification/vclp-int-003-profile-b-linux.json",
+        "architecture/verification/vclp-int-005a-autonomous-owner-linux.json"
       ],
-      "next_deliverable": "Exercise asynchronous groups under independent owner restart/peer loss using the product recording path.",
+      "next_deliverable": "Qualify autonomous local owner lifecycle with pinned Engineering/MDF services, then proceed to split-node owner autonomy and fault recovery.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
@@ -1882,6 +1897,12 @@
         "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
         "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration.",
         "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
+      },
+      "latest_int005a_q2_partial": {
+        "tested_revision": "d7bdd348333839ace6cc23a576a64eccb841da5e",
+        "status": "PASS_FOCUSED_HOST / PARTIAL",
+        "evidence": "architecture/verification/vclp-int-005a-autonomous-owner-linux.json",
+        "scope": "Trusted-local authored ProjectRuntime started, executed native tasks without Python stepping, exposed bounded status/stop and continued under the existing HostService management loop. Full multi-node and recovery acceptance remain open."
       }
     },
     {
