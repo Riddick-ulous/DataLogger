@@ -94,7 +94,9 @@ public:
 
     bool start_capture(const char* fifo, std::span<const vclp::capture::HostProfileB::Binding> selection,
                        unsigned block_count, const ParameterRevision& revision) {
-        if (capture || selection.empty() || selection.size() > outputs.size()) return false;
+        reap_capture();
+        if (capture || retired_capture) return false;
+        if (selection.empty() || selection.size() > outputs.size()) return false;
         for (const auto& selected : selection)
             if (selected.context != 1 || std::find(outputs.begin(), outputs.end(),
                     std::pair{selected.slot, selected.type}) == outputs.end()) return false;
@@ -102,10 +104,58 @@ public:
         if (!candidate->start(fifo, 0, source, {}, 1, selection, 65536, true, block_count) ||
             !candidate->revision(revision)) return false;
         capture = std::move(candidate);
+        capture_status_valid = false;
         return true;
     }
 
-    void stop_capture() noexcept { if (capture) capture->stop(); }
+    void stop_capture() noexcept {
+        if (!capture || retired_capture) return;
+        capture->detach();
+        retired_capture = std::move(capture);
+        save_capture_status(false);
+    }
+
+    bool capture_status(std::uint64_t& accepted, std::uint64_t& lost, unsigned& high_water,
+                        std::size_t& pool_bytes, bool& drained, bool& failed) noexcept {
+        reap_capture();
+        const auto* endpoint = capture ? capture.get() : retired_capture.get();
+        if (endpoint) {
+            accepted = endpoint->accepted;
+            lost = endpoint->lost;
+            high_water = endpoint->pool_peak();
+            pool_bytes = endpoint->block_bytes;
+            drained = !retired_capture || capture_drained;
+            failed = endpoint->transport_failed();
+            save_capture_status(drained);
+            return true;
+        }
+        if (!capture_status_valid) return false;
+        accepted = last_capture_accepted;
+        lost = last_capture_lost;
+        high_water = last_capture_high_water;
+        pool_bytes = last_capture_bytes;
+        drained = capture_drained;
+        failed = last_capture_failed;
+        return true;
+    }
+
+    void save_capture_status(bool drained) noexcept {
+        if (!capture && !retired_capture) return;
+        const auto& endpoint = capture ? capture : retired_capture;
+        last_capture_accepted = endpoint->accepted;
+        last_capture_lost = endpoint->lost;
+        last_capture_high_water = endpoint->pool_peak();
+        last_capture_bytes = endpoint->block_bytes;
+        last_capture_failed = endpoint->transport_failed();
+        capture_drained = drained;
+        capture_status_valid = true;
+    }
+
+    void reap_capture() noexcept {
+        if (!retired_capture || !retired_capture->finish_if_ready()) return;
+        save_capture_status(true);
+        retired_capture.reset();
+    }
 
     TaskLimits limits() const {
         const auto admitted = std::any_of(project_tx_routes.begin(), project_tx_routes.end(),
@@ -229,6 +279,11 @@ public:
     bool valid_primary_output = false;
     std::vector<std::pair<std::uint16_t, std::uint8_t>> outputs;
     std::unique_ptr<vclp::capture::HostProfileB> capture;
+    std::unique_ptr<vclp::capture::HostProfileB> retired_capture;
+    std::uint64_t last_capture_accepted = 0, last_capture_lost = 0;
+    unsigned last_capture_high_water = 0;
+    std::size_t last_capture_bytes = 0;
+    bool capture_status_valid = false, capture_drained = false, last_capture_failed = false;
 #if defined(__linux__)
     vclp::capture::HostPublication* publication = nullptr;
     std::array<vclp::capture::HostProfileB*, 4> profile_b_groups{};
@@ -607,14 +662,9 @@ public:
 #endif
 
     bool capture_stats(unsigned task, std::uint64_t& accepted, std::uint64_t& lost,
-                       unsigned& high_water, std::size_t& pool_bytes) const {
-        const auto* app = find_task(task);
-        if (!app || !app->capture) return false;
-        accepted = app->capture->accepted;
-        lost = app->capture->lost;
-        high_water = app->capture->pool_peak();
-        pool_bytes = app->capture->block_bytes;
-        return true;
+                       unsigned& high_water, std::size_t& pool_bytes, bool& drained, bool& failed) {
+        auto* app = find_task(task);
+        return app && app->capture_status(accepted, lost, high_water, pool_bytes, drained, failed);
     }
 
     bool controller(unsigned bus, bool off) {
@@ -1401,14 +1451,17 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                 unsigned task = 0, high_water = 0;
                 std::uint64_t accepted = 0, lost = 0;
                 std::size_t pool_bytes = 0;
+                bool drained = false, failed = false;
                 const bool valid = static_cast<bool>(request >> task) && !(request >> extra) &&
-                                   project.capture_stats(task, accepted, lost, high_water, pool_bytes);
+                                   project.capture_stats(task, accepted, lost, high_water, pool_bytes,
+                                                         drained, failed);
                 if (valid && command == "capture-stop") {
                     project.capture_stop(task);
-                    project.capture_stats(task, accepted, lost, high_water, pool_bytes);
+                    project.capture_stats(task, accepted, lost, high_water, pool_bytes, drained, failed);
                 }
                 emit(valid ? "capture " + std::to_string(accepted) + " " + std::to_string(lost) + " " +
-                                std::to_string(high_water) + " " + std::to_string(pool_bytes)
+                                std::to_string(high_water) + " " + std::to_string(pool_bytes) + " " +
+                                std::to_string(drained) + " " + std::to_string(failed)
                            : "capture rejected");
             } else if (command == "capture-revision") {
                 unsigned task = 0;
@@ -1736,15 +1789,18 @@ int serve(ProjectRuntime& project, bool deferred, bool autonomous_mode = false) 
             std::uint64_t accepted = 0, lost = 0;
             unsigned high_water = 0;
             std::size_t pool_bytes = 0;
+            bool drained = false, failed = false;
             const bool valid = static_cast<bool>(request >> task) && !(request >> extra) &&
-                               project.capture_stats(task, accepted, lost, high_water, pool_bytes);
+                               project.capture_stats(task, accepted, lost, high_water, pool_bytes,
+                                                     drained, failed);
             if (valid && command == "capture-stop") {
                 project.capture_stop(task);
-                project.capture_stats(task, accepted, lost, high_water, pool_bytes);
+                project.capture_stats(task, accepted, lost, high_water, pool_bytes, drained, failed);
             }
-            if (valid) std::printf("capture %llu %llu %u %zu\n",
+            if (valid) std::printf("capture %llu %llu %u %zu %u %u\n",
                                    static_cast<unsigned long long>(accepted),
-                                   static_cast<unsigned long long>(lost), high_water, pool_bytes);
+                                   static_cast<unsigned long long>(lost), high_water, pool_bytes,
+                                   unsigned(drained), unsigned(failed));
             else std::puts("capture rejected");
         } else if (command == "capture-revision") {
             unsigned task;

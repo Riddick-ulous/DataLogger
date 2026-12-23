@@ -173,7 +173,12 @@ class ProjectBuilder(unittest.TestCase):
                             held_rows += held
                         self.assertGreater(len(source_commits), 0)
                         self.assertGreater(held_rows, 0)
-                        accepted_a, lost_a, _, _ = runtime.capture_status(task, stop=True)
+                        capture_a = runtime.capture_status_details(task, stop=True)
+                        drain_deadline = monotonic() + 1
+                        while not capture_a['drained'] and monotonic() < drain_deadline:
+                            sleep(.001)
+                            capture_a = runtime.capture_status_details(task)
+                        accepted_a, lost_a = capture_a['accepted'], capture_a['lost']
                         while True:
                             try:
                                 chunk = os.read(reader, 65536)
@@ -183,6 +188,7 @@ class ProjectBuilder(unittest.TestCase):
                                 break
                             a_bytes += chunk
                         self.assertGreater(accepted_a, 0)
+                        self.assertTrue(capture_a['drained'])
                         # Profile A's fixed 60-byte header plus F64 bits and
                         # quality/reserved bytes is 70 bytes per commit.
                         self.assertEqual(len(a_bytes), accepted_a * 70)
@@ -201,6 +207,54 @@ class ProjectBuilder(unittest.TestCase):
                             coherent_values.append(value)
                         self.assertTrue(coherent_values)
                         self.assertEqual(coherent_values[-1], 4.0)
+
+                        failed_fifo = Path(folder) / 'autonomous-profile-a-closed.fifo'
+                        os.mkfifo(failed_fifo, 0o600)
+                        failed_reader = os.open(failed_fifo, os.O_RDONLY | os.O_NONBLOCK)
+                        runtime.capture_start(task, failed_fifo, selected, dataset.identity, 8)
+                        releases_before_reader_close = runtime.autonomous_status()['executed_releases']
+                        os.close(failed_reader)
+                        sleep(.04)
+                        runtime.send(f'capture-stop {task}')
+                        stop_reply = runtime.reply().split()
+                        self.assertEqual(stop_reply[0], 'capture')
+                        self.assertGreater(runtime.autonomous_status()['executed_releases'],
+                                           releases_before_reader_close)
+                        failed_status = runtime.capture_status_details(task)
+                        drain_deadline = monotonic() + 1
+                        while not failed_status['drained'] and monotonic() < drain_deadline:
+                            sleep(.001)
+                            failed_status = runtime.capture_status_details(task)
+                        self.assertTrue(failed_status['drained'])
+                        self.assertTrue(failed_status['failed'])
+                        self.assertGreater(failed_status['lost'], 0)
+
+                        restarted_fifo = Path(folder) / 'autonomous-profile-a-restarted.fifo'
+                        os.mkfifo(restarted_fifo, 0o600)
+                        restarted_reader = os.open(restarted_fifo, os.O_RDONLY | os.O_NONBLOCK)
+                        try:
+                            runtime.capture_start(task, restarted_fifo, selected, dataset.identity, 8)
+                            sleep(.04)
+                            restarted_status = runtime.capture_status_details(task, stop=True)
+                            drain_deadline = monotonic() + 1
+                            while not restarted_status['drained'] and monotonic() < drain_deadline:
+                                sleep(.001)
+                                restarted_status = runtime.capture_status_details(task)
+                            restarted_bytes = b''
+                            while True:
+                                try:
+                                    chunk = os.read(restarted_reader, 65536)
+                                except BlockingIOError:
+                                    break
+                                if not chunk:
+                                    break
+                                restarted_bytes += chunk
+                            self.assertTrue(restarted_status['drained'])
+                            self.assertFalse(restarted_status['failed'])
+                            self.assertGreater(restarted_status['accepted'], 0)
+                            self.assertEqual(len(restarted_bytes), restarted_status['accepted'] * 70)
+                        finally:
+                            os.close(restarted_reader)
                         from engineering.network.host import HostService
                         service = HostService(host, Path(folder) / 'service', {'operator': 'test-key'})
                         acquisitions = []

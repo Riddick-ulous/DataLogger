@@ -256,10 +256,16 @@ class ProjectProcess:
             raise RuntimeError(f'Native Capture start rejected: {result}')
 
     def capture_status(self, task, stop=False):
-        result = self.request(f'capture-{"stop" if stop else "status"} {task}').split()
-        if len(result) != 5 or result[0] != 'capture':
+        result = self.capture_status_details(task, stop=stop)
+        return result['accepted'], result['lost'], result['high_water'], result['pool_bytes']
+
+    def capture_status_details(self, task, stop=False):
+        fields = self.request(f'capture-{"stop" if stop else "status"} {task}').split()
+        if len(fields) != 7 or fields[0] != 'capture':
             raise RuntimeError('Native Capture status unavailable')
-        return tuple(map(int, result[1:]))
+        accepted, lost, high_water, pool_bytes, drained, failed = map(int, fields[1:])
+        return {'accepted': accepted, 'lost': lost, 'high_water': high_water,
+                'pool_bytes': pool_bytes, 'drained': bool(drained), 'failed': bool(failed)}
 
     def capture_group_start(self, group, path, interval, phase, fifo_bytes, block_count,
                             selected, contexts):

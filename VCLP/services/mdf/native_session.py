@@ -332,6 +332,23 @@ class NativeSession:
             pending, capacity = 0, native["pool_bytes"]
             peak, pool_bytes = native["high_water"], native["pool_bytes"]
             transport_failed = native["failed"]
+        elif self.authored_task is not None:
+            native = self.bank.capture_status_details(self.authored_task, stop=close)
+            if close:
+                # Profile A detaches on the owner strand. Polling its bounded
+                # drain status keeps the application dispatch independent of
+                # the FIFO consumer and prevents premature session completion.
+                deadline = monotonic() + 3.5
+                while not native['drained'] and monotonic() < deadline:
+                    sleep(0.001)
+                    native = self.bank.capture_status_details(self.authored_task)
+                if not native['drained']:
+                    native['failed'] = True
+            accepted, lost = native['accepted'], native['lost']
+            pending = 0 if native['drained'] else 1
+            capacity = native['pool_bytes']
+            peak, pool_bytes = native['high_water'], native['pool_bytes']
+            transport_failed = native['failed']
         else:
             accepted, lost, pending, capacity, peak, pool_bytes = map(int, self._command("14" if close else "13"))
         result = {"values": accepted, "lost": lost, "queue_pending_bytes": pending,
