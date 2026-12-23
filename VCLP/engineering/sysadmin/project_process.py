@@ -81,7 +81,9 @@ class ProjectProcess:
         })
         self.record_outputs.update({identity: slot for slot, (identity, _, _) in self.application_slots.items()})
         self.capture_task_origins = {9, *(task for _, task, _ in self.application_slots.values())}
-        self.capture_group_limit = max(0, len(self.capture_task_origins) - 1)
+        # Scoped authored Host integration envelope: IDs 0–3 match the
+        # existing reference runtime. This is independent of task count.
+        self.capture_group_limit = 3
         if 'extra_rx' in configuration:
             self.record_outputs.update(self.input_slots)
         # One bounded line contains a release's scalar observations. The same
@@ -157,10 +159,64 @@ class ProjectProcess:
             raise ValueError('Profile A Native Capture requires one actual publication origin')
         return tasks.pop(), tuple(selected)
 
+    def capture_group_for(self, handles):
+        """Resolve periodic Profile B outputs to native authored source owners."""
+        selected = []
+        producers = {}
+        node = self.configuration.get('node', 1)
+        domain = self.configuration.get('time_domain', 1)
+        if type(node) is not int or not 1 <= node <= 255 or type(domain) is not int or not 1 <= domain <= 65535:
+            raise ValueError('Authored recording owner identity is invalid')
+        for handle in handles:
+            descriptor = self.catalog.resolve(handle)
+            identity = descriptor['object_id']
+            slot = self.record_outputs.get(identity)
+            if slot is None:
+                raise ValueError('Profile B selection is not an authored application output')
+            if slot == self.primary_slot:
+                task, core = 9, int(self.configuration.get('primary_core', 0))
+            elif slot in self.application_slots:
+                owner_identity, task, core = self.application_slots[slot]
+                if owner_identity != identity:
+                    raise ValueError('Profile B Catalog binding changed during admission')
+            else:
+                raise ValueError('Profile B selection has no native task owner')
+            producer = (node, core, task, domain)
+            context = producers.get(producer)
+            if context is None:
+                context = len(producers) + 1
+                producers[producer] = context
+            selected.append((slot, SCALAR_CODES[descriptor['type']['kind']], task, context))
+
+        if not selected:
+            raise ValueError('Profile B selection is empty')
+        owner = self.core_counters()
+        contexts = [
+            # ProjectRunner's StoreReceiver admits generation 1 for the
+            # current ProjectRuntime. Keep the separately reported device
+            # deployment generation out of this native publication fence.
+            {'id': context, 'boot': self.boot, 'generation': 1,
+             'deployment_generation': owner['generation'], 'node': producer[0],
+             'core': producer[1], 'task': producer[2], 'domain': producer[3], 'epoch': 0}
+            for producer, context in sorted(producers.items(), key=lambda item: item[1])
+        ]
+        return tuple(selected), tuple(contexts)
+
     def capture_core_for(self, task):
         if task == 9:
             return int(self.configuration.get('primary_core', 0))
         return next(core for _, candidate, core in self.application_slots.values() if candidate == task)
+
+    def task_period_ns(self, task):
+        if task == 9:
+            return self.period
+        for index, app in enumerate(self.configuration.get('applications', []), 1):
+            if task == 9 + index:
+                return app['period_ns']
+        for declaration in self.configuration.get('tasks', []):
+            if declaration['id'] == task:
+                return declaration['period_ns']
+        raise ValueError('Native recording producer has no admitted task period')
 
     def capture_start(self, task, path, selected, revision, block_count):
         if len(selected) == 0 or not 1 <= block_count <= 64:
@@ -176,6 +232,47 @@ class ProjectProcess:
         if len(result) != 5 or result[0] != 'capture':
             raise RuntimeError('Native Capture status unavailable')
         return tuple(map(int, result[1:]))
+
+    def capture_group_start(self, group, path, interval, phase, fifo_bytes, block_count,
+                            selected, contexts):
+        if (type(group) is not int or not 0 <= group <= 3 or type(interval) is not int or
+                interval <= 0 or type(phase) is not int or not 0 <= phase < interval or
+                type(block_count) is not int or not 1 <= block_count <= 64):
+            raise ValueError('Native Profile B resource admission rejected')
+        context_by_id = {entry['id']: entry for entry in contexts}
+        if len(context_by_id) != len(contexts) or not selected:
+            raise ValueError('Native Profile B source context admission rejected')
+        selection = []
+        for slot, scalar_type, task, context in selected:
+            source = context_by_id.get(context)
+            if (source is None or source['task'] != task or type(slot) is not int or
+                    not 0 <= slot <= 65535 or type(scalar_type) is not int or not 1 <= scalar_type <= 12):
+                raise ValueError('Native Profile B binding does not match its producer context')
+            selection.extend((str(slot), str(scalar_type), str(task), str(context)))
+        command = (f'capture-group-start {group} {path.resolve().as_posix().encode().hex()} '
+                   f'{interval} {phase} {fifo_bytes} {block_count} {len(selected)} ' + ' '.join(selection))
+        if self.request(command) != 'capture-group 1':
+            raise RuntimeError('Native Profile B group start rejected')
+
+    def capture_group_sample(self, group, time):
+        result = self.request(f'capture-group-sample {group} {time}').split()
+        if len(result) != 2 or result[0] != 'sampled':
+            raise RuntimeError('Native Profile B sample status unavailable')
+        return int(result[1])
+
+    def capture_group_status(self, group, *, stop=False):
+        command = 'capture-group-stop' if stop else 'capture-group-status'
+        fields = self.request(f'{command} {group}').split()
+        if len(fields) != 8 or fields[0] != 'capture-group':
+            raise RuntimeError('Native Profile B group status unavailable')
+        active, failed, drained, accepted, lost, high_water, pool_bytes = map(int, fields[1:])
+        return {'active': bool(active), 'failed': bool(failed), 'drained': bool(drained),
+                'accepted': accepted, 'lost': lost,
+                'high_water': high_water, 'pool_bytes': pool_bytes}
+
+    def capture_group_revision(self, group, digest):
+        if self.request(f'capture-group-revision {group} {digest}') != 'capture-group 1':
+            raise RuntimeError('Native Profile B Dataset revision rejected')
 
     def publication_bindings(self, slots, *, enforce_producer_limit=True):
         """Build slot fences from admitted Catalog bindings, never deployment identity."""

@@ -4,7 +4,9 @@ import fcntl
 import json
 import os
 from pathlib import Path
-from struct import unpack
+import shutil
+from struct import unpack, unpack_from
+import subprocess
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 from unittest import TestCase
@@ -75,6 +77,270 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
 
 
 class AuthoredMultiTaskTest(TestCase):
+    def test_profile_b_binary_layout_matches_existing_writer_for_every_scalar_type(self):
+        compiler = shutil.which('g++')
+        self.assertIsNotNone(compiler)
+        root = Path(__file__).resolve().parents[2]
+        source = root / 'tests/runtime/profile_b_vector.cpp'
+        widths = (1, 1, 2, 2, 4, 4, 8, 8, 4, 8, 1, 4)
+        with TemporaryDirectory() as folder:
+            path = Path(folder)
+            binary, fifo = path / 'vector', path / 'profile-b.fifo'
+            subprocess.run([compiler, '-std=c++20', '-pthread', '-I', str(root),
+                            '-I', str(root / 'contracts/abi'), '-I', str(root / 'sdk/include'),
+                            str(source), '-o', str(binary)], check=True, capture_output=True,
+                           text=True, timeout=60)
+            os.mkfifo(fifo, 0o600)
+            reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+            subprocess.run([str(binary), str(fifo)], check=True, timeout=10)
+            payload = bytearray()
+            while True:
+                try:
+                    chunk = os.read(reader, 4096)
+                except BlockingIOError:
+                    break
+                if not chunk:
+                    break
+                payload.extend(chunk)
+            os.close(reader)
+        self.assertEqual(len(payload), 16 + sum(width + 50 for width in widths))
+        self.assertAlmostEqual(unpack_from('<d', payload)[0], 1e-6)
+        self.assertEqual(unpack_from('<Q', payload, 8)[0], 1000)
+        offset = 16
+        for index, width in enumerate(widths):
+            self.assertEqual(int.from_bytes(payload[offset:offset + width], 'little'),
+                             (0x8877665544332211 + index) & ((1 << (width * 8)) - 1))
+            context, sequence, source_ns, dispatch_ns, commit, release, revision, lost, quality, local = \
+                unpack_from('<IIQQQQIIBB', payload, offset + width)
+            self.assertEqual((context, sequence, source_ns, dispatch_ns, commit, release,
+                              revision, lost, quality, local),
+                             (17, 0x11223344 + index, 0x0102030405060708 + index, 900,
+                              0x3132333435363738, 0x2122232425262728, 1, 0, index % 2, 1))
+            offset += width + 50
+
+    def test_authored_periodic_schedule_does_not_backfill_delayed_cycles(self):
+        from services.mdf.native_session import NativeSession
+
+        class Bank:
+            def __init__(self):
+                self.times = []
+
+            def capture_group_sample(self, group, time):
+                self.times.append((group, time))
+                return 1
+
+        session = object.__new__(NativeSession)
+        session.period_ns = 100
+        session.next_sample_ns = 100
+        session.missed_samples = 0
+        session.last_schedule_ns = None
+        session.last_capture_ns = None
+        session.max_dispatch_late_ns = 0
+        session.unavailable_samples = 0
+        session.rejected_samples = 0
+        session.authored_group = True
+        session.authored_task = None
+        session.group = 2
+        session.bank = Bank()
+        session.sample_periodic(100)
+        session.sample_periodic(150)
+        session.sample_periodic(450)
+        self.assertEqual(session.bank.times, [(2, 100), (2, 450)])
+        self.assertEqual(session.missed_samples, 2)
+        self.assertEqual(session.last_schedule_ns, 400)
+        self.assertEqual(session.last_capture_ns, 450)
+        self.assertEqual(session.next_sample_ns, 500)
+        self.assertEqual(session.max_dispatch_late_ns, 50)
+
+    def test_authored_profile_b_uses_three_native_producers_and_independent_group_pools(self):
+        """The native Profile B path captures actual task owners into separate FIFOs."""
+        from struct import unpack_from
+        from services.mdf.native.profile_b import compile_group
+
+        source_text = SOURCE.replace(
+            'static unsigned state, fast_sequence, main_sequence;',
+            'static unsigned state, fast_sequence, main_sequence, slow_sequence;')
+        source_text = source_text.replace(
+            'static const vclp_task_entry_t tasks[] = {{9, main_task}, {32, fast_task}};\n',
+            '''static vclp_status_t slow_task(vclp_ctx_t* ctx) {
+    vclp_value_t row = {0};
+    double value = 1000.0 + state;
+    memcpy(&row.bits, &value, sizeof(value));
+    row.type = 10;
+    row.generation = row.quality = 1;
+    row.source_ns = api->now_ns(ctx);
+    row.source_seq = ++slow_sequence;
+    return api->publish(ctx, PROJECT_SLOW, &row);
+}
+static const vclp_task_entry_t tasks[] = {
+    {9, main_task}, {32, fast_task}, {33, slow_task}};
+''')
+        source_text = source_text.replace('sizeof(vclp_app_desc_v1_t), 1, 2, {12}, 2, tasks,',
+                                          'sizeof(vclp_app_desc_v1_t), 1, 2, {12}, 3, tasks,')
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            project = create(root)
+            (root / 'app.c').write_text(source_text)
+            config = json.loads(project.read_bytes())
+            config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()), message='Intel', signal='Value',
+                          active_cell=True,
+                          parameters=[{'token': 'CURVE', 'kind': 'curve',
+                                       'initial': {'x': [0, 1], 'values': [2, 3]}}],
+                          outputs=[{'token': 'FAST', 'name': 'App.Fast', 'kind': 'u32'},
+                                   {'token': 'COPY', 'name': 'App.Copy', 'kind': 'u32'},
+                                   {'token': 'SLOW', 'name': 'App.Slow', 'kind': 'f64'}],
+                          tasks=[{'id': 32, 'application': 0, 'period_ns': 15_000_000,
+                                  'execution_budget_ns': 200_000, 'inputs': ['OUTPUT'],
+                                  'outputs': ['FAST', 'COPY']},
+                                 {'id': 33, 'application': 0, 'period_ns': 60_000_000,
+                                  'execution_budget_ns': 200_000, 'inputs': ['OUTPUT'],
+                                  'outputs': ['SLOW']}],
+                          period_ns=40_000_000)
+            project.write_text(json.dumps(config))
+            bundle = build(project)
+
+            def fifo_reader(path):
+                os.mkfifo(path, 0o600)
+                return os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+
+            def read_all(fd):
+                data = bytearray()
+                while True:
+                    try:
+                        payload = os.read(fd, 65536)
+                    except BlockingIOError:
+                        return bytes(data)
+                    if not payload:
+                        return bytes(data)
+                    data.extend(payload)
+
+            with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                     bytes.fromhex('0204000000000000')) as host:
+                objects = {row['name']: row['object_id']
+                           for row in json.loads(host.bank.catalog.export())['objects']}
+                handles = {name: host.bank.catalog.handle(objects[name])
+                           for name in ('App.Output', 'App.Fast', 'App.Copy', 'App.Slow')}
+                fifo_a, fifo_b, fifo_c, fifo_d = (root / name for name in
+                    ('profile-a.fifo', 'profile-b1.fifo', 'profile-b2.fifo', 'profile-b-stall.fifo'))
+                fd_a, fd_b, fd_c, fd_d = (fifo_reader(path) for path in (fifo_a, fifo_b, fifo_c, fifo_d))
+                task, coherent = host.bank.capture_task_for((handles['App.Output'],))
+                host.bank.capture_start(task, fifo_a, coherent, host.service.active.identity, 8)
+                selected_b, contexts_b = host.bank.capture_group_for(
+                    (handles['App.Output'], handles['App.Fast'], handles['App.Slow']))
+                self.assertEqual({entry['task'] for entry in contexts_b}, {9, 32, 33})
+                host.bank.capture_group_start(1, fifo_b, 10_000_000, 0, 4096, 8,
+                                              selected_b, contexts_b)
+                host.bank.capture_group_revision(1, host.service.active.identity)
+                selected_c, contexts_c = host.bank.capture_group_for(
+                    (handles['App.Copy'], handles['App.Slow']))
+                host.bank.capture_group_start(2, fifo_c, 80_000_000, 5_000_000, 4096, 4,
+                                              selected_c, contexts_c)
+                host.bank.capture_group_revision(2, host.service.active.identity)
+                outcomes = {1: [], 2: []}
+                for _ in range(32):
+                    host.call('frame', {})
+                    for group in outcomes:
+                        outcomes[group].append(host.bank.capture_group_sample(group, host.tick))
+                    sleep(.001)
+                status_b = host.bank.capture_group_status(1)
+                status_c = host.bank.capture_group_status(2)
+                self.assertGreater(status_b['accepted'], 0, (status_b, outcomes[1], selected_b, contexts_b))
+                self.assertGreater(status_c['accepted'], 0)
+                expected_last = {host.bank.record_outputs[objects[name]]: host.last_observed[
+                    host.bank.record_outputs[objects[name]]]
+                                 for name in ('App.Output', 'App.Fast', 'App.Slow')}
+                self.assertLessEqual(status_b['high_water'], 8)
+                self.assertLessEqual(status_c['high_water'], 4)
+                self.assertNotEqual(status_b['pool_bytes'], status_c['pool_bytes'])
+                self.assertEqual(host.bank.capture_group_status(1, stop=True)['active'], False)
+                for _ in range(20):
+                    host.call('frame', {})
+                    outcomes[2].append(host.bank.capture_group_sample(2, host.tick))
+                    sleep(.001)
+                self.assertGreater(host.bank.capture_group_status(2)['accepted'], status_c['accepted'])
+                selected_d, contexts_d = host.bank.capture_group_for((handles['App.Output'],))
+                host.bank.capture_group_start(3, fifo_d, 1_000_000, 0, 4096, 2,
+                                              selected_d, contexts_d)
+                host.bank.capture_group_revision(3, host.service.active.identity)
+                for _ in range(100):
+                    host.call('frame', {})
+                    host.bank.capture_group_sample(3, host.tick)
+                    host.bank.capture_group_sample(2, host.tick)
+                stalled = host.bank.capture_group_status(3)
+                self.assertGreater(stalled['accepted'], 0)
+                self.assertGreater(stalled['lost'], 0)
+                self.assertLessEqual(stalled['high_water'], 2)
+                healthy = host.bank.capture_group_status(2)
+                self.assertGreater(healthy['accepted'], status_c['accepted'])
+                os.close(fd_d)
+                host.bank.capture_group_status(3, stop=True)
+                deadline = monotonic() + 1
+                while not host.bank.capture_group_status(3)['drained'] and monotonic() < deadline:
+                    sleep(.001)
+                failed = host.bank.capture_group_status(3)
+                self.assertTrue(failed['drained'])
+                self.assertTrue(failed['failed'])
+                self.assertGreater(failed['lost'], 0)
+                host.bank.capture_group_status(2, stop=True)
+                while not host.bank.capture_group_status(2)['drained'] and monotonic() < deadline:
+                    sleep(.001)
+                self.assertTrue(host.bank.capture_group_status(2)['drained'])
+                self.assertTrue(host.bank.capture_group_status(1)['drained'])
+                capture_a = host.bank.capture_status(task, stop=True)[0]
+                self.assertGreater(capture_a, 0)
+                sleep(.02)
+                raw_a, raw_b, raw_c = read_all(fd_a), read_all(fd_b), read_all(fd_c)
+                os.close(fd_a)
+                os.close(fd_b)
+                os.close(fd_c)
+
+                a_plan = compile_group(host.bank.catalog, (handles['App.Output'],), profile='A')
+                b_plan = compile_group(host.bank.catalog,
+                                       (handles['App.Output'], handles['App.Fast'], handles['App.Slow']))
+                c_plan = compile_group(host.bank.catalog, (handles['App.Copy'], handles['App.Slow']))
+                self.assertEqual(len(raw_a), capture_a * a_plan.record_bytes)
+                self.assertEqual(len(raw_b), status_b['accepted'] * b_plan.record_bytes)
+                self.assertEqual(len(raw_c), host.bank.capture_group_status(2)['accepted'] * c_plan.record_bytes)
+                contexts = {entry['id']: entry['task'] for entry in contexts_b}
+                b_rows = [raw_b[offset:offset + b_plan.record_bytes]
+                          for offset in range(0, len(raw_b), b_plan.record_bytes)]
+                self.assertTrue(b_rows)
+                seen_tasks, held = set(), False
+                for row in b_rows:
+                    offset = 16
+                    for handle in b_plan.handles:
+                        descriptor = host.bank.catalog.resolve(handle)
+                        width = 8 if descriptor['type']['kind'] == 'f64' else 4
+                        context, sequence, source_ns, dispatch_ns, commit, release, revision, lost, quality, local = \
+                            unpack_from('<IIQQQQIIBB', row, offset + width)
+                        self.assertIn(context, contexts)
+                        self.assertGreater(sequence, 0)
+                        self.assertGreater(source_ns, 0)
+                        self.assertGreater(dispatch_ns, 0)
+                        self.assertGreater(commit, 0)
+                        self.assertGreater(release, 0)
+                        self.assertEqual(revision, 1)
+                        self.assertEqual(lost, 0)
+                        self.assertEqual(quality, 1)
+                        seen_tasks.add(contexts[context])
+                        held |= bool(local)
+                        offset += width + 50
+                self.assertEqual(seen_tasks, {9, 32, 33})
+                self.assertTrue(held)
+                self.assertIn(0, outcomes[1])  # unavailable until every selected producer has first published
+                self.assertIn(1, outcomes[1])
+                last_row, offset = b_rows[-1], 16
+                for handle in b_plan.handles:
+                    descriptor = host.bank.catalog.resolve(handle)
+                    width = 8 if descriptor['type']['kind'] == 'f64' else 4
+                    slot = host.bank.record_outputs[descriptor['object_id']]
+                    expected = expected_last[slot]
+                    self.assertEqual(int.from_bytes(last_row[offset:offset + width], 'little'), expected.bits)
+                    context, sequence, source_ns = unpack_from('<IIQ', last_row, offset + width)
+                    self.assertEqual((contexts[context], sequence, source_ns),
+                                     (expected.task, expected.source_seq, expected.source_ns))
+                    offset += width + 50
+
     def test_native_publication_admission_is_per_producer(self):
         from engineering.sysadmin.project_process import ProjectProcess
 

@@ -20,13 +20,32 @@ public:
     // Admission ceiling for one statically configured capture group. Runtime
     // storage is allocated once by start(), never resized on publication.
     static constexpr unsigned max_channels = 32768;
-    struct Binding { std::uint16_t slot; std::uint8_t type, context; };
+    struct Binding { std::uint16_t slot; std::uint8_t type; std::uint32_t context; };
+    struct SourceContext {
+        std::uint32_t reference;
+        runtime::SourceIdentity source;
+        std::uint32_t generation;
+    };
+    enum class SampleResult { not_due, unavailable, accepted, lost };
 
     ~HostProfileB() { stop(); }
 
     bool start(const char* fifo, std::uint64_t interval, runtime::SourceIdentity source, runtime::SourceIdentity slow_source,
                std::uint32_t generation, std::span<const Binding> selection, unsigned fifo_bytes, bool coherent, unsigned block_count) {
+        const std::array<SourceContext, 2> contexts{{{1, source, generation}, {2, slow_source, generation}}};
+        return start(fifo, interval, contexts, selection, fifo_bytes, coherent, block_count);
+    }
+
+    bool start(const char* fifo, std::uint64_t interval, std::span<const SourceContext> contexts,
+               std::span<const Binding> selection, unsigned fifo_bytes, bool coherent, unsigned block_count) {
         if (fd_ >= 0 || selection.empty() || selection.size() > max_channels) return false;
+        if (contexts.empty() || contexts.size() > max_channels) return false;
+        for (std::size_t index = 0; index < contexts.size(); ++index) {
+            if (!contexts[index].reference || !contexts[index].generation) return false;
+            for (std::size_t previous = 0; previous < index; ++previous)
+                if (contexts[previous].reference == contexts[index].reference ||
+                    contexts[previous].source == contexts[index].source) return false;
+        }
         std::size_t row_bytes = coherent ? 60 : 16;
         for (auto item : selection) {
             if (!item.type || item.type > widths.size()) return false;
@@ -35,11 +54,15 @@ public:
         if ((!block_count && row_bytes > 4096) || block_count > 64 || row_bytes > 524288) return false;
         try {
             bindings_.assign(selection.begin(), selection.end());
+            contexts_.assign(contexts.begin(), contexts.end());
             snapshots_.assign(selection.size(), Snapshot{});
             selected_outputs_.assign(selection.size(), nullptr);
             slot_to_index_.assign(65536, -1);
             for (std::size_t i = 0; i < selection.size(); ++i) {
                 if (slot_to_index_[selection[i].slot] >= 0) return false;
+                if (std::none_of(contexts.begin(), contexts.end(), [&](const auto& context) {
+                        return context.reference == selection[i].context;
+                    })) return false;
                 slot_to_index_[selection[i].slot] = static_cast<std::int32_t>(i);
             }
             row_.resize(row_bytes);
@@ -55,17 +78,18 @@ public:
             stop();
             return false;
         }
+        active_ = true;
         pipe_bytes = ::fcntl(fd_, F_SETPIPE_SZ, fifo_bytes);
         if (pipe_bytes < 512 || pipe_bytes > static_cast<int>(fifo_bytes)) {
             stop();
             return false;
         }
-        source_ = source;
-        slow_source_ = slow_source;
         std::fill(snapshots_.begin(), snapshots_.end(), Snapshot{});
-        generation_ = generation;
+        coherent_source_ = contexts.front().source;
+        generation_ = contexts.front().generation;
         interval_ = interval;
         next_ = accepted = lost = 0;
+        transport_failed_ = false;
         revisions_ = 0;
         invalidated_ = false;
         block_high_water = 0;
@@ -96,10 +120,10 @@ public:
     // no latest-value polling can erase an intermediate release.
     bool capture_commit(std::span<const runtime::Output> values,
                         const runtime::CommitIdentity& id) noexcept {
-        if (fd_ < 0 || invalidated_ || !coherent_) return false;
+        if (fd_ < 0 || !active_ || invalidated_ || !coherent_) return false;
         // Other admitted producers share the receiver callback. They are not
         // this Profile A group's source and must not poison its lifecycle.
-        if (id.source != source_) return false;
+        if (id.source != coherent_source_) return false;
         if (id.generation != generation_) {
             ++lost;
             invalidated_ = true;
@@ -168,24 +192,32 @@ public:
 
     void observe(std::span<const runtime::Output> values, const runtime::CommitIdentity& id) noexcept {
         if (coherent_) { (void)capture_commit(values, id); return; }
-        if (fd_ < 0 || invalidated_) return;
-        const unsigned context = id.source == source_ ? 1 : id.source == slow_source_ ? 2 : 0;
-        if (!context || id.generation != generation_) {
+        if (fd_ < 0 || !active_ || invalidated_) return;
+        const auto context = std::find_if(contexts_.begin(), contexts_.end(), [&](const auto& candidate) {
+            return candidate.source == id.source;
+        });
+        // The runtime has one commit observer for unrelated producers. They
+        // are outside this group and must not affect its availability or loss.
+        if (context == contexts_.end()) return;
+        if (id.generation != context->generation) {
             ++lost;
             invalidated_ = true;
             return;
         }
         std::uint32_t reference = 0;
-        if (id.parameter_revision)
+        if (id.parameter_revision) {
             for (std::uint32_t i = 0; i < revisions_; ++i)
                 if (references_[i] == *id.parameter_revision) { reference = i + 1; break; }
+        }
         for (std::size_t i = 0; i < selected_; ++i) {
             const auto binding = bindings_[i];
-            if (binding.context != context) continue;
+            if (binding.context != context->reference) continue;
             const auto sample = std::find_if(values.begin(), values.end(), [&](const auto& output) {
                 return output.slot == binding.slot;
             });
-            if (sample == values.end() || sample->value.type != binding.type || sample->value.epoch != 0 ||
+            if (sample == values.end()) continue;
+            if (sample->value.type != binding.type || sample->value.epoch != 0 ||
+                sample->value.generation != id.generation || sample->value.quality > 127 ||
                 (id.parameter_revision && !reference)) {
                 snapshots_[i] = {};
                 ++lost;
@@ -195,13 +227,14 @@ public:
         }
     }
 
-    void sample(std::uint64_t time) noexcept {
-        if (fd_ < 0 || invalidated_ || time < next_) return;
+    SampleResult sample(std::uint64_t time) noexcept {
+        if (fd_ < 0 || !active_ || invalidated_) return SampleResult::lost;
+        if (time < next_) return SampleResult::not_due;
         for (std::size_t i = 0; i < selected_; ++i)
-            if (!snapshots_[i].valid) return;
+            if (!snapshots_[i].valid) return SampleResult::unavailable;
         const auto& first = snapshots_[0];
         if (coherent_) {
-            if (first.id.dispatch_ns != time) return;
+            if (first.id.dispatch_ns != time) return SampleResult::unavailable;
             for (std::size_t i = 1; i < selected_; ++i) {
                 const auto& current = snapshots_[i];
                 if (current.id.source != first.id.source || current.id.commit_sequence != first.id.commit_sequence ||
@@ -210,7 +243,7 @@ public:
                     current.value.source_ns != first.value.source_ns ||
                     current.value.source_seq != first.value.source_seq || current.revision != first.revision) {
                     ++lost;
-                    return;
+                    return SampleResult::lost;
                 }
             }
         }
@@ -256,21 +289,38 @@ public:
         const auto size = static_cast<std::size_t>(cursor - row_.data());
         const bool queued = blocks_ ? blocks_->submit(std::span(row_).first(size))
                                     : ::write(fd_, row_.data(), size) == static_cast<ssize_t>(size);
-        if (queued) ++accepted;
-        else ++lost;
+        if (queued) {
+            ++accepted;
+            return SampleResult::accepted;
+        }
+        ++lost;
+        return SampleResult::lost;
     }
 
-    void stop() noexcept {
+    void detach() noexcept {
+        active_ = false;
+        if (blocks_) blocks_->request_drain();
+    }
+
+    bool finish_if_ready() noexcept {
+        if (blocks_ && !blocks_->finish_if_ready()) return false;
         if (blocks_) {
-            blocks_->drain();
+            transport_failed_ = blocks_->failed();
             const auto undone = blocks_->abandoned();
             lost += undone;
-            accepted -= undone;
+            accepted -= std::min<std::uint64_t>(accepted, undone);
             block_high_water = blocks_->high_water;
             blocks_.reset();
         }
         if (fd_ >= 0) ::close(fd_);
         fd_ = -1;
+        return true;
+    }
+
+    void stop() noexcept {
+        detach();
+        if (blocks_) blocks_->drain();
+        (void)finish_if_ready();
     }
 
     int pending_bytes() const noexcept {
@@ -282,6 +332,7 @@ public:
     int pipe_bytes = 0;
     unsigned block_high_water = 0;
     std::size_t block_bytes = 0;
+    bool transport_failed() const noexcept { return transport_failed_ || (blocks_ && blocks_->failed()); }
     unsigned pool_peak() const noexcept { return blocks_ ? blocks_->high_water : block_high_water; }
 
 private:
@@ -296,15 +347,18 @@ private:
         std::uint32_t revision;
         bool valid;
     };
-    runtime::SourceIdentity source_{}, slow_source_{};
+    std::vector<SourceContext> contexts_;
+    runtime::SourceIdentity coherent_source_{};
+    std::uint32_t generation_ = 0;
     std::vector<Snapshot> snapshots_;
     std::vector<const runtime::Output*> selected_outputs_;
-    std::uint32_t generation_ = 0;
     std::vector<Binding> bindings_;
     std::vector<std::int32_t> slot_to_index_;
     std::vector<std::byte> row_;
     std::size_t selected_ = 0;
     bool coherent_ = false;
+    bool active_ = false;
+    bool transport_failed_ = false;
     std::array<runtime::ParameterRevision, 32> references_{};
     std::size_t revisions_ = 0;
 };

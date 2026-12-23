@@ -167,6 +167,8 @@ public:
                                if (app.capture) (void)app.capture->capture_commit(batch, identity);
 #if defined(__linux__)
                                if (app.publication) (void)app.publication->publish(batch, identity);
+                               for (auto* group : app.profile_b_groups)
+                                   if (group) group->observe(batch, identity);
 #endif
                                app.latest = identity;
                                app.published_count = batch.size();
@@ -197,11 +199,25 @@ public:
     std::unique_ptr<vclp::capture::HostProfileB> capture;
 #if defined(__linux__)
     vclp::capture::HostPublication* publication = nullptr;
+    std::array<vclp::capture::HostProfileB*, 4> profile_b_groups{};
 #endif
 };
 
 class ProjectRuntime {
 public:
+    struct ProfileBSelection {
+        std::uint16_t slot;
+        std::uint8_t type;
+        std::uint32_t context;
+        unsigned task;
+    };
+    struct ProfileBStatus {
+        bool active = false, failed = false, drained = false;
+        std::uint64_t accepted = 0, lost = 0;
+        unsigned high_water = 0;
+        std::size_t pool_bytes = 0;
+    };
+
     explicit ProjectRuntime(const SourceIdentity& identity, unsigned node = 0, std::uint64_t anchor = 0,
                             std::uint32_t deployment_generation = 0)
         : primary(store, identity, 2, project_bindings, project_parameters),
@@ -264,6 +280,7 @@ public:
     bool advance(std::uint64_t stamp) {
 #if defined(__linux__)
         reap_publication();
+        reap_profile_b_groups();
 #endif
         if (!node || !started || calibration_fault || stamp < time ||
             stamp - time != (advanced ? project_tick_ns : 0) ||
@@ -334,6 +351,87 @@ public:
         auto* app = find_task(task);
         return app && app->capture && app->capture->revision(revision);
     }
+
+#if defined(__linux__)
+    bool capture_group_start(unsigned group, const char* fifo, std::uint64_t interval,
+                             std::uint64_t phase, unsigned fifo_bytes, unsigned block_count,
+                             std::span<const ProfileBSelection> selection) {
+        if (group >= profile_b_groups.size() || !started || calibration_fault ||
+            !interval || phase >= interval || !block_count || block_count > 64 ||
+            selection.empty() || selection.size() > vclp::capture::HostProfileB::max_channels)
+            return false;
+        reap_profile_b_group(group);
+        if (profile_b_groups[group] || retired_profile_b_groups[group]) return false;
+
+        std::vector<vclp::capture::HostProfileB::Binding> bindings;
+        std::vector<vclp::capture::HostProfileB::SourceContext> contexts;
+        try {
+            bindings.reserve(selection.size());
+            contexts.reserve(selection.size());
+            for (const auto& item : selection) {
+                if (!item.context || !item.task || !item.type || item.type > 12) return false;
+                const auto* app = find_task(item.task);
+                if (!app || std::find(app->outputs.begin(), app->outputs.end(),
+                                      std::pair{item.slot, item.type}) == app->outputs.end()) return false;
+                auto found = std::find_if(contexts.begin(), contexts.end(), [&](const auto& context) {
+                    return context.reference == item.context || context.source == app->source;
+                });
+                if (found == contexts.end()) contexts.push_back({item.context, app->source, 1});
+                else if (found->reference != item.context || found->source != app->source) return false;
+                bindings.push_back({item.slot, item.type, item.context});
+            }
+        } catch (...) {
+            return false;
+        }
+
+        auto candidate = std::make_unique<vclp::capture::HostProfileB>();
+        if (!candidate->start(fifo, interval, contexts, bindings, fifo_bytes, false, block_count)) return false;
+        profile_b_groups[group] = candidate.get();
+        each_application([&](auto& app) { app.profile_b_groups[group] = candidate.get(); });
+        owned_profile_b_groups[group] = std::move(candidate);
+        profile_b_retired_status[group] = {};
+        return true;
+    }
+
+    bool capture_group_sample(unsigned group, std::uint64_t time,
+                              vclp::capture::HostProfileB::SampleResult& result) {
+        if (group >= profile_b_groups.size() || !profile_b_groups[group]) return false;
+        result = profile_b_groups[group]->sample(time);
+        return true;
+    }
+
+    bool capture_group_revision(unsigned group, const ParameterRevision& revision) {
+        return group < profile_b_groups.size() && profile_b_groups[group] &&
+               profile_b_groups[group]->revision(revision);
+    }
+
+    bool capture_group_stop(unsigned group) {
+        if (group >= profile_b_groups.size() || !profile_b_groups[group]) return false;
+        profile_b_retired_status[group] = profile_b_status(*profile_b_groups[group], false);
+        each_application([&](auto& app) {
+            if (app.profile_b_groups[group] == profile_b_groups[group]) app.profile_b_groups[group] = nullptr;
+        });
+        profile_b_groups[group]->detach();
+        retired_profile_b_groups[group] = std::move(owned_profile_b_groups[group]);
+        profile_b_groups[group] = nullptr;
+        return true;
+    }
+
+    bool capture_group_status(unsigned group, ProfileBStatus& status) {
+        if (group >= profile_b_groups.size()) return false;
+        reap_profile_b_group(group);
+        if (profile_b_groups[group]) {
+            status = profile_b_status(*profile_b_groups[group], true);
+            return true;
+        }
+        if (retired_profile_b_groups[group]) {
+            status = profile_b_status(*retired_profile_b_groups[group], false);
+            return true;
+        }
+        status = profile_b_retired_status[group];
+        return status.accepted || status.lost || status.pool_bytes;
+    }
+#endif
 
     bool capture_stats(unsigned task, std::uint64_t& accepted, std::uint64_t& lost,
                        unsigned& high_water, std::size_t& pool_bytes) const {
@@ -715,6 +813,8 @@ public:
     bool stop() {
 #if defined(__linux__)
         publication_stop();
+        for (unsigned group = 0; group < profile_b_groups.size(); ++group)
+            if (profile_b_groups[group]) capture_group_stop(group);
 #endif
         bool stopped = true;
         while (aux_started) {
@@ -726,6 +826,24 @@ public:
 
 private:
 #if defined(__linux__)
+    static ProfileBStatus profile_b_status(const vclp::capture::HostProfileB& capture, bool active) {
+        return {active, capture.transport_failed(), false, capture.accepted, capture.lost,
+                capture.pool_peak(), capture.block_bytes};
+    }
+
+    void reap_profile_b_group(unsigned group) {
+        if (group >= retired_profile_b_groups.size() || !retired_profile_b_groups[group] ||
+            !retired_profile_b_groups[group]->finish_if_ready()) return;
+        profile_b_retired_status[group] = profile_b_status(*retired_profile_b_groups[group], false);
+        profile_b_retired_status[group].drained = true;
+        retired_profile_b_groups[group].reset();
+    }
+
+    void reap_profile_b_groups() {
+        for (unsigned group = 0; group < retired_profile_b_groups.size(); ++group)
+            reap_profile_b_group(group);
+    }
+
     void reap_publication() {
         if (!retired_publication || !retired_publication->finish_if_ready()) return;
         last_publication_status = retired_publication->status();
@@ -893,6 +1011,10 @@ private:
     vclp::capture::HostRawCan raw_capture;
     std::unique_ptr<vclp::capture::HostPublication> retired_publication;
     vclp::capture::HostPublication::Status last_publication_status{};
+    std::array<vclp::capture::HostProfileB*, 4> profile_b_groups{};
+    std::array<std::unique_ptr<vclp::capture::HostProfileB>, 4> owned_profile_b_groups{};
+    std::array<std::unique_ptr<vclp::capture::HostProfileB>, 4> retired_profile_b_groups{};
+    std::array<ProfileBStatus, 4> profile_b_retired_status{};
     bool raw_capture_active = false;
 #endif
     std::array<std::uint64_t, 4> rx_last_ns{};
@@ -1101,6 +1223,67 @@ int serve(ProjectRuntime& project, bool deferred) {
             const bool valid = static_cast<bool>(request >> task >> digest) && !(request >> extra) &&
                                hex_bytes(digest, revision) && project.capture_revision(task, revision);
             std::puts(valid ? "capture 1" : "capture rejected");
+#if defined(__linux__)
+        } else if (command == "capture-group-start") {
+            unsigned group, fifo_bytes, block_count, count;
+            std::uint64_t interval, phase;
+            std::string hex;
+            std::vector<ProjectRuntime::ProfileBSelection> selection;
+            bool valid = static_cast<bool>(request >> group >> hex >> interval >> phase >> fifo_bytes >> block_count >> count) &&
+                         group < 4 && hex.size() <= 8192 && count > 0 &&
+                         count <= vclp::capture::HostProfileB::max_channels;
+            if (valid) selection.reserve(count);
+            unsigned slot, type, task;
+            std::uint32_t context;
+            for (unsigned index = 0; index < count && valid; ++index) {
+                valid = static_cast<bool>(request >> slot >> type >> task >> context) &&
+                        slot <= UINT16_MAX && type <= UINT8_MAX;
+                if (valid) selection.push_back({static_cast<std::uint16_t>(slot),
+                                                static_cast<std::uint8_t>(type), context, task});
+            }
+            valid = valid && !(request >> extra);
+            std::string path(hex.size() / 2, '\0');
+            valid = valid && hex.size() % 2 == 0 &&
+                    hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
+                    path.find('\0') == std::string::npos;
+            const bool ok = valid && fifo_bytes >= 4096 && fifo_bytes <= 65536 &&
+                            block_count > 0 && block_count <= 64 &&
+                            project.capture_group_start(group, path.c_str(), interval, phase,
+                                                        fifo_bytes, block_count, selection);
+            std::puts(ok ? "capture-group 1" : "capture-group rejected");
+        } else if (command == "capture-group-sample") {
+            unsigned group;
+            std::uint64_t time;
+            vclp::capture::HostProfileB::SampleResult result{};
+            const bool valid = static_cast<bool>(request >> group >> time) && !(request >> extra) &&
+                               project.capture_group_sample(group, time, result);
+            if (!valid) std::puts("capture-group rejected");
+            else if (result == vclp::capture::HostProfileB::SampleResult::accepted)
+                std::puts("sampled 1");
+            else if (result == vclp::capture::HostProfileB::SampleResult::lost)
+                std::puts("sampled 2");
+            else std::puts("sampled 0");
+        } else if (command == "capture-group-status" || command == "capture-group-stop") {
+            unsigned group;
+            ProjectRuntime::ProfileBStatus status{};
+            bool valid = static_cast<bool>(request >> group) && !(request >> extra) && group < 4;
+            if (valid && command == "capture-group-stop")
+                valid = project.capture_group_stop(group);
+            valid = valid && project.capture_group_status(group, status);
+            if (!valid) std::puts("capture-group rejected");
+            else std::printf("capture-group %u %u %u %llu %llu %u %zu\n", status.active, status.failed,
+                             status.drained,
+                             static_cast<unsigned long long>(status.accepted),
+                             static_cast<unsigned long long>(status.lost), status.high_water,
+                             status.pool_bytes);
+        } else if (command == "capture-group-revision") {
+            unsigned group;
+            std::string digest;
+            ParameterRevision revision{};
+            const bool valid = static_cast<bool>(request >> group >> digest) && !(request >> extra) &&
+                               hex_bytes(digest, revision) && project.capture_group_revision(group, revision);
+            std::puts(valid ? "capture-group 1" : "capture-group rejected");
+#endif
         } else {
             std::puts("invalid request");
         }
