@@ -164,8 +164,7 @@ class NativeSession:
                     # A child group's own immutable start anchor is not a
                     # second CAL-D stream. Later history is resolved through
                     # the verified parent segment plan and event artifacts.
-                    self.events = [{"time_ns": now,
-                                    "record_v1": self.encoder.checkpoint(now, active.identity).encode().hex()}]
+                    self.events = [self._checkpoint_event(now, active.identity)]
                     self._persist_context()
             except BaseException:
                 if opened:
@@ -273,7 +272,6 @@ class NativeSession:
         if self.parent_session_id:
             plan["parent_calibration_history"] = {
                 "recording_session_id": self.parent_session_id,
-                "segment": "segment_000000.mf4",
                 "event_start_index": self.parent_event_start_index,
                 "event_end_index": self.parent_event_end_index,
             }
@@ -292,6 +290,11 @@ class NativeSession:
         else:
             self.events.extend(batch)
         self._persist_context()
+
+    def _checkpoint_event(self, time_ns, revision):
+        """Use CalibrationEvents' typed timestamp/event serialization pair."""
+        effective_ns, event = self.encoder.checkpoint(time_ns, revision)
+        return {"time_ns": effective_ns, "record_v1": event.encode().hex()}
 
     def reserve_activation(self, dataset=None):
         if dataset is not None:

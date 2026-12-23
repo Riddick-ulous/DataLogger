@@ -11,10 +11,22 @@ from uuid import UUID
 from services.calibration.journal import CalibrationEvents
 from services.mdf.native_calibration import resolve_calibration
 from services.mdf.native_segments import NativeSegments
+from services.mdf.session_probe import publish_manifest
 from services.mdf.native_session import NativeSession
+from core.datasets.revision import checkpoints_from_events
 
 
 class NativeCalibrationHistory(unittest.TestCase):
+    def test_child_start_anchor_uses_native_session_checkpoint_path(self):
+        revision = hashlib.sha256(b"active dataset").hexdigest()
+        session = object.__new__(NativeSession)
+        session.encoder = CalibrationEvents(UUID(int=1), UUID(int=2), UUID(int=3),
+                                            generation=1, domain=1, node=1, core=0)
+        row = session._checkpoint_event(42, revision)
+        self.assertEqual(row["time_ns"], 42)
+        self.assertEqual(checkpoints_from_events((bytes.fromhex(row["record_v1"]),)),
+                         ((42, revision),))
+
     def test_revision_admission_is_preflight_only(self):
         raw = b"canonical dataset bytes"
         identity = hashlib.sha256(raw).hexdigest()
@@ -61,7 +73,7 @@ class NativeCalibrationHistory(unittest.TestCase):
             parent.reserve_activation(candidate)
         self.assertEqual(parent.references, {})
 
-    def test_child_history_uses_verified_parent_segment_plan(self):
+    def test_child_history_uses_final_manifest_bound_parent_plan(self):
         catalog_hash = "a" * 64
         parent_id = "parent-session"
         initial = hashlib.sha256(b"dataset-a").hexdigest()
@@ -88,46 +100,63 @@ class NativeCalibrationHistory(unittest.TestCase):
                       "recording_session_id": "child-session",
                       "parent_recording_session_id": parent_id,
                       "parent_calibration_history": {"recording_session_id": parent_id,
-                          "segment": "segment_000000.mf4", "event_start_index": 1,
+                          "event_start_index": 1,
                           "event_end_index": 2}}
         catalog = SimpleNamespace(sha256=catalog_hash)
+        def load_dataset(_catalog, payload, expected):
+            if hashlib.sha256(payload).hexdigest() != expected:
+                raise ValueError("dataset checksum mismatch")
+            return SimpleNamespace(identity=expected)
+
         with TemporaryDirectory() as directory:
-            root = Path(directory) / "parent"
-            group = root / "group-1"
-            root.mkdir()
-            group.mkdir()
-            for identity in revisions:
-                (root / f"dataset-{identity}.json").write_bytes(artifacts[identity])
-                (group / f"dataset-{identity}.json").write_bytes(artifacts[identity])
-            (root / "capture-plan.json").write_text(json.dumps(parent_plan))
-            parent_segment = root / "pending.mf4"
-            parent_segment.write_bytes(b"parent segment")
-            parent_segments = NativeSegments(root)
-            parent_segments.publish(0, parent_segment,
-                                    segment_plan=json.dumps(parent_plan, sort_keys=True).encode())
-            (group / "capture-plan.json").write_text(json.dumps(child_plan))
-            child_segment = group / "pending.mf4"
-            child_segment.write_bytes(b"child segment")
-            NativeSegments(group).publish(0, child_segment,
-                                          segment_plan=json.dumps(child_plan, sort_keys=True).encode())
+            for layout in ("segmented", "unsegmented"):
+                root = Path(directory) / layout / "parent"
+                group = root / "group-1"
+                group.mkdir(parents=True)
+                for identity in revisions:
+                    (root / f"dataset-{identity}.json").write_bytes(artifacts[identity])
+                    (group / f"dataset-{identity}.json").write_bytes(artifacts[identity])
+                final_raw = json.dumps(parent_plan, sort_keys=True).encode()
+                (root / "capture-plan.json").write_bytes(final_raw)
+                parent_segments = NativeSegments(root)
+                if layout == "segmented":
+                    early = dict(parent_plan, calibration_events=parent_events[:1],
+                                 calibration_event_count=1)
+                    (root / "early.json").write_bytes(json.dumps(early, sort_keys=True).encode())
+                    first = root / "first.mf4"
+                    first.write_bytes(b"parent segment before later activation")
+                    parent_segments.publish(0, first,
+                                            segment_plan=json.dumps(early, sort_keys=True).encode())
+                    later = root / "later.mf4"
+                    later.write_bytes(b"parent segment after later activation")
+                    parent_segments.publish(1, later,
+                                            segment_plan=json.dumps(parent_plan, sort_keys=True).encode())
+                    parent_manifest = json.loads((root / "manifest.json").read_bytes())
+                    parent_manifest["plan_sha256"] = hashlib.sha256(final_raw).hexdigest()
+                    publish_manifest(root, parent_manifest)
+                else:
+                    only = root / "only.mf4"
+                    only.write_bytes(b"unsegmented parent recording")
+                    parent_segments.publish(0, only, plan_sha256=hashlib.sha256(final_raw).hexdigest(),
+                                            segment_plan=final_raw)
 
-            def load_dataset(_catalog, payload, expected):
-                if hashlib.sha256(payload).hexdigest() != expected:
-                    raise ValueError("dataset checksum mismatch")
-                return SimpleNamespace(identity=expected)
-
-            with patch("services.mdf.native_calibration.Dataset.load", side_effect=load_dataset):
-                _, checkpoints = resolve_calibration(group, "segment_000000.mf4", catalog)
-                self.assertEqual(checkpoints, ((3, initial), (5, changed)))
-                parent_plan_path = root / "segment_000000.plan.json"
-                original = parent_plan_path.read_bytes()
-                parent_plan_path.write_bytes(original + b" ")
-                with self.assertRaises(ValueError):
-                    resolve_calibration(group, "segment_000000.mf4", catalog)
-                parent_plan_path.write_bytes(original)
-                (group / f"dataset-{changed}.json").write_bytes(b"corrupt")
-                with self.assertRaisesRegex(ValueError, "dataset checksum"):
-                    resolve_calibration(group, "segment_000000.mf4", catalog)
+                (group / "capture-plan.json").write_text(json.dumps(child_plan))
+                child_segment = group / "pending.mf4"
+                child_segment.write_bytes(b"child segment")
+                NativeSegments(group).publish(0, child_segment,
+                                              segment_plan=json.dumps(child_plan, sort_keys=True).encode())
+                with patch("services.mdf.native_calibration.Dataset.load", side_effect=load_dataset):
+                    _, checkpoints = resolve_calibration(group, "segment_000000.mf4", catalog)
+                    self.assertEqual(checkpoints, ((3, initial), (5, changed)))
+                    plan_path = root / "capture-plan.json"
+                    original = plan_path.read_bytes()
+                    plan_path.write_bytes(original + b" ")
+                    with self.assertRaises(ValueError):
+                        resolve_calibration(group, "segment_000000.mf4", catalog)
+                    plan_path.write_bytes(original)
+                    (group / f"dataset-{changed}.json").write_bytes(b"corrupt")
+                    with self.assertRaisesRegex(ValueError, "dataset checksum"):
+                        resolve_calibration(group, "segment_000000.mf4", catalog)
 
 
 if __name__ == "__main__":
