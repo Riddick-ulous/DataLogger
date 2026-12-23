@@ -7,8 +7,14 @@
 #include <atomic>
 #include <chrono>
 #include <cstring>
+#include <limits>
 #include <poll.h>
+#if defined(__linux__)
+#include <pthread.h>
+#include <signal.h>
+#endif
 #include <span>
+#include <stdexcept>
 #include <thread>
 #include <vector>
 #include <unistd.h>
@@ -19,6 +25,9 @@ public:
     ~HostRecordBlocks() { drain(); }
 
     void start(int fd, std::size_t width, unsigned depth) {
+        if (fd < 0 || !width || depth == 0 ||
+            width > std::numeric_limits<std::size_t>::max() / depth)
+            throw std::invalid_argument("invalid HostRecordBlocks capacity");
         width_ = width;
         depth_ = depth;
         storage_.resize(width * depth);
@@ -45,6 +54,14 @@ public:
         return head_.load(std::memory_order_acquire) - tail_.load(std::memory_order_acquire);
     }
 
+    bool failed() const noexcept { return failed_.load(std::memory_order_acquire); }
+    unsigned depth() const noexcept { return depth_; }
+    std::size_t capacity_bytes() const noexcept { return storage_.size(); }
+    unsigned occupancy() const noexcept {
+        return static_cast<unsigned>(head_.load(std::memory_order_acquire) -
+                                     tail_.load(std::memory_order_acquire));
+    }
+
     unsigned high_water = 0;
 
 private:
@@ -54,6 +71,15 @@ private:
 
     void consume(int fd) noexcept {
         using Clock = std::chrono::steady_clock;
+#if defined(__linux__)
+        sigset_t blocked;
+        sigemptyset(&blocked);
+        sigaddset(&blocked, SIGPIPE);
+        if (::pthread_sigmask(SIG_BLOCK, &blocked, nullptr) != 0) {
+            failed_.store(true, std::memory_order_release);
+            return;
+        }
+#endif
         auto deadline = Clock::time_point::max();
         std::uint64_t tail = 0;
         std::size_t offset = 0;

@@ -3,6 +3,7 @@
 #include "core/runtime/store_receiver.hpp"
 #include "core/scheduler/host.hpp"
 #include "services/capture/host_profile_b.hpp"
+#include "services/capture/host_publication.hpp"
 #include "services/capture/host_raw_can.hpp"
 
 struct ProjectAppSpec {
@@ -164,6 +165,9 @@ public:
                            if (status != VCLP_OK) return status;
                            const auto received = app.receiver.receive_commit([&](auto batch, const CommitIdentity& identity) noexcept {
                                if (app.capture) (void)app.capture->capture_commit(batch, identity);
+#if defined(__linux__)
+                               if (app.publication) (void)app.publication->publish(batch, identity);
+#endif
                                app.latest = identity;
                                app.published_count = batch.size();
                                for (std::size_t i = 0; i < batch.size(); ++i)
@@ -191,6 +195,9 @@ public:
     std::optional<CommitIdentity> latest;
     std::vector<std::pair<std::uint16_t, std::uint8_t>> outputs;
     std::unique_ptr<vclp::capture::HostProfileB> capture;
+#if defined(__linux__)
+    vclp::capture::HostPublication* publication = nullptr;
+#endif
 };
 
 class ProjectRuntime {
@@ -213,6 +220,45 @@ public:
     std::uint32_t deployment_generation_value() const { return deployment_generation; }
     const auto& rx_counts_value() const { return rx_counts; }
 #if defined(__linux__)
+    bool publication_start(const char* fifo,
+                           std::span<const vclp::capture::HostPublication::Selection> selection,
+                           unsigned depth) {
+        if (!started || publication) return false;
+        for (const auto& item : selection) {
+            bool found = false;
+            each_application([&](const auto& app) {
+                found |= std::find(app.outputs.begin(), app.outputs.end(),
+                                   std::pair{item.slot, item.type}) != app.outputs.end();
+            });
+            if (!found) return false;
+        }
+        auto candidate = std::make_unique<vclp::capture::HostPublication>();
+        if (!candidate->start(fifo, selection, depth)) return false;
+        publication = std::move(candidate);
+        each_application([&](auto& app) { app.publication = publication.get(); });
+        return true;
+    }
+    bool publication_select(std::span<const vclp::capture::HostPublication::Selection> selection) {
+        if (!publication || !started) return false;
+        for (const auto& item : selection) {
+            bool found = false;
+            each_application([&](const auto& app) {
+                found |= std::find(app.outputs.begin(), app.outputs.end(),
+                                   std::pair{item.slot, item.type}) != app.outputs.end();
+            });
+            if (!found) return false;
+        }
+        return publication->replace_selection(selection);
+    }
+    vclp::capture::HostPublication::Status publication_status() const {
+        return publication ? publication->status() : vclp::capture::HostPublication::Status{};
+    }
+    void publication_stop() {
+        if (!publication) return;
+        each_application([&](auto& app) { app.publication = nullptr; });
+        publication->stop();
+        publication.reset();
+    }
     bool raw_start(const char* fifo) {
         if (raw_capture_active || !raw_capture.start(fifo)) return false;
         raw_capture_active = true;
@@ -506,6 +552,14 @@ public:
         return true;
     }
 
+    bool tick(std::string_view payload, unsigned bus, unsigned id, unsigned flags) {
+        if (node || !started || calibration_fault) return false;
+        const auto next = time + (!time ? project_period_ns : project_tick_ns);
+        if (payload != "-" && !ingest(payload, bus, id, flags, next, false)) return false;
+        time = next;
+        return dispatch();
+    }
+
     bool run_paced(std::uint64_t duration, std::uint64_t& releases,
                    std::uint64_t& late, std::uint64_t& max_late_ns,
                    std::uint64_t& elapsed_ns, std::uint64_t& failed_at,
@@ -667,6 +721,9 @@ public:
     }
 
     bool stop() {
+#if defined(__linux__)
+        publication_stop();
+#endif
         bool stopped = true;
         while (aux_started) {
             const auto& app = applications[--aux_started];
@@ -676,6 +733,16 @@ public:
     }
 
 private:
+    template<class Function> void each_application(Function&& function) {
+        if (local(project_core)) function(primary);
+        for (auto& app : applications) if (app) function(*app);
+        for (auto& task : tasks) function(*task);
+    }
+    template<class Function> void each_application(Function&& function) const {
+        if (local(project_core)) function(primary);
+        for (const auto& app : applications) if (app) function(*app);
+        for (const auto& task : tasks) function(*task);
+    }
     ScheduledApplication* find_task(unsigned task) {
         if (!started) return nullptr;
         if (primary.source.task == task) return &primary;
@@ -798,6 +865,7 @@ private:
     std::uint32_t sequence = 0;
     std::array<std::uint64_t, 4> rx_counts{};
 #if defined(__linux__)
+    std::unique_ptr<vclp::capture::HostPublication> publication;
     vclp::capture::HostRawCan raw_capture;
     bool raw_capture_active = false;
 #endif
@@ -854,6 +922,10 @@ int serve(ProjectRuntime& project, bool deferred) {
         } else if (command == "sample" && request >> bus >> id >> flags >> base && !(request >> extra)) {
             if (bus >= 4 || (flags & ~13U) || id > ((flags & 1) ? 0x1fffffffU : 0x7ffU) ||
                 !project.frame(base, true, true, bus, id, flags)) std::puts("frame rejected");
+        } else if (command == "tick" && request >> bus >> id >> flags >> base && !(request >> extra)) {
+            const bool valid = bus < 4 && !(flags & ~13U) &&
+                id <= ((flags & 1) ? 0x1fffffffU : 0x7ffU);
+            std::puts(valid && project.tick(base, bus, id, flags) ? "tick 0" : "tick rejected");
         } else if (command == "core-counters" && !(request >> extra)) {
             std::printf("core ");
             for (const auto byte : project.source_boot()) std::printf("%02x", unsigned(byte));
@@ -918,6 +990,45 @@ int serve(ProjectRuntime& project, bool deferred) {
             project.show_lookups();
         } else if (command == "revision" && !(request >> extra)) {
             project.show_revision();
+#if defined(__linux__)
+        } else if (command == "publication-start" || command == "publication-select") {
+            unsigned depth = 0, count = 0;
+            std::string hex;
+            bool valid = true;
+            if (command == "publication-start")
+                valid = static_cast<bool>(request >> hex >> depth >> count) && hex.size() <= 8192;
+            else
+                valid = static_cast<bool>(request >> count);
+            valid = valid && count > 0 && count <= vclp::capture::HostPublication::max_selected_slots;
+            std::vector<vclp::capture::HostPublication::Selection> selection;
+            if (valid) selection.reserve(count);
+            unsigned slot = 0, type = 0;
+            for (unsigned index = 0; index < count && valid; ++index) {
+                valid = static_cast<bool>(request >> slot >> type) && slot <= UINT16_MAX && type <= UINT8_MAX;
+                if (valid) selection.push_back({static_cast<std::uint16_t>(slot), static_cast<std::uint8_t>(type)});
+            }
+            valid = valid && !(request >> extra);
+            std::string path;
+            if (valid && command == "publication-start") {
+                path.resize(hex.size() / 2);
+                valid = hex.size() % 2 == 0 &&
+                    hex_bytes(hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
+                    path.find('\0') == std::string::npos;
+            }
+            const bool ok = valid && (command == "publication-start"
+                ? depth > 0 && depth <= 64 && project.publication_start(path.c_str(), selection, depth)
+                : project.publication_select(selection));
+            std::puts(ok ? "publication 1" : "publication rejected");
+        } else if (command == "publication-status" && !(request >> extra)) {
+            const auto status = project.publication_status();
+            std::printf("publication %u %u %llu %llu %u %u %u %zu\n", status.active, status.failed,
+                        static_cast<unsigned long long>(status.accepted),
+                        static_cast<unsigned long long>(status.lost), status.occupancy,
+                        status.depth, status.high_water, status.capacity_bytes);
+        } else if (command == "publication-stop" && !(request >> extra)) {
+            project.publication_stop();
+            std::puts("publication 1");
+#endif
         } else if (command == "capture-start") {
             unsigned task, depth, count;
             std::string hex, digest;
