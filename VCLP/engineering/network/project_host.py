@@ -62,6 +62,8 @@ class LocalProjectHost(HostClient):
         self.native_publication_receiver = None
         self.native_publication_directory = None
         self.native_publication_fault = None
+        self.native_publication_cycle_budget = 8
+        self.native_publication_estimated_blocks = 0
 
     def sync_native_publications(self):
         if not self.native_publication_supported:
@@ -86,6 +88,9 @@ class LocalProjectHost(HostClient):
             self.native_publication_slots.clear()
             return
         bindings = self.process.publication_bindings(selected)
+        periods = {binding.task: self.process.task_period_ns(binding.task) for binding in bindings.values()}
+        estimated = sum((25_000_000 + period - 1) // period for period in periods.values())
+        cycle_budget = min(64, max(1, estimated))
         receiver = self.native_publication_receiver
         if receiver is None:
             directory = TemporaryDirectory(prefix='vclp-publications-')
@@ -93,7 +98,7 @@ class LocalProjectHost(HostClient):
             candidate = NativePublicationReceiver.create(
                 path, boot=bytes.fromhex(self.boot), bindings=bindings,
                 source_bindings=self.process.publication_source_bindings(),
-                max_blocks_per_cycle=8).open()
+                max_blocks_per_cycle=cycle_budget).open()
             try:
                 self.process.publication_start(candidate)
             except BaseException:
@@ -110,6 +115,11 @@ class LocalProjectHost(HostClient):
             except BaseException:
                 receiver.replace_bindings(previous)
                 raise
+            receiver.max_blocks_per_cycle = cycle_budget
+        else:
+            receiver.max_blocks_per_cycle = cycle_budget
+        self.native_publication_cycle_budget = cycle_budget
+        self.native_publication_estimated_blocks = estimated
         self.native_publication_slots = set(selected)
         self.native_publication_fault = None
 
@@ -146,6 +156,8 @@ class LocalProjectHost(HostClient):
         receiver = self.native_publication_receiver
         publication['receiver_malformed'] = 0 if receiver is None else receiver.malformed
         publication['receiver_transport_lost'] = 0 if receiver is None else receiver.transport_lost
+        publication['receiver_cycle_budget'] = self.native_publication_cycle_budget
+        publication['estimated_blocks_per_25ms'] = self.native_publication_estimated_blocks
         publication['failure'] = self.native_publication_fault
         return {'authored_publication': publication}
 
@@ -277,6 +289,8 @@ class LocalProjectHost(HostClient):
             self.native_publication_receiver = None
             self.native_publication_directory.cleanup()
             self.native_publication_directory = None
+            self.native_publication_cycle_budget = 8
+            self.native_publication_estimated_blocks = 0
         self.native_publication_slots.clear()
 
     def apply_calibration_boundary(self, eng, tx, now, *, reconcile=False):

@@ -161,7 +161,10 @@ class HostService:
                 process = getattr(self.host, "process", None)
                 if (project_interval is not None or process is not None and process.autonomous_mode) and self.host.writer:
                     self.host.writer.fail_input(error)
-            await asyncio.sleep(interval)
+            if process is not None and process.autonomous_mode:
+                await self._wait_for_publication_or_interval(interval)
+            else:
+                await asyncio.sleep(interval)
 
     async def client(self, reader, writer):
         if self.clients >= 8:
@@ -265,6 +268,26 @@ class HostService:
         updater = getattr(self.host, 'sync_native_publications', None)
         if updater is not None:
             updater()
+
+    async def _wait_for_publication_or_interval(self, interval):
+        receiver = getattr(self.host, 'native_publication_receiver', None)
+        if receiver is None or receiver.fd < 0:
+            await asyncio.sleep(interval)
+            return
+        loop = asyncio.get_running_loop()
+        ready = asyncio.Event()
+        try:
+            loop.add_reader(receiver.fd, ready.set)
+        except (NotImplementedError, OSError, ValueError):
+            await asyncio.sleep(interval)
+            return
+        try:
+            try:
+                await asyncio.wait_for(ready.wait(), timeout=interval)
+            except TimeoutError:
+                pass
+        finally:
+            loop.remove_reader(receiver.fd)
 
     def dispatch(self, session, token, command, request):
         host = self.host

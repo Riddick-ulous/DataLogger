@@ -256,6 +256,13 @@ class ProjectBuilder(unittest.TestCase):
                         finally:
                             os.close(restarted_reader)
                         from engineering.network.host import HostService
+                        route = host.measurement_ids[objects['App.Output']]
+                        measurement_token = host.acquisition.open(
+                            'autonomous-measurement', expires_ns=host.tick + 1_000_000_000,
+                            now_ns=host.tick)
+                        host.acquisition.subscribe(measurement_token, route, interval_ns=0, depth=64)
+                        host.sync_native_publications()
+                        self.assertGreaterEqual(host.native_publication_receiver.max_blocks_per_cycle, 13)
                         service = HostService(host, Path(folder) / 'service', {'operator': 'test-key'})
                         acquisitions = []
                         acquire = host.acquire
@@ -282,6 +289,12 @@ class ProjectBuilder(unittest.TestCase):
                         self.assertEqual(len(acquisitions), service.frames)
                         self.assertTrue(all(now == owner_time for now, owner_time in acquisitions))
                         self.assertFalse(forbidden.intersection(control_commands))
+                        measurements, measurement_drops = host.acquisition.drain(
+                            measurement_token, route, now_ns=host.tick)
+                        self.assertTrue(measurements)
+                        self.assertEqual(measurement_drops, 0)
+                        host.acquisition.close(measurement_token)
+                        host.sync_native_publications()
                         self.assertIsNone(service.fault)
                         final_status = runtime.autonomous_status()
                         self.autonomous_metrics = {
