@@ -51,6 +51,7 @@ class NativeSession:
         self.authored_group = False
         self.authored_bindings = None
         self.authored_contexts = ()
+        self.authored_conditions = ()
         owner = None
         if authored_task is not None:
             actual_task, self.authored_bindings = bank.capture_task_for(handles)
@@ -63,7 +64,12 @@ class NativeSession:
                 raise ValueError("authored Capture owner boot changed during admission")
             owner_generation = owner["generation"]
         elif profile == "B" and hasattr(bank, "capture_group_for") and (periodic or self.logging_selections is not None):
-            self.authored_bindings, self.authored_contexts = bank.capture_group_for(handles)
+            if self.logging_selections is not None:
+                self.authored_bindings, self.authored_contexts, self.authored_conditions = \
+                    bank.capture_logging_group_for(handles, self.logging_selections)
+            else:
+                raw_bindings, self.authored_contexts = bank.capture_group_for(handles)
+                self.authored_bindings = tuple((*binding, 0xFFFFFFFF) for binding in raw_bindings)
             if bank.revision() != active.identity:
                 raise ValueError("authored native Dataset changed during recording admission")
             owner = bank.core_counters()
@@ -169,7 +175,7 @@ class NativeSession:
                         "capture_phase_ns": self.next_sample_ns if periodic else None}
         if self.authored_group:
             objects_by_context = {entry["id"]: [] for entry in self.authored_contexts}
-            for handle, (_, _, _, context_id) in zip(handles, self.authored_bindings, strict=True):
+            for handle, (_, _, _, context_id, _) in zip(handles, self.authored_bindings, strict=True):
                 objects_by_context[context_id].append(bank.catalog.resolve(handle)["object_id"])
             self.contexts = [dict(context, recording_session_id=str(self.session_id),
                                   parent_recording_session_id=self.parent_session_id,
@@ -222,7 +228,8 @@ class NativeSession:
                     elif self.authored_group:
                         bank.capture_group_start(group, fifo, interval, phase_ns, fifo_bytes,
                                                  block_count or 32, self.authored_bindings,
-                                                 self.authored_contexts, self.logging_selections)
+                                                 self.authored_contexts, self.logging_selections,
+                                                 self.authored_conditions)
                         opened = True
                         self.add_dataset(active)
                     else:

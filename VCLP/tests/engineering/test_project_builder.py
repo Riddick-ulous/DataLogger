@@ -149,8 +149,14 @@ class ProjectBuilder(unittest.TestCase):
                     periodic_reader = os.open(periodic, os.O_RDONLY | os.O_NONBLOCK)
                     try:
                         runtime.capture_group_start(0, periodic, 500_000, 0, 4096, 8,
-                                                    group_selected, contexts)
+                                                    group_selected, contexts,
+                                                    burst_interval_ns=250_000,
+                                                    burst_duration_ns=50_000_000)
                         runtime.capture_group_revision(0, dataset.identity)
+                        self.assertTrue(runtime.capture_group_burst(0))
+                        self.assertEqual(runtime.capture_group_status(0)['interval_ns'], 250_000)
+                        sleep(.01)
+                        self.assertTrue(runtime.capture_group_burst(0))
                         deadline = monotonic() + 0.15
                         a_bytes = b''
                         b_bytes = b''

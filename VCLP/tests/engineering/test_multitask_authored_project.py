@@ -52,7 +52,7 @@ static vclp_status_t main_task(vclp_ctx_t* ctx) {
     return api->publish(ctx, PROJECT_OUTPUT, &row);
 }
 static vclp_status_t fast_task(vclp_ctx_t* ctx) {
-    vclp_value_t row = {0}, input = {0};
+    vclp_value_t row = {0}, gate = {0}, input = {0};
     double gain, lookup;
     if (api->read(ctx, PROJECT_INPUT, &input) != VCLP_NOT_FOUND ||
         api->read(ctx, PROJECT_OUTPUT, &input) != VCLP_OK ||
@@ -66,7 +66,21 @@ static vclp_status_t fast_task(vclp_ctx_t* ctx) {
     row.source_ns = api->now_ns(ctx);
     row.source_seq = ++fast_sequence;
     if (api->publish(ctx, PROJECT_FAST, &row) != VCLP_OK) return VCLP_FAULT;
-    return api->publish(ctx, PROJECT_COPY, &row);
+    if (api->publish(ctx, PROJECT_COPY, &row) != VCLP_OK) return VCLP_FAULT;
+#ifdef PROJECT_EVENT
+    if (api->publish(ctx, PROJECT_EVENT, &row) != VCLP_OK) return VCLP_FAULT;
+#endif
+#ifdef PROJECT_GATE
+    gate.bits = (fast_sequence & 1u) == 0;
+    gate.type = 11;
+    gate.generation = gate.quality = 1;
+    gate.source_ns = row.source_ns;
+    gate.source_seq = row.source_seq;
+    return api->publish(ctx, PROJECT_GATE, &gate);
+#else
+    (void)gate;
+    return VCLP_OK;
+#endif
 }
 static const vclp_task_entry_t tasks[] = {{9, main_task}, {32, fast_task}};
 static const vclp_app_desc_v1_t descriptor = {
@@ -86,13 +100,16 @@ class AuthoredMultiTaskTest(TestCase):
             config = json.loads(project.read_bytes())
             config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
                           message='Intel', signal='Value', period_ns=40_000_000, active_cell=True,
+                          log_channels=['OUTPUT'],
                           parameters=[{'token': 'CURVE', 'kind': 'curve',
                                        'initial': {'x': [0, 1], 'values': [2, 3]}}],
                           outputs=[{'token': 'FAST', 'name': 'App.Fast', 'kind': 'u32'},
-                                   {'token': 'COPY', 'name': 'App.Copy', 'kind': 'u32'}],
+                                   {'token': 'COPY', 'name': 'App.Copy', 'kind': 'u32'},
+                                   {'token': 'EVENT', 'name': 'App.Event', 'kind': 'u32'},
+                                   {'token': 'GATE', 'name': 'App.Gate', 'kind': 'bool'}],
                           tasks=[{'id': 32, 'application': 0, 'period_ns': 15_000_000,
                                   'execution_budget_ns': 200_000, 'inputs': ['OUTPUT'],
-                                  'outputs': ['FAST', 'COPY']}])
+                                  'outputs': ['FAST', 'COPY', 'EVENT', 'GATE']}])
             project.write_text(json.dumps(config))
             bundle = build(project)
             writer = test_local_project_device.native_writer_path(
@@ -102,7 +119,9 @@ class AuthoredMultiTaskTest(TestCase):
                 names = {row['name']: row['object_id']
                          for row in json.loads(host.bank.catalog.export())['objects']}
                 table = {'schema': 1, 'generation': 23, 'selections': [
-                    {'object_id': names['App.Fast'], 'mode': 'change', 'interval_ns': 15_000_000},
+                    {'object_id': names['App.Fast'], 'mode': 'change', 'interval_ns': 15_000_000,
+                     'condition': names['App.Gate']},
+                    {'object_id': names['App.Event'], 'mode': 'change', 'interval_ns': 15_000_000},
                     {'object_id': names['App.Copy'], 'mode': 'delta', 'interval_ns': 60_000_000,
                      'delta': 2, 'hysteresis': 1},
                     {'object_id': names['App.Output'], 'mode': 'source_event', 'interval_ns': 20_000_000},
@@ -165,7 +184,9 @@ class AuthoredMultiTaskTest(TestCase):
                                     data.get_channel_data(channel + '.Commit')))
                 outputs[channel] = rows
             self.assertGreater(len(outputs['App.Fast']), 2)
-            self.assertTrue(all(int(row[1]) & 1 for row in outputs['App.Fast']))
+            self.assertTrue(any(not (int(row[1]) & 1) and int(row[2]) > 0
+                                for row in outputs['App.Fast']))
+            self.assertTrue(any(int(row[1]) & 1 for row in outputs['App.Fast']))
             self.assertTrue(all(int(row[1]) & 1 for row in outputs['App.Copy']))
             delta_values = [int(row[0]) for row in outputs['App.Copy']]
             self.assertTrue(all(right - left >= 2 for left, right in zip(delta_values, delta_values[1:])))

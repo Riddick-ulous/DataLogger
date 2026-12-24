@@ -30,7 +30,9 @@ public:
         std::uint64_t interval_ns = 0;
         std::uint64_t delta_bits = 0;
         std::uint64_t hysteresis_bits = 0;
+        std::uint32_t condition = UINT32_MAX;
     };
+    struct ConditionBinding { std::uint16_t slot; std::uint8_t type; std::uint32_t context; };
     struct SourceContext {
         std::uint32_t reference;
         runtime::SourceIdentity source;
@@ -58,7 +60,8 @@ public:
     }
 
     bool start(const char* fifo, std::uint64_t interval, std::span<const SourceContext> contexts,
-               std::span<const Binding> selection, unsigned fifo_bytes, bool coherent, unsigned block_count) {
+               std::span<const Binding> selection, unsigned fifo_bytes, bool coherent, unsigned block_count,
+               std::span<const ConditionBinding> conditions = {}) {
         if (fd_ >= 0 || selection.empty() || selection.size() > max_channels) return false;
         if (contexts.empty() || contexts.size() > max_channels) return false;
         for (std::size_t index = 0; index < contexts.size(); ++index) {
@@ -72,6 +75,7 @@ public:
             if (!item.type || item.type > widths.size()) return false;
             row_bytes += widths[item.type - 1] + (coherent ? 2 : 50);
         }
+        if (conditions.size() > max_channels) return false;
         if ((!block_count && row_bytes > 4096) || block_count > 64 || row_bytes > 524288) return false;
         try {
             bindings_.assign(selection.begin(), selection.end());
@@ -83,6 +87,10 @@ public:
             event_seen_.assign(selection.size(), false);
             event_last_ns_.assign(selection.size(), 0);
             selected_outputs_.assign(selection.size(), nullptr);
+            conditions_.assign(conditions.begin(), conditions.end());
+            condition_values_.assign(conditions.size(), Snapshot{});
+            condition_outputs_.assign(conditions.size(), nullptr);
+            if (!conditions.empty()) condition_slot_to_index_.assign(65536, -1);
             slot_to_index_.assign(65536, -1);
             binding_context_indexes_.resize(selection.size());
             last_sampled_commit_by_context_.assign(contexts.size(), 0);
@@ -99,7 +107,18 @@ public:
                 });
                 if (context == contexts.end()) return false;
                 binding_context_indexes_[i] = static_cast<std::size_t>(context - contexts.begin());
+                if (selection[i].condition != UINT32_MAX && selection[i].condition >= conditions.size()) return false;
                 slot_to_index_[selection[i].slot] = static_cast<std::int32_t>(i);
+            }
+            for (std::size_t i = 0; i < conditions.size(); ++i) {
+                const auto& condition = conditions[i];
+                if (condition.type != 11 || condition_slot_to_index_[condition.slot] >= 0) return false;
+                const auto context = std::find_if(contexts.begin(), contexts.end(), [&](const auto& entry) {
+                    return entry.reference == condition.context;
+                });
+                if (context == contexts.end()) return false;
+                (void)context;
+                condition_slot_to_index_[condition.slot] = static_cast<std::int32_t>(i);
             }
             row_.resize(row_bytes);
         } catch (...) {
@@ -121,6 +140,7 @@ public:
             return false;
         }
         std::fill(snapshots_.begin(), snapshots_.end(), Snapshot{});
+        std::fill(condition_values_.begin(), condition_values_.end(), Snapshot{});
         std::fill(emitted_.begin(), emitted_.end(), EventBaseline{});
         std::fill(event_mask_.begin(), event_mask_.end(), false);
         std::fill(event_latched_.begin(), event_latched_.end(), false);
@@ -263,19 +283,38 @@ public:
                 if (references_[i] == *id.parameter_revision) { reference = i + 1; break; }
         }
         std::fill(selected_outputs_.begin(), selected_outputs_.end(), nullptr);
+        std::fill(condition_outputs_.begin(), condition_outputs_.end(), nullptr);
         for (const auto& output : values) {
             if (output.slot >= slot_to_index_.size()) continue;
             const auto mapped = slot_to_index_[output.slot];
-            if (mapped < 0) continue;
-            auto*& target = selected_outputs_[static_cast<std::size_t>(mapped)];
-            if (target) {
-                ++lost;
-                return;
+            if (mapped >= 0) {
+                auto*& target = selected_outputs_[static_cast<std::size_t>(mapped)];
+                if (target) {
+                    ++lost;
+                    return;
+                }
+                target = &output;
             }
-            target = &output;
+            const auto condition_mapped = conditions_.empty() ? -1 : condition_slot_to_index_[output.slot];
+            if (condition_mapped >= 0) {
+                auto*& condition_target = condition_outputs_[static_cast<std::size_t>(condition_mapped)];
+                if (condition_target) { ++lost; return; }
+                condition_target = &output;
+            }
         }
         std::fill(event_mask_.begin(), event_mask_.end(), false);
         bool event_due = false;
+        for (std::size_t i = 0; i < conditions_.size(); ++i) {
+            const auto* sample = condition_outputs_[i];
+            if (conditions_[i].context != context->reference || !sample) continue;
+            if (sample->value.type != 11 || sample->value.generation != id.generation ||
+                sample->value.epoch != 0 || sample->value.quality > 127) {
+                condition_values_[i] = {};
+                ++lost;
+                continue;
+            }
+            condition_values_[i] = Snapshot{sample->value, id, reference, true};
+        }
         for (std::size_t i = 0; i < selected_; ++i) {
             const auto binding = bindings_[i];
             if (binding.context != context->reference) continue;
@@ -290,6 +329,7 @@ public:
             }
             const Snapshot current{sample->value, id, reference, true};
             snapshots_[i] = current;
+            if (!condition_enabled(binding, current)) continue;
             if (binding.mode == SamplingMode::periodic || !event_wants(i, current)) continue;
             const auto time = id.dispatch_ns;
             if (event_seen_[i] &&
@@ -309,6 +349,12 @@ public:
         if (time < next_) return SampleResult::not_due;
         for (std::size_t i = 0; i < selected_; ++i)
             if (!snapshots_[i].valid) return SampleResult::unavailable;
+        next_ = time + std::min(interval_, UINT64_MAX - time);
+        bool any_enabled = false;
+        for (std::size_t i = 0; i < selected_; ++i) {
+            if (condition_enabled(bindings_[i], snapshots_[i])) any_enabled = true;
+        }
+        if (!any_enabled) { ++conditional_suppressed_; return SampleResult::unavailable; }
         std::fill(pending_sampled_commit_by_context_.begin(),
                   pending_sampled_commit_by_context_.end(), 0);
         std::uint64_t fresh_values = 0, fresh_commits = 0;
@@ -337,7 +383,6 @@ public:
                 }
             }
         }
-        next_ = time + std::min(interval_, UINT64_MAX - time);
         static_assert(std::endian::native == std::endian::little);
         auto* cursor = row_.data();
         const auto put = [&](auto field) {
@@ -373,7 +418,7 @@ public:
                 put(snapshot.revision);
                 put(std::uint32_t{0});
             }
-            put(value.quality);
+            put(static_cast<std::uint8_t>(condition_enabled(binding, snapshot) ? value.quality : 0));
             put(std::uint8_t(id.dispatch_ns != time));
         }
         const auto size = static_cast<std::size_t>(cursor - row_.data());
@@ -432,8 +477,18 @@ public:
     std::uint64_t last_fresh_values() const noexcept { return last_fresh_values_; }
     std::uint64_t last_fresh_commits() const noexcept { return last_fresh_commits_; }
     std::uint64_t event_suppressed() const noexcept { return event_suppressed_; }
+    std::uint64_t conditional_suppressed() const noexcept { return conditional_suppressed_; }
 
 private:
+    bool condition_enabled(const Binding& binding, const Snapshot& value) const noexcept {
+        if (binding.condition == UINT32_MAX) return true;
+        if (binding.condition >= condition_values_.size()) return false;
+        const auto& condition = condition_values_[binding.condition];
+        return condition.valid && condition.id.source == value.id.source &&
+               condition.id.commit_sequence == value.id.commit_sequence &&
+               condition.id.release_sequence == value.id.release_sequence &&
+               (condition.value.quality & 3u) == 1u && (condition.value.bits & 1u) != 0;
+    }
     static constexpr std::array<unsigned, 12> widths{1,1,2,2,4,4,8,8,4,8,1,4};
     static std::uint64_t unsigned_value(std::uint8_t type, std::uint64_t bits) noexcept {
         const auto width = widths[type - 1];
@@ -572,6 +627,10 @@ private:
     runtime::SourceIdentity coherent_source_{};
     std::uint32_t generation_ = 0;
     std::vector<Snapshot> snapshots_;
+    std::vector<ConditionBinding> conditions_;
+    std::vector<Snapshot> condition_values_;
+    std::vector<const runtime::Output*> condition_outputs_;
+    std::vector<std::int32_t> condition_slot_to_index_;
     std::vector<EventBaseline> emitted_;
     std::vector<bool> event_mask_, event_latched_, event_seen_;
     std::vector<std::uint64_t> event_last_ns_;
@@ -589,6 +648,7 @@ private:
     std::size_t revisions_ = 0;
     std::uint64_t last_fresh_values_ = 0, last_fresh_commits_ = 0;
     std::uint64_t event_suppressed_ = 0;
+    std::uint64_t conditional_suppressed_ = 0;
 };
 }
 #endif

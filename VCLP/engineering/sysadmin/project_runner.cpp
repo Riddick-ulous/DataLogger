@@ -335,6 +335,7 @@ public:
         std::uint64_t interval_ns = 0;
         std::uint64_t delta_bits = 0;
         std::uint64_t hysteresis_bits = 0;
+        std::uint32_t condition = UINT32_MAX;
     };
     struct ProfileBStatus {
         bool active = false, failed = false, drained = false;
@@ -342,6 +343,7 @@ public:
         unsigned high_water = 0;
         std::size_t pool_bytes = 0;
         std::uint64_t event_suppressed = 0;
+        std::uint64_t conditional_suppressed = 0;
     };
     struct PeriodicCaptureStatus {
         bool active = false;
@@ -664,7 +666,9 @@ public:
 #if defined(__linux__)
     bool capture_group_start(unsigned group, const char* fifo, std::uint64_t interval,
                              std::uint64_t phase, unsigned fifo_bytes, unsigned block_count,
-                             std::span<const ProfileBSelection> selection) {
+                             std::span<const ProfileBSelection> selection,
+                             std::span<const vclp::capture::HostProfileB::ConditionBinding> conditions = {},
+                             std::uint64_t burst_interval = 0, std::uint64_t burst_duration = 0) {
         if (group >= profile_b_groups.size() || !started || calibration_fault ||
             !block_count || block_count > 64 ||
             selection.empty() || selection.size() > vclp::capture::HostProfileB::max_channels)
@@ -676,6 +680,9 @@ public:
         const bool periodic = mode == vclp::capture::HostProfileB::SamplingMode::periodic;
         if ((periodic && (interval < 500'000 || phase >= interval)) || (!periodic && (interval || phase)))
             return false;
+        if ((burst_interval || burst_duration) &&
+            (!periodic || !burst_interval || burst_interval >= interval ||
+             burst_duration < burst_interval || burst_duration > 60'000'000'000ULL)) return false;
         reap_profile_b_group(group);
         if (profile_b_groups[group] || retired_profile_b_groups[group]) return false;
 
@@ -697,7 +704,7 @@ public:
                 if (found == contexts.end()) contexts.push_back({item.context, app->source, 1});
                 else if (found->reference != item.context || found->source != app->source) return false;
                 bindings.push_back({item.slot, item.type, item.context, item.mode,
-                                    item.interval_ns, item.delta_bits, item.hysteresis_bits});
+                                    item.interval_ns, item.delta_bits, item.hysteresis_bits, item.condition});
             }
         } catch (...) {
             return false;
@@ -709,7 +716,7 @@ public:
         // but disable its compatibility-side second interval gate.
         const auto endpoint_interval = autonomous.running ? 0 : interval;
         if (!candidate->start(fifo, endpoint_interval, contexts, bindings,
-                              fifo_bytes, false, block_count)) return false;
+                              fifo_bytes, false, block_count, conditions)) return false;
         if (autonomous.running) candidate->use_external_schedule();
         profile_b_groups[group] = candidate.get();
         each_application([&](auto& app) { app.profile_b_groups[group] = candidate.get(); });
@@ -718,6 +725,10 @@ public:
         periodic_capture[group] = {};
         periodic_capture[group].reported.active = periodic;
         periodic_capture[group].reported.interval_ns = interval;
+        periodic_capture[group].nominal_interval_ns = interval;
+        periodic_capture[group].burst_interval_ns = burst_interval;
+        periodic_capture[group].burst_duration_ns = burst_duration;
+        periodic_capture[group].burst_end_ns = 0;
         periodic_capture[group].phase_ns = phase;
         if (autonomous.running) {
             std::uint64_t now = 0;
@@ -736,6 +747,22 @@ public:
                               vclp::capture::HostProfileB::SampleResult& result) {
         if (group >= profile_b_groups.size() || !profile_b_groups[group]) return false;
         result = profile_b_groups[group]->sample(time);
+        return true;
+    }
+
+    bool capture_group_burst(unsigned group, std::uint64_t trigger_ns) {
+        if (!autonomous.running || group >= periodic_capture.size() || !profile_b_groups[group]) return false;
+        auto& capture = periodic_capture[group];
+        if (!capture.reported.active || !capture.burst_interval_ns || !capture.burst_duration_ns ||
+            trigger_ns > UINT64_MAX - capture.burst_duration_ns) return false;
+        const auto proposed_end = trigger_ns + capture.burst_duration_ns;
+        if (proposed_end > capture.burst_end_ns) capture.burst_end_ns = proposed_end;
+        if (capture.reported.interval_ns != capture.burst_interval_ns) {
+            capture.reported.interval_ns = capture.burst_interval_ns;
+            if (trigger_ns > UINT64_MAX - capture.burst_interval_ns) return false;
+            capture.next_deadline_ns = trigger_ns + capture.burst_interval_ns;
+            capture.next_set = true;
+        }
         return true;
     }
 
@@ -1162,6 +1189,8 @@ private:
         PeriodicCaptureStatus reported{};
         std::uint64_t next_deadline_ns = 0;
         std::uint64_t phase_ns = 0;
+        std::uint64_t nominal_interval_ns = 0, burst_interval_ns = 0;
+        std::uint64_t burst_duration_ns = 0, burst_end_ns = 0;
         bool next_set = false;
     };
 
@@ -1169,6 +1198,12 @@ private:
 #if defined(__linux__)
         for (std::size_t group = 0; group < periodic_capture.size(); ++group) {
             auto& capture = periodic_capture[group];
+            if (capture.burst_end_ns && actual_monotonic_ns >= capture.burst_end_ns) {
+                capture.burst_end_ns = 0;
+                capture.reported.interval_ns = capture.nominal_interval_ns;
+                if (capture.nominal_interval_ns && actual_monotonic_ns <= UINT64_MAX - capture.nominal_interval_ns)
+                    capture.next_deadline_ns = actual_monotonic_ns + capture.nominal_interval_ns;
+            }
             if (!capture.reported.active || !profile_b_groups[group] || !capture.next_set ||
                 actual_monotonic_ns < capture.next_deadline_ns) continue;
             const auto due_count = (actual_monotonic_ns - capture.next_deadline_ns) /
@@ -1204,7 +1239,8 @@ private:
 #if defined(__linux__)
     static ProfileBStatus profile_b_status(const vclp::capture::HostProfileB& capture, bool active) {
         return {active, capture.transport_failed(), false, capture.accepted, capture.lost,
-                capture.pool_peak(), capture.block_bytes, capture.event_suppressed()};
+                capture.pool_peak(), capture.block_bytes, capture.event_suppressed(),
+                capture.conditional_suppressed()};
     }
 
     void reap_profile_b_group(unsigned group) {
@@ -1675,7 +1711,7 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                 else {
                     std::array<char, 512> line{};
                     const int length = std::snprintf(line.data(), line.size(),
-                        "capture-group %u %u %u %llu %llu %u %zu %llu %llu %llu %llu %llu %llu %llu %llu %llu %llu %llu",
+                        "capture-group %u %u %u %llu %llu %u %zu %llu %llu %llu %llu %llu %llu %llu %llu %llu %llu %llu %llu",
                         native.active, native.failed, native.drained,
                         static_cast<unsigned long long>(native.accepted),
                         static_cast<unsigned long long>(native.lost), native.high_water, native.pool_bytes,
@@ -1689,39 +1725,57 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                         static_cast<unsigned long long>(timing.last_capture_monotonic_ns),
                         static_cast<unsigned long long>(timing.fresh_values),
                         static_cast<unsigned long long>(timing.distinct_source_commits),
-                        static_cast<unsigned long long>(native.event_suppressed));
+                        static_cast<unsigned long long>(native.event_suppressed),
+                        static_cast<unsigned long long>(native.conditional_suppressed));
                     if (length <= 0 || static_cast<std::size_t>(length) >= line.size()) emit("capture-group status unavailable");
                     else emit(std::string_view(line.data(), static_cast<std::size_t>(length)));
                 }
             } else if (command == "capture-group-start") {
-                unsigned block_count = 0, count = 0, fifo_bytes = 0;
-                std::uint64_t interval = 0, phase = 0;
+                unsigned block_count = 0, count = 0, condition_count = 0, fifo_bytes = 0;
+            std::uint64_t interval = 0, phase = 0, burst_interval = 0, burst_duration = 0;
                 std::string path_hex;
-                bool valid = static_cast<bool>(request >> group >> path_hex >> interval >> phase >> fifo_bytes >> block_count >> count) &&
+                bool valid = static_cast<bool>(request >> group >> path_hex >> interval >> phase >> fifo_bytes >> block_count >> count >> condition_count >> burst_interval >> burst_duration) &&
                              group < 4 && count > 0 && count <= vclp::capture::HostProfileB::max_channels &&
+                             condition_count <= vclp::capture::HostProfileB::max_channels &&
                              path_hex.size() <= 8192;
                 std::vector<ProjectRuntime::ProfileBSelection> selection;
+                std::vector<vclp::capture::HostProfileB::ConditionBinding> conditions;
                 if (valid) selection.reserve(count);
                 unsigned slot = 0, type = 0, task = 0;
                 unsigned mode = 0;
                 std::uint32_t context = 0;
                 std::uint64_t event_interval = 0, delta_bits = 0, hysteresis_bits = 0;
                 for (unsigned index = 0; index < count && valid; ++index) {
+                    unsigned condition = UINT32_MAX;
                     valid = static_cast<bool>(request >> slot >> type >> task >> context >> mode >>
-                                              event_interval >> delta_bits >> hysteresis_bits) &&
+                                              event_interval >> delta_bits >> hysteresis_bits >> condition) &&
                             slot <= UINT16_MAX && type <= UINT8_MAX && mode <= 3;
                     if (valid) selection.push_back({static_cast<std::uint16_t>(slot),
                                                     static_cast<std::uint8_t>(type), context, task,
                                                     static_cast<vclp::capture::HostProfileB::SamplingMode>(mode),
-                                                    event_interval, delta_bits, hysteresis_bits});
+                                                    event_interval, delta_bits, hysteresis_bits, condition});
+                }
+                for (unsigned index = 0; index < condition_count && valid; ++index) {
+                    unsigned condition_slot = 0, condition_type = 0;
+                    std::uint32_t condition_context = 0;
+                    valid = static_cast<bool>(request >> condition_slot >> condition_type >> condition_context) &&
+                            condition_slot <= UINT16_MAX && condition_type <= UINT8_MAX;
+                    if (valid) conditions.push_back({static_cast<std::uint16_t>(condition_slot),
+                                                     static_cast<std::uint8_t>(condition_type), condition_context});
                 }
                 valid = valid && !(request >> extra) && path_hex.size() % 2 == 0;
                 std::string path(path_hex.size() / 2, '\0');
                 valid = valid && hex_bytes(path_hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
                         path.find('\0') == std::string::npos;
                 emit(valid && project.capture_group_start(group, path.c_str(), interval, phase,
-                                                          fifo_bytes, block_count, selection)
+                                                          fifo_bytes, block_count, selection, conditions,
+                                                          burst_interval, burst_duration)
                          ? "capture-group 1" : "capture-group rejected");
+            } else if (command == "capture-group-burst") {
+                std::uint64_t now = 0;
+                const bool valid = static_cast<bool>(request >> group) && !(request >> extra) &&
+                                   monotonic_ns(now) && project.capture_group_burst(group, now);
+                emit(valid ? "capture-group-burst 1" : "capture-group-burst rejected");
             } else if (command == "capture-group-revision" && (request >> group >> text) && !(request >> extra)) {
                 ParameterRevision revision{};
                 emit(hex_bytes(text, revision) && project.capture_group_revision(group, revision)
@@ -2019,26 +2073,37 @@ int serve(ProjectRuntime& project, bool deferred, bool autonomous_mode = false) 
             std::puts(valid ? "capture 1" : "capture rejected");
 #if defined(__linux__)
         } else if (command == "capture-group-start") {
-            unsigned group, fifo_bytes, block_count, count;
-            std::uint64_t interval, phase;
+            unsigned group, fifo_bytes, block_count, count, condition_count;
+            std::uint64_t interval, phase, burst_interval, burst_duration;
             std::string hex;
             std::vector<ProjectRuntime::ProfileBSelection> selection;
-            bool valid = static_cast<bool>(request >> group >> hex >> interval >> phase >> fifo_bytes >> block_count >> count) &&
+            bool valid = static_cast<bool>(request >> group >> hex >> interval >> phase >> fifo_bytes >> block_count >> count >> condition_count >> burst_interval >> burst_duration) &&
                          group < 4 && hex.size() <= 8192 && count > 0 &&
+                         condition_count <= vclp::capture::HostProfileB::max_channels &&
                          count <= vclp::capture::HostProfileB::max_channels;
             if (valid) selection.reserve(count);
+            std::vector<vclp::capture::HostProfileB::ConditionBinding> conditions;
             unsigned slot, type, task;
             unsigned mode;
             std::uint32_t context;
             std::uint64_t event_interval, delta_bits, hysteresis_bits;
             for (unsigned index = 0; index < count && valid; ++index) {
+                unsigned condition = UINT32_MAX;
                 valid = static_cast<bool>(request >> slot >> type >> task >> context >> mode >>
-                                          event_interval >> delta_bits >> hysteresis_bits) &&
+                                          event_interval >> delta_bits >> hysteresis_bits >> condition) &&
                         slot <= UINT16_MAX && type <= UINT8_MAX && mode <= 3;
                 if (valid) selection.push_back({static_cast<std::uint16_t>(slot),
                                                 static_cast<std::uint8_t>(type), context, task,
                                                 static_cast<vclp::capture::HostProfileB::SamplingMode>(mode),
-                                                event_interval, delta_bits, hysteresis_bits});
+                                                event_interval, delta_bits, hysteresis_bits, condition});
+            }
+            for (unsigned index = 0; index < condition_count && valid; ++index) {
+                unsigned condition_slot, condition_type;
+                std::uint32_t condition_context;
+                valid = static_cast<bool>(request >> condition_slot >> condition_type >> condition_context) &&
+                        condition_slot <= UINT16_MAX && condition_type <= UINT8_MAX;
+                if (valid) conditions.push_back({static_cast<std::uint16_t>(condition_slot),
+                                                 static_cast<std::uint8_t>(condition_type), condition_context});
             }
             valid = valid && !(request >> extra);
             std::string path(hex.size() / 2, '\0');
@@ -2048,8 +2113,15 @@ int serve(ProjectRuntime& project, bool deferred, bool autonomous_mode = false) 
             const bool ok = valid && fifo_bytes >= 4096 && fifo_bytes <= 65536 &&
                             block_count > 0 && block_count <= 64 &&
                             project.capture_group_start(group, path.c_str(), interval, phase,
-                                                        fifo_bytes, block_count, selection);
+                                                        fifo_bytes, block_count, selection, conditions,
+                                                        burst_interval, burst_duration);
             std::puts(ok ? "capture-group 1" : "capture-group rejected");
+        } else if (command == "capture-group-burst") {
+            unsigned group;
+            std::uint64_t now = 0;
+            const bool valid = static_cast<bool>(request >> group) && !(request >> extra) &&
+                               monotonic_ns(now) && project.capture_group_burst(group, now);
+            std::puts(valid ? "capture-group-burst 1" : "capture-group-burst rejected");
         } else if (command == "capture-group-sample") {
             unsigned group;
             std::uint64_t time;
@@ -2070,12 +2142,13 @@ int serve(ProjectRuntime& project, bool deferred, bool autonomous_mode = false) 
                 valid = project.capture_group_stop(group);
             valid = valid && project.capture_group_status(group, status);
             if (!valid) std::puts("capture-group rejected");
-            else std::printf("capture-group %u %u %u %llu %llu %u %zu %llu\n", status.active, status.failed,
+            else std::printf("capture-group %u %u %u %llu %llu %u %zu %llu %llu\n", status.active, status.failed,
                              status.drained,
                              static_cast<unsigned long long>(status.accepted),
                              static_cast<unsigned long long>(status.lost), status.high_water,
                              status.pool_bytes,
-                             static_cast<unsigned long long>(status.event_suppressed));
+                             static_cast<unsigned long long>(status.event_suppressed),
+                             static_cast<unsigned long long>(status.conditional_suppressed));
         } else if (command == "capture-group-revision") {
             unsigned group;
             std::string digest;

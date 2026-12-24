@@ -311,6 +311,41 @@ class ProjectProcess:
         ]
         return tuple(selected), tuple(contexts)
 
+    def capture_logging_group_for(self, handles, selections):
+        """Resolve recorded values and their Catalog-declared Boolean gates."""
+        output_ids = [self.catalog.resolve(handle)['object_id'] for handle in handles]
+        by_id = {item['object_id']: item for item in selections}
+        condition_ids = tuple(dict.fromkeys(item['condition'] for item in selections
+                                            if item.get('condition') is not None))
+        all_ids = tuple(dict.fromkeys((*output_ids, *condition_ids)))
+        selected_all, contexts = self.capture_group_for(tuple(self.catalog.handle(identity)
+                                                              for identity in all_ids))
+        slot_identity = {self.record_outputs[identity]: identity for identity in all_ids}
+        selected_by_id = {slot_identity[slot]: (slot, scalar_type, task, context)
+                          for slot, scalar_type, task, context in selected_all}
+        condition_bindings = []
+        condition_indexes = {}
+        for identity in condition_ids:
+            slot, scalar_type, task, context = selected_by_id[identity]
+            if scalar_type != 11:
+                raise ValueError('Native Logging condition is not Boolean')
+            condition_indexes[identity] = len(condition_bindings)
+            condition_bindings.append((slot, scalar_type, context))
+
+        resolved = []
+        context_by_id = {entry['id']: entry for entry in contexts}
+        for identity in output_ids:
+            slot, scalar_type, task, context = selected_by_id[identity]
+            condition_id = by_id[identity].get('condition')
+            condition_index = 0xFFFFFFFF
+            if condition_id is not None:
+                condition = selected_by_id[condition_id]
+                if context_by_id[context] != context_by_id[condition[3]]:
+                    raise ValueError('Native Logging condition must share its value producer context')
+                condition_index = condition_indexes[condition_id]
+            resolved.append((slot, scalar_type, task, context, condition_index))
+        return tuple(resolved), contexts, tuple(condition_bindings)
+
     def capture_core_for(self, task):
         if task == 9:
             core = int(self.configuration.get('primary_core', 0))
@@ -362,7 +397,8 @@ class ProjectProcess:
         return result
 
     def capture_group_start(self, group, path, interval, phase, fifo_bytes, block_count,
-                            selected, contexts, logging_selections=None):
+                            selected, contexts, logging_selections=None, condition_bindings=(),
+                            burst_interval_ns=None, burst_duration_ns=None):
         if (type(group) is not int or not 0 <= group <= 3 or type(interval) is not int or
                 interval < 0 or type(phase) is not int or
                 (interval and not 0 <= phase < interval) or (not interval and phase) or
@@ -376,8 +412,28 @@ class ProjectProcess:
         if len(specs) != len(logging_selections or ()):
             raise ValueError('Duplicate native Logging Table binding')
         slot_objects = {slot: identity for identity, slot in self.record_outputs.items()}
+        burst_profiles = {(item.get('burst_interval_ns', 0), item.get('burst_duration_ns', 0))
+                          for item in (logging_selections or ())}
+        if len(burst_profiles) > 1:
+            raise ValueError('Native acquisition group has inconsistent burst reservation')
+        burst_interval, burst_duration = next(iter(burst_profiles), (0, 0))
+        if burst_interval_ns is not None or burst_duration_ns is not None:
+            burst_interval = 0 if burst_interval_ns is None else burst_interval_ns
+            burst_duration = 0 if burst_duration_ns is None else burst_duration_ns
+        if (type(burst_interval) is not int or type(burst_duration) is not int or
+                bool(burst_interval) != bool(burst_duration) or
+                burst_interval and (not interval or burst_interval >= interval or
+                                    burst_duration < burst_interval or burst_duration > 60_000_000_000)):
+            raise ValueError('Invalid native burst reservation')
         selection = []
-        for slot, scalar_type, task, context in selected:
+        for binding in selected:
+            if len(binding) == 4:
+                slot, scalar_type, task, context = binding
+                condition_index = 0xFFFFFFFF
+            elif len(binding) == 5:
+                slot, scalar_type, task, context, condition_index = binding
+            else:
+                raise ValueError('Invalid native Profile B selected binding')
             source = context_by_id.get(context)
             if (source is None or source['task'] != task or type(slot) is not int or
                     not 0 <= slot <= 65535 or type(scalar_type) is not int or not 1 <= scalar_type <= 12):
@@ -398,11 +454,27 @@ class ProjectProcess:
                 delta_bits = spec.get('delta', 0)
                 hysteresis_bits = spec.get('hysteresis', 0)
             selection.extend((str(slot), str(scalar_type), str(task), str(context), str(mode),
-                              str(event_interval if mode else 0), str(delta_bits), str(hysteresis_bits)))
+                              str(event_interval if mode else 0), str(delta_bits), str(hysteresis_bits),
+                              str(condition_index)))
+        condition_fields = []
+        for slot, scalar_type, context in condition_bindings:
+            if (type(slot) is not int or not 0 <= slot <= 65535 or scalar_type != 11 or
+                    context not in context_by_id):
+                raise ValueError('Invalid native Boolean condition binding')
+            condition_fields.extend((str(slot), str(scalar_type), str(context)))
         command = (f'capture-group-start {group} {path.resolve().as_posix().encode().hex()} '
-                   f'{interval} {phase} {fifo_bytes} {block_count} {len(selected)} ' + ' '.join(selection))
+                   f'{interval} {phase} {fifo_bytes} {block_count} {len(selected)} '
+                   f'{len(condition_bindings)} {burst_interval} {burst_duration} ' +
+                   ' '.join((*selection, *condition_fields)))
         if self.request(command) != 'capture-group 1':
             raise RuntimeError('Native Profile B group start rejected')
+
+    def capture_group_burst(self, group):
+        if type(group) is not int or not 0 <= group <= 3:
+            raise ValueError('Invalid native capture group')
+        if self.request(f'capture-group-burst {group}') != 'capture-group-burst 1':
+            raise RuntimeError('Native capture group burst rejected')
+        return True
 
     def capture_group_sample(self, group, time):
         if self.autonomous_mode:
@@ -415,7 +487,7 @@ class ProjectProcess:
     def capture_group_status(self, group, *, stop=False):
         command = 'capture-group-stop' if stop else 'capture-group-status'
         fields = self.request(f'{command} {group}').split()
-        if len(fields) not in (8, 9, 16, 18, 19) or fields[0] != 'capture-group':
+        if len(fields) not in (8, 9, 10, 16, 18, 19, 20) or fields[0] != 'capture-group':
             raise RuntimeError('Native Profile B group status unavailable')
         active, failed, drained, accepted, lost, high_water, pool_bytes = map(int, fields[1:8])
         result = {'active': bool(active), 'failed': bool(failed), 'drained': bool(drained),
@@ -423,14 +495,17 @@ class ProjectProcess:
                 'high_water': high_water, 'pool_bytes': pool_bytes}
         if len(fields) in (9, 19):
             result['event_suppressed'] = int(fields[-1])
+        elif len(fields) in (10, 20):
+            result['event_suppressed'] = int(fields[-2])
+            result['conditional_suppressed'] = int(fields[-1])
         if len(fields) == 16:
             interval, scheduled, missed, unavailable, last_capture, last_late, max_late, last_actual = map(int, fields[8:])
             result.update(interval_ns=interval, scheduled=scheduled, missed=missed,
                           unavailable=unavailable, last_capture_ns=last_capture,
                           last_lateness_ns=last_late, max_lateness_ns=max_late,
                           last_capture_monotonic_ns=last_actual)
-        elif len(fields) in (18, 19):
-            periodic_fields = fields[8:-1] if len(fields) == 19 else fields[8:]
+        elif len(fields) in (18, 19, 20):
+            periodic_fields = fields[8:-2] if len(fields) == 20 else (fields[8:-1] if len(fields) == 19 else fields[8:])
             interval, scheduled, missed, unavailable, last_capture, last_late, max_late, last_actual, fresh, distinct = map(int, periodic_fields)
             result.update(interval_ns=interval, scheduled=scheduled, missed=missed,
                           unavailable=unavailable, last_capture_ns=last_capture,

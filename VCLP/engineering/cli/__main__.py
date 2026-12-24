@@ -212,24 +212,31 @@ class HostClient:
                 limits = getattr(self.bank, "logging_limits", {})
                 table = LoggingTable.compile(args["logging_table"], self.bank.catalog, **limits)
                 unsupported = tuple(item.object_id for item in table.selections
-                                    if item.condition is not None or item.burst_interval_ns is not None)
+                                    if item.burst_interval_ns is not None and item.mode != 'periodic')
                 if unsupported:
-                    raise ValueError("Native conditional or burst Logging Table selection is not admitted yet")
+                    raise ValueError("Native burst admission requires periodic acquisition")
                 grouped = {}
                 for item in table.selections:
-                    grouped.setdefault((item.mode, item.interval_ns), []).append(item)
-                table_groups = tuple((mode, interval_ns, tuple(items))
-                                     for (mode, interval_ns), items in sorted(grouped.items()))
+                    grouped.setdefault((item.mode, item.interval_ns, item.burst_interval_ns or 0,
+                                        item.burst_duration_ns), []).append(item)
+                table_groups = tuple((mode, interval_ns, burst_interval, burst_duration, tuple(items))
+                                     for (mode, interval_ns, burst_interval, burst_duration), items
+                                     in sorted(grouped.items()))
                 group_limit = getattr(self.bank, "capture_group_limit", 3)
                 if len(table_groups) > group_limit + 1:
                     raise ValueError("Logging Table exceeds native acquisition group admission")
                 minimum = 500_000 if getattr(self.bank, "autonomous_mode", False) else 1_000_000
-                if any(not minimum <= interval_ns <= 10**12 for _, interval_ns, _ in table_groups):
+                if any(not minimum <= interval_ns <= 10**12
+                       for _, interval_ns, _, _, _ in table_groups):
                     raise ValueError("Logging Table acquisition interval is outside native capture admission")
                 if hasattr(self.bank, "capture_group_for"):
-                    for _, _, items in table_groups:
+                    for _, _, _, _, items in table_groups:
                         handles_for_group = tuple(self.bank.catalog.handle(item.object_id) for item in items)
-                        self.bank.capture_group_for(handles_for_group)
+                        specs = [dict(object_id=item.object_id, mode=item.mode,
+                                      interval_ns=item.interval_ns, delta=item.delta,
+                                      hysteresis=item.hysteresis, condition=item.condition)
+                                 for item in items]
+                        self.bank.capture_logging_group_for(handles_for_group, specs)
                         compile_group(self.bank.catalog, handles_for_group, profile="B")
                 limits = getattr(self.bank, "logging_limits", {})
                 active_sessions = list(self._active_recordings())
@@ -239,11 +246,14 @@ class HostClient:
                         reserved_rate + table.reserved_user_rate > limits.get('rate_limit', 2_048_000)):
                     raise ValueError('Aggregate native Logging Table admission rejected')
                 if table_groups:
-                    mode, interval, items = table_groups[0]
+                    mode, interval, burst_interval, burst_duration, items = table_groups[0]
                     selection = [item.object_id for item in items]
                     logging_selections = [dict(object_id=item.object_id, mode=item.mode,
                                                interval_ns=item.interval_ns, delta=item.delta,
-                                               hysteresis=item.hysteresis) for item in items]
+                                               hysteresis=item.hysteresis, condition=item.condition,
+                                               burst_interval_ns=item.burst_interval_ns or 0,
+                                               burst_duration_ns=item.burst_duration_ns)
+                                           for item in items]
                     profile, periodic, phase = "B", mode == "periodic", 0
                     interval = interval if periodic else 0
                 else:
@@ -395,7 +405,8 @@ class HostClient:
             self.recorder = token
             if table is not None:
                 try:
-                    for child_group, (child_mode, child_interval, child_items) in enumerate(table_groups[1:], 1):
+                    for child_group, (child_mode, child_interval, child_burst_interval,
+                                      child_burst_duration, child_items) in enumerate(table_groups[1:], 1):
                         child_periodic = child_mode == "periodic"
                         child = {"objects": [item.object_id for item in child_items], "profile": "B",
                                  "periodic": child_periodic,
@@ -403,7 +414,10 @@ class HostClient:
                                  "segment_rows": args.get("segment_rows", 0),
                                  "logging_selections": [dict(object_id=item.object_id, mode=item.mode,
                                                               interval_ns=item.interval_ns, delta=item.delta,
-                                                              hysteresis=item.hysteresis)
+                                                              hysteresis=item.hysteresis,
+                                                              condition=item.condition,
+                                                              burst_interval_ns=item.burst_interval_ns or 0,
+                                                              burst_duration_ns=item.burst_duration_ns)
                                                         for item in child_items]}
                         self.start_recording(path / f"group-{child_group}", child, group=child_group,
                                              engineering=eng, logging_generation=table.generation)
