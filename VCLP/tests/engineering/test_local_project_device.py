@@ -76,13 +76,23 @@ class LocalProjectDeviceTest(unittest.TestCase):
 
                 host.call('frame', {}, engineering=host.engineering)
                 from simulation.transports.virtual_can import BusProfile, VirtualCan
-                virtual_can = VirtualCan(911, [BusProfile(500_000, 2_000_000, 8)] * 4, {})
+                virtual_can = VirtualCan(911, [BusProfile(500_000, 2_000_000, 8)] * 4,
+                                       {(1, 801, False): 'restbus'})
                 event_time = host.tick + 2
                 virtual_can.schedule_bus_state(0, event_time, off=True)
                 state_event = next(event for event in virtual_can.advance(event_time)
                                    if event.state == 'BUS_OFF_ENTER')
                 host.sil_transport = virtual_can
                 host.record_sil_bus_transition(state_event)
+                # Fill the existing bounded VirtualCan TX queue on another
+                # bus and submit one more frame. Persist its actual native
+                # drop event with the event's source timestamp and request ID.
+                from core.can.frame import CanFrame
+                for _ in range(9):
+                    drop_event = virtual_can.submit(
+                        1, 'restbus', CanFrame(801, bytes(8), 8), event_time, event_time + 10_000_000)
+                self.assertEqual(drop_event.state, 'DROPPED')
+                host.record_sil_bus_transition(drop_event)
                 host.process.receive(0, 801, bytes.fromhex('0204000000000000'), 0,
                                      host.process.sample_time)
                 status = host.call('record-stop', {}, engineering=host.engineering)
@@ -108,9 +118,11 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     from core.diagnostics.events import RECORD
                     values = events.get('System.Event.RecordV1', raw=True).samples
                     decoded = [RECORD.unpack(bytes(value)) for value in values]
-                    self.assertEqual([row[2] for row in decoded], [6])
-                    self.assertEqual(decoded[0][9], bytes.fromhex(host.boot))
+                    self.assertEqual([row[2] for row in decoded], [6, 5])
+                    self.assertTrue(all(row[9] == bytes.fromhex(host.boot) for row in decoded))
                     self.assertEqual((decoded[0][17], decoded[0][18]), (1, 3))
+                    self.assertEqual((decoded[1][17], decoded[1][18]), (9, 9))
+                    self.assertEqual(decoded[1][7], event_time)
 
                 object_id = next(identity for identity in host.native_sources)
                 user_path = root / 'user-recording'

@@ -516,18 +516,38 @@ class HostClient:
         return None
 
     def record_sil_bus_transition(self, event):
-        if event.state not in {"BUS_OFF_ENTER", "RECOVERED"}:
+        """Persist authoritative VirtualCan state/error/drop events when admitted."""
+        kind = None
+        old = new = 0
+        request_number = getattr(getattr(event, "request", None), "number", 0)
+        if event.state in {"BUS_OFF_ENTER", "RECOVERED"}:
+            kind = 6
+            old, new = (1, 3) if event.state == "BUS_OFF_ENTER" else (3, 1)
+        elif event.state == "DROPPED" or event.state == "BUS_OFF" or event.rx == "RX_LOST":
+            kind = 5
+        elif event.rx == "RX_CORRUPTED":
+            kind = 4
+        if kind is None:
             return
         if not self.sil_transport or event.time_ns < self.tick:
             raise ValueError("Invalid virtual CAN event clock")
         self.tick = event.time_ns
         if self.native_recording is not None:
-            old, new = (1, 3) if event.state == "BUS_OFF_ENTER" else (3, 1)
+            if kind == 5:
+                # The existing VirtualCan request number is the authoritative
+                # source sequence for queue/bus drops; RX_LOST has no request
+                # sequence and remains explicitly zero.
+                old, new = request_number, request_number
             self.native_recording.record_system_event(
-                6, time_ns=self.tick,
-                subject=CORE_CHANNEL_IDS[f"System.Can.{event.bus}.State"],
+                kind, time_ns=self.tick,
+                subject=CORE_CHANNEL_IDS[
+                    f"System.Can.{event.bus}.State" if kind == 6 else
+                    f"System.Can.{event.bus}.Drops" if kind == 5 else
+                    f"System.Can.{event.bus}.Errors"],
                 producer=uuid5(NAMESPACE_URL, f"vclp:virtual-can:{event.bus}"),
                 node=self.native_recording.context["node"], core=0, arg0=old, arg1=new)
+            return
+        if kind != 6:
             return
         if self.writer is None:
             return
