@@ -130,13 +130,17 @@ public:
         return source->counters;
     }
 
+    std::size_t scratch_capacity_bytes() const noexcept {
+        return pending_.capacity() * sizeof(Pending) + planned_.capacity() * sizeof(Release);
+    }
+
     const std::vector<Release>& run_until(std::uint64_t end_ns) {
         if (running_ || end_ns < cursor_) throw std::invalid_argument("invalid virtual time advance");
-        struct Pending { std::size_t index; std::uint64_t when; };
-        std::vector<Pending> pending;
+        pending_.clear();
+        planned_.clear();
         const auto append = [&](std::size_t index, std::uint64_t when) {
-            if (pending.size() >= 1'000'000) throw std::length_error("host release limit");
-            pending.push_back({index, when});
+            if (pending_.size() >= 1'000'000) throw std::length_error("host release limit");
+            pending_.push_back({index, when});
         };
         for (std::size_t index = 0; index < tasks_.size(); ++index) {
             const auto& task = tasks_[index];
@@ -165,7 +169,7 @@ public:
                 ++sequence;
             }
         }
-        std::sort(pending.begin(), pending.end(), [this](const Pending& a, const Pending& b) {
+        std::sort(pending_.begin(), pending_.end(), [this](const Pending& a, const Pending& b) {
             const auto& left = tasks_[a.index];
             const auto& right = tasks_[b.index];
             if (a.when != b.when) return a.when < b.when;
@@ -174,9 +178,8 @@ public:
             return left.id < right.id;
         });
         auto busy = busy_until_;
-        std::vector<Release> planned;
-        planned.reserve(pending.size());
-        for (const auto& item : pending) {
+        planned_.reserve(pending_.size());
+        for (const auto& item : pending_) {
             const auto& task = tasks_[item.index];
             const auto start = std::max(item.when, busy[task.core]);
             const bool skipped = start - item.when >= task.deadline_ns;
@@ -186,14 +189,14 @@ public:
             const auto finish = skipped ? start : start + task.simulated_cost_ns;
             const bool missed = skipped || finish - item.when > task.deadline_ns;
             busy[task.core] = finish;
-            planned.push_back({task.id, task.core, item.when, start, finish,
-                               skipped ? VCLP_TIMEOUT : VCLP_OK, missed, skipped});
+            planned_.push_back({task.id, task.core, item.when, start, finish,
+                                skipped ? VCLP_TIMEOUT : VCLP_OK, missed, skipped});
         }
-        releases_.reserve(releases_.size() + planned.size());
+        releases_.reserve(releases_.size() + planned_.size());
         running_ = true;
-        for (std::size_t i = 0; i < planned.size(); ++i) {
-            auto& release = planned[i];
-            const auto& task = tasks_[pending[i].index];
+        for (std::size_t i = 0; i < planned_.size(); ++i) {
+            auto& release = planned_[i];
+            const auto& task = tasks_[pending_[i].index];
             if (!release.skipped) {
                 if (task.snapshot) task.snapshot->begin();
                 try {
@@ -226,6 +229,8 @@ public:
     }
 
 private:
+    struct Pending { std::size_t index; std::uint64_t when; };
+
     struct EventSource {
         std::vector<std::uint64_t> pending, history;
         std::optional<std::uint64_t> last_arrival, last_accepted;
@@ -258,6 +263,10 @@ private:
     std::array<std::uint64_t, 4> busy_until_{};
     std::vector<CyclicTask> tasks_;
     std::vector<EventSource> events_;
+    // Retain lazily-grown bounded capacity so recurring owner ticks do not
+    // allocate scratch after the largest admitted release window is observed.
+    std::vector<Pending> pending_;
+    std::vector<Release> planned_;
     std::vector<Release> releases_;
 };
 } // namespace vclp::scheduler

@@ -77,20 +77,23 @@ public:
 private:
     bool apply(std::span<const Output> batch, bool reset) noexcept {
         auto updates = std::span{updates_}.first(batch.size());
+        bool strictly_ordered = true;
         for (std::size_t i = 0; i < batch.size(); ++i) {
             const auto& record = batch[i];
             const auto& v = record.value;
             if (v.generation != generation_ || v.reserved || (v.quality & 0x80))
                 return false;
+            if (i && batch[i - 1].slot >= record.slot) strictly_ordered = false;
             const auto quality = static_cast<std::uint8_t>(
                 v.quality | (reset ? signal_store::kQualitySourceReset : 0));
             updates[i] = {record.slot, owner_,
                           {v.bits, v.source_ns, 0, v.source_seq, v.epoch,
                            v.generation, quality, v.type}};
         }
-        std::sort(updates.begin(), updates.end(), [](const auto& a, const auto& b) {
-            return a.index < b.index;
-        });
+        if (!strictly_ordered)
+            std::sort(updates.begin(), updates.end(), [](const auto& a, const auto& b) {
+                return a.index < b.index;
+            });
         return store_.publish_batch(updates);
     }
 

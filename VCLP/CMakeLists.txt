@@ -84,6 +84,10 @@ add_executable(vclp_scheduler_host tests/scheduler/test_host.cpp)
 target_include_directories(vclp_scheduler_host PRIVATE . contracts/abi)
 target_compile_features(vclp_scheduler_host PRIVATE cxx_std_20)
 add_test(NAME scheduler_host_reference COMMAND vclp_scheduler_host)
+add_executable(vclp_scheduler_reuse_allocations tests/scheduler/test_reuse_allocations.cpp)
+target_include_directories(vclp_scheduler_reuse_allocations PRIVATE . contracts/abi)
+target_compile_features(vclp_scheduler_reuse_allocations PRIVATE cxx_std_20)
+add_test(NAME scheduler_reuse_allocations COMMAND vclp_scheduler_reuse_allocations)
 add_executable(vclp_lifecycle_host tests/lifecycle/test_host.cpp)
 target_include_directories(vclp_lifecycle_host PRIVATE . contracts/abi)
 target_compile_features(vclp_lifecycle_host PRIVATE cxx_std_20)
@@ -128,6 +132,11 @@ add_executable(vclp_runtime_api_host core/runtime/host.cpp
 target_include_directories(vclp_runtime_api_host PRIVATE . contracts/abi "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_features(vclp_runtime_api_host PRIVATE c_std_11 cxx_std_20)
 add_test(NAME runtime_api_host COMMAND vclp_runtime_api_host)
+add_executable(vclp_store_receiver_order tests/runtime/test_store_receiver_order.cpp core/runtime/host.cpp)
+target_include_directories(vclp_store_receiver_order PRIVATE . contracts/abi)
+target_compile_features(vclp_store_receiver_order PRIVATE cxx_std_20)
+target_link_libraries(vclp_store_receiver_order PRIVATE Threads::Threads)
+add_test(NAME store_receiver_order COMMAND vclp_store_receiver_order)
 
 add_executable(vclp_runtime_capture_fixture core/runtime/host.cpp
   tests/runtime/native_api_app.c tests/runtime/runtime_capture_fixture.cpp
