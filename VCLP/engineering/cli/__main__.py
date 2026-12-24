@@ -30,7 +30,7 @@ from services.logging.rules import compile_rules
 from services.capture.raw import RawFrame
 from services.mdf.committed import InputOrigin, Observation
 from services.mdf.native_core import LinuxNodeMetrics, sample_runtime_core
-from services.mdf.native_session import NativeSession
+from services.mdf.native_session import CORE_CHANNEL_IDS, NativeSession
 from services.mdf.native_segments import persist
 from services.mdf.segment_writer import SegmentWriter, Window
 from services.measurement.acquisition import AcquisitionManager
@@ -202,11 +202,15 @@ class HostClient:
                 raise ValueError("This host Logging Table requires the Python backend")
             if self.native_writer is None:
                 raise ValueError("native backend was not configured by the host")
-            selection = args["objects"]
-            if (not isinstance(selection, list) or not 1 <= len(selection) <= 32768 or
+            selection = args.get("objects")
+            mandatory_only = isinstance(selection, list) and not selection and not group
+            if (not isinstance(selection, list) or len(selection) > 32768 or
+                    not selection and not mandatory_only or
                     any(not isinstance(obj, str) or obj not in self.native_sources for obj in selection) or
                     len(set(selection)) != len(selection)):
                 raise ValueError("invalid or unadmitted native Catalog selection")
+            if mandatory_only and (args.get("profile", "A") != "A" or args.get("periodic", False)):
+                raise ValueError("mandatory-only recording requires the coherent parent session profile")
             handles = [self.bank.catalog.handle(obj) for obj in selection]
             routes = tuple(self.native_sources[obj] for obj in selection)
             diagnostics = args.get("diagnostics", [])
@@ -248,7 +252,7 @@ class HostClient:
                                   not minimum_periodic_interval <= interval <= 10**12 or not 0 <= phase < interval) or
                     not periodic and (phase or profile == "B" and hasattr(self.bank, "capture_group_for"))):
                 raise ValueError("invalid native periodic schedule")
-            if hasattr(self.bank, "capture_group_for"):
+            if hasattr(self.bank, "capture_group_for") and not mandatory_only:
                 if profile == "A" and not periodic:
                     authored_task, _ = self.bank.capture_task_for(handles)
                 elif profile == "B" and periodic:
@@ -271,7 +275,7 @@ class HostClient:
             segment_rows = args.get("segment_rows", 0)
             if type(segment_rows) is not int or not 0 <= segment_rows <= 1_000_000:
                 raise ValueError("invalid native segment row count")
-            if hasattr(self.bank, "logging_limits") and (
+            if hasattr(self.bank, "logging_limits") and not mandatory_only and (
                     authored_task is not None or (periodic and profile == "B" and
                                                   hasattr(self.bank, "capture_group_for"))):
                 candidate_period = (interval if periodic else self.bank.task_period_ns(authored_task))
@@ -287,7 +291,9 @@ class HostClient:
             token = self.acquisition.open(eng.principal, expires_ns=self._recording_deadline(lease),
                                           now_ns=self.tick)
             try:
-                if authored_task is not None or (periodic and profile == "B" and
+                if mandatory_only:
+                    pass
+                elif authored_task is not None or (periodic and profile == "B" and
                                                   hasattr(self.bank, "capture_group_for")):
                     # The native commit path has one admitted group endpoint;
                     # reserving an idle Python queue cell per signal would
@@ -476,6 +482,11 @@ class HostClient:
     def _expire_native_recording(self):
         if self.native_recording:
             native = self.native_recording
+            if getattr(native, "mandatory_only", False):
+                self.acquisition.expire(self.tick)
+                if self.recorder not in self.acquisition.sessions:
+                    self.stop_recording(invalidated=True)
+                return
             native_authored = native.authored_task is not None or native.authored_group
             generation = 1 if native_authored else 3
             sources = ((self.record_source,) if native_authored
@@ -510,6 +521,14 @@ class HostClient:
         if not self.sil_transport or event.time_ns < self.tick:
             raise ValueError("Invalid virtual CAN event clock")
         self.tick = event.time_ns
+        if self.native_recording is not None:
+            old, new = (1, 3) if event.state == "BUS_OFF_ENTER" else (3, 1)
+            self.native_recording.record_system_event(
+                6, time_ns=self.tick,
+                subject=CORE_CHANNEL_IDS[f"System.Can.{event.bus}.State"],
+                producer=uuid5(NAMESPACE_URL, f"vclp:virtual-can:{event.bus}"),
+                node=self.native_recording.context["node"], core=0, arg0=old, arg1=new)
+            return
         if self.writer is None:
             return
         name = f"System.Can.{event.bus}.State"

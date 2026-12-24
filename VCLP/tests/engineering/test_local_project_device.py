@@ -44,6 +44,87 @@ def native_writer_path(environment, executable):
 
 
 class LocalProjectDeviceTest(unittest.TestCase):
+    def test_native_mandatory_only_recording_then_user_recording(self):
+        from asammdf import MDF
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'authored'
+            source.mkdir()
+            project = create(source)
+            spec = json.loads(project.read_text())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                        message='Intel', signal='Value')
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            profile_writer = native_writer_path('VCLP_NATIVE_PROFILE_B_WRITER', 'vclp-native-dp-b')
+            can_writer = native_writer_path('VCLP_NATIVE_CAN_WRITER', 'vclp-native-dp-can')
+            with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                     bytes.fromhex('0204000000000000'), native_writer=profile_writer,
+                                     native_can_writer=can_writer) as host:
+                mandatory_path = root / 'mandatory-only'
+                opened = host.call('record-start', {
+                    'path': str(mandatory_path), 'backend': 'native', 'profile': 'A',
+                    'objects': [], 'raw_can': True}, engineering=host.engineering)
+                self.assertEqual(opened['status'], 'OPEN')
+                self.assertTrue(host.native_recording.mandatory_only)
+                self.assertFalse((mandatory_path / 'capture.tsv').exists())
+                self.assertFalse((mandatory_path / 'capture.fifo').exists())
+                self.assertIsNone(host.native_recording.writer)
+                self.assertEqual(host.native_recording.selected_channels, 0)
+                self.assertEqual(host.native_recording.reserved_rate, 0)
+
+                host.call('frame', {}, engineering=host.engineering)
+                from simulation.transports.virtual_can import BusProfile, VirtualCan
+                virtual_can = VirtualCan(911, [BusProfile(500_000, 2_000_000, 8)] * 4, {})
+                event_time = host.tick + 2
+                virtual_can.schedule_bus_state(0, event_time, off=True)
+                state_event = next(event for event in virtual_can.advance(event_time)
+                                   if event.state == 'BUS_OFF_ENTER')
+                host.sil_transport = virtual_can
+                host.record_sil_bus_transition(state_event)
+                host.process.receive(0, 801, bytes.fromhex('0204000000000000'), 0,
+                                     host.process.sample_time)
+                status = host.call('record-stop', {}, engineering=host.engineering)
+                self.assertEqual(status['status'], 'COMPLETE', status)
+                self.assertEqual(status['values'], 0)
+                self.assertEqual(status['mandatory_streams']['system_core'], 'CONNECTED')
+                self.assertEqual(status['mandatory_streams']['calibration_events'], 'CONNECTED')
+                self.assertEqual(status['mandatory_streams']['lifecycle_events'], 'CONNECTED')
+                self.assertEqual(status['raw_can']['records'], 2)
+                manifest = json.loads((mandatory_path / 'manifest.json').read_bytes())
+                self.assertEqual(manifest['segments'], [])
+                names = {item['name'] for item in manifest['mandatory_artifacts']}
+                self.assertTrue({'system-core.mf4', 'calibration-events.mf4',
+                                 'logging-events.mf4', 'system-events.mf4', 'raw-can.mf4'} <= names)
+                self.assertFalse(any(path.name.startswith('segment_') for path in mandatory_path.iterdir()))
+                with MDF(mandatory_path / 'system-core.mf4') as core:
+                    self.assertGreater(len(core.get('CaptureNs', raw=True).samples), 0)
+                with MDF(mandatory_path / 'calibration-events.mf4') as cald:
+                    self.assertEqual(len(cald.get('System.Event.RecordV1', raw=True).samples), 1)
+                with MDF(mandatory_path / 'raw-can.mf4') as raw:
+                    self.assertEqual(raw.get('CAN_DataFrame.ID', raw=True).samples.tolist(), [801, 801])
+                with MDF(mandatory_path / 'system-events.mf4') as events:
+                    from core.diagnostics.events import RECORD
+                    values = events.get('System.Event.RecordV1', raw=True).samples
+                    decoded = [RECORD.unpack(bytes(value)) for value in values]
+                    self.assertEqual([row[2] for row in decoded], [6])
+                    self.assertEqual(decoded[0][9], bytes.fromhex(host.boot))
+                    self.assertEqual((decoded[0][17], decoded[0][18]), (1, 3))
+
+                object_id = next(identity for identity in host.native_sources)
+                user_path = root / 'user-recording'
+                host.call('record-start', {'path': str(user_path), 'backend': 'native',
+                                           'profile': 'A', 'objects': [object_id], 'block_count': 4},
+                          engineering=host.engineering)
+                host.process.sample(0, 801, bytes.fromhex('0208000000000000'))
+                user_status = host.call('record-stop', {}, engineering=host.engineering)
+                self.assertEqual(user_status['status'], 'COMPLETE', user_status)
+                self.assertGreater(user_status['values'], 0)
+                user_manifest = json.loads((user_path / 'manifest.json').read_bytes())
+                self.assertEqual(len(user_manifest['segments']), 1)
+                self.assertTrue((user_path / user_manifest['segments'][0]['name']).is_file())
+
     def test_publication_status_stays_outside_system_core_sample_list(self):
         from engineering.common.session import EngineeringSession
         from engineering.network.host import HostService
@@ -526,10 +607,12 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 sleep(2.1)
                 recording.sample_core(process.sample_time)
                 self.assertEqual(recording.core.samples, 3)
-                self.assertGreaterEqual(recording.core.missed_intervals, 1)
+                self.assertGreaterEqual(recording.core_missed_intervals, 1)
                 status = recording.close(now_ns=process.sample_time)
-                self.assertEqual(status['status'], 'COMPLETE', status)
+                self.assertEqual(status['status'], 'INCOMPLETE', status)
                 self.assertGreaterEqual(status['system_core_missed_intervals'], 1)
+                self.assertEqual(recording.core.missed_intervals, 0)
+                self.assertGreater(status['committed_segments'], 0)
                 from asammdf import MDF
                 with MDF(root / 'autonomous-core' / 'system-core.mf4') as core:
                     capture_ns = list(map(int, core.get('CaptureNs', raw=True).samples))
@@ -545,6 +628,14 @@ class LocalProjectDeviceTest(unittest.TestCase):
                                    logging_plan([])['system_core']['periodic']
                                    if int(core.get(channel['name'] + '.Quality', raw=True).samples[-1]) & 1}
                     self.assertEqual(len(valid_names), 15)
+                with MDF(root / 'autonomous-core' / 'system-events.mf4') as events:
+                    from core.diagnostics.events import RECORD
+                    rows = [RECORD.unpack(bytes(value)) for value in
+                            events.get('System.Event.RecordV1', raw=True).samples]
+                    gaps = [row for row in rows if row[2] == 19]
+                    self.assertEqual(len(gaps), 1)
+                    self.assertEqual(gaps[0][13], status['system_core_missed_intervals'])
+                    self.assertEqual(gaps[0][9], bytes.fromhex(process.boot))
 
     def test_native_paced_run_delivers_commits_without_sample_responses(self):
         from engineering.sysadmin.project_process import open_local_project

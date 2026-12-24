@@ -69,8 +69,10 @@ class LinuxNodeMetrics:
 
 
 def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None, expected_owner=None,
-                        linux_metrics=None, owner_snapshot=None, timestamp_offset=0):
-    providers = linux_metrics.observe() if linux_metrics is not None else {}
+                        linux_metrics=None, linux_observations=None, owner_snapshot=None,
+                        timestamp_offset=0):
+    providers = (dict(linux_observations) if linux_observations is not None else
+                 linux_metrics.observe() if linux_metrics is not None else {})
     snapshot = owner_snapshot
     if hasattr(bank, "core_snapshot"):
         if snapshot is None:
@@ -164,14 +166,16 @@ class NativeCore:
         self.committed_bytes = 0
 
     def sample(self, now, bank, recorder_stats, *, extra=None, expected_owner=None,
-               linux_metrics=None, owner_snapshot=None, timestamp_offset=0):
+               linux_metrics=None, linux_observations=None, owner_snapshot=None,
+               timestamp_offset=0, count_missed=True):
         if now < self.next_ns:
             return
-        if self.next_ns:
+        if self.next_ns and count_missed:
             self.missed_intervals += (now - self.next_ns) // 1_000_000_000
         self.next_ns = (now // 1_000_000_000 + 1) * 1_000_000_000
         samples = sample_runtime_core(now, bank, recorder_stats, extra=extra,
                                       expected_owner=expected_owner, linux_metrics=linux_metrics,
+                                      linux_observations=linux_observations,
                                       owner_snapshot=owner_snapshot,
                                       timestamp_offset=timestamp_offset)
         sample_ns = now

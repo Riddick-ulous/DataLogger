@@ -8,6 +8,7 @@ from time import monotonic, monotonic_ns, sleep
 from uuid import UUID, uuid4, uuid5
 
 from core.diagnostics.events import CoreEvent, RECORD
+from core.diagnostics.profiles import logging_plan
 from services.calibration.journal import CalibrationEvents
 from services.mdf.native.profile_b import compile_group
 from services.mdf.native_can_session import NativeCanSession
@@ -15,6 +16,9 @@ from services.mdf.native_core import NativeCore
 from services.mdf.native_diagnostics import NativeDiagnostic
 from services.mdf.native_segments import NativeSegments, manifest_prefix_hash, persist
 from services.mdf.session_probe import publish_manifest
+
+CORE_CHANNEL_IDS = {row["name"]: UUID(row["uuid"])
+                    for row in logging_plan([])["system_core"]["periodic"]}
 
 
 def raw_can_failed(result):
@@ -29,6 +33,7 @@ class NativeSession:
         self.linux_metrics = linux_metrics
         self.group = group
         self.authored_task = authored_task
+        self.mandatory_only = group == 0 and not handles
         self.parent_session_id = str(parent_session_id) if parent_session_id else None
         self.parent_event_start_index = parent_event_start_index
         self.parent_event_end_index = None
@@ -36,6 +41,7 @@ class NativeSession:
         self.authored_group = False
         self.authored_bindings = None
         self.authored_contexts = ()
+        owner = None
         if authored_task is not None:
             actual_task, self.authored_bindings = bank.capture_task_for(handles)
             if actual_task != authored_task or profile != "A" or periodic:
@@ -55,6 +61,13 @@ class NativeSession:
                 raise ValueError("authored Profile B owner boot changed during admission")
             owner_generation = owner["generation"]
             self.authored_group = True
+        elif self.mandatory_only and hasattr(bank, "core_counters"):
+            if bank.revision() != active.identity:
+                raise ValueError("mandatory recording Dataset changed during admission")
+            owner = bank.core_snapshot() if hasattr(bank, "core_snapshot") else bank.core_counters()
+            if owner["boot"] != boot:
+                raise ValueError("mandatory recording owner boot changed during admission")
+            owner_generation = owner["generation"]
         else:
             owner_generation = 3
         self.fifo_bytes = fifo_bytes
@@ -66,6 +79,15 @@ class NativeSession:
         self.online_events = online_events
         self.event_streams = {}
         self.event_errors = {}
+        self.system_events = []
+        self.system_event_count = 0
+        self.system_event_capacity = event_capacity
+        self.system_event_exhausted = False
+        self.system_event_sequences = {}
+        self.last_core_misses = None
+        self.last_core_snapshot_ns = None
+        self.last_storage_state = None
+        self.system_event_file_sha256 = None
         self.can_result = None
         self.diagnostic_results = {}
         self.diagnostics = {}
@@ -99,24 +121,30 @@ class NativeSession:
         self.calibration_event_count = 0
         self.event_capacity = event_capacity
         self.event_exhausted = False
+        event_node = owner["node"] if self.mandatory_only and owner and "node" in owner else 1
         self.encoder = CalibrationEvents(UUID(hex=boot), UUID(int=4), UUID(int=5),
                                          generation=owner_generation,
-                                         domain=1 if authored_task is not None or self.authored_group else 10,
-                                         node=1, core=0)
-        plan = compile_group(bank.catalog, handles, profile=profile)
-        if not block_count and plan.record_bytes > min(fifo_bytes, 4096):
+                                         domain=1 if authored_task is not None or self.authored_group or
+                                         self.mandatory_only else 10,
+                                         node=event_node, core=0)
+        plan = compile_group(bank.catalog, handles, profile=profile) if handles else None
+        if plan is not None and not block_count and plan.record_bytes > min(fifo_bytes, 4096):
             raise ValueError("native recording row exceeds atomic FIFO write capacity")
         objects = [bank.catalog.resolve(handle)["object_id"] for handle in handles]
         slots = " ".join(str(bank.record_outputs[identity]) for identity in objects)
         task_core = (bank.capture_core_for(authored_task) if authored_task is not None else
                      bank.capture_core_for(self.authored_contexts[0]['task']) if self.authored_group else 0)
         self.owner_identity = (boot, owner_generation)
+        owner_node = owner["node"] if self.mandatory_only and owner and "node" in owner else 1
+        owner_core = 0
         self.context = {"boot": boot, "generation": owner_generation,
                         "recording_session_id": str(self.session_id),
                         "parent_recording_session_id": self.parent_session_id,
-                        "node": 1, "domain": 1 if authored_task is not None or self.authored_group else 10,
-                        "core": task_core, "task": authored_task or 9, "epoch": 0, "id": 1,
-                        "catalog": plan.catalog_sha256, "interval_ns": interval,
+                        "node": owner_node, "domain": 1 if authored_task is not None or self.authored_group or self.mandatory_only else 10,
+                        "core": owner_core if self.mandatory_only else task_core,
+                        "task": 0 if self.mandatory_only else authored_task or 9,
+                        "epoch": 0, "id": 1,
+                        "catalog": plan.catalog_sha256 if plan else bank.catalog.sha256, "interval_ns": interval,
                         "objects": objects, "profile": profile,
                         "capture_phase_ns": self.next_sample_ns if periodic else None}
         if self.authored_group:
@@ -130,6 +158,9 @@ class NativeSession:
                                   objects=objects_by_context[context["id"]])
                              for context in self.authored_contexts]
             self.source_context = self.contexts[0]
+        elif self.mandatory_only:
+            self.contexts = [self.context]
+            self.source_context = self.context
         else:
             self.contexts = [self.context, dict(self.context, id=2, core=1, task=10)]
             self.source_context = (self.contexts[1] if profile == "A" and
@@ -137,53 +168,63 @@ class NativeSession:
         path.mkdir()
         self.segments = NativeSegments(path)
         self.segment_rows = segment_rows
-        persist(path / "capture.tsv", plan.writer_layout().encode())
-        fifo = path / "capture.fifo"
-        os.mkfifo(fifo, 0o600)
-        # Keep the FIFO connected during handoff so the sink cannot see EOF
-        # before the Virtual ECU installs its nonblocking write endpoint.
-        self.pending = path / "native.pending.mf4"
+        self.pending = None
+        self.writer = None
         opened = False
-        with os.fdopen(os.open(fifo, os.O_RDWR | os.O_NONBLOCK), "rb"):
-            with fifo.open("rb", buffering=0) as capture:
-                command = [binary, self.pending, path / "capture.tsv"]
-                if self.segment_rows:
-                    command.append(str(self.segment_rows))
-                self.writer = subprocess.Popen(command, stdin=capture)
-            try:
-                if authored_task is not None:
-                    self.user_capture_start_fence = bank.capture_start(
-                        authored_task, fifo, self.authored_bindings, active.identity, block_count or 32)
+        if self.mandatory_only:
+            # Mandatory streams own their writers. No empty User layout, FIFO,
+            # native User process, or fabricated User segment is created.
+            self.references[active.identity] = 1
+            persist(path / f"dataset-{active.identity}.json", active.serialized)
+            self._persist_context()
+            self._events([self.encoder.checkpoint(now, active.identity)])
+        else:
+            persist(path / "capture.tsv", plan.writer_layout().encode())
+            fifo = path / "capture.fifo"
+            os.mkfifo(fifo, 0o600)
+            # Keep the FIFO connected during handoff so the sink cannot see EOF
+            # before the Virtual ECU installs its nonblocking write endpoint.
+            self.pending = path / "native.pending.mf4"
+            with os.fdopen(os.open(fifo, os.O_RDWR | os.O_NONBLOCK), "rb"):
+                with fifo.open("rb", buffering=0) as capture:
+                    command = [binary, self.pending, path / "capture.tsv"]
+                    if self.segment_rows:
+                        command.append(str(self.segment_rows))
+                    self.writer = subprocess.Popen(command, stdin=capture)
+                try:
+                    if authored_task is not None:
+                        self.user_capture_start_fence = bank.capture_start(
+                            authored_task, fifo, self.authored_bindings, active.identity, block_count or 32)
+                        opened = True
+                        self.references[active.identity] = 1
+                        persist(path / f"dataset-{active.identity}.json", active.serialized)
+                        self._persist_context()
+                    elif self.authored_group:
+                        bank.capture_group_start(group, fifo, interval, phase_ns, fifo_bytes,
+                                                 block_count or 32, self.authored_bindings,
+                                                 self.authored_contexts)
+                        opened = True
+                        self.add_dataset(active)
+                    else:
+                        self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {0 if periodic else interval} {fifo_bytes} {int(profile == 'A')} {int(periodic)} {block_count} {len(handles)} {slots}", "record 1")
+                        self.add_dataset(active)
                     opened = True
-                    self.references[active.identity] = 1
-                    persist(path / f"dataset-{active.identity}.json", active.serialized)
-                    self._persist_context()
-                elif self.authored_group:
-                    bank.capture_group_start(group, fifo, interval, phase_ns, fifo_bytes,
-                                             block_count or 32, self.authored_bindings,
-                                             self.authored_contexts)
-                    opened = True
-                    self.add_dataset(active)
-                else:
-                    self._command(f"12 {os.fsencode(fifo.resolve()).hex()} {0 if periodic else interval} {fifo_bytes} {int(profile == 'A')} {int(periodic)} {block_count} {len(handles)} {slots}", "record 1")
-                    self.add_dataset(active)
-                opened = True
-                if self.session_global:
-                    self._events([self.encoder.checkpoint(now, active.identity)])
-                elif self.parent_session_id:
-                    # A child group's own immutable start anchor is not a
-                    # second CAL-D stream. Later history is resolved through
-                    # the verified parent segment plan and event artifacts.
-                    self.events = [self._checkpoint_event(now, active.identity)]
-                    self._persist_context()
-            except BaseException:
-                if opened:
-                    self._command("14")
-                self.writer.kill()
-                self.writer.wait()
-                raise
-            finally:
-                fifo.unlink()
+                    if self.session_global:
+                        self._events([self.encoder.checkpoint(now, active.identity)])
+                    elif self.parent_session_id:
+                        # A child group's own immutable start anchor is not a
+                        # second CAL-D stream. Later history is resolved through
+                        # the verified parent segment plan and event artifacts.
+                        self.events = [self._checkpoint_event(now, active.identity)]
+                        self._persist_context()
+                except BaseException:
+                    if opened:
+                        self._command("14")
+                    self.writer.kill()
+                    self.writer.wait()
+                    raise
+                finally:
+                    fifo.unlink()
         try:
             self.can = None
             for kind in diagnostics:
@@ -194,9 +235,10 @@ class NativeSession:
         except BaseException:
             for endpoint in self.diagnostics.values():
                 endpoint.close()
-            self._command("14")
-            self.writer.kill()
-            self.writer.wait()
+            if not self.mandatory_only:
+                self._command("14")
+                self.writer.kill()
+                self.writer.wait()
             raise
         self.status = {"status": "OPEN"}
         self._logging_transition(now, 0, 2)
@@ -244,7 +286,9 @@ class NativeSession:
         if digest in self.references:
             return
         persist(self.path / f"dataset-{digest}.json", dataset.serialized)
-        if self.authored_task is not None:
+        if self.mandatory_only:
+            pass
+        elif self.authored_task is not None:
             self.bank.capture_revision(self.authored_task, digest)
         elif self.authored_group:
             self.bank.capture_group_revision(self.group, digest)
@@ -274,6 +318,8 @@ class NativeSession:
                     json.loads((stream.root / "manifest.json").read_bytes())["segments"])}
                 for name, stream in self.event_streams.items() if stream.committed
             },
+            "system_event_count": self.system_event_count,
+            "system_event_file_sha256": getattr(self, "system_event_file_sha256", None),
             "calibration_mdf_sha256": self.event_file_sha256,
             "lifecycle_mdf_sha256": self.lifecycle_sha256,
             "recording_session_id": str(self.session_id),
@@ -303,6 +349,68 @@ class NativeSession:
             self.events.extend(batch)
         self._persist_context()
 
+    def record_system_event(self, kind, *, time_ns, subject, producer, arg0=0, arg1=0,
+                            node=None, core=0, count=1, first_ns=None, quality=1):
+        """Append one bounded typed software event to the parent-owned event stream."""
+        if not self.session_global:
+            return False
+        if (type(kind) is not int or not 1 <= kind <= 19 or type(count) is not int or
+                not 1 <= count <= 0xFFFFFFFF or type(arg0) is not int or not 0 <= arg0 < 2**64 or
+                type(arg1) is not int or not 0 <= arg1 < 2**64 or type(core) is not int or
+                not 0 <= core <= 255 or time_ns is not None and
+                (type(time_ns) is not int or not 0 <= time_ns < 2**64)):
+            raise ValueError("System Core event fields are outside their admitted ranges")
+        subject_id = subject if isinstance(subject, UUID) else UUID(str(subject))
+        producer_id = producer if isinstance(producer, UUID) else UUID(str(producer))
+        node_id = self.context["node"] if node is None else node
+        if type(node_id) is not int or not 0 <= node_id <= 255:
+            raise ValueError("System Core event node is outside the profile")
+        key = (kind, node_id, core, subject_id, producer_id)
+        sequence = self.system_event_sequences.get(key, 0) + 1
+        if self.system_event_count >= self.system_event_capacity:
+            self.system_event_exhausted = True
+            return False
+        known_time = time_ns is not None
+        last_ns = time_ns if known_time else 0
+        first = (last_ns if first_ns is None else first_ns) if known_time else 0
+        if not 0 <= first <= last_ns:
+            raise ValueError("System Core event interval is invalid")
+        flags = (1 if known_time else 0) | (2 if count > 1 else 0)
+        event = CoreEvent(quality if known_time else quality | 8, kind, flags,
+                          self.context["generation"], self.context.get("epoch", 0), first,
+                          sequence, UUID(hex=self.context["boot"]), self.context["domain"],
+                          node_id, core, count, last_ns, subject_id, bytes(32), arg0, arg1, producer_id)
+        row = {"time_ns": last_ns, "record_v1": event.encode().hex()}
+        if self.online_events:
+            self._publish_events("system-events", [row])
+            if "system-events" in self.event_errors:
+                return False
+        else:
+            self.system_events.append(row)
+        self.system_event_sequences[key] = sequence
+        self.system_event_count += 1
+        if self.online_events:
+            self._persist_context()
+        return True
+
+    def observe_core_snapshot(self, snapshot, recording_ns):
+        """Turn observed per-core counter deltas into bounded aggregate events."""
+        current = tuple(snapshot["core_misses"])
+        if self.last_core_misses is not None:
+            for core, (previous, value) in enumerate(zip(self.last_core_misses, current, strict=True)):
+                delta = value - previous
+                if delta <= 0:
+                    continue
+                name = f"System.Core.{core}.DeadlineMiss"
+                self.record_system_event(
+                    3, time_ns=recording_ns, first_ns=self.last_core_snapshot_ns if delta > 1 else recording_ns,
+                    subject=CORE_CHANNEL_IDS[name], producer=uuid5(UUID(hex=self.context["boot"]),
+                                                                    f"scheduler:{core}"),
+                    node=snapshot["node"], core=core, count=delta, arg0=0,
+                    arg1=snapshot["core_releases"][core])
+        self.last_core_misses = current
+        self.last_core_snapshot_ns = recording_ns
+
     def _checkpoint_event(self, time_ns, revision):
         """Use CalibrationEvents' typed timestamp/event serialization pair."""
         effective_ns, event = self.encoder.checkpoint(time_ns, revision)
@@ -327,6 +435,11 @@ class NativeSession:
             self._events(self.encoder.transition(entry))
 
     def stats(self, close=False):
+        if self.mandatory_only:
+            return {"values": 0, "lost": 0, "queue_pending_bytes": 0,
+                    "queue_capacity_bytes": 0, "block_high_water": 0,
+                    "block_pool_bytes": 0, "transport_failed": False,
+                    "user_capture": "NOT_ADMITTED"}
         transport_failed = False
         if self.authored_group:
             native = self.bank.capture_group_status(
@@ -382,6 +495,9 @@ class NativeSession:
     def fence_user_acquisition(self):
         """Detach User Capture on the native owner strand without draining."""
         if self.user_acquisition_fence is not None:
+            return dict(self.user_acquisition_fence)
+        if self.mandatory_only:
+            self.user_acquisition_fence = {"not_admitted": True}
             return dict(self.user_acquisition_fence)
         if self.authored_task is not None:
             result = self.bank.capture_status_details(self.authored_task, stop=True)
@@ -486,7 +602,39 @@ class NativeSession:
 
     def _finalize_events(self):
         self.event_file_sha256 = self._write_events("calibration-events", self.events)
+        if self.system_events:
+            self.system_event_file_sha256 = self._write_events("system-events", self.system_events)
         self._persist_context()
+
+    def _publish_mandatory_manifest(self, plan_hash):
+        artifacts = []
+        candidates = ["system-core.mf4", "calibration-events.mf4", "logging-events.mf4",
+                      "system-events.mf4", "system-events/manifest.json",
+                      "system-core-index.json", "raw-can.mf4", "raw-can/manifest.json"]
+        candidates.extend(f"dataset-{digest}.json" for digest in self.references)
+        if self.core is not None:
+            candidates.extend(item["name"] for item in self.core.segments)
+        if self.can is not None and self.can.segments is not None:
+            for item in self.can.segments.committed.values():
+                candidates.extend(("raw-can/" + item.name,
+                                   "raw-can/" + item.with_suffix(".plan.json").name))
+        for stream in self.event_streams.values():
+            candidates.append(str(stream.root.relative_to(self.path) / "manifest.json"))
+            for item in stream.committed.values():
+                candidates.extend((str(item.relative_to(self.path)),
+                                   str(item.with_suffix(".plan.json").relative_to(self.path))))
+        for name in dict.fromkeys(candidates):
+            artifact = self.path / name
+            if not artifact.is_file() or artifact.is_symlink():
+                continue
+            with artifact.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            artifacts.append({"name": name, "sha256": digest, "status": "COMPLETE"})
+        manifest = {"schema_version": 1, "segments": [], "plan_sha256": plan_hash,
+                    "recording_session_id": str(self.session_id), "mode": "MANDATORY_ONLY",
+                    "mandatory_artifacts": artifacts,
+                    "status": self.status.get("status", "INCOMPLETE")}
+        publish_manifest(self.path, manifest)
 
     def sample_periodic(self, now):
         # Autonomous authored owners own Profile B deadlines and CaptureNs.
@@ -510,35 +658,61 @@ class NativeSession:
 
     def sample_core(self, now):
         owner_snapshot = None
+        linux_observations = None
         timestamp_offset = 0
-        if getattr(self.bank, "autonomous_mode", False):
+        autonomous = getattr(self.bank, "autonomous_mode", False)
+        if autonomous:
             actual_ns = monotonic_ns()
             if self.core_next_acquisition_monotonic_ns and actual_ns < self.core_next_acquisition_monotonic_ns:
                 return
             if self.core_next_acquisition_monotonic_ns:
+                previous_deadline = self.core_next_acquisition_monotonic_ns
                 missed = (actual_ns - self.core_next_acquisition_monotonic_ns) // 1_000_000_000
                 self.core_missed_intervals += missed
                 self.core_next_acquisition_monotonic_ns += (missed + 1) * 1_000_000_000
+                if missed:
+                    first_missed = self.start_ns + previous_deadline - self.core_clock_origin_monotonic_ns
+                    last_missed = first_missed + (missed - 1) * 1_000_000_000
+                    self.record_system_event(
+                        19, time_ns=last_missed, first_ns=first_missed,
+                        subject=self.session_id,
+                        producer=uuid5(UUID(hex=self.context["boot"]), "logger:system-core-acquisition"),
+                        count=missed, arg0=missed)
             else:
                 self.core_next_acquisition_monotonic_ns = actual_ns + 1_000_000_000
             now = self.start_ns + actual_ns - self.core_clock_origin_monotonic_ns
-            # NativeCore obtains the owner snapshot after reading Linux
-            # metrics, then maps both into this recording clock at one anchor.
+            # Map the owner snapshot into the acquisition clock from one paired
+            # native/logical and Host monotonic observation.
             owner_snapshot = None
             timestamp_offset = None
+        elif self.core and now < self.core.next_ns:
+            return
+        if self.core and self.linux_metrics is not None:
+            linux_observations = self.linux_metrics.observe()
+        if self.core and hasattr(self.bank, "core_snapshot"):
+            owner_snapshot = self.bank.core_snapshot()
+            if timestamp_offset is None:
+                timestamp_offset = now - owner_snapshot["source_time_ns"]
+            self.observe_core_snapshot(owner_snapshot,
+                                       owner_snapshot["source_time_ns"] + timestamp_offset)
         if not (self.user_acquisition_fence is not None and self.raw_acquisition_fence is not None) and \
                 self.core and now >= self.core.next_ns:
-            stats = self.core_provider_stats()
-            extra = (self.provider_observations if self.provider_observations is not None and
-                     getattr(self.bank, "autonomous_mode", False) else
-                     self.provider_observations() if self.provider_observations is not None else None)
+            stats = self.core_provider_stats(now)
+            if callable(self.provider_observations):
+                extra = (self.provider_observations(owner_snapshot["source_time_ns"])
+                         if owner_snapshot is not None else self.provider_observations())
+            else:
+                extra = self.provider_observations
             self.core.sample(now, self.bank, stats, extra=extra,
                              expected_owner=(self.owner_identity if
-                                             self.authored_task is not None or self.authored_group else None),
-                             linux_metrics=self.linux_metrics, owner_snapshot=owner_snapshot,
-                             timestamp_offset=timestamp_offset)
+                                             self.authored_task is not None or self.authored_group or
+                                             self.mandatory_only else None),
+                             linux_metrics=self.linux_metrics, linux_observations=linux_observations,
+                             owner_snapshot=owner_snapshot,
+                             timestamp_offset=timestamp_offset,
+                             count_missed=not getattr(self.bank, "autonomous_mode", False))
 
-    def core_provider_stats(self):
+    def core_provider_stats(self, sample_ns=None):
         """Return cached session facts plus one bounded transport status read."""
         values = self.stats()
         committed = self.segments.committed_bytes
@@ -555,18 +729,34 @@ class NativeSession:
             return result
         result["free_space_bytes"] = volume.f_bavail * volume.f_frsize
         result["storage_state_code"] = 3 if result["free_space_bytes"] == 0 else 1
+        current_state = result["storage_state_code"]
+        if sample_ns is not None and self.last_storage_state is not None and current_state != self.last_storage_state:
+            self.record_system_event(
+                8, time_ns=sample_ns, subject=CORE_CHANNEL_IDS["System.Storage.State"],
+                producer=uuid5(UUID(hex=self.context["boot"]), "storage:logging-volume"),
+                arg0=self.last_storage_state, arg1=current_state)
+        self.last_storage_state = current_state
         return result
 
     def close(self, *, now_ns, invalidated=False):
         try:
             if self.core:
                 if not self.core.samples:
-                    self.sample_core(self.start_ns)
+                    sample_time = (self.start_ns if getattr(self.bank, "autonomous_mode", False)
+                                   else max(self.start_ns, getattr(self.bank, "sample_time", self.start_ns)))
+                    self.sample_core(sample_time)
             if not self.acquisition_fenced:
                 self.fence_acquisition()
             self.status["acquisition_fence"] = self.acquisition_fence
             self._logging_transition(now_ns, 2, 3)
             self.status.update(self.stats(close=True))
+            if self.status.get("lost", 0):
+                lost = self.status["lost"]
+                self.record_system_event(
+                    7, time_ns=None, subject=self.session_id,
+                    producer=uuid5(UUID(hex=self.context["boot"]), "capture:user"),
+                    count=min(lost, 0xFFFFFFFF), arg0=self.status.get("block_high_water", 0),
+                    arg1=lost)
             if self.period_ns and not self.authored_group:
                 self.status.update(missed_acquisition_intervals=self.missed_samples,
                                    unavailable_acquisition_intervals=self.unavailable_samples,
@@ -587,20 +777,32 @@ class NativeSession:
                 except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
                     self.can_result = {"error": str(error)}
                 self.status["raw_can"] = self.can_result
-            try:
-                rc = self.writer.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                self.writer.kill()
-                rc = self.writer.wait()
-                self.status["native_writer_exit"] = rc
-                raise
+                raw_lost = int(self.can_result.get("lost", 0)) + int(self.can_result.get("terminal_loss", 0))
+                if raw_lost:
+                    self.record_system_event(
+                        7, time_ns=None, subject=self.session_id,
+                        producer=uuid5(UUID(hex=self.context["boot"]), "capture:raw-can"),
+                        count=min(raw_lost, 0xFFFFFFFF), arg1=raw_lost)
+            rc = 0
+            if self.writer is not None:
+                try:
+                    rc = self.writer.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    self.writer.kill()
+                    rc = self.writer.wait()
+                    self.status["native_writer_exit"] = rc
+                    raise
             self.status["native_writer_exit"] = rc
             if self.core:
                 try:
                     self.core_result = self.core.finalize()
                     self.status["system_core_samples"] = self.core.samples
                     self.status["system_core_lost"] = self.core.lost
-                    self.status["system_core_missed_intervals"] = self.core.missed_intervals
+                    if self.core.lost:
+                        self.record_system_event(
+                            7, time_ns=None, subject=self.session_id,
+                            producer=uuid5(UUID(hex=self.context["boot"]), "capture:system-core"),
+                            count=min(self.core.lost, 0xFFFFFFFF), arg1=self.core.lost)
                 except (OSError, subprocess.SubprocessError) as error:
                     self.status["system_core_writer_error"] = str(error)
             try:
@@ -620,22 +822,34 @@ class NativeSession:
                                        "OWNED_BY_PARENT" if not self.session_global else "UNAVAILABLE"),
                 "lifecycle_events": ("CONNECTED" if self.online_events or self.lifecycle_sha256 else
                                      "OWNED_BY_PARENT" if not self.session_global else "UNAVAILABLE"),
+                "system_events": ("CONNECTED" if self.system_event_file_sha256 or
+                                  "system-events" in self.event_streams else "NO_EVENTS"),
                 "raw_can": ("CONNECTED" if self.can is not None else
                             "OWNED_BY_PARENT" if not self.session_global else "NOT_ADMITTED"),
             }
             self.status["calibration_event_count"] = self.calibration_event_count
             self.status["lifecycle_event_count"] = len(self.lifecycle_events)
+            self.status["system_event_count"] = self.system_event_count
             if self.event_errors:
                 self.status["mandatory_stream_errors"] = self.event_errors
             if self.event_exhausted:
                 self.status["mandatory_event_reservation_exhausted"] = True
+            if self.system_event_exhausted:
+                self.status["mandatory_system_event_reservation_exhausted"] = True
             can_failed = raw_can_failed(self.can_result)
             direct_missing_core = self.session_global and self.authored_task is not None and not self.core
+            core_missed = (self.core_missed_intervals if getattr(self.bank, "autonomous_mode", False)
+                           else self.core.missed_intervals) if self.core else 0
+            self.status["system_core_missed_intervals"] = core_missed
+            self.status["system_core_coverage"] = "INCOMPLETE" if core_missed else "COMPLETE"
             if (self.event_errors or can_failed or (self.core and self.core.lost) or rc or self.status["lost"] or
                     self.status.get("transport_failed") or invalidated or self.event_exhausted or
+                    self.system_event_exhausted or
                     any(key in self.status for key in ("mandatory_writer_error", "system_core_writer_error",
                                                        "lifecycle_writer_error"))):
                 self.status["status"] = "INCOMPLETE"
+            elif self.mandatory_only:
+                self.status["status"] = "INCOMPLETE" if self.status.get("system_core_coverage") == "INCOMPLETE" else "COMPLETE"
             else:
                 plan_hash = hashlib.sha256((self.path / "capture-plan.json").read_bytes()).hexdigest()
                 if self.segment_rows:
@@ -658,7 +872,10 @@ class NativeSession:
                 # The user data segment is independently committed even when
                 # an authored direct profile lacks a mandatory companion
                 # stream. Session status remains incomplete for that gap.
-                self.status["status"] = "INCOMPLETE" if direct_missing_core else "COMPLETE"
+                self.status["status"] = "INCOMPLETE" if direct_missing_core or core_missed else "COMPLETE"
+            if self.mandatory_only:
+                plan_hash = hashlib.sha256((self.path / "capture-plan.json").read_bytes()).hexdigest()
+                self._publish_mandatory_manifest(plan_hash)
             self.status["committed_segments"] = len(self.segments.committed)
             return self.status
         finally:
@@ -666,7 +883,7 @@ class NativeSession:
                 diagnostic.abort()
             if self.core:
                 self.core.abort()
-            if self.writer.poll() is None:
+            if self.writer is not None and self.writer.poll() is None:
                 self.writer.kill()
                 self.writer.wait()
             if self.status["status"] == "OPEN":
