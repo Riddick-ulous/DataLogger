@@ -1,0 +1,102 @@
+{
+  "assignment": "VCLP-INT-006A2",
+  "increment": "Native Logging acquisition modes and child artifact transfer",
+  "base": "e2768e7e66447ba363ee57b8c1020dc0f39478e1",
+  "implementation_commits": [
+    "cddf160772fae1bc395f5d7ef4e827e2fb0b8f0f",
+    "1cbe62958d9d8bb3f6a8b3441192b95796beadd4",
+    "908d2194666394f94c55121d18ada7dbb57d1e20"
+  ],
+  "tested_source_revision": "908d2194666394f94c55121d18ada7dbb57d1e20",
+  "qualification": "Q2 focused Host integration; INT-006A2 PARTIAL; no WP or REG-13 acceptance claimed",
+  "environment": {
+    "target": "Linux x86-64 authored Virtual ECU",
+    "compiler": "g++ 14.2.0",
+    "python": "3.12.14",
+    "asammdf": "8.8.35",
+    "mdfreader": "4.8.1",
+    "python_environment": "/workspace/.vclp-poc-venv/bin/python",
+    "profile_b_writer": {
+      "path": "/tmp/vclp-native-dp-b",
+      "sha256": "53ab2eb094ec4575bf42a0cd97184dbd51ac2beda278aac441427505305dc19a"
+    },
+    "raw_can_writer": {
+      "path": "/tmp/vclp-native-dp-can",
+      "sha256": "51b18e68af91233ef54cd3e792e8cc410428599cf26b662f9a4e3991b00cfa02"
+    },
+    "test_storage": "/dev/shm",
+    "workspace_free_storage_at_final_check": "approximately 520 KiB",
+    "rustc": "unavailable"
+  },
+  "implemented": {
+    "native_modes": [
+      "periodic latest",
+      "source publication event",
+      "typed On Change",
+      "typed On Delta with hysteresis"
+    ],
+    "event_semantics": "Event rows reuse the Profile B per-value layout. Only firing values carry their source quality; other selected values are invalid in that sparse event row. Original source bits, timestamp, sequence, commit, release, quality and registered Dataset revision are preserved. Initial values and quality transitions are events. NaN-to-NaN is unchanged; NaN transitions are changes. Integer delta uses overflow-safe ordered unsigned distance for signed and unsigned scalar types. Event interval suppressions have a separate counter from transport losses.",
+    "admission": "Catalog/task/type bindings and Profile B layouts are resolved before start. Selections are grouped by mode and acquisition interval, aggregate channel/rate limits are checked, and rejected conditions leave no active native session. Native owner scheduling is enabled when periodic groups are admitted after autonomous execution has already started.",
+    "session_transfer": "Parent manifests retain child paths and hashes. Closed transfer returns root-relative child names and Range-Read verifies the requested child artifact. Active transfer verification covers an immutable committed child artifact; transfer remains limited to already committed artifacts.",
+    "system_core": "Linux CPU and RAM provider failures are isolated. A failed CPU read no longer suppresses an independently available RAM observation; source timestamps remain the actual provider sample times.",
+    "resource_cost": {
+      "sizeof_profile_b_binding_bytes": 40,
+      "sizeof_event_baseline_bytes": 16,
+      "sizeof_profile_b_snapshot_bytes_existing": 136,
+      "estimated_incremental_event_state_bytes_per_selected_value": 56,
+      "estimated_incremental_event_state_bytes_at_32768_values": 1835008,
+      "notes": "The added event baseline stores only value bits, quality and validity. Incremental state estimate includes the 32-byte Binding growth, 16-byte baseline and 8-byte last-event timestamp; three vector<bool> flags add at most three bits/value. Existing Snapshot storage remains 136 bytes/value. These are source-level object sizes, not measured RSS or target DDR traffic.",
+      "event_commit_lookup": "One preallocated selection clear, one incoming-output traversal and one selection traversal (O(outputs + selected)); no per-commit allocation. No throughput improvement is claimed from this source-level reduction."
+    },
+    "activation_boundary": "LoggingTable generation is attached at recording start. Live reconfiguration is not implemented. Python remains the default recorder."
+  },
+  "not_implemented_or_not_qualified": [
+    "Conditional acquisition is validated by the existing LoggingTable compiler but remains rejected before native endpoint activation; native cross-owner condition snapshots and condition semantics are not connected.",
+    "Burst configuration is rejected before activation; no native burst activation, extension or nominal-rate return boundary exists yet.",
+    "The full LoggingTable is compiled and preflighted before recording starts, but a later FIFO/writer resource failure during sequential root/child endpoint startup is handled by rollback/incomplete finalization rather than an atomic multi-endpoint OS resource reservation.",
+    "REG-13 is not accepted. The existing autonomous test demonstrates a short 500 Hz producer / 2 kHz requested Profile B FIFO path, not a sustained 2 kHz MDF qualification interval.",
+    "No full MDF-001/002, Q3, full WP3.02/WP3.03, trigger/retention, physical storage or hardware qualification was run."
+  ],
+  "executed": [
+    {
+      "command": "PYTHONPATH=.:tests/engineering:tests/logging TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device tests.engineering.test_multitask_authored_project tests.engineering.test_project_builder tests.engineering.test_session_library tests.engineering.test_session_network tests.logging.test_plan tests.logging.test_connected tests.logging.test_retention tests.mdf.test_capture_queue tests.mdf.test_native_core_providers",
+      "result": "PASS: 57 tests, 14 skipped, 233.547 seconds",
+      "tested_revision": "1cbe62958d9d8bb3f6a8b3441192b95796beadd4",
+      "evidence": "Actual authored applications; periodic and event Profile B; autonomous Capture; mandatory-only then normal User recording; native MDF and provider checks; session, Logging, Capture queue and transfer suites. Fourteen tests used existing fixture skip conditions."
+    },
+    {
+      "command": "PYTHONPATH=.:tests/engineering:tests/logging TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_multitask_authored_project.AuthoredMultiTaskTest.test_native_logging_table_source_event_change_and_delta_mdf",
+      "result": "PASS: 1 test, 8.189 seconds",
+      "tested_revision": "908d2194666394f94c55121d18ada7dbb57d1e20",
+      "evidence": "Actual authored native MDF readback for Change, Delta and Source Event, mixed parent/child groups, quality and source provenance; active and closed child artifact Range-Read/hash verification."
+    },
+    {
+      "command": "The full suite above includes tests.engineering.test_project_builder.ProjectBuilder.test_autonomous_native_owner_and_periodic_capture and tests.engineering.test_multitask_authored_project.AuthoredMultiTaskTest.test_profile_b_event_modes_preserve_sparse_events_and_typed_delta_boundaries.",
+      "result": "PASS within the 57-test run",
+      "tested_revision": "1cbe62958d9d8bb3f6a8b3441192b95796beadd4",
+      "evidence": "Autonomous 500 Hz producer with 2 kHz requested periodic FIFO Capture; direct C++/Python FIFO vectors for sparse Change events, unsigned wrap and signed extreme Delta values."
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python -m py_compile engineering/cli/__main__.py engineering/sysadmin/project_process.py services/mdf/native_core.py services/mdf/native_session.py services/session/transfer.py tests/engineering/test_local_project_device.py tests/engineering/test_multitask_authored_project.py tests/engineering/test_project_builder.py tests/mdf/test_native_core_providers.py",
+      "result": "PASS",
+      "tested_revision": "908d2194666394f94c55121d18ada7dbb57d1e20"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python validate_plan.py; /workspace/.vclp-poc-venv/bin/python ci/check_policy.py; /workspace/.vclp-poc-venv/bin/python ci/check_system_core_provider_register.py; git diff --check",
+      "result": "PASS: plan structure/DAG, policy/GA-002 references, 76 Core channel UUIDs and 19 event UUIDs, diff whitespace",
+      "tested_revision": "908d2194666394f94c55121d18ada7dbb57d1e20"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_structured_calibration_spec.py",
+      "result": "PARTIAL: 11 numeric vectors and 31 traceability criteria passed; Rust ABI-layout probe NOT_RUN because rustc is unavailable",
+      "tested_revision": "908d2194666394f94c55121d18ada7dbb57d1e20"
+    }
+  ],
+  "remaining": [
+    "Conditional and Burst native acquisition implementation and actual product/MDF tests.",
+    "Sustained REG-13 500 Hz / 2 kHz acquisition with independent native MDF readback.",
+    "Atomic multi-endpoint resource admission under injected endpoint/writer failure.",
+    "Full INT-006B trigger/retention, INT-006C session/recovery and INT-006D fault verification.",
+    "Q3, REG-14/20 and formal WP3.02/WP3.03 acceptance."
+  ]
+}

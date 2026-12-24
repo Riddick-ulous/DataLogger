@@ -4642,3 +4642,34 @@ Machine evidence: `vclp-int-006a-session-linux.json`. INT-006 remains PARTIAL.
 Native change/delta/event acquisition, triggers, protected retention, full child
 manifest transfer coverage, recovery/fault tests, and Q3/REG-14/REG-20 remain
 open.
+
+## INT-006A2 — Native Logging acquisition semantics
+
+Commits `cddf1607`, `1cbe6295` and `908d2194` connect authored Profile B
+recording to periodic latest, source publication events, typed Change and typed
+Delta with hysteresis. Event rows retain the established Profile B layout and
+per-value provenance; intentional event-rate suppression is reported separately
+from transport loss. Integer delta uses overflow-safe signed/unsigned distance,
+and the native event observer uses a preallocated slot map. Periodic Profile B
+admitted after autonomous owner start now uses the native external deadline
+owner. A RAM provider read remains independently usable when the CPU provider
+fails, and its original source timestamp is retained.
+
+The actual authored multi-task MDF regression verifies source-event, Change and
+Delta rows with value, quality, source time, commit and child-group provenance.
+It also verifies active and closed child-artifact transfer using root-relative
+paths, immutable hashes and Range-Read. Direct C++/Python FIFO vectors cover
+sparse event quality and signed/unsigned extreme values. The focused connected
+suite passed 57 tests with 14 fixture skips in 233.547 seconds; the full run
+used revision `1cbe6295`, and the final child-transfer change at `908d2194` was
+verified by the actual mixed-group MDF/transfer test. Plan, policy, provider
+register, Python compilation and diff checks passed. Structured Calibration
+numeric/traceability checks passed; its Rust ABI probe is NOT RUN because
+`rustc` is unavailable. Machine evidence is
+`vclp-int-006a2-native-acquisition-linux.json`.
+
+Native conditional acquisition and burst activation remain rejected before
+endpoint activation. LoggingTable live reconfiguration, sustained REG-13 MDF
+qualification and atomic reservation of all root/child OS endpoints are also
+open. Python remains the default recorder. No trigger, retention, full WP,
+Q3, REG-14/20 or physical acceptance is claimed.
