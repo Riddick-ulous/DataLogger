@@ -280,6 +280,7 @@ async def autonomous_acquisition(host, root, report, duration_seconds=60,
         'native_accepted_values': owner_counts_after['accepted_values'] - owner_counts_before['accepted_values'],
         'owner_counters_before': owner_counts_before,
         'owner_counters_after': owner_counts_after,
+        'native_dispatch_timing': native_dispatch_timing(owner_counts_before, owner_counts_after),
         'writer_process_samples_before': writers_before,
         'writer_process_samples_after': writers_after,
         'writer_process_interval_deltas': writer_deltas,
@@ -336,6 +337,15 @@ def host_cpu_environment():
 def cpu_stat_delta(before, after):
     return {key: after.get(key, 0) - before.get(key, 0)
             for key in sorted(set(before) | set(after))}
+
+
+def native_dispatch_timing(before, after):
+    return {'enabled': after.get('timing_enabled', False),
+            'dispatch_count': after.get('dispatch_timing_count', 0) -
+                              before.get('dispatch_timing_count', 0),
+            'dispatch_total_ns': after.get('dispatch_timing_total_ns', 0) -
+                                 before.get('dispatch_timing_total_ns', 0),
+            'max_ns_lifetime': after.get('dispatch_timing_max_ns', 0)}
 
 
 def verify_fifo_rows(data, channels, period_ns, counters):
@@ -533,6 +543,7 @@ async def characterize_native_without_capture(case, root, duration_s, diagnostic
         'owner_executed_ticks': owner_after['executed_releases'] - owner_before['executed_releases'],
         'owner_missed_deadlines': owner_after['missed_releases'] - owner_before['missed_releases'],
         'owner_max_lateness_lifetime_ns': owner_after['max_lateness_ns'],
+        'native_dispatch_timing': native_dispatch_timing(before, after),
         'owner_cpu_ticks_delta': process_after['cpu_ticks'] - process_before['cpu_ticks'],
         'owner_rss_kib_start': process_before['rss_kib'],
         'owner_rss_kib_stop': process_after['rss_kib'],

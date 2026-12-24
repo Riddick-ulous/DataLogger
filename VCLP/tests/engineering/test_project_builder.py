@@ -32,8 +32,9 @@ class ProjectBuilder(unittest.TestCase):
             project.write_text(json.dumps(spec))
             bundle = build(project)
             payload = bytes.fromhex('0204000000000000')
-            with open_project_device(bundle['manifest'], Path(folder) / 'calibration.journal',
-                                     lambda *_: True, payload, autonomous=True) as host:
+            with patch.dict(os.environ, {'VCLP_NATIVE_TIMING': '1'}), \
+                    open_project_device(bundle['manifest'], Path(folder) / 'calibration.journal',
+                                        lambda *_: True, payload, autonomous=True) as host:
                 runtime, dataset = host.bank, host.service.active
                 deadline = monotonic() + 1
                 before = runtime.autonomous_status()
@@ -44,12 +45,15 @@ class ProjectBuilder(unittest.TestCase):
                 self.assertGreater(before['executed_releases'], 0)
                 self.assertTrue(runtime.autonomous_output_valid())
                 no_capture_before = runtime.autonomous_counters()
-                sleep(.025)
+                sleep(.15)
                 no_capture_after = runtime.autonomous_counters()
                 self.assertGreater(no_capture_after['accepted_commits'],
                                    no_capture_before['accepted_commits'])
                 self.assertGreater(no_capture_after['accepted_values'],
                                    no_capture_before['accepted_values'])
+                self.assertTrue(no_capture_after['timing_enabled'])
+                self.assertGreater(no_capture_after['dispatch_timing_count'], 0)
+                self.assertGreater(no_capture_after['dispatch_timing_total_ns'], 0)
                 # open_project_device already gates startup on one valid
                 # native publication. The latest value may legitimately age
                 # out while this test waits for the next management operation.

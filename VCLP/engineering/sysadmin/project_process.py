@@ -156,11 +156,15 @@ class ProjectProcess:
         if not self.autonomous_mode:
             raise RuntimeError('Native publication counters require autonomous mode')
         fields = self.request('owner-counters').split()
-        if (len(fields) != 5 or fields[0] != 'owner-counters'
+        if (len(fields) != 9 or fields[0] != 'owner-counters'
                 or any(not item.isdecimal() for item in fields[1:])):
             raise RuntimeError('Native accepted publication counters unavailable')
         return {'accepted_commits': int(fields[1]), 'accepted_values': int(fields[2]),
-                'owner_time_ns': int(fields[3]), 'monotonic_ns': int(fields[4])}
+                'owner_time_ns': int(fields[3]), 'monotonic_ns': int(fields[4]),
+                'timing_enabled': bool(int(fields[5])),
+                'dispatch_timing_count': int(fields[6]),
+                'dispatch_timing_total_ns': int(fields[7]),
+                'dispatch_timing_max_ns': int(fields[8])}
 
     def autonomous_output_valid(self):
         return self.request('owner-output') == 'owner-output 1'

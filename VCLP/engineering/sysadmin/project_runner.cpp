@@ -34,6 +34,7 @@ struct ProjectTxSpec {
 #include <charconv>
 #include <cmath>
 #include <csignal>
+#include <cstdlib>
 #include <cstdio>
 #include <cerrno>
 #if defined(__linux__)
@@ -327,7 +328,11 @@ public:
     explicit ProjectRuntime(const SourceIdentity& identity, unsigned node = 0, std::uint64_t anchor = 0,
                             std::uint32_t deployment_generation = 0)
         : primary(store, identity, 2, project_bindings, project_parameters),
-          scheduler(node ? anchor : project_period_ns), node(node), deployment_generation(deployment_generation), epoch_anchor(anchor), time(anchor) {}
+          scheduler(node ? anchor : project_period_ns), node(node), deployment_generation(deployment_generation),
+          epoch_anchor(anchor), time(anchor), timing_enabled([] {
+              const auto* enabled = std::getenv("VCLP_NATIVE_TIMING");
+              return enabled && std::string_view(enabled) == "1";
+          }()) {}
 
     void show_deployment() const {
         if (!node || !started) {
@@ -402,6 +407,11 @@ public:
         });
         return counts;
     }
+
+    std::array<std::uint64_t, 3> native_timing_counts() const noexcept {
+        return {dispatch_timing_count, dispatch_timing_total_ns, dispatch_timing_max_ns};
+    }
+    bool timing_enabled_value() const noexcept { return timing_enabled; }
 
     bool autonomous_step_if_due(std::uint64_t now) {
         if (!autonomous.running || now < next_owner_deadline_ns) return true;
@@ -1187,6 +1197,11 @@ private:
     }
 
     bool dispatch() {
+        std::uint64_t dispatch_start = 0, dispatch_end = 0;
+        // Optional profiling samples one in 64 dispatches to bound clock-read
+        // overhead while retaining useful stage totals and maxima.
+        const bool sample_dispatch = timing_enabled && (++dispatch_timing_sequence % 64 == 0);
+        const bool measure_dispatch = sample_dispatch && monotonic_ns(dispatch_start);
         const auto& releases = scheduler.run_until(time);
         bool ok = true;
         for (const auto& release : releases) {
@@ -1198,6 +1213,11 @@ private:
             }
         }
         scheduler.clear_release_history();
+        if (measure_dispatch && monotonic_ns(dispatch_end) && dispatch_end >= dispatch_start) {
+            ++dispatch_timing_count;
+            dispatch_timing_total_ns += dispatch_end - dispatch_start;
+            dispatch_timing_max_ns = std::max(dispatch_timing_max_ns, dispatch_end - dispatch_start);
+        }
         return ok;
     }
 
@@ -1297,6 +1317,9 @@ private:
     bool autonomous_ever_started = false;
     std::array<std::uint64_t, 4> rx_last_ns{};
     std::uint64_t time = 0, last_rx = 0;
+    bool timing_enabled = false;
+    std::uint64_t dispatch_timing_sequence = 0;
+    std::uint64_t dispatch_timing_count = 0, dispatch_timing_total_ns = 0, dispatch_timing_max_ns = 0;
     ParameterRevision revision = project_revision;
     std::optional<ParameterRevision> pending;
     std::optional<std::uint64_t> armed;
@@ -1439,12 +1462,16 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                 else emit(std::string_view(line.data(), static_cast<std::size_t>(length)));
             } else if (command == "owner-counters" && !(request >> extra)) {
                 const auto counts = project.native_publication_counts();
+                const auto timing = project.native_timing_counts();
                 std::uint64_t sample_monotonic_ns = 0;
                 if (!monotonic_ns(sample_monotonic_ns)) emit("owner counters unavailable");
                 else emit("owner-counters " + std::to_string(counts[0]) + " " +
                           std::to_string(counts[1]) + " " +
                           std::to_string(project.autonomous_time_at(sample_monotonic_ns)) + " " +
-                          std::to_string(sample_monotonic_ns));
+                          std::to_string(sample_monotonic_ns) + " " +
+                          std::to_string(project.timing_enabled_value()) + " " +
+                          std::to_string(timing[0]) + " " + std::to_string(timing[1]) + " " +
+                          std::to_string(timing[2]));
             } else if (command == "owner-output" && !(request >> extra)) {
                 emit(project.valid_primary_output() ? "owner-output 1" : "owner-output 0");
             } else if (command == "owner-ingress-time" && !(request >> extra)) {
