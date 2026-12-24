@@ -1,0 +1,108 @@
+{
+  "assignment": "VCLP-CORE-001C",
+  "branch": "vclp-development",
+  "changes": [
+    "NativeSession accepts an empty User selection for an authenticated root Profile A session without creating a User layout, FIFO, capture endpoint, or User MDF writer.",
+    "The mandatory-only parent owns System Core, CAL-D checkpoints, recording lifecycle events, bounded software Core events, and independently admitted Raw CAN.",
+    "Mandatory-only sessions validate active Dataset and actual owner boot/generation, persist immutable Dataset and capture-plan evidence, publish a root manifest with no User segments and checksum-listed mandatory artifacts, and can be followed by normal User recording.",
+    "Autonomous Core acquisition records monotonic missed intervals once, finalizes usable MDF while reporting INCOMPLETE coverage, and emits a bounded LogGap event without backfill.",
+    "Existing actual VirtualCan bus-state transitions feed typed CoreEvent kind 6; existing owner per-core missed counters, terminal capture-loss counters, and logging-volume state changes have bounded adapters (the not-yet fault-injected adapters remain unqualified)."
+  ],
+  "coverage": {
+    "autonomous_local_delayed_management": {
+      "source": "CORE-001B actual independent MDF result; this increment preserves coverage and makes missed windows explicitly INCOMPLETE.",
+      "total_channels": 76,
+      "valid_channels": 15
+    },
+    "local_authored_configured_four_bus_virtual_can": {
+      "source": "CORE-001B actual independent MDF result; this increment added event artifacts, not periodic channel providers.",
+      "total_channels": 76,
+      "valid_channels": 29
+    },
+    "split_owner": {
+      "reason": "AuthoredDiagnostics validates RT-A/RT-B snapshots independently, but the parent recording owner has no approved cross-owner clock mapping/aggregation adapter; no timestamp mapping was inferred.",
+      "status": "NOT_INTEGRATED_INTO_COMMON_MDF"
+    }
+  },
+  "environment": {
+    "cmake_ctest": "UNAVAILABLE",
+    "native_writers": [
+      "/tmp/vclp-native-dp-b",
+      "/tmp/vclp-native-dp-can"
+    ],
+    "physical_target": "UNAVAILABLE",
+    "python": "/workspace/.vclp-poc-venv",
+    "rustc": "UNAVAILABLE"
+  },
+  "implementation_commit": "239144ae2341eb3333b0d20598c6d266a4b956f5",
+  "independent_readback": {
+    "event_kinds_implemented_but_fault_injection_not_run": [
+      3,
+      7,
+      8
+    ],
+    "event_kinds_verified": [
+      6,
+      19
+    ],
+    "mandatory_only": "PASS: actual System Core, CAL-D, lifecycle, Raw CAN and System Core event MDF artifacts were opened through pinned asammdf; root manifest had segments=[] and no User artifact.",
+    "subsequent_user_recording": "PASS: same actual authored owner started and independently read back a normal User Profile A segment after mandatory-only close.",
+    "uuid_integrity": "76 channel UUIDs and 19 event code/name/UUID identities unchanged; provider-register checker PASS."
+  },
+  "remaining": [
+    "Split-owner RT-A/RT-B snapshots are not yet merged into one parent System Core MDF because a verified source-to-parent clock mapping and parent ownership adapter are absent.",
+    "Node 1/2 CPU and admitted RAM, physical CAN load/controller data, direction-specific IPC counters, qualified time epoch/uncertainty, power sensors and target storage/watchdog providers remain unsupported or unverified.",
+    "System.Logging.PendingBytes, OldestRetained and ConfigGeneration remain invalid because authoritative semantics are not exposed by the current NativeSession/retention boundary.",
+    "Event kinds 3, 7 and 8 have implementation adapters but dedicated actual fault-injection MDF readback was not run; boot, watchdog, time, power, application lifecycle, deployment and manifest event producers remain open.",
+    "Native MDF acceptance with split owners, mandatory-event fault injection, physical target qualification and formal WP1.13/AC-1.13-01/SC-D04 acceptance remain open."
+  ],
+  "resource_behavior": {
+    "additional_per_release_operations": 0,
+    "core_provider_work": "one owner snapshot and bounded four-core counter delta check per 1 Hz acquisition; no Store scan",
+    "event_storage_bound": "system_event_count <= existing event_capacity; sequence key count is bounded by successfully admitted events",
+    "user_capture_endpoint_allocated_for_mandatory_only": false,
+    "user_writer_allocated_for_mandatory_only": false
+  },
+  "schema": "vclp-core-001c-mandatory-diagnostic-recording-linux-v1",
+  "status": "FOCUSED_HOST_PASS; WP1.13_PARTIAL; target_and_formal_acceptance_open",
+  "target": "Linux x86-64 local authored Virtual ECU / SIL",
+  "tested_source_revision": "239144ae2341eb3333b0d20598c6d266a4b956f5",
+  "tests": [
+    {
+      "command": "PYTHONPATH=.:tests/engineering TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device tests.engineering.test_multitask_authored_project tests.measurement.test_native_publications tests.measurement.test_acquisition tests.mdf.test_native_core_providers tests.sil.test_authored_nodes tests.mdf.test_active_calibration tests.sil.test_authored_calibration",
+      "duration_seconds": 222.264,
+      "result": "PASS",
+      "skipped": 2,
+      "tests": 41
+    },
+    {
+      "command": "PYTHONPATH=.:tests/engineering TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_capture_lease_tracks_native_owner_generation",
+      "result": "PASS",
+      "tests": 1
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python validate_plan.py",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_policy.py",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_system_core_provider_register.py",
+      "result": "PASS: 76 channels / 19 event identities"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python -m py_compile engineering/cli/__main__.py services/mdf/native_core.py services/mdf/native_session.py tests/engineering/test_local_project_device.py",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_structured_calibration_spec.py",
+      "result": "PARTIAL: 11 numeric vectors and 31 traceability criteria passed before rustc layout probe failed; rustc is unavailable."
+    }
+  ]
+}

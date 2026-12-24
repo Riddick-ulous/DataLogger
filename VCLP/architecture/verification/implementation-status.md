@@ -4565,3 +4565,44 @@ clock-mapped Core aggregation, additional typed event producers, and
 mandatory-only recording with an empty User selection. Unsupported channels
 remain invalid. No physical target, full WP1.13, Q3, or mandatory-stream
 acceptance is claimed.
+
+## VCLP-CORE-001C — Mandatory-only diagnostic recording
+
+**Focused Linux Host pass; WP1.13 remains PARTIAL.** Commit `239144ae`
+adds an authenticated root NativeSession mode for an empty User selection. It
+allocates no User capture endpoint, FIFO, layout or User MDF writer. The root
+still owns the existing System Core, CAL-D, lifecycle, bounded Core-event and
+admitted Raw CAN streams. Its final manifest contains no User segments and
+checksum-lists the produced mandatory artifacts. The actual authored owner was
+recorded in this mode, those MDF artifacts were independently opened with the
+pinned reader, and a normal User Profile A recording then succeeded on the same
+owner.
+
+The existing monotonic Core acquisition now emits one bounded `LogGap` event
+for missed diagnostic intervals and finalizes available files while reporting
+`INCOMPLETE` coverage. The event readback retained the missed count and owner
+boot. The existing actual Virtual CAN BUS_OFF transition was also persisted as
+a typed `CanState` event and independently read back. Scheduler deadline,
+Capture loss and storage transition adapters are connected, but their dedicated
+fault-injection MDF readback remains open; other lifecycle/deployment/time and
+physical event sources remain unsupported or unverified. Event history stays
+within the existing event reservation.
+
+The connected focused suite passed 41 tests with 2 skipped in 222.264 seconds.
+Plan, policy, provider-register, changed-file Python compile and diff checks
+passed. Structured Calibration's numeric and traceability checks passed, but
+its Rust ABI-layout probe is NOT RUN because `rustc` is unavailable. The
+provider register still matches all 76 channel UUIDs and 19 event identities.
+Channel coverage remains the previously independently read 29/76 local
+configured-VirtualCan and 15/76 autonomous; this increment added no periodic
+providers. Machine evidence is
+[CORE-001C mandatory diagnostic recording](vclp-core-001c-mandatory-diagnostic-recording-linux.json).
+
+Split-owner RT-A/RT-B snapshots are still not included in one parent System
+Core MDF. The current AuthoredDiagnostics data has separately validated node,
+boot, generation and task identities, but the parent recording owner has no
+verified clock mapping/aggregation adapter for those remote observations. Node
+1/2 CPU and admitted RAM, physical CAN, direction-specific IPC counters,
+qualified time epoch/uncertainty, power, NativeSession PendingBytes,
+OldestRetained and ConfigGeneration remain unavailable or unverified. No
+formal WP1.13, SC-D04, physical, or Q3 acceptance is claimed.

@@ -57,15 +57,15 @@
       "uuid": "08185347-562f-534a-8fc3-b9f0299cd6f7"
     },
     {
-      "authoritative_source": "ProjectRuntime per-core miss counters; no bounded System Core event aggregation adapter yet.",
+      "authoritative_source": "ProjectRuntime per-core missed-release deltas are aggregated by NativeSession.observe_core_snapshot; actual positive delta event readback remains unverified.",
       "code": 3,
-      "local_authored_sil": "CONDITIONAL_OR_UNAVAILABLE",
+      "local_authored_sil": "IMPLEMENTED_READBACK_OPEN",
       "name": "System.Event.DeadlineMiss",
       "payload": "max lateness ns / release ID (last)",
       "physical_target": "UNVERIFIED",
       "priority": "P1",
       "producer": "Scheduler / task",
-      "source_status": "COUNTER_EXISTS_EVENT_ADAPTER_MISSING",
+      "source_status": "OWNER_COUNTER_DELTA_ADAPTER_IMPLEMENTED_NOT_FAULT_INJECTED",
       "split_owner_sil": "OWNER_ADAPTER_REQUIRED",
       "uuid": "69e12305-4c54-55b8-b2aa-25f2c2eb6270"
     },
@@ -96,41 +96,41 @@
       "uuid": "21eebdda-2519-57f5-95b4-cb319a534d29"
     },
     {
-      "authoritative_source": "Existing SIL transport outcomes are conditionally available; no physical controller event adapter in Host.",
+      "authoritative_source": "Actual VirtualCan BUS_OFF_ENTER transition is encoded by CoreEvent and independently read back from the mandatory-only System Core event MDF.",
       "code": 6,
-      "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+      "local_authored_sil": "VERIFIED",
       "name": "System.Event.CanState",
       "payload": "old / new CAN code including bus-off",
       "physical_target": "UNVERIFIED",
       "priority": "P0",
       "producer": "CAN driver / native bus",
-      "source_status": "SIMULATED_EVENT_SOURCE_PARTIAL",
+      "source_status": "VIRTUAL_CAN_STATE_ADAPTER_MDF_READBACK_VERIFIED",
       "split_owner_sil": "OWNER_ADAPTER_REQUIRED",
       "uuid": "47e5e7f7-cd43-538b-a125-057282991d16"
     },
     {
-      "authoritative_source": "No producer is connected to System Core event persistence.",
+      "authoritative_source": "NativeSession emits bounded BufferFault aggregates from actual User, Raw CAN and System Core terminal loss counters; loss injection/readback is still open.",
       "code": 7,
-      "local_authored_sil": "CONDITIONAL_OR_UNAVAILABLE",
+      "local_authored_sil": "IMPLEMENTED_READBACK_OPEN",
       "name": "System.Event.BufferFault",
       "payload": "peak entries or pending B as declared / rejection reason",
       "physical_target": "UNVERIFIED",
       "priority": "P0",
       "producer": "Queue or storage owner / queue or volume",
-      "source_status": "MISSING_EVENT_ADAPTER",
+      "source_status": "SESSION_CAPTURE_LOSS_ADAPTER_IMPLEMENTED_NOT_FAULT_INJECTED",
       "split_owner_sil": "OWNER_ADAPTER_REQUIRED",
       "uuid": "4b0fed1f-0767-5941-90cf-1ae50c005559"
     },
     {
-      "authoritative_source": "No producer is connected to System Core event persistence.",
+      "authoritative_source": "NativeSession compares actual statvfs state once per System Core acquisition and records observed state changes; storage transition injection is still open.",
       "code": 8,
-      "local_authored_sil": "CONDITIONAL_OR_UNAVAILABLE",
+      "local_authored_sil": "IMPLEMENTED_READBACK_OPEN",
       "name": "System.Event.StorageState",
       "payload": "old / new SSD code",
       "physical_target": "UNVERIFIED",
       "priority": "P0",
       "producer": "Storage / volume",
-      "source_status": "MISSING_EVENT_ADAPTER",
+      "source_status": "LOGGING_VOLUME_STATE_ADAPTER_IMPLEMENTED_NOT_TRANSITION_VERIFIED",
       "split_owner_sil": "OWNER_ADAPTER_REQUIRED",
       "uuid": "55dbae70-158a-57dc-96ea-55341ab30af6"
     },
@@ -265,15 +265,15 @@
       "uuid": "849b3eb1-cc7c-50c1-819a-1a7979cc7b09"
     },
     {
-      "authoritative_source": "No producer is connected to System Core event persistence.",
+      "authoritative_source": "Independent monotonic System Core acquisition records missed diagnostic intervals as one bounded LogGap event; actual authored MDF readback verified count and owner boot.",
       "code": 19,
-      "local_authored_sil": "CONDITIONAL_OR_UNAVAILABLE",
+      "local_authored_sil": "VERIFIED",
       "name": "System.Event.LogGap",
       "payload": "count of missing observations if known / reason",
       "physical_target": "UNVERIFIED",
       "priority": "P0 reserved",
       "producer": "Logger / affected producer or channel",
-      "source_status": "MISSING_EVENT_ADAPTER",
+      "source_status": "DIAGNOSTIC_GAP_ADAPTER_MDF_READBACK_VERIFIED",
       "split_owner_sil": "OWNER_ADAPTER_REQUIRED",
       "uuid": "1fe82815-f6fd-5e1e-a72e-423220944cbb"
     }
@@ -2663,5 +2663,5 @@
     0
   ],
   "schema": "vclp-system-core-provider-register-v1",
-  "tested_source_revision": "d3275e9502e5cd656d084da9adeacefa3fc0f6e0"
+  "tested_source_revision": "239144ae2341eb3333b0d20598c6d266a4b956f5"
 }
