@@ -190,7 +190,7 @@ class HostClient:
             raise ValueError("invalid native recording lease")
         return self.tick + lease
 
-    def start_recording(self, path, args, *, group=0, engineering=None):
+    def start_recording(self, path, args, *, group=0, engineering=None, logging_generation=None):
         eng = engineering or self.engineering
         eng._check("record", "capture")
         if self.writer is not None or (self.native_recording is not None and not group):
@@ -198,18 +198,56 @@ class HostClient:
         active = self.service.active
         backend = "native" if group else args.get("backend", "python")
         if backend == "native":
-            if args.keys() & {"logging_table", "retention", "trigger_rules"}:
-                raise ValueError("This host Logging Table requires the Python backend")
+            if args.keys() & {"retention", "trigger_rules"}:
+                raise ValueError("Native trigger/retention admission is not available until INT-006B")
             if self.native_writer is None:
                 raise ValueError("native backend was not configured by the host")
-            selection = args.get("objects")
+            table = None
+            table_groups = ()
+            if "logging_table" in args:
+                if group or "objects" in args or args.keys() & {"profile", "periodic", "interval_ns", "phase_ns"}:
+                    raise ValueError("Logging Table cannot be combined with direct native capture options")
+                limits = getattr(self.bank, "logging_limits", {})
+                table = LoggingTable.compile(args["logging_table"], self.bank.catalog, **limits)
+                unsupported = tuple(item.object_id for item in table.selections
+                                    if item.mode != "periodic" or item.condition is not None or
+                                    item.burst_interval_ns is not None)
+                if unsupported:
+                    raise ValueError("Native Logging Table currently admits periodic latest selections only")
+                grouped = {}
+                for item in table.selections:
+                    grouped.setdefault(item.interval_ns, []).append(item.object_id)
+                table_groups = tuple((interval_ns, tuple(objects))
+                                     for interval_ns, objects in sorted(grouped.items()))
+                group_limit = getattr(self.bank, "capture_group_limit", 3)
+                if len(table_groups) > group_limit + 1:
+                    raise ValueError("Logging Table exceeds native acquisition group admission")
+                minimum = 500_000 if getattr(self.bank, "autonomous_mode", False) else 1_000_000
+                if any(not minimum <= interval_ns <= 10**12 for interval_ns, _ in table_groups):
+                    raise ValueError("Logging Table periodic interval is outside native capture admission")
+                if hasattr(self.bank, "capture_group_for"):
+                    for _, objects in table_groups:
+                        self.bank.capture_group_for(tuple(self.bank.catalog.handle(obj) for obj in objects))
+                if table_groups:
+                    interval, selection = table_groups[0]
+                    profile, periodic, phase = "B", True, 0
+                else:
+                    interval, selection = 0, ()
+                    profile, periodic, phase = "A", False, 0
+                logging_generation = table.generation
+            else:
+                selection = args.get("objects")
+                profile, periodic = args.get("profile", "B"), args.get("periodic", False)
+                interval, phase = args.get("interval_ns", 0), args.get("phase_ns", 0)
+            if isinstance(selection, tuple):
+                selection = list(selection)
             mandatory_only = isinstance(selection, list) and not selection and not group
             if (not isinstance(selection, list) or len(selection) > 32768 or
                     not selection and not mandatory_only or
                     any(not isinstance(obj, str) or obj not in self.native_sources for obj in selection) or
                     len(set(selection)) != len(selection)):
                 raise ValueError("invalid or unadmitted native Catalog selection")
-            if mandatory_only and (args.get("profile", "A") != "A" or args.get("periodic", False)):
+            if mandatory_only and (profile != "A" or periodic):
                 raise ValueError("mandatory-only recording requires the coherent parent session profile")
             handles = [self.bank.catalog.handle(obj) for obj in selection]
             routes = tuple(self.native_sources[obj] for obj in selection)
@@ -233,8 +271,6 @@ class HostClient:
             fifo_bytes = args.get("fifo_bytes", 4096)
             if type(fifo_bytes) is not int or fifo_bytes not in (4096, 8192, 16384, 32768, 65536):
                 raise ValueError("invalid native measurement FIFO size")
-            profile = args.get("profile", "B")
-            periodic = args.get("periodic", False)
             authored_group = (profile == "B" and periodic and hasattr(self.bank, "capture_group_for"))
             default_blocks = 32 if len(selection) > 64 or authored_group else 0
             block_count = args.get("block_count", default_blocks)
@@ -242,8 +278,6 @@ class HostClient:
                 raise ValueError("invalid native block pool depth")
             if authored_group and not block_count:
                 raise ValueError("Authored periodic Profile B requires its admitted bounded block pool")
-            interval = args.get("interval_ns", 0)
-            phase = args.get("phase_ns", 0)
             minimum_periodic_interval = 500_000 if getattr(self.bank, "autonomous_mode", False) else 1_000_000
             authored_task = None
             if (type(periodic) is not bool or type(phase) is not int or
@@ -306,7 +340,7 @@ class HostClient:
                     raise ValueError("recording interval out of range")
                 session = NativeSession(path, self.native_writer, self.bank, handles,
                                                       active, self.boot, interval, self.tick, segment_rows, event_capacity,
-                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=args.get("profile", "B"), periodic=periodic, phase_ns=phase, group=group, diagnostics=diagnostics, block_count=block_count,
+                                                      self.native_can_writer if capture_can else None, fifo_bytes=fifo_bytes, profile=profile, periodic=periodic, phase_ns=phase, group=group, diagnostics=diagnostics, block_count=block_count,
                                                       diagnostic_segment_rows=diagnostic_segment_rows,
                                                       can_segment_rows=can_segment_rows, online_events=online_events,
                                                       authored_task=authored_task,
@@ -316,18 +350,37 @@ class HostClient:
                                                           self.native_recording.calibration_event_count
                                                           if group and self.native_recording else 0),
                                                       provider_observations=self.core_provider_observations,
-                                                      linux_metrics=self.linux_core_metrics)
+                                                      linux_metrics=self.linux_core_metrics,
+                                                      logging_generation=(logging_generation if logging_generation is not None
+                                                                          else args.get("logging_generation")),
+                                                      logging_table=(json.loads(json.dumps(args["logging_table"]))
+                                                                     if "logging_table" in args else None))
             except BaseException:
                 self.acquisition.close(token)
                 raise
             if group:
                 self.record_groups[group] = session, token, routes
+                if self.native_recording is not None:
+                    self.native_recording.child_sessions[group] = session
                 return {"status": "OPEN", "backend": "native", "group": group}
             self.native_recording = session
             self.closed_groups = {}
             self.active_record_sources = routes
             self.recorder = token
-            return {"status": "OPEN", "backend": "native"}
+            if table is not None:
+                try:
+                    for child_group, (child_interval, child_objects) in enumerate(table_groups[1:], 1):
+                        child = {"objects": list(child_objects), "profile": "B", "periodic": True,
+                                 "interval_ns": child_interval, "phase_ns": 0}
+                        self.start_recording(path / f"group-{child_group}", child, group=child_group,
+                                             engineering=eng, logging_generation=table.generation)
+                        child_session = self.record_groups[child_group][0]
+                        child_session.logging_table = json.loads(json.dumps(args["logging_table"]))
+                        child_session._persist_context()
+                except BaseException:
+                    self.stop_recording(invalidated=True)
+                    raise
+            return {"status": "OPEN", "backend": "native", "session_id": str(session.session_id)}
         if backend != "python":
             raise ValueError("unknown recording backend")
         record_lookups = args.get('record_lookups', False)
@@ -846,6 +899,7 @@ class HostClient:
                           (primary.can and primary.can.failed()) or bool(failed_groups))
                 return {"status": "INCOMPLETE" if failed else "OPEN",
                         "backend": "native",
+                        "session_id": str(primary.session_id),
                         "groups": group_status,
                         "failed_groups": failed_groups,
                         "committed_segments": len(self.native_recording.segments.committed),

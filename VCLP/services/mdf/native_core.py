@@ -139,6 +139,8 @@ def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None, expected_
             providers["System.Logging.Armed"] = (int(recorder_stats["armed"]), now)
         if recorder_stats.get("triggered") is not None:
             providers["System.Logging.Triggered"] = (int(recorder_stats["triggered"]), now)
+        if recorder_stats.get("config_generation") is not None:
+            providers["System.Logging.ConfigGeneration"] = (recorder_stats["config_generation"], now)
     if callable(extra) and snapshot is not None:
         extra = extra(snapshot["source_time_ns"])
     if extra:

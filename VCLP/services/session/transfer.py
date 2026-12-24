@@ -4,12 +4,26 @@ from base64 import b64encode
 from hashlib import file_digest, sha256
 from io import BytesIO
 import json
+from pathlib import PurePosixPath
 import re
 
 from services.session.library import discover, open_session, verified_file
 
 
 CHUNK = 64 * 1024
+
+
+def _session_path(root, name):
+    if not isinstance(name, str) or "\\" in name:
+        raise ValueError('Unsafe session artifact path')
+    relative = PurePosixPath(name)
+    if relative.is_absolute() or any(part in ('', '.', '..') for part in relative.parts):
+        raise ValueError('Unsafe session artifact path')
+    root = root.resolve()
+    path = root.joinpath(*relative.parts)
+    if not path.resolve().is_relative_to(root):
+        raise ValueError('Session artifact escapes its root')
+    return path
 
 
 def _immutable_artifacts(root):
@@ -19,11 +33,25 @@ def _immutable_artifacts(root):
 
 
 def _files(session):
+    emitted = set()
     for entry in session.manifest['segments']:
         if entry['name'] in session.scan['complete']:
             yield session.root / entry['name'], entry['sha256']
+            emitted.add(entry['name'])
             if 'plan_sha256' in entry:
-                yield (session.root / entry['name']).with_suffix('.plan.json'), entry['plan_sha256']
+                plan = (session.root / entry['name']).with_suffix('.plan.json')
+                yield plan, entry['plan_sha256']
+                emitted.add(plan.relative_to(session.root).as_posix())
+    for field in ('mandatory_artifacts', 'child_artifacts'):
+        for entry in session.manifest.get(field, ()):
+            if (not isinstance(entry, dict) or entry.get('status') != 'COMPLETE' or
+                    not isinstance(entry.get('name'), str) or not isinstance(entry.get('sha256'), str)):
+                raise ValueError(f'Invalid {field} entry in session manifest')
+            path = _session_path(session.root, entry['name'])
+            if entry['name'] not in emitted:
+                verified_file(path, entry['sha256'])
+                yield path, entry['sha256']
+                emitted.add(entry['name'])
     if isinstance(digest := session.manifest.get('catalog_sha256'), str) and re.fullmatch(r'[a-f0-9]{64}', digest):
         yield session.root / f'catalog-{digest}.json', digest
     yield from _immutable_artifacts(session.root)
@@ -43,7 +71,12 @@ def release(snapshot):
 
 def _active_files(writer, identity, snapshot):
     manifest, token = writer.lease_snapshot(identity)
-    snapshot.update(owner=writer.retention, token=token)
+    owner = getattr(writer, 'retention', None)
+    if owner is None and all(hasattr(writer, name) for name in ('release_reader', 'reader_valid', 'reader_lock')):
+        owner = writer
+    if owner is None:
+        raise ValueError('Active recording has no reader-lease owner')
+    snapshot.update(owner=owner, token=token)
     try:
         # A moving manifest and OPEN status cannot be downloaded by path.
         # Pin the same committed generation from which these bytes are derived.
@@ -56,6 +89,13 @@ def _active_files(writer, identity, snapshot):
         digest = manifest.get('catalog_sha256')
         if digest:
             paths[f'catalog-{digest}.json'] = digest
+        for field in ('mandatory_artifacts', 'child_artifacts'):
+            for item in manifest.get(field, ()):
+                if (not isinstance(item, dict) or item.get('status') != 'COMPLETE' or
+                        not isinstance(item.get('name'), str) or not isinstance(item.get('sha256'), str)):
+                    raise ValueError(f'Invalid active {field} entry')
+                _session_path(writer.root, item['name'])
+                paths[item['name']] = item['sha256']
         paths.update((path.name, digest) for path, digest in _immutable_artifacts(writer.root))
         files = []
         for name, digest in paths.items():

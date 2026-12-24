@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from hashlib import file_digest
 import json
 from pathlib import Path
+from pathlib import PurePosixPath
 import re
 from uuid import NAMESPACE_URL, UUID, uuid5
 
@@ -49,7 +50,8 @@ class Session:
             return 'INCOMPLETE'
         if self.report.get('status') == 'OPEN':
             return 'OPEN'
-        if self.report.get('status') == 'COMPLETE' and self.report.get('segments') == len(self.scan['complete']):
+        reported_segments = self.report.get('segments', self.report.get('committed_segments'))
+        if self.report.get('status') == 'COMPLETE' and reported_segments == len(self.scan['complete']):
             return 'COMPLETE'
         return 'INCOMPLETE'
 
@@ -79,6 +81,33 @@ def open_session(root):
         raise ValueError('Unsafe session directory')
     manifest = read_object(root / 'manifest.json')
     scan = scan_probe_session(root, manifest=manifest)
+    for field in ('mandatory_artifacts', 'child_artifacts'):
+        missing, corrupt = [], []
+        for entry in manifest.get(field, ()):
+            if (not isinstance(entry, dict) or entry.get('status') != 'COMPLETE' or
+                    not isinstance(entry.get('name'), str) or not isinstance(entry.get('sha256'), str)):
+                corrupt.append(f'invalid {field} entry')
+                continue
+            relative = PurePosixPath(entry['name'])
+            if (relative.is_absolute() or '\\' in entry['name'] or
+                    any(part in ('', '.', '..') for part in relative.parts)):
+                corrupt.append(f'unsafe {field} path')
+                continue
+            candidate = root.joinpath(*relative.parts)
+            if not candidate.resolve().is_relative_to(root.resolve()):
+                corrupt.append(f'{field} escapes the session root')
+                continue
+            try:
+                verified_file(candidate, entry['sha256'])
+            except (OSError, ValueError) as error:
+                (missing if not candidate.exists() else corrupt).append(f"{entry['name']}: {error}")
+        if missing:
+            scan[f'{field}_missing'] = missing
+        if corrupt:
+            scan[f'{field}_checksum_mismatch'] = corrupt
+    if any(not isinstance(item, dict) or item.get('status') != 'COMPLETE'
+           for item in manifest.get('child_groups', ())):
+        scan['child_group_incomplete'] = ['one or more child groups are incomplete']
     entries = manifest['segments']
     ordinals = sorted(int(entry['name'][8:14]) for entry in entries)
     gaps = [(left, right) for left, right in zip(ordinals, ordinals[1:]) if right != left + 1]
@@ -95,8 +124,9 @@ def open_session(root):
                 scan.setdefault('retention_references', []).append(event_id)
         gaps = []
     scan['sequence_gaps'] = gaps
-    if 'session_id' in manifest:
-        identity = UUID(manifest['session_id'])
+    if 'session_id' in manifest or 'recording_session_id' in manifest:
+        identity = UUID(manifest['session_id'] if 'session_id' in manifest else
+                        manifest['recording_session_id'])
     elif entries:
         first = min(entries, key=lambda entry: entry['name'])
         identity = uuid5(NAMESPACE_URL, f"vclp:legacy-mdf:{first['sha256']}")
@@ -113,7 +143,10 @@ def open_session(root):
     try:
         report = read_object(root / 'capture_status.json')
     except FileNotFoundError:
-        report = {}
+        try:
+            report = read_object(root / 'recording-status.json')
+        except FileNotFoundError:
+            report = {}
     return Session(root, identity, manifest, report, scan)
 
 

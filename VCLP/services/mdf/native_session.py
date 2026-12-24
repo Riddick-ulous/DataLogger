@@ -4,6 +4,7 @@ import json
 import os
 from struct import pack
 import subprocess
+from threading import RLock
 from time import monotonic, monotonic_ns, sleep
 from uuid import UUID, uuid4, uuid5
 
@@ -16,6 +17,7 @@ from services.mdf.native_core import NativeCore
 from services.mdf.native_diagnostics import NativeDiagnostic
 from services.mdf.native_segments import NativeSegments, manifest_prefix_hash, persist
 from services.mdf.session_probe import publish_manifest
+from services.session.run_identity import reserve_run
 
 CORE_CHANNEL_IDS = {row["name"]: UUID(row["uuid"])
                     for row in logging_plan([])["system_core"]["periodic"]}
@@ -27,14 +29,20 @@ def raw_can_failed(result):
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None, parent_session_id=None, parent_event_start_index=0, provider_observations=None, linux_metrics=None):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None, parent_session_id=None, parent_event_start_index=0, provider_observations=None, linux_metrics=None, logging_generation=None, logging_table=None):
         self.bank = bank
         self.provider_observations = provider_observations
         self.linux_metrics = linux_metrics
         self.group = group
         self.authored_task = authored_task
+        if logging_generation is not None and (type(logging_generation) is not int or
+                                               not 1 <= logging_generation < 2**32):
+            raise ValueError("invalid active Logging Table generation")
+        self.logging_generation = logging_generation
+        self.logging_table = logging_table
         self.mandatory_only = group == 0 and not handles
         self.parent_session_id = str(parent_session_id) if parent_session_id else None
+        self.child_sessions = {}
         self.parent_event_start_index = parent_event_start_index
         self.parent_event_end_index = None
         self.session_global = group == 0
@@ -75,6 +83,7 @@ class NativeSession:
         self.event_file_sha256 = None
         self.lifecycle_sha256 = None
         self.session_id = uuid4()
+        self.run_counter = reserve_run(path.parent) if self.session_global else None
         self.lifecycle_events = []
         self.online_events = online_events
         self.event_streams = {}
@@ -116,6 +125,9 @@ class NativeSession:
         self.user_acquisition_fence = None
         self.raw_acquisition_fence = None
         self.path = path
+        self.root = path
+        self.reader_lock = RLock()
+        self.reader_leases = {}
         self.references = {}
         self.events = []
         self.calibration_event_count = 0
@@ -139,12 +151,14 @@ class NativeSession:
         owner_core = 0
         self.context = {"boot": boot, "generation": owner_generation,
                         "recording_session_id": str(self.session_id),
+                        "run_counter": self.run_counter,
                         "parent_recording_session_id": self.parent_session_id,
                         "node": owner_node, "domain": 1 if authored_task is not None or self.authored_group or self.mandatory_only else 10,
                         "core": owner_core if self.mandatory_only else task_core,
                         "task": 0 if self.mandatory_only else authored_task or 9,
                         "epoch": 0, "id": 1,
                         "catalog": plan.catalog_sha256 if plan else bank.catalog.sha256, "interval_ns": interval,
+                        "logging_config_generation": logging_generation,
                         "objects": objects, "profile": profile,
                         "capture_phase_ns": self.next_sample_ns if periodic else None}
         if self.authored_group:
@@ -297,6 +311,86 @@ class NativeSession:
         self.references[digest] = len(self.references) + 1
         self._persist_context()
 
+    def lease_snapshot(self, identity):
+        """Pin a bounded immutable view of artifacts already finalized by this session."""
+        if identity != str(self.session_id):
+            raise ValueError("active native session identity changed")
+        with self.reader_lock:
+            now = monotonic()
+            self.reader_leases = {token: deadline for token, deadline in self.reader_leases.items()
+                                  if deadline > now}
+            if len(self.reader_leases) >= 8:
+                raise ValueError("active native reader lease capacity exhausted")
+            manifest_path = self.path / "manifest.json"
+            manifest = (json.loads(manifest_path.read_bytes()) if manifest_path.is_file()
+                        else {"schema_version": 1, "segments": []})
+            if not manifest.get("segments") and self.segments.committed:
+                plan = (self.path / "capture-plan.json").read_bytes() if (self.path / "capture-plan.json").is_file() else None
+                for number, final in sorted(self.segments.committed.items()):
+                    with final.open("rb") as stream:
+                        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                    entry = {"name": final.name, "sha256": digest, "status": "COMPLETE"}
+                    if plan is not None:
+                        entry["plan_sha256"] = hashlib.sha256(plan).hexdigest()
+                    manifest["segments"].append(entry)
+            manifest.update(session_id=str(self.session_id), recording_session_id=str(self.session_id),
+                            run_counter=self.run_counter,
+                            status="OPEN", mode="MANDATORY_ONLY" if self.mandatory_only else "NATIVE")
+            # Active downloads expose only immutable artifacts. The root plan,
+            # indexes and manifests can still change while acquisition runs.
+            candidates = []
+            candidates.extend(f"dataset-{digest}.json" for digest in self.references)
+            if self.core is not None:
+                candidates.extend(item["name"] for item in self.core.segments)
+            if self.can is not None and self.can.segments is not None:
+                for item in self.can.segments.committed.values():
+                    candidates.append(str(Path("raw-can") / item.name))
+            for stream in self.event_streams.values():
+                for item in stream.committed.values():
+                    candidates.append(str(item.relative_to(self.path)))
+                    candidates.append(str(item.with_suffix(".plan.json").relative_to(self.path)))
+            artifacts = []
+            for name in dict.fromkeys(candidates):
+                artifact = self.path / name
+                if artifact.is_file() and not artifact.is_symlink():
+                    with artifact.open("rb") as stream:
+                        artifacts.append({"name": name, "sha256": hashlib.file_digest(stream, "sha256").hexdigest(),
+                                          "status": "COMPLETE"})
+            manifest["mandatory_artifacts"] = artifacts
+            child_groups, child_candidates = [], []
+            for group, child in sorted(self.child_sessions.items()):
+                prefix = child.path.relative_to(self.path).as_posix()
+                child_groups.append({"group": group, "session_id": str(child.session_id),
+                                     "path": prefix, "status": child.status.get("status", "OPEN")})
+                child_candidates.extend(str(Path(prefix) / f"dataset-{digest}.json")
+                                        for digest in child.references)
+                if child.segments is not None:
+                    for final in child.segments.committed.values():
+                        child_candidates.extend((str(Path(prefix) / final.name),
+                                                 str(Path(prefix) / final.with_suffix(".plan.json").name)))
+            child_artifacts = []
+            for name in dict.fromkeys(child_candidates):
+                artifact = self.path / name
+                if artifact.is_file() and not artifact.is_symlink():
+                    with artifact.open("rb") as stream:
+                        child_artifacts.append({"name": name,
+                                                "sha256": hashlib.file_digest(stream, "sha256").hexdigest(),
+                                                "status": "COMPLETE"})
+            manifest["child_groups"] = child_groups
+            manifest["child_artifacts"] = child_artifacts
+            token = uuid4().hex
+            self.reader_leases[token] = now + 30.0
+            return manifest, token
+
+    def reader_valid(self, token):
+        with self.reader_lock:
+            deadline = self.reader_leases.get(token)
+            return deadline is not None and deadline > monotonic()
+
+    def release_reader(self, token):
+        with self.reader_lock:
+            self.reader_leases.pop(token, None)
+
     def validate_dataset_reference(self, dataset):
         """Check immutable artifact and native dictionary capacity without mutation."""
         digest = dataset.identity
@@ -323,6 +417,7 @@ class NativeSession:
             "calibration_mdf_sha256": self.event_file_sha256,
             "lifecycle_mdf_sha256": self.lifecycle_sha256,
             "recording_session_id": str(self.session_id),
+            "logging_table": self.logging_table,
             "raw_can": self.can_result,
             "system_core": self.core_result,
             "lookup_diagnostics": self.diagnostic_results,
@@ -608,7 +703,7 @@ class NativeSession:
 
     def _publish_mandatory_manifest(self, plan_hash):
         artifacts = []
-        candidates = ["system-core.mf4", "calibration-events.mf4", "logging-events.mf4",
+        candidates = ["capture-plan.json", "system-core.mf4", "calibration-events.mf4", "logging-events.mf4",
                       "system-events.mf4", "system-events/manifest.json",
                       "system-core-index.json", "raw-can.mf4", "raw-can/manifest.json"]
         candidates.extend(f"dataset-{digest}.json" for digest in self.references)
@@ -623,6 +718,35 @@ class NativeSession:
             for item in stream.committed.values():
                 candidates.extend((str(item.relative_to(self.path)),
                                    str(item.with_suffix(".plan.json").relative_to(self.path))))
+        child_groups = []
+        child_candidates = []
+        child_artifacts = []
+        for group, child in sorted(self.child_sessions.items()):
+            prefix = child.path.relative_to(self.path).as_posix()
+            plan_path = child.path / "capture-plan.json"
+            child_groups.append({"group": group, "session_id": str(child.session_id),
+                                 "path": prefix, "status": child.status.get("status", "INCOMPLETE"),
+                                 "plan_sha256": (hashlib.sha256(plan_path.read_bytes()).hexdigest()
+                                                 if plan_path.is_file() else None)})
+            for name in ("manifest.json", "capture-plan.json", "recording-status.json", "capture_status.json"):
+                candidate = child.path / name
+                if candidate.is_file() and not candidate.is_symlink():
+                    child_candidates.append(str(Path(prefix) / name))
+            child_candidates.extend(str(Path(prefix) / f"dataset-{digest}.json")
+                                    for digest in child.references)
+            if child.segments is not None:
+                for final in child.segments.committed.values():
+                    child_candidates.append(str(Path(prefix) / final.name))
+                    plan = final.with_suffix(".plan.json")
+                    if plan.is_file():
+                        child_candidates.append(str(Path(prefix) / plan.name))
+        for name in dict.fromkeys(child_candidates):
+            artifact = self.path / name
+            if artifact.is_file() and not artifact.is_symlink():
+                with artifact.open("rb") as stream:
+                    child_artifacts.append({"name": name,
+                                            "sha256": hashlib.file_digest(stream, "sha256").hexdigest(),
+                                            "status": "COMPLETE"})
         for name in dict.fromkeys(candidates):
             artifact = self.path / name
             if not artifact.is_file() or artifact.is_symlink():
@@ -630,10 +754,17 @@ class NativeSession:
             with artifact.open("rb") as stream:
                 digest = hashlib.file_digest(stream, "sha256").hexdigest()
             artifacts.append({"name": name, "sha256": digest, "status": "COMPLETE"})
-        manifest = {"schema_version": 1, "segments": [], "plan_sha256": plan_hash,
-                    "recording_session_id": str(self.session_id), "mode": "MANDATORY_ONLY",
-                    "mandatory_artifacts": artifacts,
-                    "status": self.status.get("status", "INCOMPLETE")}
+        manifest_path = self.path / "manifest.json"
+        manifest = json.loads(manifest_path.read_bytes()) if manifest_path.is_file() else {
+            "schema_version": 1, "segments": []}
+        manifest.update(plan_sha256=plan_hash, session_id=str(self.session_id),
+                        recording_session_id=str(self.session_id),
+                        run_counter=self.run_counter,
+                        mode="MANDATORY_ONLY" if self.mandatory_only else "NATIVE",
+                        mandatory_artifacts=artifacts, child_groups=child_groups,
+                        child_artifacts=child_artifacts,
+                        status=("INCOMPLETE" if any(item["status"] != "COMPLETE" for item in child_groups)
+                                else self.status.get("status", "INCOMPLETE")))
         publish_manifest(self.path, manifest)
 
     def sample_periodic(self, now):
@@ -723,6 +854,8 @@ class NativeSession:
         result = {"lost": values["lost"], "committed_bytes": committed,
                   "session_id_bytes": self.session_id.bytes,
                   "state_code": 2 if self.status.get("status") == "OPEN" else None}
+        if self.logging_generation is not None:
+            result["config_generation"] = self.logging_generation
         try:
             volume = os.statvfs(self.path)
         except OSError:
@@ -873,7 +1006,7 @@ class NativeSession:
                 # an authored direct profile lacks a mandatory companion
                 # stream. Session status remains incomplete for that gap.
                 self.status["status"] = "INCOMPLETE" if direct_missing_core or core_missed else "COMPLETE"
-            if self.mandatory_only:
+            if self.session_global:
                 plan_hash = hashlib.sha256((self.path / "capture-plan.json").read_bytes()).hexdigest()
                 self._publish_mandatory_manifest(plan_hash)
             self.status["committed_segments"] = len(self.segments.committed)
@@ -888,4 +1021,6 @@ class NativeSession:
                 self.writer.wait()
             if self.status["status"] == "OPEN":
                 self.status["status"] = "INCOMPLETE"
-            persist(self.path / "recording-status.json", json.dumps(self.status).encode())
+            status_bytes = json.dumps(self.status, sort_keys=True).encode()
+            persist(self.path / "recording-status.json", status_bytes)
+            persist(self.path / "capture_status.json", status_bytes)

@@ -197,7 +197,8 @@ class HostService:
                         if command in {'session-list', 'session-files', 'session-read', 'session-release'}:
                             session._check('read', 'recording')
                             result = await asyncio.to_thread(transfer, self.root / 'recordings', command, request,
-                                                             download_snapshot, active_writer=host.writer)
+                                                             download_snapshot,
+                                                             active_writer=host.native_recording or host.writer)
                         elif self.authored_staging and command.startswith('deploy-'):
                             async with self.deployment_requests:
                                 result = await asyncio.to_thread(self.dispatch, session, token, command, request)
@@ -470,23 +471,27 @@ class HostService:
             native_options = {'objects', 'profile', 'raw_can', 'can_segment_rows', 'fifo_bytes',
                               'block_count', 'segment_rows', 'online_events', 'event_capacity',
                               'diagnostics', 'diagnostic_segment_rows', 'lease_ns', 'interval_ns',
-                              'periodic', 'phase_ns'}
+                              'periodic', 'phase_ns', 'logging_table'}
             allowed = {'command', 'name', 'backend'} | (native_options if backend == 'native' else python_options)
             if backend not in ('python', 'native') or set(request) - allowed:
                 raise ValueError('record-start contains unknown or incompatible options')
             if backend == 'native':
-                profile, periodic = request.get('profile', 'A'), request.get('periodic', False)
-                phase = request.get('phase_ns', 0)
-                if not ((profile == 'A' and periodic is False and phase == 0) or
-                        (profile == 'B' and periodic is True)):
-                    raise ValueError('native recording requires coherent Profile A or periodic Profile B')
+                if 'logging_table' in request:
+                    if set(request) & {'objects', 'profile', 'periodic', 'interval_ns', 'phase_ns'}:
+                        raise ValueError('native Logging Table cannot be combined with direct capture options')
+                else:
+                    profile, periodic = request.get('profile', 'A'), request.get('periodic', False)
+                    phase = request.get('phase_ns', 0)
+                    if not ((profile == 'A' and periodic is False and phase == 0) or
+                            (profile == 'B' and periodic is True)):
+                        raise ValueError('native recording requires coherent Profile A or periodic Profile B')
             path = self.root / "recordings" / name
             if path.exists() or path.is_symlink():
                 raise ValueError("recording name already exists")
             options = native_options if backend == 'native' else python_options
             request = {'path': str(path), 'backend': backend,
                        **{key: request[key] for key in options if key in request}}
-            if backend == 'native':
+            if backend == 'native' and 'logging_table' not in request:
                 request.setdefault('profile', 'A')
         elif command == 'record-add-group':
             session._check('record', 'capture')

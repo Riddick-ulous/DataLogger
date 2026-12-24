@@ -73,6 +73,24 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 self.assertIsNone(host.native_recording.writer)
                 self.assertEqual(host.native_recording.selected_channels, 0)
                 self.assertEqual(host.native_recording.reserved_rate, 0)
+                from base64 import b64decode
+                from services.session.transfer import transfer
+                download = {}
+                active_files = transfer(
+                    root, 'session-files',
+                    {'name': 'mandatory-only', 'identity': opened['session_id'], 'active': True},
+                    download, active_writer=host.native_recording)
+                active_names = {item['name'] for item in active_files}
+                self.assertTrue(any(name.startswith('dataset-') for name in active_names))
+                self.assertNotIn('capture-plan.json', active_names)
+                self.assertNotIn('capture.fifo', active_names)
+                dataset_file = next(item for item in active_files if item['name'].startswith('dataset-'))
+                active_chunk = transfer(
+                    root, 'session-read', {'name': 'mandatory-only', 'identity': opened['session_id'],
+                                           'artifact': dataset_file['name'], 'sha256': dataset_file['sha256'],
+                                           'offset': 0}, download)
+                self.assertEqual(b64decode(active_chunk),
+                                 (mandatory_path / dataset_file['name']).read_bytes())
 
                 host.call('frame', {}, engineering=host.engineering)
                 from simulation.transports.virtual_can import BusProfile, VirtualCan
@@ -123,6 +141,17 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     self.assertEqual((decoded[0][17], decoded[0][18]), (1, 3))
                     self.assertEqual((decoded[1][17], decoded[1][18]), (9, 9))
                     self.assertEqual(decoded[1][7], event_time)
+                closed = transfer(root, 'session-list', {}, {})
+                self.assertEqual(next(row['status'] for row in closed if row['name'] == 'mandatory-only'),
+                                 'COMPLETE')
+                mandatory_manifest = json.loads((mandatory_path / 'manifest.json').read_bytes())
+                self.assertEqual(mandatory_manifest['session_id'], opened['session_id'])
+                self.assertEqual(mandatory_manifest['run_counter'], 1)
+                closed_files = transfer(
+                    root, 'session-files', {'name': 'mandatory-only', 'identity': opened['session_id']}, {},
+                    active_writer=None)
+                self.assertTrue({'system-core.mf4', 'calibration-events.mf4', 'raw-can.mf4'} <=
+                                {item['name'] for item in closed_files})
 
                 object_id = next(identity for identity in host.native_sources)
                 user_path = root / 'user-recording'
@@ -135,7 +164,56 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 self.assertGreater(user_status['values'], 0)
                 user_manifest = json.loads((user_path / 'manifest.json').read_bytes())
                 self.assertEqual(len(user_manifest['segments']), 1)
+                self.assertEqual(user_manifest['run_counter'], 2)
                 self.assertTrue((user_path / user_manifest['segments'][0]['name']).is_file())
+
+    def test_native_logging_table_periodic_admission_and_generation(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'authored'
+            source.mkdir()
+            project = create(source)
+            spec = json.loads(project.read_text())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()), message='Intel',
+                        signal='Value', period_ns=20_000_000)
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                     bytes.fromhex('0204000000000000'),
+                                     native_writer=native_writer_path(
+                                         'VCLP_NATIVE_PROFILE_B_WRITER', 'vclp-native-dp-b')) as host:
+                object_id = next(identity for identity in host.native_sources
+                                 if host.bank.catalog.resolve(host.bank.catalog.handle(identity))['name'] ==
+                                 'App.Output')
+                table = {'schema': 1, 'generation': 17,
+                         'selections': [{'object_id': object_id, 'mode': 'periodic',
+                                         'interval_ns': 40_000_000}]}
+                path = root / 'logging-table'
+                unsupported = {'schema': 1, 'generation': 18,
+                               'selections': [{'object_id': object_id, 'mode': 'change',
+                                               'interval_ns': 40_000_000}]}
+                with self.assertRaisesRegex(ValueError, 'periodic latest'):
+                    host.start_recording(root / 'unsupported-table',
+                                         {'backend': 'native', 'logging_table': unsupported})
+                self.assertIsNone(host.native_recording)
+                host.start_recording(path, {'backend': 'native', 'logging_table': table})
+                self.assertEqual(host.native_recording.logging_generation, 17)
+                capture_plan = json.loads((path / 'capture-plan.json').read_bytes())
+                self.assertEqual(capture_plan['logging_table'], table)
+                for _ in range(5):
+                    host.call('frame', {})
+                    host.acquire(host.tick)
+                status = host.stop_recording()
+                self.assertEqual(status['status'], 'COMPLETE', status)
+                manifest = json.loads((path / 'manifest.json').read_bytes())
+                self.assertEqual(len(manifest['segments']), 1)
+                from asammdf import MDF
+                with MDF(path / manifest['segments'][0]['name']) as recorded:
+                    values = recorded.get('App.Output', raw=True).samples
+                    self.assertGreaterEqual(len(values), 2)
+                with MDF(path / 'system-core.mf4') as core:
+                    self.assertEqual(core.get('System.Logging.ConfigGeneration', raw=True).samples.tolist(), [17])
+                    self.assertEqual(core.get('System.Logging.ConfigGeneration.Quality', raw=True).samples.tolist(), [1])
 
     def test_publication_status_stays_outside_system_core_sample_list(self):
         from engineering.common.session import EngineeringSession
