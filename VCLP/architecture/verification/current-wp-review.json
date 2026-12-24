@@ -2,7 +2,7 @@
   "schema": "vclp-current-wp-review-v1",
   "date": "2026-12-24",
   "central_baseline": "30133205215e00caa24bae41b6e1ce5b5c973726",
-  "integration_tree_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
+  "integration_tree_revision": "81991f32b599d86e164dddd798c43a3f5b2ad8af",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
     "HOST_PARTIAL",
@@ -22,9 +22,9 @@
     {
       "id": "WP1.01",
       "title": "Unified Data Model",
-      "milestone": "M00 · G0",
+      "milestone": "M00 \u00b7 G0",
       "approved_plan_scope": "UUID, Typen, Einheiten, Ownership, Timing, Schema / Pfad: contracts/catalog/ / Refs: AR05,24,28,48;ICD-01",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP5.01 / Rename/Rebind behält UUID; doppelte ID/Writer, ungültige Typen und Einheiten werden abgelehnt",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.01 / Rename/Rebind beh\u00e4lt UUID; doppelte ID/Writer, ung\u00fcltige Typen und Einheiten werden abgelehnt",
       "dependencies": [
         "WP5.01"
       ],
@@ -47,9 +47,9 @@
     {
       "id": "WP1.02",
       "title": "Channel Catalog",
-      "milestone": "M00 · G0",
+      "milestone": "M00 \u00b7 G0",
       "approved_plan_scope": "Catalog laden, kanonisieren, validieren und hashen / Pfad: core/catalog/ / Refs: AR24,48;ICD-01",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP1.01 / 65.536 Slots eindeutig; Index 65535 gültig; 65.537. Slot abgelehnt; reproduzierbarer Hash",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.01 / 65.536 Slots eindeutig; Index 65535 g\u00fcltig; 65.537. Slot abgelehnt; reproduzierbarer Hash",
       "dependencies": [
         "WP1.01"
       ],
@@ -72,9 +72,9 @@
     {
       "id": "WP1.03",
       "title": "Configuration Compiler",
-      "milestone": "M01 · G0, G4",
+      "milestone": "M01 \u00b7 G0, G4",
       "approved_plan_scope": "Generierte Handles, Bindings, Ownership, Routing und Manifest / Pfad: core/config_compiler/ / Refs: AR07,24,28;ICD-01,02,14",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP1.02, WP1.05, WP1.10 / Gleicher Input erzeugt identische Artefakte; unbekannte Abhängigkeiten abgelehnt",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.02, WP1.05, WP1.10 / Gleicher Input erzeugt identische Artefakte; unbekannte Abh\u00e4ngigkeiten abgelehnt",
       "dependencies": [
         "WP1.02",
         "WP1.05",
@@ -138,9 +138,9 @@
     {
       "id": "WP1.04",
       "title": "Signal Store",
-      "milestone": "M01 · G1, G4",
+      "milestone": "M01 \u00b7 G1, G4",
       "approved_plan_scope": "Vorallokierte Hot Values, selektive Timing-/Override-/History-Regionen / Pfad: core/signal_store/ / Refs: AR05,39,48;IR01;ICD-01,03",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP1.01, WP1.02, WP1.05 / 65.536 Slots; Typ/Owner geprüft; konsistente Value/Timing; kein Heap oder blockierender RPC im Fast Path",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.01, WP1.02, WP1.05 / 65.536 Slots; Typ/Owner gepr\u00fcft; konsistente Value/Timing; kein Heap oder blockierender RPC im Fast Path",
       "dependencies": [
         "WP1.01",
         "WP1.02",
@@ -191,7 +191,7 @@
       "title": "Application SDK",
       "milestone": "ABI",
       "approved_plan_scope": "C-Header, C++ Wrapper, Rust-Binding, App Descriptor und Host ABI / Pfad: sdk/, contracts/abi/ / Refs: AR21,22,25;IR06;ICD-02",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP1.01 / Layout/Alignment/Version/Status Tests; Referenz-App; ARM-Layout später WP2.09/11",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.01 / Layout/Alignment/Version/Status Tests; Referenz-App; ARM-Layout sp\u00e4ter WP2.09/11",
       "dependencies": [
         "WP1.01"
       ],
@@ -219,7 +219,7 @@
     {
       "id": "WP1.06",
       "title": "Application Lifecycle",
-      "milestone": "M01 · G4",
+      "milestone": "M01 \u00b7 G4",
       "approved_plan_scope": "Lifecycle, App-Zustand, Stop/Reset, Fehlerbehandlung / Pfad: core/lifecycle/ / Refs: AR21,29,35;ICD-02,09,11",
       "approved_plan_acceptance_and_dependencies": "Deps: WP1.05, WP1.07 / Illegal transition abgelehnt; kein Unload laufender Task; Fehler nur betroffene App nach Policy",
       "dependencies": [
@@ -246,7 +246,7 @@
     {
       "id": "WP1.07",
       "title": "Task Scheduler",
-      "milestone": "M01 · G4",
+      "milestone": "M01 \u00b7 G4",
       "approved_plan_scope": "Fixed priority, Phase, Event und bounded Queue; Host-Semantik / Pfad: core/scheduler/ / Refs: AR06,23;ICD-02,14",
       "approved_plan_acceptance_and_dependencies": "Deps: WP1.05, WP1.04 / Reproduzierbare Release-Reihenfolge; Overrun und Queue-Full markiert; keine versteckte Migration",
       "dependencies": [
@@ -309,9 +309,9 @@
     {
       "id": "WP1.08",
       "title": "Signal Stimulation",
-      "milestone": "M02 · G4, G6",
+      "milestone": "M02 \u00b7 G4, G6",
       "approved_plan_scope": "Source Selection, TTL, Replay, Override und Originalwert / Pfad: core/stimulation/ / Refs: AR39;ICD-01,07",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP1.04, WP1.07 / Priorität/Konflikt/TTL/Reset getestet; Dataset unverändert; Historie vollständig",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.04, WP1.07 / Priorit\u00e4t/Konflikt/TTL/Reset getestet; Dataset unver\u00e4ndert; Historie vollst\u00e4ndig",
       "dependencies": [
         "WP1.04",
         "WP1.07"
@@ -334,7 +334,7 @@
     {
       "id": "WP1.09",
       "title": "Application State",
-      "milestone": "M05 · G8",
+      "milestone": "M05 \u00b7 G8",
       "approved_plan_scope": "State-Regionen, Checkpoint, Migration, async Persistenz / Pfad: core/app_state/ / Refs: AR41;ICD-02,11",
       "approved_plan_acceptance_and_dependencies": "Deps: WP1.06, WP3.12 / Previous-good nach unterbrochenem Commit; incompatible schema coldstart/migrate; kein RT-Storage-Wait",
       "dependencies": [
@@ -359,9 +359,9 @@
     {
       "id": "WP1.10",
       "title": "Resource Manager",
-      "milestone": "M01 · G4",
-      "approved_plan_scope": "CPU/Memory/Link/CAN/Logging Modell; explizite Profilgrenzen / Pfad: core/admission/ / Refs: AR07,38,48;IR01–05;ICD-14",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP1.02, WP3.01 / Unschedulable Task/überlasteter Link abgelehnt; Pflichtsatz zusätzlich; keine unbelegten WCET als Release-Pass",
+      "milestone": "M01 \u00b7 G4",
+      "approved_plan_scope": "CPU/Memory/Link/CAN/Logging Modell; explizite Profilgrenzen / Pfad: core/admission/ / Refs: AR07,38,48;IR01\u201305;ICD-14",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.02, WP3.01 / Unschedulable Task/\u00fcberlasteter Link abgelehnt; Pflichtsatz zus\u00e4tzlich; keine unbelegten WCET als Release-Pass",
       "dependencies": [
         "WP1.02",
         "WP3.01"
@@ -430,8 +430,8 @@
     {
       "id": "WP1.11",
       "title": "CAN Communication Engine",
-      "milestone": "M01 · G2, G4",
-      "approved_plan_scope": "DBC Codec, RX/TX-Scheduler, Counter/CRC, Gateway und Restbus; externe CAN-I/O-Geräteprofile, Capabilities, Timeout und Units; UDS/XCP-Client optional, nicht P1-Blocker / Pfad: core/can/ / Refs: AR03,40;ICD-05",
+      "milestone": "M01 \u00b7 G2, G4",
+      "approved_plan_scope": "DBC Codec, RX/TX-Scheduler, Counter/CRC, Gateway und Restbus; externe CAN-I/O-Ger\u00e4teprofile, Capabilities, Timeout und Units; UDS/XCP-Client optional, nicht P1-Blocker / Pfad: core/can/ / Refs: AR03,40;ICD-05",
       "approved_plan_acceptance_and_dependencies": "Deps: WP1.04, WP1.07, WP1.02 / DBC Golden Vectors inkl. Motorola/mux; bounded TX, Deadline-Miss, Loop-Check und Raw API",
       "dependencies": [
         "WP1.04",
@@ -458,9 +458,9 @@
     {
       "id": "WP1.12",
       "title": "Function Library",
-      "milestone": "M05 · G4",
+      "milestone": "M05 \u00b7 G4",
       "approved_plan_scope": "Optionale Math/Filter/Control/Fusion-Hilfen / Pfad: sdk/functions/ / Refs: AR25;ICD-02",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP1.05 / Numerische Referenzvektoren, Grenzfälle und dokumentierte Laufzeit; kein Frameworkzwang",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP1.05 / Numerische Referenzvektoren, Grenzf\u00e4lle und dokumentierte Laufzeit; kein Frameworkzwang",
       "dependencies": [
         "WP1.05"
       ],
@@ -476,15 +476,15 @@
         "architecture/verification/function_library/merge-readiness.md",
         "architecture/verification/function_library/reg16-qualification-summary.json"
       ],
-      "next_deliverable": "Preserve FL01–07 freeze, FL08 Host integration; qualify target timing/ABI separately.",
+      "next_deliverable": "Preserve FL01\u201307 freeze, FL08 Host integration; qualify target timing/ABI separately.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "NOT_RUN"
     },
     {
       "id": "WP1.13",
       "title": "Diagnostics",
-      "milestone": "M02 · G4, G5",
-      "approved_plan_scope": "Health, Pflichtkanäle, bounded Profiling/Trace / Pfad: core/diagnostics/ / Refs: AR35,45;ICD-11",
+      "milestone": "M02 \u00b7 G4, G5",
+      "approved_plan_scope": "Health, Pflichtkan\u00e4le, bounded Profiling/Trace / Pfad: core/diagnostics/ / Refs: AR35,45;ICD-11",
       "approved_plan_acceptance_and_dependencies": "Deps: WP1.04, WP1.07 / Pflichtsatz auch bei leerer User-Tabelle; Overrun/Drops sichtbar; Profiling-Overhead ausgewiesen",
       "dependencies": [
         "WP1.04",
@@ -509,8 +509,8 @@
     {
       "id": "WP1.14",
       "title": "System State Machine",
-      "milestone": "M04 · G8",
-      "approved_plan_scope": "Lokale Zustände, orthogonale Status, Recovery-Policy / Pfad: core/system_state/ / Refs: AR35;ICD-11",
+      "milestone": "M04 \u00b7 G8",
+      "approved_plan_scope": "Lokale Zust\u00e4nde, orthogonale Status, Recovery-Policy / Pfad: core/system_state/ / Refs: AR35;ICD-11",
       "approved_plan_acceptance_and_dependencies": "Deps: WP1.06, WP1.13 / Linux/GNSS/Peer-Ausfall simuliert; gesunde RT weiter; stale/invalid nach Manifest",
       "dependencies": [
         "WP1.06",
@@ -535,9 +535,9 @@
     {
       "id": "WP2.01",
       "title": "P1 Hardware Inventory",
-      "milestone": "M00 · G0",
+      "milestone": "M00 \u00b7 G0",
       "approved_plan_scope": "Exakte Board-SKU, Schaltplan, Pinout, SDK, BoM, Beschaffungsstatus / Pfad: hardware/p1/ / Refs: AR01,18,19,36;IR10;ICD-13",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP5.01 / Quellen/Revisionsstand je Board; Dual-MAC/CAN/Timer-Pins als Hypothese oder bestätigt markiert",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.01 / Quellen/Revisionsstand je Board; Dual-MAC/CAN/Timer-Pins als Hypothese oder best\u00e4tigt markiert",
       "dependencies": [
         "WP5.01"
       ],
@@ -559,7 +559,7 @@
     {
       "id": "WP2.02",
       "title": "RK3506 Bring-up",
-      "milestone": "M03 · G1",
+      "milestone": "M03 \u00b7 G1",
       "approved_plan_scope": "Flash, Boot, UART/JTAG, reproducible BSP build / Pfad: platform/rk3506/bringup/ / Refs: AR06,15;ICD-13",
       "approved_plan_acceptance_and_dependencies": "Deps: WP2.01 / Clean build, Flash/Recovery, Bootlog und Debugzugriff am echten Board",
       "dependencies": [
@@ -584,9 +584,9 @@
     {
       "id": "WP2.03",
       "title": "AMP Boot",
-      "milestone": "M03 · G1",
+      "milestone": "M03 \u00b7 G1",
       "approved_plan_scope": "Drei A7-Runtimes, Boot-/Memory-/IRQ-Partitionierung / Pfad: firmware/amp/ / Refs: AR06;IR10;ICD-02,03",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP2.02 / Drei unabhängige Heartbeats; zwei User-Kerne exklusiv; Resetgranularität nachweisen oder offen markieren",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.02 / Drei unabh\u00e4ngige Heartbeats; zwei User-Kerne exklusiv; Resetgranularit\u00e4t nachweisen oder offen markieren",
       "dependencies": [
         "WP2.02"
       ],
@@ -609,9 +609,9 @@
     {
       "id": "WP2.04",
       "title": "Peripheral Matrix",
-      "milestone": "M03 · G1",
+      "milestone": "M03 \u00b7 G1",
       "approved_plan_scope": "Pinmux/Clock/IRQ/DMA-Konflikte und gleichzeitiger Betrieb / Pfad: hardware/p1/pinmux/ / Refs: AR02,03,18,36;IR10;ICD-13",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP2.01, WP2.02 / 2 native CAN + 2 MAC je RK3506 gleichzeitig am realen Board; PPS/Timer/Debug prüfen",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.01, WP2.02 / 2 native CAN + 2 MAC je RK3506 gleichzeitig am realen Board; PPS/Timer/Debug pr\u00fcfen",
       "dependencies": [
         "WP2.01",
         "WP2.02"
@@ -634,7 +634,7 @@
     {
       "id": "WP2.05",
       "title": "Shared Memory",
-      "milestone": "M03 · G1",
+      "milestone": "M03 \u00b7 G1",
       "approved_plan_scope": "SPSC, Barrieren, Cache/DMA, Reset-Handshake / Pfad: firmware/ipc/ / Refs: AR06,26;IR01;ICD-03",
       "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP1.04 / Wrap/full, beidseitiger Reset, Stress mit CRC; keine stillen Korruptionen",
       "dependencies": [
@@ -660,9 +660,9 @@
     {
       "id": "WP2.06",
       "title": "Native CAN FD HAL",
-      "milestone": "M03 · G2",
+      "milestone": "M03 \u00b7 G2",
       "approved_plan_scope": "FIFO drain, BRS, Timestamp, IRQ, bounded TX / Pfad: firmware/hal/can/ / Refs: AR03,40;IR04;ICD-05",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP2.04, WP2.05 / Zwei CAN je Modul 1/4 Mbit/s; vollständiger vier-Bus-Nachweis in WP5.07; 8M/SPI getrennt",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP2.04, WP2.05 / Zwei CAN je Modul 1/4 Mbit/s; vollst\u00e4ndiger vier-Bus-Nachweis in WP5.07; 8M/SPI getrennt",
       "dependencies": [
         "WP2.03",
         "WP2.04",
@@ -687,9 +687,9 @@
     {
       "id": "WP2.07",
       "title": "Ethernet HAL",
-      "milestone": "M04 · G3",
-      "approved_plan_scope": "Beide MACs, Priorität, DMA, Batching und Wire-Messung / Pfad: firmware/hal/ethernet/ / Refs: AR02,26;IR02,03;ICD-04",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP2.04, WP2.05, WP3.01 / Direkter RT-Link und Bulk gleichzeitig; 35/70 % reguläre Budgets; Latenz unter Mischlast",
+      "milestone": "M04 \u00b7 G3",
+      "approved_plan_scope": "Beide MACs, Priorit\u00e4t, DMA, Batching und Wire-Messung / Pfad: firmware/hal/ethernet/ / Refs: AR02,26;IR02,03;ICD-04",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP2.04, WP2.05, WP3.01 / Direkter RT-Link und Bulk gleichzeitig; 35/70 % regul\u00e4re Budgets; Latenz unter Mischlast",
       "dependencies": [
         "WP2.03",
         "WP2.04",
@@ -716,7 +716,7 @@
       "title": "Timer",
       "milestone": "PPS",
       "approved_plan_scope": "Counter/PHC/PPS-Korrelation und Hardware-Timestamps / Pfad: firmware/hal/time/ / Refs: AR04;ICD-06",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP2.04, WP2.07 / Monotonie, PPS Capture und Offset/Unsicherheit messen; 10 µs relatives Ziel prüfen",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.04, WP2.07 / Monotonie, PPS Capture und Offset/Unsicherheit messen; 10 \u00b5s relatives Ziel pr\u00fcfen",
       "dependencies": [
         "WP2.04",
         "WP2.07"
@@ -740,7 +740,7 @@
     {
       "id": "WP2.09",
       "title": "Static Application Runtime",
-      "milestone": "M03 · G1, G4",
+      "milestone": "M03 \u00b7 G1, G4",
       "approved_plan_scope": "Statisch gelinkte C/C++-Apps auf beiden User-Kernen / Pfad: firmware/runtime/ / Refs: AR21,22,23;IR06;ICD-02",
       "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP2.05, WP1.05, WP1.07 / Host/ARM gleiche Referenzvektoren; Task-Jitter, Stack und FPU-Kontext",
       "dependencies": [
@@ -767,7 +767,7 @@
     {
       "id": "WP2.10",
       "title": "Dynamic ELF Loader",
-      "milestone": "M05 · G1, G4, G8",
+      "milestone": "M05 \u00b7 G1, G4, G8",
       "approved_plan_scope": "ELF/PIC, Allowlist, Relocation, Lifecycle, Unload / Pfad: firmware/loader/ / Refs: AR21,29;IR06;ICD-02,09",
       "approved_plan_acceptance_and_dependencies": "Deps: WP2.09, WP1.06 / Inkompatibles ELF abgelehnt; Laden/Start/Stop/Unload ohne dangling callbacks; Fault-Recovery",
       "dependencies": [
@@ -793,9 +793,9 @@
     {
       "id": "WP2.11",
       "title": "Rust Target Integration",
-      "milestone": "M03 · G1",
+      "milestone": "M03 \u00b7 G1",
       "approved_plan_scope": "no_std, Target/ABI, FPU, Panic und Allocator-Contract / Pfad: sdk/rust/, platform/rk3506/ / Refs: AR22;IR06;ICD-02",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP1.05 / Rust/C Referenzwerte identisch; ABI-Größen/Offsets auf ARM; kein Warten auf ELF-Loader",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP1.05 / Rust/C Referenzwerte identisch; ABI-Gr\u00f6\u00dfen/Offsets auf ARM; kein Warten auf ELF-Loader",
       "dependencies": [
         "WP2.03",
         "WP1.05"
@@ -823,8 +823,8 @@
     {
       "id": "WP2.12",
       "title": "RK3576 Linux Platform",
-      "milestone": "M04 · G7, G8",
-      "approved_plan_scope": "Gepinntes Debian/BSP, Service-Lifecycle, Ethernet/NVMe; Linux Service-Backends für WLAN, LTE, 868 MHz sowie optionaler Security-Provider NONE; offenes Schreibinterface nur isoliert / Pfad: platform/rk3576/ / Refs: AR10,15;ICD-09,10",
+      "milestone": "M04 \u00b7 G7, G8",
+      "approved_plan_scope": "Gepinntes Debian/BSP, Service-Lifecycle, Ethernet/NVMe; Linux Service-Backends f\u00fcr WLAN, LTE, 868 MHz sowie optionaler Security-Provider NONE; offenes Schreibinterface nur isoliert / Pfad: platform/rk3576/ / Refs: AR10,15;ICD-09,10",
       "approved_plan_acceptance_and_dependencies": "Deps: WP2.01, WP5.01 / Reproduzierbares Image; Dienstneustart; parallele Netz-/Storage-Nutzung",
       "dependencies": [
         "WP2.01",
@@ -848,9 +848,9 @@
     {
       "id": "WP2.13",
       "title": "Multimedia Hardware",
-      "milestone": "M05 · G7",
+      "milestone": "M05 \u00b7 G7",
       "approved_plan_scope": "Dual Kamera/Audio, Vision, GNSS/IMU, HW-Pfade; Funk-/Linkstatus und Ground-Speed-/Vision-Referenz, keine zwingende Nutzeralgorithmik / Pfad: services/media/ / Refs: AR11,12,13;ICD-10",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP2.12, WP3.13 / 2×1080p60 plus Audio und Vision bei Logging; Drops, Sync, thermische Dauerlast messen",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.12, WP3.13 / 2\u00d71080p60 plus Audio und Vision bei Logging; Drops, Sync, thermische Dauerlast messen",
       "dependencies": [
         "WP2.12",
         "WP3.13"
@@ -874,7 +874,7 @@
       "id": "WP2.14",
       "title": "Power",
       "milestone": "Watchdog",
-      "approved_plan_scope": "Backup, RTC-AON, Watchdogs, Fehlerdomänen / Pfad: hardware/power/ / Refs: AR16,17,35;ICD-11,13",
+      "approved_plan_scope": "Backup, RTC-AON, Watchdogs, Fehlerdom\u00e4nen / Pfad: hardware/power/ / Refs: AR16,17,35;ICD-11,13",
       "approved_plan_acceptance_and_dependencies": "Deps: WP2.03, WP2.12, WP1.14, WP3.05 / 60 s Betrieb plus Flush/Shutdown bei nachgewiesener Last; RTC, Brownout, Reset und Rejoin",
       "dependencies": [
         "WP2.03",
@@ -903,7 +903,7 @@
       "title": "P2 Carrier",
       "milestone": "Mainboard",
       "approved_plan_scope": "Zwei identische RT-Carrier, Linux-Carrier, Mainboard / Pfad: hardware/p2/ / Refs: AR18,19,36;IR10;ICD-13",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP2.04, WP2.06, WP2.07, WP2.08, WP2.14, WP5.08, WP5.09 / G1–G4/Pinmux vor Freeze; Schaltplan/SI/Power/Thermik/EMV Review, Bench- und Fahrzeugfreigabe getrennt",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.04, WP2.06, WP2.07, WP2.08, WP2.14, WP5.08, WP5.09 / G1\u2013G4/Pinmux vor Freeze; Schaltplan/SI/Power/Thermik/EMV Review, Bench- und Fahrzeugfreigabe getrennt",
       "dependencies": [
         "WP2.04",
         "WP2.06",
@@ -931,7 +931,7 @@
     {
       "id": "WP3.01",
       "title": "Binary Wire Protocol",
-      "milestone": "M00 · G0, G3",
+      "milestone": "M00 \u00b7 G0, G3",
       "approved_plan_scope": "Versionierte Header, Records, Golden Vectors und Parser / Pfad: contracts/wire/, core/wire/ / Refs: AR26;IR02,03;ICD-04",
       "approved_plan_acceptance_and_dependencies": "Deps: WP1.01 / CRC32C, MTU, invalid length/version, index 65535, epoch/sequence, TIMED-Entwurf; Fuzz ohne Crash",
       "dependencies": [
@@ -974,7 +974,7 @@
     {
       "id": "WP3.02",
       "title": "Capture Engine",
-      "milestone": "M01 · G5",
+      "milestone": "M01 \u00b7 G5",
       "approved_plan_scope": "Periodic/change/delta/event/conditional/burst/raw / Pfad: services/capture/ / Refs: AR08,26;ICD-04,08",
       "approved_plan_acceptance_and_dependencies": "Deps: WP1.04, WP1.07, WP3.01 / Ereignisse/Raten korrekt; dedupe nur identische Semantik; Quality/Age erhalten",
       "dependencies": [
@@ -1061,7 +1061,7 @@
         "evidence": "architecture/verification/vclp-int-004-authored-calibration-recording-linux.json",
         "status": "PARTIAL_FOCUSED_HOST_ARTIFACT_VERIFICATION",
         "executed": "Three stdlib/focused calibration tests; Python compile; plan and policy checks; diff validation.",
-        "not_run": "Actual authored A→B→A and NativeSession/MDF integration; pinned MDF dependencies and native writer unavailable.",
+        "not_run": "Actual authored A\u2192B\u2192A and NativeSession/MDF integration; pinned MDF dependencies and native writer unavailable.",
         "acceptance_effect": "No WP closure or full MDF/G5 acceptance. Existing qualification evidence is preserved but not inherited as a pass for this revision."
       },
       "latest_int005a_q2_partial": {
@@ -1091,7 +1091,7 @@
       "title": "Loggingtable",
       "milestone": "Trigger Engine",
       "approved_plan_scope": "Versionierte Tabellen, Pflichtsatz, Trigger und Loggerstate / Pfad: services/logging/ / Refs: AR08,45,48;ICD-08,11",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP3.02, WP1.13, WP1.10 / Leere User-Tabelle enthält Pflichtsatz; getrennte Rates; alle Triggerquellen und Re-Trigger",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.02, WP1.13, WP1.10 / Leere User-Tabelle enth\u00e4lt Pflichtsatz; getrennte Rates; alle Triggerquellen und Re-Trigger",
       "dependencies": [
         "WP3.02",
         "WP1.13",
@@ -1142,8 +1142,8 @@
       "id": "WP3.04",
       "title": "MDF4 Writer",
       "milestone": "Reader",
-      "approved_plan_scope": "Library-PoC, Writer-Schnittstelle, unabhängige Readerprüfung / Pfad: services/mdf/ / Refs: AR30;IR08;ICD-08",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP5.01 / 32.768×1Hz, 1.024×2kHz, Mixed/Raw/Events; gültige Dateien, CPU/RAM/Disk und Round-trip",
+      "approved_plan_scope": "Library-PoC, Writer-Schnittstelle, unabh\u00e4ngige Readerpr\u00fcfung / Pfad: services/mdf/ / Refs: AR30;IR08;ICD-08",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.01 / 32.768\u00d71Hz, 1.024\u00d72kHz, Mixed/Raw/Events; g\u00fcltige Dateien, CPU/RAM/Disk und Round-trip",
       "dependencies": [
         "WP5.01"
       ],
@@ -1169,7 +1169,7 @@
         "architecture/verification/vclp-int-004-authored-calibration-recording-linux.json",
         "architecture/verification/vclp-perf-002-optimized-host-linux.json"
       ],
-      "next_deliverable": "Run actual authored A→B→A Profile A/Profile B recording and independent MDF readback with pinned writer/reader dependencies.",
+      "next_deliverable": "Run actual authored A\u2192B\u2192A Profile A/Profile B recording and independent MDF readback with pinned writer/reader dependencies.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
@@ -1210,7 +1210,7 @@
         "evidence": "architecture/verification/vclp-int-004-authored-calibration-recording-linux.json",
         "status": "PARTIAL_FOCUSED_HOST_ARTIFACT_VERIFICATION",
         "executed": "Three stdlib/focused calibration tests; Python compile; plan and policy checks; diff validation.",
-        "not_run": "Actual authored A→B→A and NativeSession/MDF integration; pinned MDF dependencies and native writer unavailable.",
+        "not_run": "Actual authored A\u2192B\u2192A and NativeSession/MDF integration; pinned MDF dependencies and native writer unavailable.",
         "acceptance_effect": "No WP closure or full MDF/G5 acceptance. Existing qualification evidence is preserved but not inherited as a pass for this revision."
       },
       "latest_int005b_q2_partial": {
@@ -1232,9 +1232,9 @@
     {
       "id": "WP3.05",
       "title": "Hybrid Storage",
-      "milestone": "M05 · G5, G8",
+      "milestone": "M05 \u00b7 G5, G8",
       "approved_plan_scope": "RAM short buffer, SSD-Segmente, Pinning, Recovery / Pfad: services/storage/ / Refs: AR09;IR05;ICD-08",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP3.04, WP3.03 / 60s Pre/Post im zugelassenen Profil; Storage-full/slow/powercut; kein stilles Kürzen",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.04, WP3.03 / 60s Pre/Post im zugelassenen Profil; Storage-full/slow/powercut; kein stilles K\u00fcrzen",
       "dependencies": [
         "WP3.04",
         "WP3.03"
@@ -1264,7 +1264,7 @@
     {
       "id": "WP3.06",
       "title": "Dataset Management",
-      "milestone": "M02 · G6",
+      "milestone": "M02 \u00b7 G6",
       "approved_plan_scope": "Immutable Content-ID, Compare/Merge, Branch, Freeze, Migration / Pfad: core/datasets/ / Refs: AR14,27,28;ICD-07",
       "approved_plan_acceptance_and_dependencies": "Deps: WP1.02, WP3.08 / Three-way Konflikt, schema/unit mismatch, CDF Roundtrip, Historie",
       "dependencies": [
@@ -1292,16 +1292,16 @@
         "evidence": "architecture/verification/vclp-int-004-authored-calibration-recording-linux.json",
         "status": "PARTIAL_FOCUSED_HOST_ARTIFACT_VERIFICATION",
         "executed": "Three stdlib/focused calibration tests; Python compile; plan and policy checks; diff validation.",
-        "not_run": "Actual authored A→B→A and NativeSession/MDF integration; pinned MDF dependencies and native writer unavailable.",
+        "not_run": "Actual authored A\u2192B\u2192A and NativeSession/MDF integration; pinned MDF dependencies and native writer unavailable.",
         "acceptance_effect": "No WP closure or full MDF/G5 acceptance. Existing qualification evidence is preserved but not inherited as a pass for this revision."
       }
     },
     {
       "id": "WP3.07",
       "title": "Calibration Transactions",
-      "milestone": "M02 · G6",
-      "approved_plan_scope": "Prepare/commit, Revisionen, Leases, Snapshots, Journal; CAL01–27 einschließlich Scheduled Apply, Overlay, History, Bookmarks, Migration und XCP-konformer Fehlersemantik / Pfad: services/calibration/ / Refs: AR14,27,42;IR07;ICD-07",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP3.06, WP1.07, WP3.13 / Disjunkte Writes parallel, gleiche/abhängige Konflikte; lokale atomare Aktivierung; Partition/Reconcile",
+      "milestone": "M02 \u00b7 G6",
+      "approved_plan_scope": "Prepare/commit, Revisionen, Leases, Snapshots, Journal; CAL01\u201327 einschlie\u00dflich Scheduled Apply, Overlay, History, Bookmarks, Migration und XCP-konformer Fehlersemantik / Pfad: services/calibration/ / Refs: AR14,27,42;IR07;ICD-07",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.06, WP1.07, WP3.13 / Disjunkte Writes parallel, gleiche/abh\u00e4ngige Konflikte; lokale atomare Aktivierung; Partition/Reconcile",
       "dependencies": [
         "WP3.06",
         "WP1.07",
@@ -1320,7 +1320,7 @@
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/vclp-int-004-authored-calibration-recording-linux.json"
       ],
-      "next_deliverable": "Exercise connected recording-dependent admission rejection and actual verified A→B→A native activation with authored producer evidence.",
+      "next_deliverable": "Exercise connected recording-dependent admission rejection and actual verified A\u2192B\u2192A native activation with authored producer evidence.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "NOT_RUN",
       "latest_int004_q2": {
@@ -1328,7 +1328,7 @@
         "evidence": "architecture/verification/vclp-int-004-authored-calibration-recording-linux.json",
         "status": "PARTIAL_FOCUSED_HOST_ARTIFACT_VERIFICATION",
         "executed": "Three stdlib/focused calibration tests; Python compile; plan and policy checks; diff validation.",
-        "not_run": "Actual authored A→B→A and NativeSession/MDF integration; pinned MDF dependencies and native writer unavailable.",
+        "not_run": "Actual authored A\u2192B\u2192A and NativeSession/MDF integration; pinned MDF dependencies and native writer unavailable.",
         "acceptance_effect": "No WP closure or full MDF/G5 acceptance. Existing qualification evidence is preserved but not inherited as a pass for this revision."
       }
     },
@@ -1362,9 +1362,9 @@
     {
       "id": "WP3.09",
       "title": "Session Management",
-      "milestone": "M02 · G5, G6",
+      "milestone": "M02 \u00b7 G5, G6",
       "approved_plan_scope": "Manifeste, Checkpoints, Media-Verweise, portable Bundles / Pfad: services/session/ / Refs: AR30,44;ICD-08",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP3.04, WP3.06, WP3.03 / Historischer Dataset-Stand zu Zeitpunkten rekonstruierbar, unabhängiger Reader; Hashes und Lücken",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.04, WP3.06, WP3.03 / Historischer Dataset-Stand zu Zeitpunkten rekonstruierbar, unabh\u00e4ngiger Reader; Hashes und L\u00fccken",
       "dependencies": [
         "WP3.04",
         "WP3.06",
@@ -1400,16 +1400,16 @@
         "evidence": "architecture/verification/vclp-int-004-authored-calibration-recording-linux.json",
         "status": "PARTIAL_FOCUSED_HOST_ARTIFACT_VERIFICATION",
         "executed": "Three stdlib/focused calibration tests; Python compile; plan and policy checks; diff validation.",
-        "not_run": "Actual authored A→B→A and NativeSession/MDF integration; pinned MDF dependencies and native writer unavailable.",
+        "not_run": "Actual authored A\u2192B\u2192A and NativeSession/MDF integration; pinned MDF dependencies and native writer unavailable.",
         "acceptance_effect": "No WP closure or full MDF/G5 acceptance. Existing qualification evidence is preserved but not inherited as a pass for this revision."
       }
     },
     {
       "id": "WP3.10",
       "title": "Telemetry Engine",
-      "milestone": "M02 · G5",
+      "milestone": "M02 \u00b7 G5",
       "approved_plan_scope": "Ein Fahrzeugstream pro aktivem Profil, Rate/Quality/Lease / Pfad: services/telemetry/ / Refs: AR13,42;ICD-10",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP3.02, WP3.01, WP1.10 / 2. Stream unbeabsichtigt verhindert; Relay-Ausfall ändert Storage nicht",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.02, WP3.01, WP1.10 / 2. Stream unbeabsichtigt verhindert; Relay-Ausfall \u00e4ndert Storage nicht",
       "dependencies": [
         "WP3.02",
         "WP3.01",
@@ -1452,7 +1452,7 @@
       "title": "Measurement",
       "milestone": "Client Sessions",
       "approved_plan_scope": "Individuelle Control-Sessions, Layout-Abos, optionale Downlink-Gruppen / Pfad: services/measurement/ / Refs: AR42;ICD-07,12",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP3.02, WP3.07, WP1.10 / 16 Clients im zugelassenen Profil; disjunkt/überlappt; Reject/Offer; Logging-/Telemetryhash unverändert",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.02, WP3.07, WP1.10 / 16 Clients im zugelassenen Profil; disjunkt/\u00fcberlappt; Reject/Offer; Logging-/Telemetryhash unver\u00e4ndert",
       "dependencies": [
         "WP3.02",
         "WP3.07",
@@ -1524,7 +1524,7 @@
     {
       "id": "WP3.12",
       "title": "Deployment Service",
-      "milestone": "M05 · G8",
+      "milestone": "M05 \u00b7 G8",
       "approved_plan_scope": "Stage/validate/activate/verify/rollback, Hash/ABI / Pfad: services/deployment/ / Refs: AR15,29,37;ICD-09",
       "approved_plan_acceptance_and_dependencies": "Deps: WP1.06, WP1.03 / Unterbrochener Transfer, incompatible bundle, partielle Aktivierung, Previous-good",
       "dependencies": [
@@ -1551,7 +1551,7 @@
     {
       "id": "WP3.13",
       "title": "Time Coordination",
-      "milestone": "M01 · G3",
+      "milestone": "M01 \u00b7 G3",
       "approved_plan_scope": "Virtuelle und reale Mapping-API, Master/Epoch/Holdover / Pfad: core/time/ / Refs: AR04;ICD-06",
       "approved_plan_acceptance_and_dependencies": "Deps: WP3.01, WP1.05 / GNSS-Ausfall, Master-Crash, Partition/Rejoin und Monotonie im Host; physischer Nachweis WP2.08/5.08",
       "dependencies": [
@@ -1577,9 +1577,9 @@
     {
       "id": "WP4.01",
       "title": "Common Engineering Library",
-      "milestone": "M02 · G0, G6",
+      "milestone": "M02 \u00b7 G0, G6",
       "approved_plan_scope": "In-process Connection, Subscription, Dataset, Session Clients / Pfad: engineering/common/ / Refs: AR33,42;ICD-12",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP3.01, WP1.02 / Kein PC-Daemon; unabhängige Client-Sessions; Reconnect und Schemawechsel",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.01, WP1.02 / Kein PC-Daemon; unabh\u00e4ngige Client-Sessions; Reconnect und Schemawechsel",
       "dependencies": [
         "WP3.01",
         "WP1.02"
@@ -1603,9 +1603,9 @@
     {
       "id": "WP4.02",
       "title": "CLI und Python API",
-      "milestone": "M02 · G0, G6",
+      "milestone": "M02 \u00b7 G0, G6",
       "approved_plan_scope": "Skriptbare Commands, JSON/Error/Exit Codes / Pfad: engineering/cli/ / Refs: AR33,47;ICD-12",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP4.01 / Build/SIL/Cal/Record/Export Workflow ohne GUI; spätere Backends ergänzen",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP4.01 / Build/SIL/Cal/Record/Export Workflow ohne GUI; sp\u00e4tere Backends erg\u00e4nzen",
       "dependencies": [
         "WP4.01"
       ],
@@ -1628,8 +1628,8 @@
     {
       "id": "WP4.03",
       "title": "FindSys",
-      "milestone": "M02 · G0",
-      "approved_plan_scope": "Discovery, Identität, Firmware/Capabilities; Geräteprofil für generische externe CAN-Geräte, keine Multi-ECU-Orchestrierung vor M07 / Pfad: engineering/findsys/ / Refs: AR33;ICD-12",
+      "milestone": "M02 \u00b7 G0",
+      "approved_plan_scope": "Discovery, Identit\u00e4t, Firmware/Capabilities; Ger\u00e4teprofil f\u00fcr generische externe CAN-Ger\u00e4te, keine Multi-ECU-Orchestrierung vor M07 / Pfad: engineering/findsys/ / Refs: AR33;ICD-12",
       "approved_plan_acceptance_and_dependencies": "Deps: WP4.01 / Virtual ECU auffindbar; stale/duplicate/incompatible IDs korrekt; manuelle IP",
       "dependencies": [
         "WP4.01"
@@ -1653,7 +1653,7 @@
     {
       "id": "WP4.04",
       "title": "Common UI Framework",
-      "milestone": "M02 · G0",
+      "milestone": "M02 \u00b7 G0",
       "approved_plan_scope": "Docking, Workspaces, Multi-Monitor, Properties / Pfad: engineering/ui/ / Refs: AR43;ICD-12",
       "approved_plan_acceptance_and_dependencies": "Deps: WP4.01 / Layout speichern/laden, Display-Kontext, Drag/drop; kein globaler Dienst",
       "dependencies": [
@@ -1678,9 +1678,9 @@
     {
       "id": "WP4.05",
       "title": "SysAdmin Measurement",
-      "milestone": "M02 · G6",
-      "approved_plan_scope": "Layoutabhängige Live Measurement mit Rate/Quality / Pfad: engineering/sysadmin/measurement/ / Refs: AR42,43;ICD-12",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP4.04, WP3.11 / Layout öffnen/schließen unter Logging; Hash unverändert, Offer/Reject sichtbar",
+      "milestone": "M02 \u00b7 G6",
+      "approved_plan_scope": "Layoutabh\u00e4ngige Live Measurement mit Rate/Quality / Pfad: engineering/sysadmin/measurement/ / Refs: AR42,43;ICD-12",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP4.04, WP3.11 / Layout \u00f6ffnen/schlie\u00dfen unter Logging; Hash unver\u00e4ndert, Offer/Reject sichtbar",
       "dependencies": [
         "WP4.04",
         "WP3.11"
@@ -1704,8 +1704,8 @@
     {
       "id": "WP4.06",
       "title": "SysAdmin Calibration",
-      "milestone": "M02 · G6",
-      "approved_plan_scope": "Alle CAL01–27 im Zusammenspiel mit Backend, Map/Curve/Active Cell / Pfad: engineering/sysadmin/calibration/ / Refs: AR14,42;ICD-07,12",
+      "milestone": "M02 \u00b7 G6",
+      "approved_plan_scope": "Alle CAL01\u201327 im Zusammenspiel mit Backend, Map/Curve/Active Cell / Pfad: engineering/sysadmin/calibration/ / Refs: AR14,42;ICD-07,12",
       "approved_plan_acceptance_and_dependencies": "Deps: WP4.04, WP3.07, WP3.08 / Zwei Engineers disjunkt, Konflikt sichtbar; Compare/Merge/Commit/Rollback, Scripts und Replay",
       "dependencies": [
         "WP4.04",
@@ -1725,14 +1725,14 @@
         "architecture/verification/sn01-mvp-sprint15-linux.json",
         "architecture/verification/sn01-mvp-sprint16-linux.json"
       ],
-      "next_deliverable": "Complete approved CAL01–27 and user-facing compare/merge/parallel edit workflows, external XCP decision separate.",
+      "next_deliverable": "Complete approved CAL01\u201327 and user-facing compare/merge/parallel edit workflows, external XCP decision separate.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "NOT_RUN"
     },
     {
       "id": "WP4.07",
       "title": "SysAdmin Deployment",
-      "milestone": "M05 · G8",
+      "milestone": "M05 \u00b7 G8",
       "approved_plan_scope": "Software-/Config-/Dataset-Versionen und Codeload UI / Pfad: engineering/sysadmin/deployment/ / Refs: AR29,33;ICD-09,12",
       "approved_plan_acceptance_and_dependencies": "Deps: WP4.04, WP3.12 / Stage/Verify/Rollback, Fortschritt, Fehler, Versions-/Ressourcencheck sichtbar",
       "dependencies": [
@@ -1758,9 +1758,9 @@
     {
       "id": "WP4.08",
       "title": "SysInspect Acquisition",
-      "milestone": "M02 · G5",
+      "milestone": "M02 \u00b7 G5",
       "approved_plan_scope": "Ein Fahrzeugstream, LAN-Multicast im Toolprozess / Pfad: engineering/sysinspect/acquisition/ / Refs: AR31,42;ICD-10,12",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP4.01, WP3.10 / 1/2/16 Empfänger ohne Fahrzeugstream-Zunahme; Relay-Rejoin, Seq-Lücken und Catalog-Wechsel",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP4.01, WP3.10 / 1/2/16 Empf\u00e4nger ohne Fahrzeugstream-Zunahme; Relay-Rejoin, Seq-L\u00fccken und Catalog-Wechsel",
       "dependencies": [
         "WP4.01",
         "WP3.10"
@@ -1784,9 +1784,9 @@
     {
       "id": "WP4.09",
       "title": "SysInspect Data Engine",
-      "milestone": "M02 · G5",
+      "milestone": "M02 \u00b7 G5",
       "approved_plan_scope": "MDF4 Reader, Lazy Loading, Index/Cache, portable Library / Pfad: engineering/sysinspect/data/ / Refs: AR31,44;ICD-08,12",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP3.09, WP4.01 / Mehrstündige Sessions ohne vollständiges Laden; numerisch korrekte Analyse ohne Display-Decimation",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP3.09, WP4.01 / Mehrst\u00fcndige Sessions ohne vollst\u00e4ndiges Laden; numerisch korrekte Analyse ohne Display-Decimation",
       "dependencies": [
         "WP3.09",
         "WP4.01"
@@ -1810,7 +1810,7 @@
     {
       "id": "WP4.10",
       "title": "SysInspect Analysis",
-      "milestone": "M02 · G5, G6",
+      "milestone": "M02 \u00b7 G5, G6",
       "approved_plan_scope": "Graph/Multi-Y, scatter/hist/math, lap/distance, Video, Replay, T-Hotkey; Statistik, Reports, CSV/Python/MATLAB, Calibration-/Algorithm-Replay und Custom Displays / Pfad: engineering/sysinspect/analysis/ / Refs: AR31,43,44;ICD-12",
       "approved_plan_acceptance_and_dependencies": "Deps: WP4.04, WP4.08, WP4.09 / Live/Local global und je Display, Drag/drop, Condition Lights, Compare/Export und Calibration Replay",
       "dependencies": [
@@ -1837,8 +1837,8 @@
     {
       "id": "WP5.01",
       "title": "Development Infrastructure",
-      "milestone": "M00 · G0",
-      "approved_plan_scope": "Monorepo skeleton, pinned build, CI, Lizenzinventar; keine Abhängigkeit von CANView, keine Legacy-Migration / Pfad: architecture/, ci/, CMakePresets.json / Refs: AR37;IR11–13;ICD-09,14",
+      "milestone": "M00 \u00b7 G0",
+      "approved_plan_scope": "Monorepo skeleton, pinned build, CI, Lizenzinventar; keine Abh\u00e4ngigkeit von CANView, keine Legacy-Migration / Pfad: architecture/, ci/, CMakePresets.json / Refs: AR37;IR11\u201313;ICD-09,14",
       "approved_plan_acceptance_and_dependencies": "Deps: keine / Clean configure/build/test; maschinenlesbarer Report; keine Repo-Initialisierung durch dieses Dokument",
       "dependencies": [],
       "manifest": "architecture/work_packages/WP5.01.json",
@@ -1868,7 +1868,7 @@
     {
       "id": "WP5.02",
       "title": "Common Test Runner",
-      "milestone": "M00 · G0",
+      "milestone": "M00 \u00b7 G0",
       "approved_plan_scope": "Manifest-basierter Host/SIL/HiL Runner, Seeds, Evidence / Pfad: tests/runner/ / Refs: AR47;IR13;ICD-14",
       "approved_plan_acceptance_and_dependencies": "Deps: WP5.01 / Pass/fail/skip/block getrennt; Exit Code, Seed/Hash und Logs; fehlende Hardware nie Pass",
       "dependencies": [
@@ -1893,7 +1893,7 @@
     {
       "id": "WP5.03",
       "title": "Virtual ECU",
-      "milestone": "M01 · G0, G4",
+      "milestone": "M01 \u00b7 G0, G4",
       "approved_plan_scope": "Drei logische MPUs, vier User-Kerne, Clock, Transport Ports / Pfad: simulation/virtual_ecu/ / Refs: AR32;IR09,12;ICD-12",
       "approved_plan_acceptance_and_dependencies": "Deps: WP1.04, WP1.05, WP1.07, WP3.01, WP5.02 / Host-Apps starten, virtuelle Zeit/Reset/Peer-Ausfall reproduzierbar; keine WCET-Behauptung",
       "dependencies": [
@@ -1986,7 +1986,7 @@
     {
       "id": "WP5.04",
       "title": "Virtual CAN und Netzwerk",
-      "milestone": "M01 · G2, G3",
+      "milestone": "M01 \u00b7 G2, G3",
       "approved_plan_scope": "Virtueller CAN/Netzwerk, Arbitration-Modell, Fehler und Latenzen / Pfad: simulation/transports/ / Refs: AR32,40,47;ICD-04,05,12",
       "approved_plan_acceptance_and_dependencies": "Deps: WP5.03, WP1.11 / Deterministischer Trace/Seed; Loss/reorder/overflow und Bus-Off injizierbar",
       "dependencies": [
@@ -2013,7 +2013,7 @@
     {
       "id": "WP5.05",
       "title": "FMI Integration",
-      "milestone": "M05 · G6",
+      "milestone": "M05 \u00b7 G6",
       "approved_plan_scope": "FMI 2/3 Kandidat, Co-Simulation/Model Exchange Adapter / Pfad: simulation/fmi/ / Refs: AR32;ICD-12",
       "approved_plan_acceptance_and_dependencies": "Deps: WP5.03, WP3.08 / Referenz-FMU steuerbar, Zeit/Parameter/Einheiten stimmen; Lizenz und Toleranzen dokumentiert",
       "dependencies": [
@@ -2039,7 +2039,7 @@
     {
       "id": "WP5.06",
       "title": "Reference Vehicle Project",
-      "milestone": "M02 · G0, G5, G6",
+      "milestone": "M02 \u00b7 G0, G5, G6",
       "approved_plan_scope": "Dynamics, Traction, Thermal, Energy als vier Referenzapps / Pfad: projects/reference_vehicle/ / Refs: IR09;AR20,32,47;ICD-12",
       "approved_plan_acceptance_and_dependencies": "Deps: WP5.04, WP3.09, WP3.07, WP3.10, WP4.05, WP4.06, WP4.10 / Vier Apps, zwei Engineers, MDF4, Relay, Replay und fault tests reproduzierbar",
       "dependencies": [
@@ -2070,9 +2070,9 @@
     {
       "id": "WP5.07",
       "title": "CAN Performance Suite",
-      "milestone": "M06 · G2, G4",
+      "milestone": "M06 \u00b7 G2, G4",
       "approved_plan_scope": "Vier-Bus-Lastmatrix mit aktiven User-Kernen / Pfad: tests/performance/can/ / Refs: AR03,38,40;IR04;ICD-05,14",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP2.06, WP2.07, WP2.09, WP5.02, WP5.10 / DLC8 1/4 Mbit/s 100%: 0 Drops, max 500µs lokal/remote; weitere DLC/8M separat",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.06, WP2.07, WP2.09, WP5.02, WP5.10 / DLC8 1/4 Mbit/s 100%: 0 Drops, max 500\u00b5s lokal/remote; weitere DLC/8M separat",
       "dependencies": [
         "WP2.06",
         "WP2.07",
@@ -2099,8 +2099,8 @@
     {
       "id": "WP5.08",
       "title": "System Performance Suite",
-      "milestone": "M06 · G3, G4, G5, G7",
-      "approved_plan_scope": "Kombinierte Profile, DDR/Cache, Logging und Download / Pfad: tests/performance/system/ / Refs: AR38,48;IR01–05;ICD-14",
+      "milestone": "M06 \u00b7 G3, G4, G5, G7",
+      "approved_plan_scope": "Kombinierte Profile, DDR/Cache, Logging und Download / Pfad: tests/performance/system/ / Refs: AR38,48;IR01\u201305;ICD-14",
       "approved_plan_acceptance_and_dependencies": "Deps: WP5.10, WP2.13, WP3.05, WP1.10, WP5.07 / Zugesagte Profile inkl. Systemreserve; Worst-case, Drops, WCET, Wire, RAM und Storage evidenziert",
       "dependencies": [
         "WP5.10",
@@ -2165,9 +2165,9 @@
     {
       "id": "WP5.09",
       "title": "Fault & Recovery Suite",
-      "milestone": "M06 · G8",
+      "milestone": "M06 \u00b7 G8",
       "approved_plan_scope": "Reset/Partition/Storage-full/Power Cut/Rollback / Pfad: tests/fault/ / Refs: AR20,35,47;ICD-11,14",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP5.10, WP2.14, WP3.12, WP3.07, WP1.09 / Kein globaler Halt gesunder RT; IN_DOUBT/Gap sichtbar, Recovery und tatsächliche Datenverluste dokumentiert",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP5.10, WP2.14, WP3.12, WP3.07, WP1.09 / Kein globaler Halt gesunder RT; IN_DOUBT/Gap sichtbar, Recovery und tats\u00e4chliche Datenverluste dokumentiert",
       "dependencies": [
         "WP5.10",
         "WP2.14",
@@ -2195,8 +2195,8 @@
     {
       "id": "WP5.10",
       "title": "Triple-MPU Integration",
-      "milestone": "M04 · G1, G3, G4",
-      "approved_plan_scope": "2×RK3506 + RK3576, selektive Replikation, reale Dienste / Pfad: tests/integration/bench/ / Refs: AR01,02,06,26;IR12;ICD-03,04",
+      "milestone": "M04 \u00b7 G1, G3, G4",
+      "approved_plan_scope": "2\u00d7RK3506 + RK3576, selektive Replikation, reale Dienste / Pfad: tests/integration/bench/ / Refs: AR01,02,06,26;IR12;ICD-03,04",
       "approved_plan_acceptance_and_dependencies": "Deps: WP2.05, WP2.06, WP2.07, WP2.08, WP2.09, WP2.12, WP1.14, WP3.02, WP3.13 / Vier User-Kerne aktiv, beide RT-Links, Logging smoke test; volle Performance erst M06",
       "dependencies": [
         "WP2.05",
@@ -2228,9 +2228,9 @@
     {
       "id": "WP5.11",
       "title": "Vehicle Validation",
-      "milestone": "M07 · G9",
+      "milestone": "M07 \u00b7 G9",
       "approved_plan_scope": "Single-ECU Fahrzeugtests, gestufte Sendefreigabe und sichere Abbruchkriterien / Pfad: tests/vehicle/ / Refs: AR20,36;ICD-13,14",
-      "approved_plan_acceptance_and_dependencies": "Deps: WP2.15, WP5.08, WP5.09, WP5.06, WP4.07 / Freigegebene Fahrzeug-Testprotokolle, unabhängiger Shutdown/Recovery, dokumentierte Grenzen; keine Safety-Zertifizierung",
+      "approved_plan_acceptance_and_dependencies": "Deps: WP2.15, WP5.08, WP5.09, WP5.06, WP4.07 / Freigegebene Fahrzeug-Testprotokolle, unabh\u00e4ngiger Shutdown/Recovery, dokumentierte Grenzen; keine Safety-Zertifizierung",
       "dependencies": [
         "WP2.15",
         "WP5.08",
@@ -2274,10 +2274,10 @@
     "verification": "Focused native authored owner/System Core tests 2/2 PASS; plan, policy, Python compile and diff PASS; C++ integrated full MDF reader runs completed using pinned writer binaries."
   },
   "perf002_latest": {
-    "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
+    "tested_source_revision": "81991f32b599d86e164dddd798c43a3f5b2ad8af",
     "status": "Q2_FOCUSED_PASS / Q4_MDF_002_FAIL",
     "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
-    "summary": "Added explicit Debug (-O0, default) and Release (-O2) Project Builder Host profiles across authored applications, runtime and runner. Release increased median actual no-Capture accepted Store-value rate about 12.4% versus Debug. Two completed Release MDF-002 product runs independently verified 111308800 and 109249536 of 122880000 required User samples, with zero Capture losses; owner logical progress and missed deadlines remain the dominant observed limitation. Mandatory streams and MDF-001 remain open. Optional sampled native dispatch timing is now available (1 of 64 dispatches, default off); short diagnostic samples show longer tails under the combined workload, but do not identify an internal scheduler or Store root cause.",
-    "qualification_limits": "No MDF-001/Q3/REG-13/Host G5/physical qualification. One full invocation failed with coroutine StopIteration and is separately recorded; no pass inferred."
+    "summary": "Added explicit Debug (-O0, default) and Release (-O2) Project Builder Host profiles across authored applications, runtime and runner. Release increased median actual no-Capture accepted Store-value rate about 12.4% versus Debug. Two completed Release MDF-002 product runs independently verified 111308800 and 109249536 of 122880000 required User samples, with zero Capture losses; owner logical progress and missed deadlines remain the dominant observed limitation. Mandatory streams and MDF-001 remain open. Optional sampled native dispatch timing is now available (1 of 64 dispatches, default off); short diagnostic samples show longer tails under the combined workload, but do not identify an internal scheduler or Store root cause. Follow-up opt-in sampling separately measured application invocation, full commit observer and nested Profile A submission; in separate 5-second Release runs, commit observer totals were 11.38 ms without Capture and 17.07 ms with management/Raw CAN, while Profile A submissions totalled 1.03 ms. These sparse runs narrow the region for further diagnosis but do not prove the cause of the 60-second deficit. Focused final test set passed 3 tests in 36.91 s; full MDF-002 evidence remains tied to source 2d6f682 and remains FAIL.",
+    "qualification_limits": "No MDF-001/Q3/REG-13/Host G5/physical qualification. One full invocation failed with coroutine StopIteration and is separately recorded; no pass inferred.; latest default-off instrumentation source received focused Q2 tests only; Q4 not rerun"
   }
 }

@@ -1,7 +1,7 @@
 {
   "schema": "vclp-perf-002-host-evidence-v1",
   "assignment": "VCLP-PERF-002",
-  "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
+  "tested_source_revision": "81991f32b599d86e164dddd798c43a3f5b2ad8af",
   "branch": "vclp-development",
   "qualification": {
     "q2_focused": "PASS for Project Builder Debug/Release, autonomous owner, Raw CAN ingress timestamp path, multi-application Release build, scheduler and Signal Store unit checks",
@@ -312,7 +312,7 @@
   ],
   "official_mdf_002_tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
   "sampled_native_dispatch_diagnostics": {
-    "tested_source_revision": "pending-commit",
+    "tested_source_revision": "81991f32b599d86e164dddd798c43a3f5b2ad8af",
     "mode": "VCLP_NATIVE_TIMING=1; optional sample every 64 native owner dispatches; default disabled in product and official Q4 runs",
     "measurement_scope": "scheduler.run_until wall duration, including scheduler planning, application callback and accepted commit observer; aggregate total and sampled maximum; this does not split internal scheduler preparation from application work; latest increment separately samples application invocation, full accepted commit observer, and nested Profile A submission once per 64 dispatches",
     "release_no_capture_5s": {
