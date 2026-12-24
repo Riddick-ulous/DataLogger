@@ -43,6 +43,11 @@ public:
         std::uint32_t revision;
         bool valid;
     };
+    struct EventBaseline {
+        std::uint64_t bits = 0;
+        std::uint8_t quality = 0;
+        bool valid = false;
+    };
 
     ~HostProfileB() { stop(); }
 
@@ -72,7 +77,7 @@ public:
             bindings_.assign(selection.begin(), selection.end());
             contexts_.assign(contexts.begin(), contexts.end());
             snapshots_.assign(selection.size(), Snapshot{});
-            emitted_.assign(selection.size(), Snapshot{});
+            emitted_.assign(selection.size(), EventBaseline{});
             event_mask_.assign(selection.size(), false);
             event_latched_.assign(selection.size(), false);
             event_seen_.assign(selection.size(), false);
@@ -116,7 +121,7 @@ public:
             return false;
         }
         std::fill(snapshots_.begin(), snapshots_.end(), Snapshot{});
-        std::fill(emitted_.begin(), emitted_.end(), Snapshot{});
+        std::fill(emitted_.begin(), emitted_.end(), EventBaseline{});
         std::fill(event_mask_.begin(), event_mask_.end(), false);
         std::fill(event_latched_.begin(), event_latched_.end(), false);
         std::fill(event_seen_.begin(), event_seen_.end(), false);
@@ -461,15 +466,15 @@ private:
 
     bool delta_crossed(std::size_t index, const Snapshot& current) noexcept {
         const auto& binding = bindings_[index];
-        const auto& previous = emitted_[index].value;
+        const auto previous_bits = emitted_[index].bits;
         bool high = false;
         if (binding.type == 9 || binding.type == 10) {
             long double now_value = binding.type == 9
                 ? static_cast<long double>(std::bit_cast<float>(static_cast<std::uint32_t>(current.value.bits)))
                 : static_cast<long double>(std::bit_cast<double>(current.value.bits));
             long double old_value = binding.type == 9
-                ? static_cast<long double>(std::bit_cast<float>(static_cast<std::uint32_t>(previous.bits)))
-                : static_cast<long double>(std::bit_cast<double>(previous.bits));
+                ? static_cast<long double>(std::bit_cast<float>(static_cast<std::uint32_t>(previous_bits)))
+                : static_cast<long double>(std::bit_cast<double>(previous_bits));
             if (std::isnan(now_value) || std::isnan(old_value))
                 return std::isnan(now_value) != std::isnan(old_value);
             const auto difference = now_value == old_value ? 0.0L : std::fabs(now_value - old_value);
@@ -482,13 +487,13 @@ private:
             if (binding.type == 2 || binding.type == 4 || binding.type == 6 ||
                 binding.type == 8 || binding.type == 12) {
                 const auto now_value = signed_value(binding.type, current.value.bits);
-                const auto old_value = signed_value(binding.type, previous.bits);
+                const auto old_value = signed_value(binding.type, previous_bits);
                 const auto now_ordered = std::bit_cast<std::uint64_t>(now_value) ^ (std::uint64_t{1} << 63);
                 const auto old_ordered = std::bit_cast<std::uint64_t>(old_value) ^ (std::uint64_t{1} << 63);
                 difference = now_ordered > old_ordered ? now_ordered - old_ordered : old_ordered - now_ordered;
             } else {
                 const auto now_value = unsigned_value(binding.type, current.value.bits);
-                const auto old_value = unsigned_value(binding.type, previous.bits);
+                const auto old_value = unsigned_value(binding.type, previous_bits);
                 difference = now_value > old_value ? now_value - old_value : old_value - now_value;
             }
             high = difference >= binding.delta_bits;
@@ -502,11 +507,11 @@ private:
     bool event_wants(std::size_t index, const Snapshot& current) noexcept {
         const auto& binding = bindings_[index];
         const auto& previous = emitted_[index];
-        if (!previous.valid || previous.value.quality != current.value.quality) return true;
+        if (!previous.valid || previous.quality != current.value.quality) return true;
         if (binding.mode == SamplingMode::source_event) return true;
         if (!(current.value.quality & 1)) return false;
         if (binding.mode == SamplingMode::change)
-            return !equal_value(binding.type, previous.value.bits, current.value.bits);
+            return !equal_value(binding.type, previous.bits, current.value.bits);
         return binding.mode == SamplingMode::delta && delta_crossed(index, current);
     }
 
@@ -550,7 +555,8 @@ private:
         ++accepted;
         for (std::size_t index = 0; index < selected_; ++index) {
             if (!event_mask_[index]) continue;
-            emitted_[index] = snapshots_[index];
+            emitted_[index] = {snapshots_[index].value.bits,
+                               snapshots_[index].value.quality, true};
             event_last_ns_[index] = capture_time;
             event_seen_[index] = true;
             event_latched_[index] = false;
@@ -566,7 +572,7 @@ private:
     runtime::SourceIdentity coherent_source_{};
     std::uint32_t generation_ = 0;
     std::vector<Snapshot> snapshots_;
-    std::vector<Snapshot> emitted_;
+    std::vector<EventBaseline> emitted_;
     std::vector<bool> event_mask_, event_latched_, event_seen_;
     std::vector<std::uint64_t> event_last_ns_;
     std::vector<const runtime::Output*> selected_outputs_;
