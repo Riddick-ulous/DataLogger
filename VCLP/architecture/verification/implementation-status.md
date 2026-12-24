@@ -4694,7 +4694,8 @@ retrigger, and returns to nominal cadence without backfilling missed samples.
 It reuses the autonomous owner clock and Profile B endpoint. Existing direct
 Capture calls remain compatible. The focused authored MDF test exercises
 conditional periodic and event modes, including false and true gates and
-quality/provenance; the autonomous owner regression exercises Burst start,
+quality/provenance; invalid/stale-condition negatives remain a focused test
+gap. The autonomous owner regression exercises Burst start,
 retrigger and nominal-rate restoration.
 
 The focused command below passed 57 tests with 14 fixture skips in 246.764 s

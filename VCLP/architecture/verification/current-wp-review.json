@@ -2347,7 +2347,7 @@
     "tested_source_revision": "dc99e3c0",
     "status": "Q2_FOCUSED_PASS / INT-006B_PARTIAL / INT-006_PARTIAL",
     "summary": "The INT-006A2 modes remain connected. Native Boolean conditions now gate periodic and sparse event Profile B rows with same-commit producer provenance. The autonomous owner supports admitted periodic Burst activation, retrigger extension, and nominal-rate return through bounded group control. Actual authored MDF readback verifies periodic and event conditional behavior.",
-    "qualification_limits": "The common Trigger Engine rule/source integration, protected 60-second pre/post native retention, retention manifest pins/exhaustion, Logging.Armed/Triggered/OldestRetained providers, mixed root/child rollback coverage, sustained REG-13, live configuration replacement, Q3, full WP3.02/WP3.03, REG-14/20 and physical qualification remain open. Python remains the default recorder."
+    "qualification_limits": "Invalid/stale Boolean negative readback, the common Trigger Engine rule/source integration, protected 60-second pre/post native retention, retention manifest pins/exhaustion, Logging.Armed/Triggered/OldestRetained providers, mixed root/child rollback coverage, sustained REG-13, live configuration replacement, Q3, full WP3.02/WP3.03, REG-14/20 and physical qualification remain open. Python remains the default recorder."
   },
   "int006a2_latest": {
     "evidence": "architecture/verification/vclp-int-006a2-native-acquisition-linux.json",
@@ -2367,6 +2367,6 @@
     "tested_source_revision": "dc99e3c0",
     "status": "Q2_FOCUSED_PASS / INT-006B_PARTIAL",
     "summary": "Native conditional periodic and event acquisition plus autonomous periodic Burst activation/retrigger/nominal return are implemented. The 57-test focused regression passed with 14 fixture skips; actual authored MDF readback covers conditional modes.",
-    "remaining": "Common Trigger Engine rule/source integration, protected native 60s pre/post retention and reader pins, logging retention diagnostics, REG-13 sustained acquisition, full WP acceptance, Q3 and physical qualification remain open."
+    "remaining": "Invalid/stale condition negative readback, Common Trigger Engine rule/source integration, protected native 60s pre/post retention and reader pins, logging retention diagnostics, REG-13 sustained acquisition, full WP acceptance, Q3 and physical qualification remain open."
   }
 }

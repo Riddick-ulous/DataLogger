@@ -16,7 +16,7 @@
     "native_profile_b_writer": "/tmp/vclp-native-dp-b",
     "native_can_writer": "/tmp/vclp-native-dp-can",
     "test_temporary_directory": "/dev/shm",
-    "workspace_free_bytes_preflight": 298000,
+    "workspace_free_storage": "approximately 292 KiB before final evidence commits; 88 KiB before test-cache cleanup",
     "pinned_mdf_reader": "available; actual authored MDF tests used independent mdfreader readback"
   },
   "implemented": {
@@ -81,6 +81,7 @@
     "REG_13_sustained_500hz_producer_2khz_capture": "NOT_RUN"
   },
   "remaining": [
+    "No independent actual-MDF negative case yet exercises an invalid or stale Boolean condition; invalid quality is rejected by the implementation path but remains a focused follow-up regression.",
     "Existing common Trigger Engine rules and software source adapters are not connected to native recording groups.",
     "Native Hybrid Retention is not connected to NativeSegments or session reader leases; protected 60 second pre/post windows, retrigger union, exhaustion and missing prehistory remain open.",
     "Logging.Armed, Logging.Triggered and Logging.OldestRetained native diagnostic providers remain unavailable; PendingBytes remains incomplete where complete persistence queue accounting is absent.",
