@@ -689,7 +689,8 @@ def run(case, root, native_writer, owner_profile='paced', native_can_writer=None
         frames = traceback.extract_tb(error.__traceback__)[-4:]
         location = ' -> '.join(f'{Path(frame.filename).name}:{frame.lineno}:{frame.name}' for frame in frames)
         report.update(status='FAILED', reason=f'{type(error).__name__} [{location}]: {error}')
-    report.update(total_wall_ns=monotonic_ns()-started, owner_peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    report.update(total_wall_ns=monotonic_ns()-started,
+                  runner_peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     return report
 
 
