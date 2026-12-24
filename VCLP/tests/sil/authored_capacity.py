@@ -1,15 +1,19 @@
 """MDF-001/002 capacity qualification through the local authored device."""
+import asyncio
 import argparse
 from collections import Counter
 import json
 from pathlib import Path
 import os
 import resource
+import struct
 import subprocess
+import traceback
 from time import monotonic_ns, process_time_ns, sleep
 
 from core.diagnostics.profiles import logging_plan
 from engineering.network.project_host import open_project_device
+from engineering.network.host import HostService
 from engineering.sysadmin.project import build, create
 from services.session.library import open_session
 
@@ -70,6 +74,7 @@ def project(root, channels, hz):
     selection = [f'CAP_{index}' for index in range(channels)]
     period = SECOND // hz
     cfg.update(period_ns=20_000_000, execution_budget_ns=100_000,
+               independent_rx=True,
                log_channels=selection, log_channel_limit=channels, log_rate_limit=channels * hz,
                outputs=[{'token': token, 'name': f'Capacity.{index}', 'kind': 'u32'}
                         for index, token in enumerate(selection)],
@@ -83,12 +88,333 @@ def project(root, channels, hz):
     return path
 
 
-def independent_readback(path, period):
-    from mdfreader import Mdf
+RAW_FRAME_PERIOD_NS = 4_000_000
+RAW_FRAMES_PER_TICK = 4
+RAW_EXPECTED_FRAMES = DURATION // RAW_FRAME_PERIOD_NS * RAW_FRAMES_PER_TICK
 
+
+def raw_companion_commands():
+    """The historical approved four-bus Host profile at 1,000 frames/s."""
+    return tuple({
+        'bus': bus, 'id': 801 if bus < 2 else 802,
+        'flags': 0 if bus < 2 else 12,
+        'dlc': 8 if bus < 2 else 15,
+        'payload': (PAYLOAD if bus < 2 else PAYLOAD + bytes(56)).hex(),
+    } for bus in range(4))
+
+
+async def autonomous_acquisition(host, root, report):
+    """Run normal Host management beside the native owner for 60 wall seconds."""
+    manager = HostService(host, root.parent / 'engineering-service', {
+        'operator': 'local-capacity-operator-credential',
+        'reader': 'local-capacity-reader-credential-value',
+    })
+    service_task = asyncio.create_task(manager.tick())
+    await asyncio.sleep(0)
+    response_started_ns = monotonic_ns()
+    result = host.call('record-start', {
+        'path': str(root), 'backend': 'native', 'objects': report['selection'],
+        'profile': 'A', 'block_count': 64, 'fifo_bytes': 65536, 'raw_can': True,
+    })
+    response_finished_ns = monotonic_ns()
+    if result.get('status') != 'OPEN' or host.native_recording is None or host.native_recording.status.get('status') != 'OPEN':
+        service_task.cancel()
+        await asyncio.gather(service_task, return_exceptions=True)
+        raise RuntimeError(f"Native recording admission was not verified: {result!r}")
+    if host.native_recording.selected_channels != report['channels']:
+        service_task.cancel()
+        await asyncio.gather(service_task, return_exceptions=True)
+        raise RuntimeError('Admitted native channel count differs from the requested workload')
+
+    owner_before = host.bank.autonomous_status()
+    owner_process_before = process_sample(host.bank.process.pid)
+    native_session = host.native_recording
+    user_start = native_session.user_capture_start_fence or {}
+    raw_start = native_session.raw_capture_start_fence or {}
+    if not user_start.get('start_monotonic_ns') or not raw_start.get('start_monotonic_ns'):
+        service_task.cancel()
+        await asyncio.gather(service_task, return_exceptions=True)
+        raise RuntimeError('Native User Capture and Raw CAN start fences were not returned')
+    user_origin_ns = user_start['start_monotonic_ns']
+    raw_origin_ns = raw_start['start_monotonic_ns']
+    user_end_ns, raw_end_ns = user_origin_ns + DURATION, raw_origin_ns + DURATION
+    commands = raw_companion_commands()
+    expected_ticks = DURATION // RAW_FRAME_PERIOD_NS
+    next_tick = 0
+    attempted_frames = accepted_frames = rejected_frames = executed_ticks = missed_ticks = 0
+    missed_frame_slots = 0
+    maximum_tick_lateness_ns = total_tick_lateness_ns = 0
+    stimulus_cpu_before = process_time_ns()
+    user_fence = raw_fence = None
+    try:
+        while user_fence is None or raw_fence is None:
+            if manager.fault:
+                raise RuntimeError(f'Host management service failed during acquisition: {manager.fault}')
+            now_ns = monotonic_ns()
+            if user_fence is None and now_ns >= user_end_ns:
+                user_fence = native_session.fence_user_acquisition()
+            if raw_fence is None and now_ns >= raw_end_ns:
+                raw_fence = native_session.fence_raw_acquisition()
+            if user_fence is not None and raw_fence is not None:
+                break
+            scheduled_ns = raw_origin_ns + next_tick * RAW_FRAME_PERIOD_NS
+            if raw_fence is None and next_tick < expected_ticks and now_ns >= scheduled_ns:
+                current_tick = min(expected_ticks - 1,
+                                   max(next_tick, (now_ns - raw_origin_ns) // RAW_FRAME_PERIOD_NS))
+                missed_ticks += current_tick - next_tick
+                next_tick = current_tick
+                tick_lateness_ns = max(0, now_ns - (raw_origin_ns + next_tick * RAW_FRAME_PERIOD_NS))
+                maximum_tick_lateness_ns = max(maximum_tick_lateness_ns, tick_lateness_ns)
+                total_tick_lateness_ns += tick_lateness_ns
+                for frame in commands:
+                    if monotonic_ns() >= raw_end_ns:
+                        missed_frame_slots += 1
+                        continue
+                    attempted_frames += 1
+                    try:
+                        outcome = host.call('can-frame', frame, engineering=host.engineering)
+                    except (ValueError, RuntimeError):
+                        rejected_frames += 1
+                    else:
+                        if outcome.get('accepted') is True:
+                            accepted_frames += 1
+                        else:
+                            rejected_frames += 1
+                executed_ticks += 1
+                next_tick += 1
+                continue
+            deadlines = [deadline for deadline in (user_end_ns, raw_end_ns,
+                                                    scheduled_ns if next_tick < expected_ticks else raw_end_ns)
+                         if deadline > now_ns]
+            if deadlines:
+                await asyncio.sleep(max(0, min(deadlines) - now_ns) / SECOND)
+        missed_ticks += expected_ticks - next_tick
+    finally:
+        fence_request_ns = monotonic_ns()
+        fence = native_session.fence_acquisition()
+        fence_response_ns = monotonic_ns()
+        service_task.cancel()
+        await asyncio.gather(service_task, return_exceptions=True)
+
+    owner_after = host.bank.autonomous_status()
+    report.update({
+        'measurement_origin_monotonic_ns': user_origin_ns,
+        'user_capture_start': user_start,
+        'raw_can_start': raw_start,
+        'user_capture_end_target_monotonic_ns': user_end_ns,
+        'raw_can_end_target_monotonic_ns': raw_end_ns,
+        'requested_acquisition_duration_ns': DURATION,
+        'acquisition_fence_request_monotonic_ns': fence_request_ns,
+        'acquisition_fence_response_monotonic_ns': fence_response_ns,
+        'acquisition_duration_to_fence_request_ns': fence_request_ns - user_origin_ns,
+        'acquisition_fence_uncertainty_ns': fence_response_ns - fence_request_ns,
+        'recording_admission_call_start_ns': response_started_ns,
+        'recording_admission_call_complete_ns': response_finished_ns,
+        'recording_admission_call_uncertainty_ns': response_finished_ns - response_started_ns,
+        'native_user_capture_stop': fence.get('user_capture'),
+        'native_raw_can_stop': fence.get('raw_can'),
+        'scheduled_raw_ticks': expected_ticks,
+        'executed_raw_ticks': executed_ticks,
+        'missed_raw_ticks': missed_ticks,
+        'missed_raw_frame_slots': missed_frame_slots,
+        'offered_raw_frames': RAW_EXPECTED_FRAMES,
+        'attempted_raw_frames': attempted_frames,
+        'accepted_native_ingress_frames': accepted_frames,
+        'rejected_native_ingress_frames': rejected_frames,
+        'raw_tick_max_lateness_ns': maximum_tick_lateness_ns,
+        'raw_tick_mean_lateness_ns': (total_tick_lateness_ns // executed_ticks if executed_ticks else None),
+        'raw_bus_profile': raw_companion_commands(),
+        'raw_stimulus_cpu_ns': process_time_ns() - stimulus_cpu_before,
+        'management_cycles': manager.frames,
+        'management_fault': manager.fault,
+        'owner_before': owner_before,
+        'owner_after': owner_after,
+        'owner_process_before': owner_process_before,
+        'owner_process_after': process_sample(host.bank.process.pid),
+        'logical_elapsed_ns': owner_after['logical_time_ns'] - owner_before['logical_time_ns'],
+        'owner_missed_deadline_delta': owner_after['missed_releases'] - owner_before['missed_releases'],
+        'owner_elapsed_ns': owner_after['elapsed_ns'] - owner_before['elapsed_ns'],
+        'logical_to_monotonic_divergence_ns': owner_after['time_divergence_ns'],
+        'owner_timing': {
+            'executed_owner_ticks': owner_after['executed_releases'] - owner_before['executed_releases'],
+            'missed_owner_deadlines': owner_after['missed_releases'] - owner_before['missed_releases'],
+            'last_dispatch_lateness_ns': owner_after['last_lateness_ns'],
+            'maximum_dispatch_lateness_ns': owner_after['max_lateness_ns'],
+        },
+        'system_cpu_ns': process_time_ns() - stimulus_cpu_before,
+    })
+
+
+def process_sample(pid):
+    proc = Path(f'/proc/{pid}')
+    fields = (proc / 'stat').read_text().rsplit(')', 1)[1].split()
+    rss = next(line for line in (proc / 'status').read_text().splitlines() if line.startswith('VmRSS:'))
+    return {'cpu_ticks': int(fields[11]) + int(fields[12]), 'rss_kib': int(rss.split()[1])}
+
+
+def verify_fifo_rows(data, channels, period_ns, counters):
+    row_bytes = 60 + channels * 6
+    complete = len(data) // row_bytes
+    for row_index in range(complete):
+        start = row_index * row_bytes
+        sequence = struct.unpack_from('<I', data, start + 48)[0]
+        source_ns = struct.unpack_from('<Q', data, start + 24)[0]
+        capture_ns = struct.unpack_from('<Q', data, start + 8)[0]
+        dispatch_ns = struct.unpack_from('<Q', data, start + 16)[0]
+        commit = struct.unpack_from('<Q', data, start + 32)[0]
+        release = struct.unpack_from('<Q', data, start + 40)[0]
+        lost_before = struct.unpack_from('<I', data, start + 52)[0]
+        if (sequence != source_ns // period_ns or not commit or not release or lost_before or
+                capture_ns < dispatch_ns or capture_ns < counters['last_capture_ns'] or
+                counters['last_sequence'] is not None and sequence <= counters['last_sequence']):
+            raise ValueError('native FIFO row has invalid source, sequence or commit provenance')
+        for channel in range(channels):
+            offset = start + 60 + channel * 6
+            value = struct.unpack_from('<I', data, offset)[0]
+            quality = data[offset + 4]
+            if value != sequence + channel or quality != 1 or data[offset + 5] != 0:
+                raise ValueError(f'native FIFO value/quality mismatch at slot {channel}')
+            counters['user_values'] += 1
+        if counters['first_sequence'] is None:
+            counters['first_sequence'] = sequence
+            counters['first_source_ns'] = source_ns
+        counters['last_sequence'] = sequence
+        counters['last_source_ns'] = source_ns
+        counters['last_capture_ns'] = capture_ns
+        counters['rows'] += 1
+    if complete:
+        del data[:complete * row_bytes]
+    return complete
+
+
+async def characterize_fifo(case, root, duration_s, diagnostic_channels=None):
+    """Stream-verify real native Profile A rows without retaining MDF-sized data."""
+    admitted_channels, hz = PROFILES[case]
+    channels = admitted_channels if diagnostic_channels is None else diagnostic_channels
+    if duration_s < 1:
+        raise ValueError('FIFO characterization duration must be at least one second')
+    if type(channels) is not int or not 1 <= channels <= 32768:
+        raise ValueError('FIFO diagnostic channel count is outside project resource admission')
+    built = build(project(root / 'project', channels, hz))
+    result = {'case': case, 'channels_requested': channels, 'producer_rate_hz': hz,
+              'profile_scope': ('official-user-workload-shape' if channels == admitted_channels else
+                                'diagnostic-only-channel-count'),
+              'duration_requested_s': duration_s, 'native_writer': 'NOT_USED_FIFO_CHARACTERIZATION',
+              'phase': 'startup'}
+    with open_project_device(built['manifest'], root / 'cal', lambda *_: True, PAYLOAD,
+                             autonomous=True) as host:
+        outputs = [item for item in json.loads(host.bank.catalog.export())['objects']
+                   if item['name'].startswith('Capacity.')]
+        outputs.sort(key=lambda item: int(item['name'].split('.', 1)[1]))
+        handles = tuple(host.bank.catalog.handle(item['object_id']) for item in outputs)
+        task, bindings = host.bank.capture_task_for(handles)
+        row_bytes = 60 + channels * 6
+        fifo = root / 'native-capture.fifo'
+        os.mkfifo(fifo, 0o600)
+        reader = os.open(fifo, os.O_RDWR | os.O_NONBLOCK)
+        manager = HostService(host, root / 'engineering-service', {
+            'operator': 'local-capacity-operator-credential',
+            'reader': 'local-capacity-reader-credential-value',
+        })
+        service_task = asyncio.create_task(manager.tick())
+        try:
+            host.bank.capture_start(task, fifo, bindings, host.service.active.identity, 64)
+            boundary_ns = monotonic_ns()
+            status_before = host.bank.autonomous_status()
+            owner_before = process_sample(host.bank.process.pid)
+            end_ns = boundary_ns + duration_s * SECOND
+            data = bytearray()
+            counters = {'rows': 0, 'user_values': 0, 'first_sequence': None,
+                        'last_sequence': None, 'first_source_ns': None, 'last_source_ns': None,
+                        'last_capture_ns': 0}
+            max_buffered_bytes = 0
+            while monotonic_ns() < end_ns:
+                try:
+                    chunk = os.read(reader, 1 << 20)
+                except BlockingIOError:
+                    chunk = b''
+                if chunk:
+                    data.extend(chunk)
+                max_buffered_bytes = max(max_buffered_bytes, len(data))
+                verify_fifo_rows(data, channels, SECOND // hz, counters)
+                if manager.fault:
+                    raise RuntimeError(f'Host management service failed: {manager.fault}')
+                await asyncio.sleep(.001)
+            fence_request_ns = monotonic_ns()
+            fence = host.bank.capture_status_details(task, stop=True)
+            fence_response_ns = monotonic_ns()
+            deadline = monotonic_ns() + 3_000_000_000
+            while not fence['drained'] and monotonic_ns() < deadline:
+                fence = host.bank.capture_status_details(task)
+                try:
+                    chunk = os.read(reader, 1 << 20)
+                except BlockingIOError:
+                    chunk = b''
+                if chunk:
+                    data.extend(chunk)
+                verify_fifo_rows(data, channels, SECOND // hz, counters)
+                if not fence['drained']:
+                    await asyncio.sleep(.001)
+                else:
+                    break
+            status_after = host.bank.autonomous_status()
+            owner_after = process_sample(host.bank.process.pid)
+            result.update({
+                'phase': 'verified_fifo', 'row_bytes': row_bytes,
+                'measurement_origin_monotonic_ns': boundary_ns,
+                'fence_request_monotonic_ns': fence_request_ns,
+                'fence_response_monotonic_ns': fence_response_ns,
+                'actual_window_ns': fence.get('stop_monotonic_ns', fence_request_ns) - boundary_ns,
+                'fence_uncertainty_ns': fence_response_ns - fence_request_ns,
+                'scheduled_user_samples': channels * hz * duration_s,
+                'producer_rows_verified': counters['rows'],
+                'user_values_verified': counters['user_values'],
+                'offered_user_samples': channels * hz * duration_s,
+                'admitted_user_samples': channels * hz * duration_s,
+                'transported_user_samples': counters['user_values'],
+                'independently_verified_user_samples': counters['user_values'],
+                'producer_release_sequence': {'first': counters['first_sequence'],
+                                              'last': counters['last_sequence']},
+                'source_time_ns': {'first': counters['first_source_ns'],
+                                   'last': counters['last_source_ns']},
+                'last_capture_ns': counters['last_capture_ns'],
+                'capture_accepted_rows': fence['accepted'], 'capture_lost_rows': fence['lost'],
+                'capture_pool_bytes': fence['pool_bytes'], 'capture_high_water': fence['high_water'],
+                'capture_drained': fence['drained'], 'capture_failed': fence['failed'],
+                'owner_release_delta': status_after['executed_releases'] - status_before['executed_releases'],
+                'owner_ticks_executed': status_after['executed_releases'] - status_before['executed_releases'],
+                'owner_missed_deadline_delta': status_after['missed_releases'] - status_before['missed_releases'],
+                'owner_max_lateness_ns': status_after['max_lateness_ns'],
+                'logical_elapsed_ns': status_after['logical_time_ns'] - status_before['logical_time_ns'],
+                'logical_to_monotonic_divergence_ns': status_after['time_divergence_ns'],
+                'owner_cpu_tick_delta': owner_after['cpu_ticks'] - owner_before['cpu_ticks'],
+                'owner_peak_rss_kib': max(owner_before['rss_kib'], owner_after['rss_kib']),
+                'management_cycles': manager.frames, 'management_fault': manager.fault,
+                'buffer_high_water_bytes': max_buffered_bytes, 'trailing_partial_bytes': len(data),
+                'status': ('PASS_FUNCTIONAL_CHARACTERIZATION' if fence['drained'] and not fence['failed']
+                           and fence['lost'] == 0 and not data and counters['rows'] == fence['accepted']
+                           else 'FAIL'),
+            })
+        finally:
+            service_task.cancel()
+            await asyncio.gather(service_task, return_exceptions=True)
+            os.close(reader)
+    result['capture_rate_hz'] = (result.get('producer_rows_verified', 0) * SECOND //
+                                 max(1, result.get('actual_window_ns', 1)))
+    return result
+
+
+def independent_readback(path, period, catalog):
+    from mdfreader import Mdf
+    from core.diagnostics.events import RECORD
+    from core.datasets.revision import checkpoints_from_events
+    from services.mdf.native_calibration import resolve_calibration
+
+    root = Path(path)
     session = open_session(path)
     counts, ids = Counter(), set()
-    core = {item['name'] for item in logging_plan(())['system_core']['periodic']}
+    core_definitions = logging_plan(())['system_core']['periodic']
+    core = {item['name'] for item in core_definitions}
     by_channel = Counter()
     last_source = {}
     for entry in session.manifest['segments']:
@@ -115,32 +441,118 @@ def independent_readback(path, period):
                 assert int(seq) == stamp // period and int(value) == index + int(seq)
                 assert int(valid) == 1 and stamp > last_source.get(index, -1)
                 last_source[index] = stamp
-        if 'CAN_DataFrame.ID' in mdf:
-            fields = ('BusChannel', 'ID', 'DLC', 'EDL', 'BRS', 'Dir', 'DataBytes', 'SourceNs', 'ReceiveNs')
-            for bus, identifier, dlc, fd, brs, direction, payload, stamp, received in zip(
-                    *(mdf.get_channel_data('CAN_DataFrame.' + name) for name in fields), strict=True):
-                assert 0 <= bus < 4 and stamp == received and direction == 0
-                expected = (801, 8, 0, 0) if bus < 2 else (802, 15, 1, 1)
-                assert (identifier, dlc, fd, brs) == expected
-                wire = bytes(payload)
+        if 'System.Event.RecordV1' in mdf:
+            counts['events'] += len(mdf.get_channel_data('System.Event.RecordV1'))
+        resolve_calibration(root, entry['name'], catalog)
+        counts['verified_user_segments'] += 1
+        del mdf
+    raw_path = root / 'raw-can.mf4'
+    raw_count = 0
+    if raw_path.is_file():
+        # Use the pinned asammdf API for CAN-specific raw channels. mdfreader
+        # remains the independent reader for the user and System Core MDFs.
+        # This matches the established R05 native Raw CAN verification path.
+        from asammdf import MDF
+        with MDF(raw_path) as raw_mdf:
+            fields = ('BusChannel', 'ID', 'IDE', 'DLC', 'DataLength', 'Dir', 'EDL', 'BRS', 'DataBytes')
+            vectors = {name: raw_mdf.get('CAN_DataFrame.' + name, raw=name != 'DataLength').samples
+                       for name in fields}
+            vectors.update({name: raw_mdf.get(name).samples
+                            for name in ('SourceNs', 'ReceiveNs', 'Sequence', 'Epoch', 'Quality', 'LostBefore')})
+            lengths = {len(vector) for vector in vectors.values()}
+            assert len(lengths) == 1, {name: len(vector) for name, vector in vectors.items()}
+            for idx in range(next(iter(lengths), 0)):
+                bus = int(vectors['BusChannel'][idx])
+                identifier = int(vectors['ID'][idx])
+                ide = int(vectors['IDE'][idx])
+                dlc = int(vectors['DLC'][idx])
+                data_length = int(vectors['DataLength'][idx])
+                direction = int(vectors['Dir'][idx])
+                fd = int(vectors['EDL'][idx])
+                brs = int(vectors['BRS'][idx])
+                stamp = int(vectors['SourceNs'][idx])
+                received = int(vectors['ReceiveNs'][idx])
+                assert 0 <= bus < 4 and stamp == received and direction == 0 and stamp > 0
+                expected = (801, 0, 8, 8, 0, 0) if bus < 2 else (802, 0, 15, 64, 1, 1)
+                assert (identifier, ide, dlc, data_length, fd, brs) == expected
+                assert int(vectors['Quality'][idx]) == 1
+                assert int(vectors['Epoch'][idx]) == 0
+                assert int(vectors['LostBefore'][idx]) == 0
+                wire = bytes(vectors['DataBytes'][idx])
                 assert wire[:8] == PAYLOAD
                 if fd:
                     assert wire[8:64] == bytes(56)
-                counts['raw'] += 1
-        if 'System.Event.RecordV1' in mdf:
-            counts['events'] += len(mdf.get_channel_data('System.Event.RecordV1'))
-        present = core.intersection(mdf.keys())
-        if present:
-            assert present == core
-            counts['core_windows'] += 1
-        del mdf
+                raw_count += 1
+    counts['raw'] = raw_count
+
+    core_index_path = root / 'system-core-index.json'
+    core_count = core_valid = core_invalid = core_nonmonotonic_timestamps = 0
+    if core_index_path.is_file():
+        index = json.loads(core_index_path.read_bytes())
+        plan = json.loads((root / 'capture-plan.json').read_bytes())
+        assert index['recording_session_id'] == plan['recording_session_id']
+        seen_core = set()
+        for entry in index['segments']:
+            core_mdf = Mdf(str(root / entry['name']), convert_after_read=False)
+            present = core.intersection(core_mdf.keys())
+            assert present == core, f"System Core channel definitions missing: {sorted(core - present)}"
+            segment_rows = None
+            for name in core:
+                values = core_mdf.get_channel_data(name)
+                quality = core_mdf.get_channel_data(name + '.Quality')
+                source_ns = core_mdf.get_channel_data(name + '.SourceNs')
+                assert values is not None and quality is not None and source_ns is not None
+                assert len(values) == len(quality) == len(source_ns)
+                assert all(int(item) in (0, 1, 2, 3) for item in quality)
+                if segment_rows is None:
+                    segment_rows = len(values)
+                assert len(values) == segment_rows
+                stamps = [int(item) for item in source_ns]
+                # Unsupported Core providers legitimately retain invalid
+                # quality and a zero/unavailable source timestamp. Check
+                # monotonicity only across valid observations from that
+                # provider; counting repeated unavailable timestamps as a
+                # clock defect would conflate quality with timing.
+                valid_stamps = [stamp for stamp, item_quality in zip(stamps, quality, strict=True)
+                                if int(item_quality) & 1]
+                core_nonmonotonic_timestamps += sum(
+                    right <= left for left, right in zip(valid_stamps, valid_stamps[1:]))
+                core_valid += sum(bool(int(item) & 1) for item in quality)
+                core_invalid += sum(not bool(int(item) & 1) for item in quality)
+                seen_core.add(name)
+            core_count += segment_rows or 0
+            del core_mdf
+        assert seen_core == core
+    counts.update(core_windows=core_count, core_valid_observations=core_valid,
+                  core_unavailable_or_invalid_observations=core_invalid,
+                  core_nonmonotonic_timestamps=core_nonmonotonic_timestamps,
+                  core_defined_channels=len(core))
+
+    event_counts = Counter()
+    checkpoint_records = []
     for artifact in ('calibration-events.mf4', 'logging-events.mf4'):
-        path = Path(path) / artifact
-        if path.is_file():
-            mdf = Mdf(str(path), convert_after_read=False)
-            if 'System.Event.RecordV1' in mdf:
-                counts['events'] += len(mdf.get_channel_data('System.Event.RecordV1'))
-            del mdf
+        event_path = root / artifact
+        if not event_path.is_file():
+            continue
+        event_mdf = Mdf(str(event_path), convert_after_read=False)
+        if 'System.Event.RecordV1' in event_mdf:
+            events = event_mdf.get_channel_data('System.Event.RecordV1')
+            event_counts[artifact] += len(events)
+            for raw in events:
+                record = RECORD.unpack(bytes(raw))
+                if artifact == 'calibration-events.mf4':
+                    checkpoint_records.append(bytes(raw))
+                assert record[0] == 1
+        del event_mdf
+    counts['calibration_events'] = event_counts['calibration-events.mf4']
+    counts['lifecycle_events'] = event_counts['logging-events.mf4']
+    checkpoints = checkpoints_from_events(checkpoint_records)
+    counts['verified_dataset_checkpoints'] = len(checkpoints)
+    counts['mandatory_artifacts'] = {
+        'raw_can': raw_path.is_file(), 'system_core_index': core_index_path.is_file(),
+        'calibration_events': event_counts['calibration-events.mf4'] > 0,
+        'lifecycle_events': event_counts['logging-events.mf4'] > 0,
+    }
     return dict(counts, channels=len(ids), verified_segments=len(session.manifest['segments']),
                 minimum_samples_per_channel=min(by_channel.values(), default=0))
 
@@ -148,43 +560,36 @@ def independent_readback(path, period):
 def record(host, root, report, owner_profile):
     selection = [item['object_id'] for item in json.loads(host.bank.catalog.export())['objects']
                  if item['name'].startswith('Capacity.')]
-    host.call('record-start', {'path': str(root), 'backend': 'native', 'objects': selection,
-                               'profile': 'A', 'block_count': 64, 'fifo_bytes': 65536,
-                               'raw_can': host.native_can_writer is not None})
     report['admitted_rate'] = report['channels'] * report['rate_hz']
     report['admitted_channels'] = len(selection)
+    report['selection'] = selection
+    report['offered'] = report['channels'] * report['rate_hz'] * DURATION // SECOND
+    try:
+        if owner_profile == 'autonomous':
+            asyncio.run(autonomous_acquisition(host, root, report))
+            acquisition_wall_ns = (report['native_user_capture_stop']['stop_monotonic_ns'] -
+                                   report['measurement_origin_monotonic_ns'])
+            owner_process_before = report.pop('owner_process_before')
+            owner_process_after = process_sample(host.bank.process.pid)
+        else:
+            host.call('record-start', {'path': str(root), 'backend': 'native', 'objects': selection,
+                                       'profile': 'A', 'block_count': 64, 'fifo_bytes': 65536,
+                                       'raw_can': host.native_can_writer is not None})
+            started, cpu = monotonic_ns(), process_time_ns()
+            run = host.bank.run_paced(DURATION)
+            acquisition_wall_ns = monotonic_ns() - started
+            report['native_run'] = run
+            report['logical_elapsed_ns'] = run['releases'] * host.bank.owner_tick_ns
+            report['raw_ingress'] = 0
+            report['owner_process_before'] = process_sample(host.bank.process.pid)
+            owner_process_before = report['owner_process_before']
+            owner_process_after = process_sample(host.bank.process.pid)
+            report['system_cpu_ns'] = process_time_ns() - cpu
+    finally:
+        report.pop('selection', None)
     report['capture_window_rows'] = 0
     report['storage_fs'] = subprocess.check_output(
         ['stat', '-f', '-c', '%T', root], text=True).strip()
-    proc = Path(f'/proc/{host.bank.process.pid}')
-    started, cpu = monotonic_ns(), process_time_ns()
-    owner_before = None
-    if owner_profile == 'paced':
-        run = host.bank.run_paced(DURATION)
-        finished = run['releases'] * host.bank.owner_tick_ns >= DURATION
-    else:
-        owner_before = host.bank.autonomous_status()
-        target_ns = host.native_recording.start_ns + DURATION
-        while True:
-            run = host.bank.autonomous_status()
-            if run['faulted'] or not run['running']:
-                raise RuntimeError('autonomous owner stopped before the admitted capture boundary')
-            if run['logical_time_ns'] >= target_ns:
-                break
-            sleep(0.1)
-        run = {
-            'releases': run['executed_releases'] - owner_before['executed_releases'],
-            'deadline_misses': run['missed_releases'] - owner_before['missed_releases'],
-            'max_lateness_ns': run['max_lateness_ns'],
-            'elapsed_ns': run['elapsed_ns'] - owner_before['elapsed_ns'],
-            'logical_elapsed_ns': run['logical_time_ns'] - host.native_recording.start_ns,
-            'time_divergence_ns': run['time_divergence_ns'],
-        }
-        finished = run['logical_elapsed_ns'] >= DURATION
-    report['native_run'] = run
-    native_cpu = (int((proc / 'stat').read_text().rsplit(')', 1)[1].split()[11]) +
-                  int((proc / 'stat').read_text().rsplit(')', 1)[1].split()[12])) / os.sysconf('SC_CLK_TCK')
-    rss = next(line for line in (proc / 'status').read_text().splitlines() if line.startswith('VmRSS:'))
     capture = host.native_recording.stats()
     report['capture_rows'] = capture['values']
     report['capture_window_rows'] = capture['values']
@@ -192,40 +597,48 @@ def record(host, root, report, owner_profile):
     report['capture_attempted_rows'] = capture['values'] + capture['lost']
     report['capture_attempted_user_samples'] = report['capture_attempted_rows'] * report['channels']
     report['transported'] = capture['values'] * report['channels']
-    acquisition_wall_ns = monotonic_ns() - started
     report['observations_per_acquisition_second'] = (
         report['transported'] * SECOND // max(1, acquisition_wall_ns))
-    proc = Path(f'/proc/{host.bank.process.pid}')
     report.update(acquisition_wall_ns=acquisition_wall_ns,
-                  logical_elapsed_ns=(run.get('logical_elapsed_ns', run['releases'] * host.bank.owner_tick_ns)),
-                  raw_ingress=0, system_cpu_ns=process_time_ns() - cpu,
-                  native_cpu_s=native_cpu, native_owner_profile=owner_profile,
-                  native_rss_kib=int(rss.split()[1]), transport={'encoding': 'native-binary-capture-blocks'})
-    if owner_before is not None:
-        report['owner_timing'] = {
-            'executed_owner_ticks': run['releases'],
-            'missed_owner_deadlines': run['deadline_misses'],
-            'maximum_dispatch_lateness_ns': run['max_lateness_ns'],
-            'logical_to_monotonic_divergence_ns': run['time_divergence_ns'],
-        }
+                  owner_cpu_tick_delta=owner_process_after['cpu_ticks'] - owner_process_before['cpu_ticks'],
+                  owner_peak_rss_kib=max(owner_process_before['rss_kib'], owner_process_after['rss_kib']),
+                  native_owner_profile=owner_profile,
+                  transport={'encoding': 'native-binary-capture-blocks'})
     started_drain = monotonic_ns()
     status = host.stop_recording()
     report['drain_wall_ns'] = monotonic_ns() - started_drain
-    report['system_cpu_through_drain_ns'] = process_time_ns() - cpu
     report['recording'] = {key: value for key, value in status.items() if key != 'logging'}
     report['capture_status'] = status
-    report['status'] = 'COMPLETE' if finished and status['status'] == 'COMPLETE' and not capture['lost'] else 'FAILED'
+    report['raw_ingress'] = report.get('accepted_native_ingress_frames', 0)
+    report['raw_capture_records'] = status.get('raw_can', {}).get('records', 0)
+    report['raw_capture_lost'] = status.get('raw_can', {}).get('lost', 0)
+    report['raw_capture_terminal_loss'] = status.get('raw_can', {}).get('terminal_loss', 0)
+    report['status'] = 'COMPLETE' if status['status'] == 'COMPLETE' and not capture['lost'] else 'FAILED'
     report['mandatory_streams'] = status.get('mandatory_streams', {
         'system_core': 'NOT_CAPTURED_BY_AUTHORED_DIRECT_PROFILE', 'raw_can': 'NOT_OFFERED'})
-    if not finished or capture['lost']:
-        report['stop_reason'] = 'native_capture_loss' if capture['lost'] else 'wall_deadline'
+    if owner_profile == 'autonomous':
+        report['offered_raw_frames'] = RAW_EXPECTED_FRAMES
+        report['raw_timing_missed_frame_count'] = (report['missed_raw_ticks'] * RAW_FRAMES_PER_TICK +
+                                                   report['missed_raw_frame_slots'])
+        user_fence = report.get('native_user_capture_stop') or {}
+        actual_fence_ns = user_fence.get('stop_monotonic_ns')
+        actual_duration = (actual_fence_ns - report['measurement_origin_monotonic_ns']
+                           if actual_fence_ns else report['acquisition_wall_ns'])
+        report['native_fence_duration_ns'] = actual_duration
+        report['user_data_wall_duration_pass'] = actual_duration >= DURATION
+        report['raw_can_wall_duration_pass'] = (
+            report.get('native_raw_can_stop', {}).get('stop_monotonic_ns', 0) -
+            report.get('raw_can_start', {}).get('start_monotonic_ns', 0) >= DURATION)
+    if capture['lost']:
+        report['stop_reason'] = 'native_capture_loss'
 
 
 def run(case, root, native_writer, owner_profile='paced', native_can_writer=None):
     channels, hz = PROFILES[case]
     report = dict(case=case, channels=channels, rate_hz=hz, duration_s=60, offered=channels*hz*60,
                   admitted_channels=0, transported=0, phase='compile', owner_profile=owner_profile,
-                  raw_can_workload='NOT_OFFERED_BY_THIS_RUNNER')
+                  raw_can_workload=('historical-four-bus-1000-fps-host' if owner_profile == 'autonomous'
+                                    else 'NOT_OFFERED_BY_THIS_RUNNER'))
     started = monotonic_ns()
     recording = root / 'recording'
     try:
@@ -237,15 +650,29 @@ def run(case, root, native_writer, owner_profile='paced', native_can_writer=None
                                  autonomous=owner_profile == 'autonomous') as host:
             report['phase'] = 'capture'
             record(host, recording, report, owner_profile)
+            catalog = host.bank.catalog
         report['phase'] = 'readback'
         (root / 'capture-report.json').write_text(json.dumps(report, indent=2) + '\n')
-        report['verified'] = independent_readback(recording, SECOND // hz)
+        report['verified'] = independent_readback(recording, SECOND // hz, catalog)
         user_data_pass = (report['transported'] == report['verified']['observations'] == report['offered'] and
                           report['verified']['channels'] == channels and
                           report['verified']['minimum_samples_per_channel'] == 60 * hz)
-        required_streams_pass = (report['verified'].get('core_windows', 0) == 60 and
-                                 report['verified'].get('raw', 0) == report['raw_ingress'] and
-                                 report['raw_ingress'] > 0 and report['verified'].get('events', 0) > 0 and
+        verified = report['verified']
+        mandatory_artifacts = verified['mandatory_artifacts']
+        raw_pass = (verified.get('raw', 0) == report['accepted_native_ingress_frames'] == RAW_EXPECTED_FRAMES and
+                    report['rejected_native_ingress_frames'] == 0 and
+                    report['raw_capture_lost'] == 0 and report['raw_capture_terminal_loss'] == 0 and
+                    report['missed_raw_ticks'] == 0 and report['missed_raw_frame_slots'] == 0 and
+                    report['attempted_raw_frames'] == RAW_EXPECTED_FRAMES and
+                    report.get('raw_can_wall_duration_pass'))
+        core_pass = (verified.get('core_windows', 0) == 60 and verified.get('core_defined_channels') ==
+                     len(logging_plan(())['system_core']['periodic']) and
+                     verified.get('core_unavailable_or_invalid_observations') == 0 and
+                     verified.get('core_nonmonotonic_timestamps') == 0)
+        calibration_pass = (verified.get('verified_dataset_checkpoints', 0) >= 1 and
+                            verified.get('lifecycle_events', 0) >= 2)
+        required_streams_pass = (raw_pass and core_pass and calibration_pass and
+                                 all(mandatory_artifacts.values()) and
                                  report['capture_status'].get('mandatory_streams', {}).get('raw_can') == 'CONNECTED')
         report['user_data_status'] = 'PASS' if user_data_pass else 'FAIL'
         report['mandatory_stream_status'] = 'PASS' if required_streams_pass else 'FAIL'
@@ -253,8 +680,15 @@ def run(case, root, native_writer, owner_profile='paced', native_can_writer=None
         if report['status'] == 'FAILED':
             report['reason'] = ('required mandatory System Core/CAL-D/Raw CAN evidence missing'
                                 if user_data_pass else 'independent user-data qualification failed')
+        report['component_acceptance'] = {'raw_can': 'PASS' if raw_pass else 'FAIL',
+                                          'system_core': 'PASS' if core_pass else 'PARTIAL',
+                                          'calibration_and_lifecycle': 'PASS' if calibration_pass else 'FAIL'}
+    except ImportError as error:
+        report.update(status='BLOCKED', reason=f'Pinned MDF reader unavailable: {error}')
     except (ValueError, RuntimeError, OSError, AssertionError, KeyError) as error:
-        report.update(status='FAILED', reason=str(error) or type(error).__name__)
+        frames = traceback.extract_tb(error.__traceback__)[-4:]
+        location = ' -> '.join(f'{Path(frame.filename).name}:{frame.lineno}:{frame.name}' for frame in frames)
+        report.update(status='FAILED', reason=f'{type(error).__name__} [{location}]: {error}')
     report.update(total_wall_ns=monotonic_ns()-started, owner_peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     return report
 
@@ -263,15 +697,50 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('case', choices=PROFILES)
     parser.add_argument('--out', type=Path, required=True)
-    parser.add_argument('--native-writer', type=Path, required=True)
+    parser.add_argument('--native-writer', type=Path)
     parser.add_argument('--native-can-writer', type=Path,
                         help='Pinned native Raw CAN writer required for mandatory-stream acceptance')
     parser.add_argument('--owner-profile', choices=('paced', 'autonomous'), default='paced')
+    parser.add_argument('--fifo-characterize', action='store_true',
+                        help='Use the existing native Profile A FIFO and incremental independent row checks')
+    parser.add_argument('--duration-seconds', type=int, default=1,
+                        help='Wall duration for FIFO characterization only')
+    parser.add_argument('--diagnostic-channels', type=int,
+                        help='Optional smaller channel count for bottleneck isolation only')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
+    revision = subprocess.check_output(
+        ['git', '-C', str(Path(__file__).resolve().parents[2]), 'rev-parse', 'HEAD'], text=True).strip()
+    if args.fifo_characterize:
+        try:
+            report = asyncio.run(characterize_fifo(args.case, args.out, args.duration_seconds,
+                                                   args.diagnostic_channels))
+        except (OSError, RuntimeError, ValueError, AssertionError, KeyError) as error:
+            report = {'case': args.case, 'duration_requested_s': args.duration_seconds,
+                      'status': 'FAIL', 'reason': str(error), 'phase': 'characterization'}
+        report['tested_revision'] = revision
+        report['toolchain'] = subprocess.check_output(['c++', '--version'], text=True).splitlines()[0]
+        report['environment'] = {'cpu_count': os.cpu_count(),
+                                 'memory_available': next((line for line in Path('/proc/meminfo').read_text().splitlines()
+                                                           if line.startswith('MemAvailable:')), None),
+                                 'workspace_available_bytes': os.statvfs(args.out).f_bavail *
+                                 os.statvfs(args.out).f_frsize}
+        (args.out / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+        print(json.dumps(report, indent=2))
+        return report.get('status') != 'PASS_FUNCTIONAL_CHARACTERIZATION'
+    if args.native_writer is None:
+        parser.error('--native-writer is required unless --fifo-characterize is selected')
     can_writer = args.native_can_writer.resolve(strict=True) if args.native_can_writer else None
     report = run(args.case, args.out, args.native_writer.resolve(strict=True),
                  args.owner_profile, can_writer)
+    report['tested_revision'] = revision
+    report['qualification_environment'] = {
+        'cpu_count': os.cpu_count(),
+        'writer_sha256': __import__('hashlib').sha256(args.native_writer.read_bytes()).hexdigest(),
+        'raw_writer_sha256': (__import__('hashlib').sha256(can_writer.read_bytes()).hexdigest()
+                              if can_writer else None),
+        'available_storage_bytes': os.statvfs(args.out).f_bavail * os.statvfs(args.out).f_frsize,
+    }
     print(json.dumps(report, indent=2))
     (args.out / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     return report['status'] != 'COMPLETE'

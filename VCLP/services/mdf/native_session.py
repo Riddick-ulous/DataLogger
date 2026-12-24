@@ -83,6 +83,11 @@ class NativeSession:
         self.unavailable_samples = 0
         self.last_schedule_ns = None
         self.last_capture_ns = None
+        self.acquisition_fenced = False
+        self.acquisition_fence = None
+        self.user_capture_start_fence = None
+        self.user_acquisition_fence = None
+        self.raw_acquisition_fence = None
         self.path = path
         self.references = {}
         self.events = []
@@ -142,8 +147,8 @@ class NativeSession:
                 self.writer = subprocess.Popen(command, stdin=capture)
             try:
                 if authored_task is not None:
-                    bank.capture_start(authored_task, fifo, self.authored_bindings,
-                                       active.identity, block_count or 32)
+                    self.user_capture_start_fence = bank.capture_start(
+                        authored_task, fifo, self.authored_bindings, active.identity, block_count or 32)
                     opened = True
                     self.references[active.identity] = 1
                     persist(path / f"dataset-{active.identity}.json", active.serialized)
@@ -179,6 +184,8 @@ class NativeSession:
             for kind in diagnostics:
                 self.diagnostics[kind] = NativeDiagnostic(path, binary, bank, kind, diagnostic_segment_rows)
             self.can = NativeCanSession(path, can_writer, bank, can_segment_rows) if can_writer else None
+            if self.can is not None:
+                self.raw_capture_start_fence = dict(self.can.start_status)
         except BaseException:
             for endpoint in self.diagnostics.values():
                 endpoint.close()
@@ -317,7 +324,8 @@ class NativeSession:
     def stats(self, close=False):
         transport_failed = False
         if self.authored_group:
-            native = self.bank.capture_group_status(self.group, stop=close)
+            native = self.bank.capture_group_status(
+                self.group, stop=close and not self.acquisition_fenced)
             if close:
                 # The native dispatch strand detaches immediately. Its bounded
                 # drain worker is reaped by subsequent control requests, so
@@ -333,7 +341,8 @@ class NativeSession:
             peak, pool_bytes = native["high_water"], native["pool_bytes"]
             transport_failed = native["failed"]
         elif self.authored_task is not None:
-            native = self.bank.capture_status_details(self.authored_task, stop=close)
+            native = self.bank.capture_status_details(
+                self.authored_task, stop=close and self.user_acquisition_fence is None)
             if close:
                 # Profile A detaches on the owner strand. Polling its bounded
                 # drain status keeps the application dispatch independent of
@@ -364,6 +373,40 @@ class NativeSession:
                           last_capture_monotonic_ns=native["last_capture_monotonic_ns"],
                           max_dispatch_late_ns=native["max_lateness_ns"])
         return result
+
+    def fence_user_acquisition(self):
+        """Detach User Capture on the native owner strand without draining."""
+        if self.user_acquisition_fence is not None:
+            return dict(self.user_acquisition_fence)
+        if self.authored_task is not None:
+            result = self.bank.capture_status_details(self.authored_task, stop=True)
+        elif self.authored_group:
+            result = self.bank.capture_group_status(self.group, stop=True)
+        else:
+            self._command("14")
+            result = {"stopped": True}
+        self.user_acquisition_fence = dict(result)
+        return dict(self.user_acquisition_fence)
+
+    def fence_raw_acquisition(self):
+        """Detach Raw CAN at its own native monotonic boundary."""
+        if self.raw_acquisition_fence is not None:
+            return dict(self.raw_acquisition_fence)
+        if self.can is not None:
+            self.raw_acquisition_fence = self.can.fence()
+        else:
+            self.raw_acquisition_fence = {"not_admitted": True}
+        return dict(self.raw_acquisition_fence)
+
+    def fence_acquisition(self):
+        """Fence all admitted source streams without waiting for writer drain."""
+        if self.acquisition_fenced:
+            return dict(self.acquisition_fence or {})
+        fence = {"user_capture": self.fence_user_acquisition(),
+                 "raw_can": self.fence_raw_acquisition()}
+        self.acquisition_fenced = True
+        self.acquisition_fence = fence
+        return dict(fence)
 
     def publish_ready(self):
         if self.can:
@@ -461,7 +504,8 @@ class NativeSession:
             raise RuntimeError("native periodic sampling failed")
 
     def sample_core(self, now):
-        if self.core and now >= self.core.next_ns:
+        if not (self.user_acquisition_fence is not None and self.raw_acquisition_fence is not None) and \
+                self.core and now >= self.core.next_ns:
             stats = self.stats()
             stats["committed_bytes"] = sum(path.stat().st_size for path in self.segments.committed.values())
             self.core.sample(now, self.bank, stats,
@@ -473,6 +517,9 @@ class NativeSession:
             if self.core:
                 if not self.core.samples:
                     self.sample_core(self.start_ns)
+            if not self.acquisition_fenced:
+                self.fence_acquisition()
+            self.status["acquisition_fence"] = self.acquisition_fence
             self._logging_transition(now_ns, 2, 3)
             self.status.update(self.stats(close=True))
             if self.period_ns and not self.authored_group:

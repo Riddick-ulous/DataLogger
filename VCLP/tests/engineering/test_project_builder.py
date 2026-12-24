@@ -23,7 +23,11 @@ class ProjectBuilder(unittest.TestCase):
             project = create(folder)
             spec = json.loads(project.read_bytes())
             spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
-                        message='Intel', signal='Value', gain=2, period_ns=2_000_000)
+                        message='Intel', signal='Value', gain=2, period_ns=2_000_000,
+                        independent_rx=True,
+                        extra_rx=[{'dbc': str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                                   'message': 'Intel', 'signal': 'Value', 'bus': bus}
+                                  for bus in (1, 2, 3)])
             project.write_text(json.dumps(spec))
             bundle = build(project)
             payload = bytes.fromhex('0204000000000000')
@@ -37,6 +41,9 @@ class ProjectBuilder(unittest.TestCase):
                     before = runtime.autonomous_status()
                 self.assertTrue(before['running'])
                 self.assertGreater(before['executed_releases'], 0)
+                valid_deadline = monotonic() + 1
+                while not runtime.autonomous_output_valid() and monotonic() < valid_deadline:
+                    sleep(.002)
                 self.assertTrue(runtime.autonomous_output_valid())
                 observation_start = monotonic()
                 with self.assertRaisesRegex(RuntimeError, 'Manual task release'):
@@ -49,20 +56,32 @@ class ProjectBuilder(unittest.TestCase):
                 raw_reader = os.open(raw_fifo, os.O_RDONLY | os.O_NONBLOCK)
                 try:
                     runtime.send(f'17 {raw_fifo.resolve().as_posix().encode().hex()}')
-                    self.assertEqual(runtime.reply(), 'raw 1')
+                    raw_start = runtime.reply().split()
+                    self.assertEqual(raw_start[:2], ['raw', '1'])
+                    self.assertEqual(len(raw_start), 4)
+                    self.assertGreater(int(raw_start[2]), 0)
+                    self.assertGreater(int(raw_start[3]), 0)
                     ingress = [
                         (0, 0x321, 0, bytes.fromhex('0204000000000000')),
+                        (1, 801, 0, bytes.fromhex('0204000000000000')),
                         (2, 0x7FE, 0, b''),
-                        (3, 0x18DAF110, 5, bytes(range(64))),
+                        (3, 0x18DAF110, 13, bytes(range(64))),
                     ]
                     stamps = []
                     for bus, identifier, flags, payload_bytes in ingress:
-                        stamp = runtime.receive(bus, identifier, payload_bytes, flags, 0)
-                        stamps.append(stamp)
+                        result = host.call('can-frame', {
+                            'bus': bus, 'id': identifier, 'flags': flags,
+                            'dlc': {0: 0, 8: 8, 64: 15}[len(payload_bytes)],
+                            'payload': payload_bytes.hex()}, engineering=host.engineering)
+                        self.assertTrue(result['accepted'])
+                        stamps.append(result['rx_ns'])
                     self.assertEqual(stamps, sorted(stamps))
                     runtime.send('18')
                     raw_status = runtime.reply().split()
-                    self.assertEqual(raw_status, ['raw', '3', '0', '0'])
+                    self.assertEqual(raw_status[:4], ['raw', '4', '0', '0'])
+                    self.assertEqual(len(raw_status), 6)
+                    self.assertGreater(int(raw_status[4]), 0)
+                    self.assertGreater(int(raw_status[5]), 0)
                     raw_bytes = b''
                     while True:
                         try:
@@ -72,7 +91,7 @@ class ProjectBuilder(unittest.TestCase):
                         if not chunk:
                             break
                         raw_bytes += chunk
-                    self.assertEqual(len(raw_bytes), 3 * 117)
+                    self.assertEqual(len(raw_bytes), 4 * 117)
                     for index, (bus, identifier, flags, payload_bytes) in enumerate(ingress):
                         offset = index * 117
                         frame_id = unpack_from('<I', raw_bytes, offset)[0]
@@ -88,7 +107,7 @@ class ProjectBuilder(unittest.TestCase):
                     os.mkfifo(closed_fifo, 0o600)
                     closed_reader = os.open(closed_fifo, os.O_RDONLY | os.O_NONBLOCK)
                     runtime.send(f'17 {closed_fifo.resolve().as_posix().encode().hex()}')
-                    self.assertEqual(runtime.reply(), 'raw 1')
+                    self.assertTrue(runtime.reply().startswith('raw 1 '))
                     os.close(closed_reader)
                     runtime.receive(0, 0x321, bytes.fromhex('0204000000000000'), 0, 0)
                     runtime.send('18')
@@ -224,6 +243,9 @@ class ProjectBuilder(unittest.TestCase):
                         runtime.send(f'capture-stop {task}')
                         stop_reply = runtime.reply().split()
                         self.assertEqual(stop_reply[0], 'capture')
+                        self.assertEqual(len(stop_reply), 9)
+                        self.assertGreater(int(stop_reply[7]), 0)
+                        self.assertGreater(int(stop_reply[8]), 0)
                         self.assertGreater(runtime.autonomous_status()['executed_releases'],
                                            releases_before_reader_close)
                         failed_status = runtime.capture_status_details(task)
@@ -242,6 +264,7 @@ class ProjectBuilder(unittest.TestCase):
                             runtime.capture_start(task, restarted_fifo, selected, dataset.identity, 8)
                             sleep(.04)
                             restarted_status = runtime.capture_status_details(task, stop=True)
+                            self.assertGreater(restarted_status['stop_monotonic_ns'], 0)
                             drain_deadline = monotonic() + 1
                             while not restarted_status['drained'] and monotonic() < drain_deadline:
                                 sleep(.001)

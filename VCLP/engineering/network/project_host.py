@@ -181,7 +181,7 @@ class LocalProjectHost(HostClient):
     def call(self, cmd, args, *, now=None, engineering=None):
         if self.process.autonomous_mode and cmd == 'frame':
             raise RuntimeError('Manual task release is unavailable for an autonomous owner')
-        if cmd == 'can-frame' and self.variable_rx:
+        if cmd == 'can-frame' and (self.variable_rx or self.process.autonomous_mode):
             engineering._check('record', 'capture')
             bus, flags, payload = args['bus'], args['flags'], args['payload']
             if (type(bus) is not int or type(flags) is not int or flags & ~13
@@ -194,7 +194,10 @@ class LocalProjectHost(HostClient):
                 raise ValueError('Frame is outside the admitted passive RX routes')
             if self.independent_rx:
                 stamp = self.ingress_time() if now is None else now
-                wire = flags & 5
+                # Preserve the admitted BRS bit through native Raw CAN as
+                # well as IDE/FD. ProjectRuntime validates the complete
+                # physical-equivalent flag mask (IDE=1, FD=4, BRS=8).
+                wire = flags & 13
                 stamp = self.bank.receive(bus, frame.identifier, frame.payload, wire, stamp)
                 self.capture_rx(bus, frame, stamp)
                 return {'accepted': True, 'rx_ns': stamp, 'dropped': self.rx_dropped}

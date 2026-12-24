@@ -15,6 +15,8 @@ class NativeCanSession:
         self.segments = None
         self.segment_rows = segment_rows
         self.publication_error = None
+        self.fence_status = None
+        self.start_status = {}
         if segment_rows:
             root = path / "raw-can"
             root.mkdir()
@@ -30,8 +32,12 @@ class NativeCanSession:
                     self.writer = subprocess.Popen(command, stdin=capture)
                 try:
                     bank.send(f"17 {os.fsencode(fifo.resolve()).hex()}")
-                    if bank.reply() != "raw 1":
+                    fields = bank.reply().split()
+                    if fields[:2] != ["raw", "1"] or len(fields) not in (2, 4):
                         raise RuntimeError("native raw CAN route rejected")
+                    if len(fields) == 4:
+                        self.start_status = {"start_owner_time_ns": int(fields[2]),
+                                             "start_monotonic_ns": int(fields[3])}
                 except BaseException:
                     self.writer.kill()
                     self.writer.wait()
@@ -55,13 +61,24 @@ class NativeCanSession:
         rc = self.writer.poll()
         return self.publication_error is not None or rc is not None and rc != 0
 
+    def fence(self):
+        """Stop native Raw CAN admission without waiting for writer drain."""
+        if self.fence_status is not None:
+            return dict(self.fence_status)
+        self.bank.send("18")
+        fields = self.bank.reply().split()
+        if fields[:1] != ["raw"] or len(fields) not in (4, 6):
+            raise RuntimeError("native raw CAN fence/status unavailable")
+        self.fence_status = {"records": int(fields[1]), "lost": int(fields[2]),
+                             "terminal_loss": int(fields[3])}
+        if len(fields) == 6:
+            self.fence_status.update(stop_owner_time_ns=int(fields[4]),
+                                     stop_monotonic_ns=int(fields[5]))
+        return dict(self.fence_status)
+
     def close(self, context):
         try:
-            self.bank.send("18")
-            tag, accepted, lost, terminal_loss = self.bank.reply().split()
-            if tag != "raw":
-                raise RuntimeError("native raw CAN status unavailable")
-            result = {"records": int(accepted), "lost": int(lost), "terminal_loss": int(terminal_loss)}
+            result = self.fence()
             rc = self.writer.wait(timeout=10)
             if self.segments:
                 self.publish_ready(context)

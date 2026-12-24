@@ -1372,11 +1372,22 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                 const bool valid = text.size() % 2 == 0 && text.size() <= 8192 &&
                     hex_bytes(text, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
                     path.find('\0') == std::string::npos;
-                emit(valid && project.raw_start(path.c_str()) ? "raw 1" : "raw 0");
+                if (!valid || !project.raw_start(path.c_str())) {
+                    emit("raw 0");
+                } else {
+                    std::uint64_t start_monotonic_ns = 0;
+                    if (!monotonic_ns(start_monotonic_ns)) emit("raw unavailable");
+                    else emit("raw 1 " + std::to_string(project.autonomous_time_at(start_monotonic_ns)) +
+                              " " + std::to_string(start_monotonic_ns));
+                }
             } else if (command == "18" && !(request >> extra)) {
+                std::uint64_t stop_monotonic_ns = 0;
+                if (!monotonic_ns(stop_monotonic_ns)) { emit("raw unavailable"); continue; }
                 const auto stats = project.raw_stop();
                 emit("raw " + std::to_string(stats[0]) + " " + std::to_string(stats[1]) + " " +
-                     std::to_string(stats[2]));
+                     std::to_string(stats[2]) + " " +
+                     std::to_string(project.autonomous_time_at(stop_monotonic_ns)) + " " +
+                     std::to_string(stop_monotonic_ns));
             } else if (command == "prepare-bank" && (request >> text >> extra)) {
                 const std::string base = text;
                 const std::string target = extra;
@@ -1453,8 +1464,14 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                 std::string path(path_hex.size() / 2, '\0');
                 valid = valid && hex_bytes(path_hex, {reinterpret_cast<std::uint8_t*>(path.data()), path.size()}) &&
                         path.find('\0') == std::string::npos;
-                emit(valid && project.capture_start(task, path.c_str(), selection, depth, revision)
-                         ? "capture 1" : "capture rejected");
+                if (!valid || !project.capture_start(task, path.c_str(), selection, depth, revision)) {
+                    emit("capture rejected");
+                } else {
+                    std::uint64_t start_monotonic_ns = 0;
+                    if (!monotonic_ns(start_monotonic_ns)) emit("capture rejected");
+                    else emit("capture 1 " + std::to_string(project.autonomous_time_at(start_monotonic_ns)) +
+                              " " + std::to_string(start_monotonic_ns));
+                }
             } else if (command == "capture-status" || command == "capture-stop") {
                 unsigned task = 0, high_water = 0;
                 std::uint64_t accepted = 0, lost = 0;
@@ -1463,14 +1480,25 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                 const bool valid = static_cast<bool>(request >> task) && !(request >> extra) &&
                                    project.capture_stats(task, accepted, lost, high_water, pool_bytes,
                                                          drained, failed);
+                std::uint64_t stop_monotonic_ns = 0;
+                if (valid && command == "capture-stop" && !monotonic_ns(stop_monotonic_ns)) {
+                    emit("capture rejected");
+                    continue;
+                }
                 if (valid && command == "capture-stop") {
                     project.capture_stop(task);
                     project.capture_stats(task, accepted, lost, high_water, pool_bytes, drained, failed);
                 }
-                emit(valid ? "capture " + std::to_string(accepted) + " " + std::to_string(lost) + " " +
-                                std::to_string(high_water) + " " + std::to_string(pool_bytes) + " " +
-                                std::to_string(drained) + " " + std::to_string(failed)
-                           : "capture rejected");
+                if (!valid) emit("capture rejected");
+                else if (command == "capture-stop") {
+                    emit("capture " + std::to_string(accepted) + " " + std::to_string(lost) + " " +
+                         std::to_string(high_water) + " " + std::to_string(pool_bytes) + " " +
+                         std::to_string(drained) + " " + std::to_string(failed) + " " +
+                         std::to_string(project.autonomous_time_at(stop_monotonic_ns)) + " " +
+                         std::to_string(stop_monotonic_ns));
+                } else emit("capture " + std::to_string(accepted) + " " + std::to_string(lost) + " " +
+                            std::to_string(high_water) + " " + std::to_string(pool_bytes) + " " +
+                            std::to_string(drained) + " " + std::to_string(failed));
             } else if (command == "capture-revision") {
                 unsigned task = 0;
                 std::string digest;

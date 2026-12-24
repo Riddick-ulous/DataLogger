@@ -254,10 +254,16 @@ class ProjectProcess:
         if len(selected) == 0 or not 1 <= block_count <= 64:
             raise ValueError('Native Capture resource admission rejected')
         selection = ' '.join(f'{slot} {kind}' for slot, kind in selected)
+        # A maximum admitted selection can contain 32,768 slots. Keep this
+        # bounded control operation separate from the shorter status timeout.
         result = self.request(f'capture-start {task} {path.resolve().as_posix().encode().hex()} '
-                              f'{block_count} {revision} {len(selected)} {selection}')
-        if result != 'capture 1':
+                              f'{block_count} {revision} {len(selected)} {selection}', timeout=15)
+        fields = result.split()
+        if fields[:2] != ['capture', '1'] or len(fields) not in (2, 4):
             raise RuntimeError(f'Native Capture start rejected: {result}')
+        if len(fields) == 4:
+            return {'start_owner_time_ns': int(fields[2]), 'start_monotonic_ns': int(fields[3])}
+        return {}
 
     def capture_status(self, task, stop=False):
         result = self.capture_status_details(task, stop=stop)
@@ -265,11 +271,14 @@ class ProjectProcess:
 
     def capture_status_details(self, task, stop=False):
         fields = self.request(f'capture-{"stop" if stop else "status"} {task}').split()
-        if len(fields) != 7 or fields[0] != 'capture':
+        if fields[0:1] != ['capture'] or len(fields) not in (7, 9):
             raise RuntimeError('Native Capture status unavailable')
-        accepted, lost, high_water, pool_bytes, drained, failed = map(int, fields[1:])
-        return {'accepted': accepted, 'lost': lost, 'high_water': high_water,
-                'pool_bytes': pool_bytes, 'drained': bool(drained), 'failed': bool(failed)}
+        accepted, lost, high_water, pool_bytes, drained, failed = map(int, fields[1:7])
+        result = {'accepted': accepted, 'lost': lost, 'high_water': high_water,
+                  'pool_bytes': pool_bytes, 'drained': bool(drained), 'failed': bool(failed)}
+        if len(fields) == 9:
+            result.update(stop_owner_time_ns=int(fields[7]), stop_monotonic_ns=int(fields[8]))
+        return result
 
     def capture_group_start(self, group, path, interval, phase, fifo_bytes, block_count,
                             selected, contexts):
