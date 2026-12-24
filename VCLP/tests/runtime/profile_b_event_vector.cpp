@@ -42,6 +42,7 @@ int main(int argc, char** argv) {
             outputs[index].value.source_seq = commit;
             outputs[index].value.bits = bits[index];
         }
+        if (commit == 3) outputs[1].value.quality = 2;
         CommitIdentity identity{};
         identity.source = source;
         identity.commit_sequence = commit;
@@ -57,6 +58,6 @@ int main(int argc, char** argv) {
     publish(3, 8, 7, 0, std::numeric_limits<std::int64_t>::min());
     change_capture.stop();
     delta_capture.stop();
-    return change_capture.accepted == 2 && !change_capture.lost && !change_capture.event_suppressed() &&
+    return change_capture.accepted == 3 && !change_capture.lost && !change_capture.event_suppressed() &&
            delta_capture.accepted == 3 && !delta_capture.lost ? 0 : 4;
 }

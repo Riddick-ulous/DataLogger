@@ -61,6 +61,7 @@ class LocalProjectHost(HostClient):
         self.native_publication_receiver = None
         self.native_publication_directory = None
         self.native_publication_fault = None
+        self.native_trigger_failures = []
         self.native_publication_cycle_budget = 8
         self.native_publication_estimated_blocks = 0
 
@@ -75,6 +76,11 @@ class LocalProjectHost(HostClient):
                 slot = self.primary_slot if route == self.observation else route[1]
                 if slot in native_slots:
                     selected.add(slot)
+        # Trigger rules subscribe only to their admitted Boolean source slots.
+        # This keeps the optional bridge bounded and avoids forwarding the
+        # full authored publication stream for trigger evaluation.
+        if self.native_recording is not None:
+            selected.update(rule.slot for rule in self.trigger_rules)
         if len(selected) > 256:
             raise ValueError('Native Measurement/Telemetry selection exceeds admitted union')
         if not selected:
@@ -129,9 +135,35 @@ class LocalProjectHost(HostClient):
             return
         for commit in receiver.drain():
             for row in commit.observations:
+                trigger_slot = False
+                if self.native_recording is not None:
+                    for rule in self.trigger_rules:
+                        if row.slot != rule.slot:
+                            continue
+                        trigger_slot = True
+                        request = rule.observe(row, row.source_ns)
+                        if request is None:
+                            continue
+                        targets = (self.native_recording,
+                                   *(session for session, _, _ in self.record_groups.values()))
+                        accepted = False
+                        for session in targets:
+                            try:
+                                accepted = session.activate_burst(request.timestamp_ns,
+                                                                  request.rule or rule.identity,
+                                                                  source=row) or accepted
+                            except (OSError, RuntimeError, ValueError) as error:
+                                if len(self.native_trigger_failures) < 8:
+                                    self.native_trigger_failures.append({"rule": rule.identity,
+                                                                         "group": session.group,
+                                                                         "error": str(error)})
+                                self.trigger_rejections += 1
+                        if not accepted:
+                            self.trigger_rejections += 1
                 route = self.observation if row.slot == self.primary_slot else self.measurement_routes.get(row.slot)
                 if route is None:
-                    receiver.malformed += 1
+                    if not trigger_slot:
+                        receiver.malformed += 1
                     continue
                 self.acquisition.publish((row.boot.hex(), row.generation), route,
                                          row.source_ns, row, now_ns=self.tick)
@@ -159,7 +191,8 @@ class LocalProjectHost(HostClient):
             owner_status = {'available': True, **owner}
         except (OSError, RuntimeError, ValueError) as error:
             owner_status = {'available': False, 'error': str(error)}
-        return {'authored_publication': publication, 'native_owner': owner_status}
+        return {'authored_publication': publication, 'native_owner': owner_status,
+                'native_trigger_failures': list(self.native_trigger_failures)}
 
     def ingress_time(self):
         if self.process.autonomous_mode:

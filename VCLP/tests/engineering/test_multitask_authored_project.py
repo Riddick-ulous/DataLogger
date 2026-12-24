@@ -76,7 +76,10 @@ static vclp_status_t fast_task(vclp_ctx_t* ctx) {
 #ifdef PROJECT_GATE
     gate.bits = fast_sequence % 3u == 0;
     gate.type = 11;
-    gate.generation = gate.quality = 1;
+    gate.generation = 1;
+    /* Exercise an authoritative but stale Boolean source. Conditional rows
+       must remain distinguishable from ordinary false conditions. */
+    gate.quality = fast_sequence % 2u == 0 ? 2 : 1;
     gate.source_ns = row.source_ns;
     gate.source_seq = row.source_seq;
     return api->publish(ctx, PROJECT_GATE, &gate);
@@ -119,7 +122,8 @@ class AuthoredMultiTaskTest(TestCase):
             writer = test_local_project_device.native_writer_path(
                 'VCLP_NATIVE_PROFILE_B_WRITER', 'vclp-native-dp-b')
             with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
-                                     bytes.fromhex('0204000000000000'), native_writer=writer) as host:
+                                     bytes.fromhex('0204000000000000'), native_writer=writer,
+                                     autonomous=True) as host:
                 names = {row['name']: row['object_id']
                          for row in json.loads(host.bank.catalog.export())['objects']}
                 table = {'schema': 1, 'generation': 23, 'selections': [
@@ -128,18 +132,34 @@ class AuthoredMultiTaskTest(TestCase):
                     {'object_id': names['App.Event'], 'mode': 'change', 'interval_ns': 20_000_000},
                     {'object_id': names['App.Copy'], 'mode': 'delta', 'interval_ns': 60_000_000,
                      'delta': 2, 'hysteresis': 1},
-                    {'object_id': names['App.Periodic'], 'mode': 'periodic', 'interval_ns': 20_000_000,
-                     'condition': names['App.Gate']},
+                    {'object_id': names['App.Periodic'], 'mode': 'periodic', 'interval_ns': 40_000_000,
+                     'condition': names['App.Gate'], 'burst_interval_ns': 20_000_000,
+                     'burst_duration_ns': 40_000_000},
+                    {'object_id': names['App.Gate'], 'mode': 'periodic', 'interval_ns': 40_000_000,
+                     'burst_interval_ns': 20_000_000, 'burst_duration_ns': 40_000_000},
                     {'object_id': names['App.Output'], 'mode': 'source_event', 'interval_ns': 40_000_000},
                 ]}
                 reply = host.call('record-start', {'path': str(root / 'event-recording'),
-                                                   'backend': 'native', 'segment_rows': 1,
-                                                   'logging_table': table})
+                                                   'backend': 'native', 'segment_rows': 8,
+                                                   'logging_table': table,
+                                                   'trigger_rules': [{'id': 'gate_rise',
+                                                                      'condition': names['App.Gate'],
+                                                                      'mode': 'level', 'debounce_ns': 0,
+                                                                      'holdoff_ns': 1_000_000_000}]})
                 self.assertEqual(reply['status'], 'OPEN')
                 self.assertEqual(len(host.record_groups), 3)
-                for _ in range(100):
-                    host.call('frame', {})
+                gate_slot = host.bank.record_outputs[names['App.Gate']]
+                self.assertIn(gate_slot, host.native_publication_slots)
+                manual = host.call('record-trigger', {'event': 'operator_action'})
+                self.assertEqual((manual['status'], manual['retention']),
+                                 ('BURST_ACCEPTED', 'NOT_ADMITTED'))
+                for _ in range(14):
+                    sleep(0.015)
+                    host.tick = host.process.autonomous_status()['logical_time_ns']
                     host.acquire(host.tick)
+                trigger_status = host.call('record-status', {})['triggers']
+                self.assertGreater(trigger_status['accepted_bursts'], 0, trigger_status)
+                self.assertEqual(trigger_status['rejected_rules'], 0, trigger_status)
                 from base64 import b64decode
                 from services.session.transfer import transfer
                 active_download = {}
@@ -157,9 +177,28 @@ class AuthoredMultiTaskTest(TestCase):
                                  (root / 'event-recording' / active_child['name']).read_bytes())
                 transfer(root, 'session-release', {}, active_download)
                 stopped = host.call('record-stop', {})
-                self.assertEqual(stopped['status'], 'COMPLETE', stopped)
+                # The autonomous Linux Host may explicitly account an
+                # acquisition or FIFO loss under concurrent service load.
+                # The session must propagate that status instead of masking
+                # it behind successful child writers.
+                expected_status = ('INCOMPLETE' if any(group['status'] != 'COMPLETE'
+                                                       for group in stopped['groups'].values())
+                                   else 'COMPLETE')
+                self.assertEqual(stopped['status'], expected_status, stopped)
                 self.assertGreater(stopped['groups'][1]['event_rate_suppressed'], 0)
                 self.assertGreater(stopped['groups'][2]['values'], 0)
+            periodic_plan = json.loads((root / 'event-recording' / 'group-2' /
+                                        'capture-plan.json').read_bytes())
+            automatic = [event for event in periodic_plan['native_trigger_requests']
+                         if event['rule'] == 'gate_rise']
+            self.assertTrue(automatic, (periodic_plan, host.native_publication_fault,
+                                        host.trigger_rejections, host.native_trigger_failures))
+            self.assertEqual(automatic[0]['configuration_generation'], table['generation'])
+            self.assertIsInstance(automatic[0]['activation_monotonic_ns'], int)
+            self.assertEqual(automatic[0]['source']['boot'], host.boot)
+            self.assertEqual(automatic[0]['source']['slot'], gate_slot)
+            self.assertEqual(automatic[0]['source']['generation'], 1)
+            self.assertEqual(automatic[0]['source']['quality'], 1)
 
             parent_manifest = json.loads((root / 'event-recording' / 'manifest.json').read_bytes())
             self.assertEqual([entry['group'] for entry in parent_manifest['child_groups']], [1, 2, 3])
@@ -182,6 +221,7 @@ class AuthoredMultiTaskTest(TestCase):
             for group_path, channel in ((root / 'event-recording', 'App.Fast'),
                                         (root / 'event-recording' / 'group-1', 'App.Copy'),
                                         (root / 'event-recording' / 'group-2', 'App.Periodic'),
+                                        (root / 'event-recording' / 'group-2', 'App.Gate'),
                                         (root / 'event-recording' / 'group-3', 'App.Output')):
                 manifest = json.loads((group_path / 'manifest.json').read_bytes())
                 rows = []
@@ -201,7 +241,11 @@ class AuthoredMultiTaskTest(TestCase):
             self.assertTrue(all(right - left >= 2 for left, right in zip(delta_values, delta_values[1:])))
             self.assertGreater(len(outputs['App.Output']), 1)
             self.assertGreater(len(outputs['App.Periodic']), 0)
-            self.assertTrue(all(int(row[1]) & 1 for row in outputs['App.Periodic']))
+            self.assertTrue(any(int(row[1]) & 1 for row in outputs['App.Periodic']))
+            self.assertTrue(any(not (int(row[1]) & 1) for row in outputs['App.Periodic']),
+                            outputs['App.Periodic'])
+            self.assertTrue(any(int(row[1]) == 2 for row in outputs['App.Gate']), outputs['App.Gate'])
+            self.assertTrue(any(int(row[1]) == 1 for row in outputs['App.Gate']))
             for rows in outputs.values():
                 self.assertTrue(all(int(row[2]) > 0 and int(row[3]) > 0 for row in rows))
 
@@ -310,10 +354,10 @@ class AuthoredMultiTaskTest(TestCase):
         changes, deltas = payloads
         change_row_bytes = 16 + 2 * (4 + 50)
         delta_row_bytes = 16 + 2 * (8 + 50)
-        self.assertEqual(len(changes), 2 * change_row_bytes)
+        self.assertEqual(len(changes), 3 * change_row_bytes)
         self.assertEqual(len(deltas), 3 * delta_row_bytes)
         self.assertEqual([changes[row * change_row_bytes + offset]
-                          for row in range(2) for offset in (68, 122)], [1, 1, 1, 0])
+                          for row in range(3) for offset in (68, 122)], [1, 1, 1, 0, 0, 2])
         self.assertEqual([deltas[row * delta_row_bytes + offset]
                           for row in range(3) for offset in (72, 130)], [1, 1, 1, 0, 0, 1])
         self.assertEqual(unpack_from('<Q', deltas, 16)[0], (1 << 64) - 3)

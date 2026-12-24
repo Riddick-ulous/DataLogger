@@ -199,8 +199,10 @@ class HostClient:
         active = self.service.active
         backend = "native" if group else args.get("backend", "python")
         if backend == "native":
-            if args.keys() & {"retention", "trigger_rules"}:
-                raise ValueError("Native trigger/retention admission is not available until INT-006B")
+            if "retention" in args:
+                raise ValueError("Native hybrid retention is not admitted until its shared artifact protection boundary is available")
+            rules = compile_rules(args.get("trigger_rules", []), self.bank.catalog,
+                                  self.bank.record_outputs)
             if self.native_writer is None:
                 raise ValueError("native backend was not configured by the host")
             table = None
@@ -225,6 +227,8 @@ class HostClient:
                 group_limit = getattr(self.bank, "capture_group_limit", 3)
                 if len(table_groups) > group_limit + 1:
                     raise ValueError("Logging Table exceeds native acquisition group admission")
+                if rules and not any(burst_interval for _, _, burst_interval, _, _ in table_groups):
+                    raise ValueError("Native trigger rules require a pre-admitted burst group")
                 minimum = 500_000 if getattr(self.bank, "autonomous_mode", False) else 1_000_000
                 if any(not minimum <= interval_ns <= 10**12
                        for _, interval_ns, _, _, _ in table_groups):
@@ -427,6 +431,16 @@ class HostClient:
                 except BaseException:
                     self.stop_recording(invalidated=True)
                     raise
+            if not group:
+                self.trigger_rules = rules
+                self.trigger_rejections = 0
+                if rules and hasattr(self, "sync_native_publications"):
+                    try:
+                        self.sync_native_publications()
+                    except BaseException:
+                        self.trigger_rules = ()
+                        self.stop_recording(invalidated=True)
+                        raise
             return {"status": "OPEN", "backend": "native", "session_id": str(session.session_id)}
         if backend != "python":
             raise ValueError("unknown recording backend")
@@ -566,6 +580,12 @@ class HostClient:
                 self.closed_recording = dict(self.closed_recording, groups=self.closed_groups)
                 if any(value.get("status") != "COMPLETE" for value in self.closed_groups.values()):
                     self.closed_recording["status"] = "INCOMPLETE"
+            self.trigger_rules = ()
+            if hasattr(self, "sync_native_publications"):
+                try:
+                    self.sync_native_publications()
+                except (OSError, RuntimeError, ValueError) as error:
+                    self.native_publication_fault = str(error)
             return self.closed_recording
         if self.writer is None:
             return self.closed_recording or {"status": "IDLE"}
@@ -923,6 +943,23 @@ class HostClient:
             return {"expires_ns": deadline}
         if cmd in {"record-trigger", "record-release"}:
             eng._check("record", "capture")
+            if self.native_recording is not None:
+                event = args.get('event')
+                if not isinstance(event, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,48}', event):
+                    raise ValueError('Invalid native trigger event identity')
+                if cmd == 'record-release':
+                    raise ValueError('Native retention event release is unavailable without an admitted retention manifest')
+                accepted = False
+                for session in (self.native_recording,
+                                *(item[0] for _, item in sorted(self.record_groups.items()))):
+                    try:
+                        accepted = session.activate_burst(self.tick, event) or accepted
+                    except (OSError, RuntimeError, ValueError):
+                        self.trigger_rejections += 1
+                if not accepted:
+                    raise ValueError('No admitted native Burst group accepted the manual trigger')
+                return {'status': 'BURST_ACCEPTED', 'event': event,
+                        'retention': 'NOT_ADMITTED'}
             if not self.writer or not self.writer.retention:
                 raise ValueError('No admitted hybrid recording session')
             event = args['event']
@@ -944,11 +981,17 @@ class HostClient:
                                  if status["transport_failed"] or status["lost"]}
                 failed = (primary.event_exhausted or primary.event_errors or
                           (primary.can and primary.can.failed()) or bool(failed_groups))
+                trigger_sessions = (primary, *(session for session, _, _ in self.record_groups.values()))
+                trigger_requests = [request for session in trigger_sessions
+                                    for request in session.trigger_requests]
                 return {"status": "INCOMPLETE" if failed else "OPEN",
                         "backend": "native",
                         "session_id": str(primary.session_id),
                         "groups": group_status,
                         "failed_groups": failed_groups,
+                        "triggers": {"accepted_bursts": len(trigger_requests),
+                                     "rejected_rules": self.trigger_rejections,
+                                     "rules": [rule.identity for rule in self.trigger_rules]},
                         "committed_segments": len(self.native_recording.segments.committed),
                         **self.native_recording.stats()}
             if self.writer:

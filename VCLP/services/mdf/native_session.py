@@ -42,6 +42,10 @@ class NativeSession:
         self.logging_generation = logging_generation
         self.logging_table = logging_table
         self.logging_selections = tuple(logging_selections) if logging_selections is not None else None
+        self.burst_admitted = bool(self.logging_selections and any(
+            item.get("burst_interval_ns", 0) and item.get("burst_duration_ns", 0)
+            for item in self.logging_selections))
+        self.trigger_requests = []
         self.mandatory_only = group == 0 and not handles
         self.parent_session_id = str(parent_session_id) if parent_session_id else None
         self.child_sessions = {}
@@ -289,6 +293,10 @@ class NativeSession:
                 status = self.bank.capture_group_status(self.group)
             elif command == "14":
                 status = self.bank.capture_group_status(self.group, stop=True)
+            elif command == "burst":
+                if not self.burst_admitted:
+                    raise ValueError("native capture group has no admitted burst reservation")
+                return ["1" if self.bank.capture_group_burst(self.group) else "0"]
             elif command.startswith("15 "):
                 self.bank.capture_group_revision(self.group, command.split(" ", 1)[1])
                 return ["1"]
@@ -323,6 +331,39 @@ class NativeSession:
             self._command(f"15 {digest}", "record 1")
         self.references[digest] = len(self.references) + 1
         self._persist_context()
+
+    def activate_burst(self, timestamp_ns, rule, *, source=None):
+        """Activate this group's pre-admitted native burst reservation."""
+        if not self.authored_group or not self.burst_admitted:
+            return False
+        if type(timestamp_ns) is not int or timestamp_ns < self.start_ns:
+            raise ValueError("native trigger timestamp predates the recording")
+        if len(self.trigger_requests) >= self.event_capacity:
+            raise ValueError("native trigger event reservation exhausted")
+        if not isinstance(rule, str) or not rule or len(rule) > 24:
+            raise ValueError("invalid native trigger rule identity")
+        source_record = None
+        if source is not None:
+            source_record = {
+                "boot": source.boot.hex(), "node": source.node, "core": source.core,
+                "task": source.task, "time_domain": source.domain, "epoch": source.epoch,
+                "generation": source.generation, "release": source.release,
+                "commit": source.commit, "dispatch_ns": source.dispatch_ns,
+                "slot": source.slot, "scalar_type": source.type, "bits": source.bits,
+                "quality": source.quality, "source_ns": source.source_ns,
+                "source_seq": source.source_seq,
+                "parameter_revision": source.parameter_revision.hex()
+                if source.parameter_revision else None,
+            }
+        self._command("burst")
+        self.trigger_requests.append({"time_ns": timestamp_ns, "rule": rule,
+                                      "group": self.group, "status": "BURST_ACCEPTED",
+                                      "configuration_generation": self.logging_generation,
+                                      "activation_monotonic_ns": getattr(
+                                          self.bank, "last_burst_activation_monotonic_ns", None),
+                                      "source": source_record})
+        self._persist_context()
+        return True
 
     def lease_snapshot(self, identity):
         """Pin a bounded immutable view of artifacts already finalized by this session."""
@@ -431,6 +472,11 @@ class NativeSession:
             "lifecycle_mdf_sha256": self.lifecycle_sha256,
             "recording_session_id": str(self.session_id),
             "logging_table": self.logging_table,
+            "native_trigger_requests": (
+                list(self.trigger_requests) +
+                [{**request, "group": group} for group, child in sorted(self.child_sessions.items())
+                 for request in child.trigger_requests]
+            ),
             "raw_can": self.can_result,
             "system_core": self.core_result,
             "lookup_diagnostics": self.diagnostic_results,
@@ -651,7 +697,7 @@ class NativeSession:
         # wait on file hashing or manifest synchronization.
         number = len(self.segments.committed)
         ready = self.pending.with_name(f"{self.pending.name}.{number}")
-        if ready.is_file() and not self.event_exhausted and not self.event_errors and not self.stats()["lost"]:
+        if ready.is_file():
             plan = (self.path / "capture-plan.json").read_bytes()
             while self.segments.publish(number, ready, segment_plan=plan):
                 number += 1
@@ -868,7 +914,9 @@ class NativeSession:
             committed += self.can.committed_bytes
         result = {"lost": values["lost"], "committed_bytes": committed,
                   "session_id_bytes": self.session_id.bytes,
-                  "state_code": 2 if self.status.get("status") == "OPEN" else None}
+                  "state_code": 2 if self.status.get("status") == "OPEN" else None,
+                  "triggered": bool(self.trigger_requests or any(
+                      child.trigger_requests for child in self.child_sessions.values()))}
         if self.logging_generation is not None:
             result["config_generation"] = self.logging_generation
         try:
@@ -998,7 +1046,7 @@ class NativeSession:
                 self.status["status"] = "INCOMPLETE"
             elif self.mandatory_only:
                 self.status["status"] = "INCOMPLETE" if self.status.get("system_core_coverage") == "INCOMPLETE" else "COMPLETE"
-            else:
+            if not self.mandatory_only:
                 plan_hash = hashlib.sha256((self.path / "capture-plan.json").read_bytes()).hexdigest()
                 if self.segment_rows:
                     self.publish_ready()
@@ -1020,7 +1068,8 @@ class NativeSession:
                 # The user data segment is independently committed even when
                 # an authored direct profile lacks a mandatory companion
                 # stream. Session status remains incomplete for that gap.
-                self.status["status"] = "INCOMPLETE" if direct_missing_core or core_missed else "COMPLETE"
+                if self.status.get("status") != "INCOMPLETE":
+                    self.status["status"] = "INCOMPLETE" if direct_missing_core or core_missed else "COMPLETE"
             if self.session_global:
                 plan_hash = hashlib.sha256((self.path / "capture-plan.json").read_bytes()).hexdigest()
                 self._publish_mandatory_manifest(plan_hash)

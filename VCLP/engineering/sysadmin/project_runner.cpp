@@ -1775,7 +1775,8 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                 std::uint64_t now = 0;
                 const bool valid = static_cast<bool>(request >> group) && !(request >> extra) &&
                                    monotonic_ns(now) && project.capture_group_burst(group, now);
-                emit(valid ? "capture-group-burst 1" : "capture-group-burst rejected");
+                emit(valid ? "capture-group-burst 1 " + std::to_string(now)
+                           : "capture-group-burst rejected");
             } else if (command == "capture-group-revision" && (request >> group >> text) && !(request >> extra)) {
                 ParameterRevision revision{};
                 emit(hex_bytes(text, revision) && project.capture_group_revision(group, revision)
@@ -2121,7 +2122,9 @@ int serve(ProjectRuntime& project, bool deferred, bool autonomous_mode = false) 
             std::uint64_t now = 0;
             const bool valid = static_cast<bool>(request >> group) && !(request >> extra) &&
                                monotonic_ns(now) && project.capture_group_burst(group, now);
-            std::puts(valid ? "capture-group-burst 1" : "capture-group-burst rejected");
+            if (valid) std::printf("capture-group-burst 1 %llu\n",
+                                   static_cast<unsigned long long>(now));
+            else std::puts("capture-group-burst rejected");
         } else if (command == "capture-group-sample") {
             unsigned group;
             std::uint64_t time;

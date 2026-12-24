@@ -472,8 +472,11 @@ class ProjectProcess:
     def capture_group_burst(self, group):
         if type(group) is not int or not 0 <= group <= 3:
             raise ValueError('Invalid native capture group')
-        if self.request(f'capture-group-burst {group}') != 'capture-group-burst 1':
+        fields = self.request(f'capture-group-burst {group}').split()
+        if (len(fields) != 3 or fields[:2] != ['capture-group-burst', '1'] or
+                not fields[2].isdecimal()):
             raise RuntimeError('Native capture group burst rejected')
+        self.last_burst_activation_monotonic_ns = int(fields[2])
         return True
 
     def capture_group_sample(self, group, time):
