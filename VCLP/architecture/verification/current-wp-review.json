@@ -2204,5 +2204,24 @@
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "NOT_RUN"
     }
-  ]
+  ],
+  "latest_capacity_qualification": {
+    "evidence": "architecture/verification/vclp-perf-001-autonomous-capacity-linux.json",
+    "implementation_commits": [
+      "30a50f65",
+      "eaf79aea"
+    ],
+    "tested_source_head_before_implementation_commit": "07c66849862d7f09e7e56d3223206b4534f8cf9d",
+    "qualification_level": "Q4 attempted; both official capacity profiles FAIL; focused Q2 PASS",
+    "mdf_001": "User-only PASS: 1966080/1966080 independently verified; overall FAIL due to 58201/60000 Raw CAN and PARTIAL System Core.",
+    "mdf_002": "FAIL: 74989568/122880000 User samples verified in a 60.0017 s window; 46765 owner deadlines missed; capture losses zero.",
+    "bottleneck": "Native owner/producer scheduling and synchronous Host Raw CAN stimulus under a 2 CPU-equivalent cgroup. Writer/storage bottleneck not established.",
+    "qualification_limits": [
+      "REG-13 remains OPEN",
+      "Host G5 remains OPEN",
+      "full Q3 NOT_RUN",
+      "physical acceptance NOT_RUN"
+    ],
+    "verification": "Focused native authored owner/System Core tests 2/2 PASS; plan, policy, Python compile and diff PASS; C++ integrated full MDF reader runs completed using pinned writer binaries."
+  }
 }

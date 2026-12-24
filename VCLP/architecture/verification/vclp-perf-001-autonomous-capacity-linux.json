@@ -1,0 +1,159 @@
+{
+  "schema": "vclp-perf-001-autonomous-capacity-linux-v1",
+  "date": "2026-12-24",
+  "branch": "vclp-development",
+  "baseline_head": "07c66849862d7f09e7e56d3223206b4534f8cf9d",
+  "implementation_commits": [
+    "30a50f65",
+    "eaf79aea"
+  ],
+  "tested_revision_note": "Full capacity runs started with git HEAD 07c6684 and the uncommitted product-path changes later published as 30a50f65. The subsequent eaf79aea commit only corrected the runner RSS field label. MDF-002 also ran with the later valid-quality-only Core timestamp accounting change; MDF-001 output was read before that reporting-only correction. Captured product code/data-path changes are represented by 30a50f65.",
+  "qualification": {
+    "level": "Q4 attempted; both official workloads failed acceptance. Focused product tests Q2 passed.",
+    "overall": "FAIL",
+    "mdf_001": {
+      "status": "FAIL",
+      "user_data_status": "PASS",
+      "mandatory_stream_status": "FAIL",
+      "channels": 32768,
+      "rate_hz": 1,
+      "duration_required_s": 60,
+      "required_user_samples": 1966080,
+      "independently_verified_user_samples": 1966080,
+      "minimum_samples_per_channel": 60,
+      "capture_rows": 60,
+      "capture_losses": 0,
+      "acquisition_wall_ns": 60000920122,
+      "logical_elapsed_ns": 59960000000,
+      "owner_missed_deadlines": 2,
+      "owner_max_dispatch_lateness_ns": 4647930118,
+      "owner_logical_to_monotonic_divergence_ns": -4707180415,
+      "capture_pool_bytes": 12586752,
+      "capture_high_water_blocks": 1,
+      "capture_transport_losses": 0,
+      "writer_drain_wall_ns": 127515135,
+      "raw_can": {
+        "offered": 60000,
+        "attempted": 58201,
+        "accepted_ingress": 58201,
+        "independently_verified": 58201,
+        "capture_losses": 0,
+        "missed_stimulus_frame_slots": 1799,
+        "profile": "4 buses, 4 frames per 4 ms tick; Classical CAN IDs 801/DLC8 on buses 0-1; FD+BRS IDs 802/DLC64 on buses 2-3"
+      },
+      "system_core": {
+        "defined_channels": 76,
+        "sample_windows": 61,
+        "valid_observations": 366,
+        "unavailable_or_invalid_observations": 4270,
+        "capture_losses": 0,
+        "acceptance": "PARTIAL; unsupported provider values remain invalid"
+      },
+      "cal_d_and_lifecycle": {
+        "dataset_checkpoints": 1,
+        "lifecycle_events": 2,
+        "artifacts_present_and_independently_read": true
+      }
+    },
+    "mdf_002": {
+      "status": "FAIL",
+      "user_data_status": "FAIL",
+      "mandatory_stream_status": "FAIL",
+      "channels": 1024,
+      "rate_hz": 2000,
+      "duration_required_s": 60,
+      "required_rows": 120000,
+      "captured_rows": 73232,
+      "required_user_samples": 122880000,
+      "independently_verified_user_samples": 74989568,
+      "sample_deficit": 47890432,
+      "minimum_samples_per_channel": 73232,
+      "acquisition_wall_ns": 60001661815,
+      "logical_elapsed_ns": 36617500000,
+      "owner_executed_ticks": 73235,
+      "owner_missed_deadlines": 46765,
+      "owner_max_dispatch_lateness_ns": 10443484,
+      "owner_logical_to_monotonic_divergence_ns": -23420422289,
+      "capture_losses": 0,
+      "capture_pool_bytes": 397056,
+      "capture_high_water_blocks": 16,
+      "writer_drain_wall_ns": 846854726,
+      "raw_can": {
+        "offered": 60000,
+        "attempted": 25126,
+        "accepted_ingress": 25126,
+        "independently_verified": 25126,
+        "capture_losses": 0,
+        "missed_stimulus_frame_slots": 34874
+      },
+      "system_core": {
+        "defined_channels": 76,
+        "sample_windows": 25,
+        "valid_observations": 150,
+        "unavailable_or_invalid_observations": 1750,
+        "missed_intervals": 12,
+        "capture_losses": 0,
+        "acceptance": "PARTIAL; unsupported provider values remain invalid"
+      },
+      "cal_d_and_lifecycle": {
+        "dataset_checkpoints": 1,
+        "lifecycle_events": 2,
+        "artifacts_present_and_independently_read": true
+      }
+    }
+  },
+  "bottleneck_attribution": {
+    "mdf_001": "User Capture, native writer and user MDF readback met user-only count. Missing Raw CAN frames were not Capture losses: the Python Host stimulus missed 1799 of 60000 frame slots. System Core had 61 windows with unavailable/invalid provider observations.",
+    "mdf_002": "Producer/owner scheduling is the first measured limiter: 46765 owner deadlines missed, 36617500000 ns logical progress in a 60001661815 ns wall window, and only 73232 User commits. Capture losses were zero; 16 of 64 blocks reached high-water; writer drained and all actually captured user values passed independent readback. The Host CAN stimulus also missed 34874 frame slots under this workload.",
+    "not_attributed": "Writer CPU/RSS and artifact byte totals were not sampled by these runs. The runner RSS value is now named runner_peak_rss_kib; native owner RSS snapshots and writer process CPU/RSS peak sampling remain incomplete. No storage or writer bottleneck is inferred."
+  },
+  "environment": {
+    "host": "Linux x86-64, Intel Xeon Platinum 8573C",
+    "visible_cpus": 3,
+    "cgroup_cpu_quota": "200000/100000 (2 CPU equivalents)",
+    "memory_available_at_preflight": "9.0 GiB",
+    "swap": "0",
+    "test_output_filesystem": "/dev/shm tmpfs, approximately 4.7 GiB free before MDF-002",
+    "workspace_free_at_preflight": "approximately 6 MiB",
+    "python": "3.12.14",
+    "native_compiler": "GNU C++ 14.2.0",
+    "mdf_reader": "mdfreader 4.8.1",
+    "asammdf": "8.8.35",
+    "native_user_writer": {
+      "path": "/tmp/vclp-native-dp-b",
+      "sha256": "53ab2eb094ec4575bf42a0cd97184dbd51ac2beda278aac441427505305dc19a"
+    },
+    "native_raw_can_writer": {
+      "path": "/tmp/vclp-native-dp-can",
+      "sha256": "51b18e68af91233ef54cd3e792e8cc410428599cf26b662f9a4e3991b00cfa02"
+    },
+    "writer_cpu_rss_and_total_file_bytes": "NOT_CAPTURED"
+  },
+  "executed_commands": [
+    "PYTHONPATH=. /workspace/.vclp-poc-venv/bin/python tests/sil/authored_capacity.py MDF-001 --out /dev/shm/vclp-perf001-mdf001-evidence --owner-profile autonomous --native-writer /tmp/vclp-native-dp-b --native-can-writer /tmp/vclp-native-dp-can",
+    "PYTHONPATH=. /workspace/.vclp-poc-venv/bin/python tests/sil/authored_capacity.py MDF-002 --out /dev/shm/vclp-perf001-mdf002-evidence --owner-profile autonomous --native-writer /tmp/vclp-native-dp-b --native-can-writer /tmp/vclp-native-dp-can",
+    "PYTHONPATH=.:/workspace/.vclp-poc-venv/lib/python3.12/site-packages /workspace/.datalogger-venv/bin/python -m pytest -q tests/engineering/test_project_builder.py::ProjectBuilder::test_autonomous_native_owner_and_periodic_capture tests/engineering/test_local_project_device.py::LocalProjectDeviceTest::test_authored_native_core_counters_report_owner_and_bus_activity",
+    "/workspace/.vclp-poc-venv/bin/python validate_plan.py",
+    "/workspace/.vclp-poc-venv/bin/python ci/check_policy.py",
+    "/workspace/.vclp-poc-venv/bin/python ci/check_structured_calibration_spec.py",
+    "/workspace/.datalogger-venv/bin/python -m compileall -q engineering tests/sil/authored_capacity.py services/mdf/native_session.py services/mdf/native_can_session.py",
+    "git diff --check"
+  ],
+  "verification": {
+    "focused_authored_project_and_core_tests": "PASS 2/2 in 17.39 s",
+    "plan_validator": "PASS",
+    "policy": "PASS",
+    "python_compile": "PASS",
+    "diff_check": "PASS",
+    "structured_calibration": "11 numeric vectors and 31 traceability criteria PASS; Rust layout phase NOT_RUN because rustc is unavailable",
+    "check_r05_native_can": "NOT_RUN to completion: required generated fixture build/host/generated_virtual_bindings.dataset.json is absent; the integrated Project Builder test and both full MDF runs exercised native Raw CAN readback",
+    "full_q3": "NOT_RUN; CMake/CTest and complete pinned Q3 environment unavailable",
+    "physical_rt_arm_can_wcET_storage_durability": "NOT_RUN; Host evidence only"
+  },
+  "remaining_acceptance": [
+    "MDF-001 remains FAIL because the 1000 fps Raw CAN companion workload missed scheduled Host stimulus slots and mandatory System Core provider/window criteria are PARTIAL.",
+    "MDF-002 remains FAIL at 74989568/122880000 independently verified User samples; no extrapolation to full capacity.",
+    "REG-13 and Host G5 remain OPEN; no 500 us physical RT, ARM, WCET, physical CAN, power-off durability or full Q3 claim.",
+    "Record writer CPU/RSS, native owner peak RSS, artifact bytes and sustained storage throughput in a provisioned qualification environment."
+  ]
+}
