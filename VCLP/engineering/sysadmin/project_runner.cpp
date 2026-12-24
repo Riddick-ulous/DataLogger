@@ -376,6 +376,42 @@ public:
     const auto& source_boot() const { return primary.source.boot; }
     std::uint32_t deployment_generation_value() const { return deployment_generation; }
     const auto& rx_counts_value() const { return rx_counts; }
+    std::string core_snapshot_v1() const {
+        std::uint64_t monotonic = 0;
+        if (!monotonic_ns(monotonic)) return "core-snapshot unavailable";
+        auto owner_time = autonomous.running ? autonomous_time_at(monotonic) : time;
+        for (const auto stamp : rx_last_ns) owner_time = std::max(owner_time, stamp);
+        std::string result = "core-snapshot 1 " + std::to_string(node) + " " +
+            std::to_string(started ? 1 : 0) + " " + std::to_string(autonomous.running ? 1 : 0) + " " +
+            std::to_string(autonomous.faulted || calibration_fault ? 1 : 0) + " ";
+        static constexpr char digits[] = "0123456789abcdef";
+        for (const auto byte : primary.source.boot) {
+            result.push_back(digits[byte >> 4]);
+            result.push_back(digits[byte & 15]);
+        }
+        // StoreReceiver's admitted publication generation remains distinct
+        // from the deployment generation carried by this ProjectRuntime.
+        result += " " + std::to_string(deployment_generation) + " 1 " + std::to_string(owner_time) + " " +
+                  std::to_string(monotonic) + " " + std::to_string(owner_dispatches) + " " +
+                  std::to_string(autonomous.executed) + " " +
+                  std::to_string(autonomous.missed) + " " + std::to_string(last_failed_task) + " " +
+                  std::to_string(last_failed_status);
+        for (const auto count : scheduler_release_counts) result += " " + std::to_string(count);
+        for (const auto count : scheduler_miss_counts) result += " " + std::to_string(count);
+        for (const auto count : rx_counts) result += " " + std::to_string(count);
+        for (const auto stamp : rx_last_ns) result += " " + std::to_string(stamp);
+        std::size_t count = started ? 1 : 0;
+        for (const auto& app : applications) count += app ? 1 : 0;
+        count += tasks.size();
+        result += " " + std::to_string(count);
+        const auto append_task = [&](const ScheduledApplication& app) {
+            result += " " + std::to_string(app.source.task) + " " + std::to_string(app.source.core);
+        };
+        if (started) append_task(primary);
+        for (const auto& app : applications) if (app) append_task(*app);
+        for (const auto& task : tasks) append_task(*task);
+        return result;
+    }
     bool valid_primary_output() const noexcept { return primary.valid_primary_output; }
     std::string revision_hex() const {
         static constexpr char digits[] = "0123456789abcdef";
@@ -1237,6 +1273,7 @@ private:
 
     bool dispatch() {
         std::uint64_t dispatch_start = 0, dispatch_end = 0;
+        ++owner_dispatches;
         // Optional profiling samples one in 64 dispatches to bound clock-read
         // overhead while retaining useful stage totals and maxima.
         const bool sample_dispatch = timing_enabled && (++dispatch_timing_sequence % 64 == 0);
@@ -1244,11 +1281,16 @@ private:
         const auto& releases = scheduler.run_until(time);
         bool ok = true;
         for (const auto& release : releases) {
+            if (release.core < scheduler_release_counts.size()) {
+                ++scheduler_release_counts[release.core];
+                if (release.deadline_missed) ++scheduler_miss_counts[release.core];
+            }
             if (release.status != VCLP_OK) {
-                last_failed_task = release.task_id;
-                last_failed_status = static_cast<unsigned>(release.status);
+                if (ok) {
+                    last_failed_task = release.task_id;
+                    last_failed_status = static_cast<unsigned>(release.status);
+                }
                 ok = false;
-                break;
             }
         }
         scheduler.clear_release_history();
@@ -1337,6 +1379,9 @@ private:
     bool advanced = false;
     std::uint32_t sequence = 0;
     std::array<std::uint64_t, 4> rx_counts{};
+    std::array<std::uint64_t, 4> scheduler_release_counts{};
+    std::array<std::uint64_t, 4> scheduler_miss_counts{};
+    std::uint64_t owner_dispatches = 0;
 #if defined(__linux__)
     std::unique_ptr<vclp::capture::HostPublication> publication;
     vclp::capture::HostRawCan raw_capture;
@@ -1534,6 +1579,8 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                 for (const auto count : project.rx_counts_value()) result += " " + std::to_string(count);
                 (void)length;
                 emit(result);
+            } else if (command == "core-snapshot" && request >> number && number == 1 && !(request >> extra)) {
+                emit(project.core_snapshot_v1());
 #if defined(__linux__)
             } else if (command == "capture-start") {
                 unsigned task = 0, depth = 0, count = 0;
@@ -1756,7 +1803,7 @@ int serve(ProjectRuntime& project, bool deferred, bool autonomous_mode = false) 
         if (!input.ends_with('\n')) return 2;
         std::istringstream request{std::string(input)};
         std::string command, base, target, extra;
-        std::uint64_t bits;
+        std::uint64_t bits = 0, number = 0;
         unsigned bus, id, flags;
         request >> command;
         if (command == "quit" && !(request >> extra)) break;
@@ -1798,6 +1845,8 @@ int serve(ProjectRuntime& project, bool deferred, bool autonomous_mode = false) 
             for (const auto count : project.rx_counts_value())
                 std::printf(" %llu", static_cast<unsigned long long>(count));
             std::putchar('\n');
+        } else if (command == "core-snapshot" && request >> number && number == 1 && !(request >> extra)) {
+            std::puts(project.core_snapshot_v1().c_str());
         } else if (command == "17") {
             std::string hex;
             if (!(request >> hex) || (request >> extra) || hex.empty() || hex.size() > 8192 || hex.size() % 2) {

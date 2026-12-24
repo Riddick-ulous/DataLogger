@@ -159,7 +159,12 @@ class LocalProjectHost(HostClient):
         publication['receiver_cycle_budget'] = self.native_publication_cycle_budget
         publication['estimated_blocks_per_25ms'] = self.native_publication_estimated_blocks
         publication['failure'] = self.native_publication_fault
-        return {'authored_publication': publication}
+        try:
+            owner = self.process.core_snapshot()
+            owner_status = {'available': True, **owner}
+        except (OSError, RuntimeError, ValueError) as error:
+            owner_status = {'available': False, 'error': str(error)}
+        return {'authored_publication': publication, 'native_owner': owner_status}
 
     def ingress_time(self):
         if self.process.autonomous_mode:

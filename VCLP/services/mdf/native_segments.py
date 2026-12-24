@@ -20,6 +20,7 @@ class NativeSegments:
     def __init__(self, root):
         self.root = root
         self.committed = {}
+        self.committed_bytes = 0
 
     def publish(self, number, ready, *, plan_sha256=None, segment_plan=None, stage_hook=None):
         if number in self.committed or not ready.is_file():
@@ -27,9 +28,11 @@ class NativeSegments:
         digest = hashlib.sha256(segment_plan).hexdigest() if segment_plan is not None else None
         if digest is not None:
             persist(self.root / f"segment_{number:06d}.plan.json", segment_plan)
-        self.committed[number] = commit_segment(
+        final = commit_segment(
             self.root, number, ready.rename, plan_sha256=plan_sha256,
             segment_plan_sha256=digest, stage_hook=stage_hook)
+        self.committed[number] = final
+        self.committed_bytes += final.stat().st_size
         return True
 
 

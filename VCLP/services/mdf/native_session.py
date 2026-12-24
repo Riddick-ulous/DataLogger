@@ -507,7 +507,15 @@ class NativeSession:
         if not (self.user_acquisition_fence is not None and self.raw_acquisition_fence is not None) and \
                 self.core and now >= self.core.next_ns:
             stats = self.stats()
-            stats["committed_bytes"] = sum(path.stat().st_size for path in self.segments.committed.values())
+            stats["committed_bytes"] = self.segments.committed_bytes
+            stats["session_id_bytes"] = self.session_id.bytes
+            stats["state_code"] = 2 if self.status.get("status") == "OPEN" else None
+            try:
+                volume = os.statvfs(self.path)
+            except OSError:
+                pass
+            else:
+                stats["free_space_bytes"] = volume.f_bavail * volume.f_frsize
             self.core.sample(now, self.bank, stats,
                              expected_owner=(self.owner_identity if
                                              self.authored_task is not None or self.authored_group else None))

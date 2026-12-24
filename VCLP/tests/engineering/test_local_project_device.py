@@ -68,6 +68,8 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     before_samples = service.diagnostics(session)
                     self.assertIsInstance(before_samples, list)
                     self.assertEqual(len(before_samples), 76)
+                    self.assertTrue(before_status['metadata']['native_owner']['available'])
+                    self.assertEqual(before_status['metadata']['native_owner']['boot'], host.boot)
                     before_core = {sample.name: sample for sample in before_samples}
                     self.assertEqual(before_core['System.Node.0.CpuBusy'].quality, 0)
                     self.assertIn(before_core['System.Can.0.Rx'].quality, (1, 3))
@@ -80,6 +82,7 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     during_status = service.status(session)
                     during_samples = service.diagnostics(session)
                     self.assertTrue(during_status['metadata']['authored_publication']['active'])
+                    self.assertTrue(during_status['metadata']['native_owner']['available'])
                     self.assertFalse(during_status['metadata']['authored_publication']['failed'])
                     self.assertEqual(len(during_samples), 76)
 
@@ -88,6 +91,7 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     after_status = service.status(session)
                     after_samples = service.diagnostics(session)
                     self.assertFalse(after_status['metadata']['authored_publication']['active'])
+                    self.assertTrue(after_status['metadata']['native_owner']['available'])
                     self.assertEqual(len(after_samples), 76)
                 finally:
                     if token in host.acquisition.sessions:
@@ -316,6 +320,15 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 before = process.core_counters()
                 self.assertEqual(before['boot'], process.boot)
                 self.assertEqual(before['can_rx'], (0, 0, 0, 0))
+                before_snapshot = process.core_snapshot()
+                self.assertEqual(before_snapshot['version'], 1)
+                self.assertEqual(before_snapshot['boot'], process.boot)
+                self.assertEqual(before_snapshot['generation'], 0)
+                self.assertEqual(before_snapshot['publication_generation'], process.publication_generation)
+                self.assertTrue(before_snapshot['started'])
+                self.assertGreater(before_snapshot['monotonic_ns'], 0)
+                self.assertIn((9, 0), before_snapshot['tasks'])
+                self.assertEqual(len(before_snapshot['core_releases']), 4)
                 capture = root / 'native-raw'
                 profile_writer = native_writer_path('VCLP_NATIVE_PROFILE_B_WRITER', 'vclp-native-dp-b')
                 can_writer = native_writer_path('VCLP_NATIVE_CAN_WRITER', 'vclp-native-dp-can')
@@ -361,6 +374,21 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     self.assertEqual(bytes(payloads[2])[:1], b'\xab')
                     self.assertEqual(core.get('System.Can.0.Rx', raw=True).samples.tolist(), [3])
                     self.assertEqual(core.get('System.Can.0.Rx.Quality', raw=True).samples.tolist(), [1])
+                    self.assertEqual(core.get('System.Node.0.State', raw=True).samples.tolist(), [3])
+                    self.assertEqual(core.get('System.Node.0.State.Quality', raw=True).samples.tolist(), [1])
+                    self.assertEqual(core.get('System.Core.0.DeadlineMiss.Quality', raw=True).samples.tolist(), [1])
+                    self.assertEqual(core.get('System.Node.1.State.Quality', raw=True).samples.tolist(), [0])
+                    self.assertEqual(core.get('System.Logging.State', raw=True).samples.tolist(), [2])
+                    self.assertEqual(core.get('System.Logging.State.Quality', raw=True).samples.tolist(), [1])
+                    self.assertEqual(core.get('System.Logging.SessionId.Quality', raw=True).samples.tolist(), [1])
+                    session_bytes = bytes(core.get('System.Logging.SessionId', raw=True).samples[0])
+                    self.assertEqual(session_bytes, recording.session_id.bytes)
+                    self.assertEqual(core.get('System.Logging.Committed', raw=True).samples.tolist(), [0])
+                    self.assertEqual(core.get('System.Logging.Committed.Quality', raw=True).samples.tolist(), [1])
+                    self.assertEqual(core.get('System.Logging.PendingBytes.Quality', raw=True).samples.tolist(), [0])
+                    self.assertEqual(core.get('System.Logging.Armed.Quality', raw=True).samples.tolist(), [0])
+                    self.assertGreater(int(core.get('System.Logging.FreeSpace', raw=True).samples[0]), 0)
+                    self.assertEqual(core.get('System.Logging.FreeSpace.Quality', raw=True).samples.tolist(), [1])
                 with MDF(capture / 'calibration-events.mf4') as calibration:
                     events = calibration.get('System.Event.RecordV1', raw=True).samples
                     self.assertEqual(len(events), 1)
@@ -370,11 +398,28 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 self.assertEqual(after['boot'], process.boot)
                 self.assertEqual(after['generation'], 0)
                 self.assertEqual(after['can_rx'], (3, 0, 0, 0))
+                snapshot = process.core_snapshot()
+                self.assertEqual(snapshot['can_rx'], (3, 0, 0, 0))
+                self.assertGreater(snapshot['can_rx_last_ns'][0], 0)
+                self.assertGreaterEqual(snapshot['source_time_ns'], snapshot['can_rx_last_ns'][0])
+                self.assertGreater(snapshot['core_releases'][0], before_snapshot['core_releases'][0])
+                self.assertLessEqual(snapshot['core_misses'][0], snapshot['core_releases'][0])
+                raw_snapshot = process.request('core-snapshot 1').split()
+                raw_snapshot[6] = '00' * 16
+                with patch.object(process, 'request', return_value=' '.join(raw_snapshot)):
+                    with self.assertRaisesRegex(RuntimeError, 'boot mismatch'):
+                        process.core_snapshot()
+                raw_snapshot = process.request('core-snapshot 1').split()
+                raw_snapshot[8] = '2'
+                with patch.object(process, 'request', return_value=' '.join(raw_snapshot)):
+                    with self.assertRaisesRegex(RuntimeError, 'publication generation mismatch'):
+                        process.core_snapshot()
                 from services.mdf.native_core import sample_runtime_core
                 samples = {sample.name: sample for sample in sample_runtime_core(
-                    process.sample_time, process, expected_owner=(process.boot, 0))}
+                    snapshot['source_time_ns'], process, expected_owner=(process.boot, 0))}
                 self.assertEqual((samples['System.Can.0.Rx'].value,
                                   samples['System.Can.0.Rx'].quality), (3, 1))
+                self.assertIn(samples['System.Can.0.Rx'].source_ns, (snapshot['can_rx_last_ns'][0],))
                 self.assertEqual(samples['System.Node.0.CpuBusy'].quality, 0)
                 with self.assertRaisesRegex(RuntimeError, 'changed owner'):
                     sample_runtime_core(process.sample_time, process,

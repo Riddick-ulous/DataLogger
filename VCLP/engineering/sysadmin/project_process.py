@@ -40,6 +40,8 @@ class ProjectProcess:
         self.boot, self.configuration, self.logging, self.period = boot, configuration, logging, period
         self.deployment_id = deployment_id
         self.autonomous_mode = bool(autonomous)
+        # Local native StoreReceiver admission is independent of deployment generation.
+        self.publication_generation = 1
         self.logging_limits = logging_limits(configuration)
         extra_tasks = configuration.get('tasks', [])
         self.owner_tick_ns = configuration.get('owner_tick_ns', period)
@@ -191,6 +193,57 @@ class ProjectProcess:
             raise RuntimeError('native System Core deployment generation mismatch')
         return {'boot': boot, 'generation': int(generation),
                 'can_rx': tuple(map(int, counts))}
+
+    def core_snapshot(self):
+        """Read one bounded, versioned diagnostic snapshot on the native owner."""
+        fields = self.request('core-snapshot 1').split()
+        if len(fields) < 33 or fields[:2] != ['core-snapshot', '1']:
+            raise RuntimeError('native System Core snapshot unavailable or unsupported')
+        try:
+            node, started, running, faulted = map(int, fields[2:6])
+            boot = fields[6]
+            generation, publication_generation, source_ns, monotonic_ns, dispatches, owner_ticks, owner_misses, failed_task, failed_status = map(
+                int, fields[7:16])
+            releases = tuple(map(int, fields[16:20]))
+            misses = tuple(map(int, fields[20:24]))
+            can_rx = tuple(map(int, fields[24:28]))
+            can_rx_last_ns = tuple(map(int, fields[28:32]))
+            task_count = int(fields[32])
+            if not 0 <= task_count <= 12:
+                raise ValueError('task identity count outside project admission')
+            task_fields = fields[33:]
+            if len(task_fields) != task_count * 2:
+                raise ValueError('task identity count mismatch')
+            tasks = tuple((int(task_fields[i]), int(task_fields[i + 1]))
+                          for i in range(0, len(task_fields), 2))
+        except (ValueError, IndexError) as error:
+            raise RuntimeError('native System Core snapshot malformed') from error
+        if (len(boot) != 32 or any(ch not in '0123456789abcdef' for ch in boot) or
+                node not in (0, 1, 2) or any(value not in (0, 1) for value in (started, running, faulted)) or
+                generation < 0 or publication_generation < 0 or source_ns < 0 or monotonic_ns <= 0 or
+                len(releases) != 4 or len(misses) != 4 or len(can_rx) != 4 or len(can_rx_last_ns) != 4 or
+                min(dispatches, owner_ticks, owner_misses, failed_task, failed_status, *releases, *misses,
+                    *can_rx, *can_rx_last_ns) < 0 or
+                any(core > 3 or task <= 0 for task, core in tasks) or len({task for task, _ in tasks}) != len(tasks)):
+            raise RuntimeError('native System Core snapshot failed validation')
+        if boot != self.boot:
+            raise RuntimeError('native System Core owner boot mismatch')
+        expected = self.configuration.get('deployment_generation')
+        if expected is not None and generation != expected:
+            raise RuntimeError('native System Core deployment generation mismatch')
+        if publication_generation != self.publication_generation:
+            raise RuntimeError('native System Core publication generation mismatch')
+        if any(stamp > source_ns for stamp in can_rx_last_ns):
+            raise RuntimeError('native System Core counter timestamp exceeds snapshot time')
+        return {'version': 1, 'node': node, 'started': bool(started), 'running': bool(running),
+                'faulted': bool(faulted), 'boot': boot, 'generation': generation,
+                'publication_generation': publication_generation,
+                'source_time_ns': source_ns, 'monotonic_ns': monotonic_ns,
+                'owner_dispatches': dispatches, 'autonomous_owner_ticks': owner_ticks,
+                'owner_deadline_misses': owner_misses,
+                'failed_task': failed_task, 'failed_status': failed_status,
+                'core_releases': releases, 'core_misses': misses, 'can_rx': can_rx,
+                'can_rx_last_ns': can_rx_last_ns, 'tasks': tasks}
 
     def capture_task_for(self, handles):
         selected = []

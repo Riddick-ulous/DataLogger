@@ -10,23 +10,55 @@ from services.mdf.native_segments import persist
 
 
 def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None, expected_owner=None):
-    if hasattr(bank, "core_counters"):
+    snapshot = None
+    if hasattr(bank, "core_snapshot"):
+        snapshot = bank.core_snapshot()
+        if expected_owner is not None and (snapshot["boot"], snapshot["generation"]) != expected_owner:
+            raise RuntimeError("native System Core provider changed owner during recording")
+        if snapshot["version"] != 1 or len(snapshot["can_rx"]) != 4:
+            raise RuntimeError("native System Core snapshot version or bus set is invalid")
+        provider_time = max(now, snapshot["source_time_ns"])
+        providers = {}
+        state_name = f"System.Node.{snapshot['node']}.State"
+        if snapshot["started"]:
+            state = 9 if snapshot["faulted"] else (4 if snapshot["running"] else 3)
+            providers[state_name] = (state, provider_time)
+        for bus, (count, source_ns) in enumerate(zip(snapshot["can_rx"], snapshot["can_rx_last_ns"], strict=True)):
+            owned_bus = snapshot["node"] == 0 or snapshot["node"] == 1 + bus // 2
+            if not owned_bus:
+                continue
+            if count:
+                providers[f"System.Can.{bus}.Rx"] = (count, source_ns)
+            elif snapshot["started"]:
+                providers[f"System.Can.{bus}.Rx"] = (0, provider_time)
+        active_cores = {core for _, core in snapshot["tasks"]}
+        for core in active_cores:
+            providers[f"System.Core.{core}.DeadlineMiss"] = (snapshot["core_misses"][core], provider_time)
+        now = provider_time
+    elif hasattr(bank, "core_counters"):
         snapshot = bank.core_counters()
         if expected_owner is not None and (snapshot["boot"], snapshot["generation"]) != expected_owner:
             raise RuntimeError("native System Core provider changed owner during recording")
         rx = snapshot["can_rx"]
         if len(rx) != 4:
             raise RuntimeError("native CAN counter provider returned an invalid bus set")
+        providers = {f"System.Can.{bus}.Rx": (int(count), now) for bus, count in enumerate(rx)}
     else:
         # Compatibility path for the existing reference Virtual ECU owner.
         bank.send("20")
         tag, *rx = bank.reply().split()
         if tag != "core" or len(rx) != 4:
             raise RuntimeError("native CAN counter provider unavailable")
-    providers = {f"System.Can.{bus}.Rx": (int(count), now) for bus, count in enumerate(rx)}
+        providers = {f"System.Can.{bus}.Rx": (int(count), now) for bus, count in enumerate(rx)}
     if recorder_stats is not None:
         providers["System.Logging.Dropped"] = (recorder_stats["lost"], now)
         providers["System.Logging.Committed"] = (recorder_stats["committed_bytes"], now)
+        if recorder_stats.get("session_id_bytes") is not None:
+            providers["System.Logging.SessionId"] = (recorder_stats["session_id_bytes"], now)
+        if recorder_stats.get("state_code") is not None:
+            providers["System.Logging.State"] = (recorder_stats["state_code"], now)
+        if recorder_stats.get("free_space_bytes") is not None:
+            providers["System.Logging.FreeSpace"] = (recorder_stats["free_space_bytes"], now)
     if extra:
         providers.update(extra)
     return core_samples(providers, now)
@@ -52,8 +84,9 @@ class NativeCore:
             self.missed_intervals += (now - self.next_ns) // 1_000_000_000
         self.next_ns = (now // 1_000_000_000 + 1) * 1_000_000_000
         samples = sample_runtime_core(now, bank, recorder_stats, expected_owner=expected_owner)
+        sample_ns = max(now, *(sample.source_ns for sample in samples))
         fields = ["f\t8\ttime", "u\t8\tCaptureNs"]
-        payload = bytearray(pack("<dQ", now / 1e9, now))
+        payload = bytearray(pack("<dQ", sample_ns / 1e9, sample_ns))
         for sample in samples:
             kind, width, fmt = {"array": ("b", 16, "16s"), "u64": ("u", 8, "Q"),
                                 "u32": ("u", 4, "I"), "u8": ("u", 1, "B"),
