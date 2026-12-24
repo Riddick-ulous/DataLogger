@@ -70,8 +70,11 @@ static vclp_status_t fast_task(vclp_ctx_t* ctx) {
 #ifdef PROJECT_EVENT
     if (api->publish(ctx, PROJECT_EVENT, &row) != VCLP_OK) return VCLP_FAULT;
 #endif
+#ifdef PROJECT_PERIODIC
+    if (api->publish(ctx, PROJECT_PERIODIC, &row) != VCLP_OK) return VCLP_FAULT;
+#endif
 #ifdef PROJECT_GATE
-    gate.bits = (fast_sequence & 1u) == 0;
+    gate.bits = fast_sequence % 3u == 0;
     gate.type = 11;
     gate.generation = gate.quality = 1;
     gate.source_ns = row.source_ns;
@@ -106,10 +109,11 @@ class AuthoredMultiTaskTest(TestCase):
                           outputs=[{'token': 'FAST', 'name': 'App.Fast', 'kind': 'u32'},
                                    {'token': 'COPY', 'name': 'App.Copy', 'kind': 'u32'},
                                    {'token': 'EVENT', 'name': 'App.Event', 'kind': 'u32'},
+                                   {'token': 'PERIODIC', 'name': 'App.Periodic', 'kind': 'u32'},
                                    {'token': 'GATE', 'name': 'App.Gate', 'kind': 'bool'}],
                           tasks=[{'id': 32, 'application': 0, 'period_ns': 15_000_000,
                                   'execution_budget_ns': 200_000, 'inputs': ['OUTPUT'],
-                                  'outputs': ['FAST', 'COPY', 'EVENT', 'GATE']}])
+                                  'outputs': ['FAST', 'COPY', 'EVENT', 'PERIODIC', 'GATE']}])
             project.write_text(json.dumps(config))
             bundle = build(project)
             writer = test_local_project_device.native_writer_path(
@@ -119,20 +123,23 @@ class AuthoredMultiTaskTest(TestCase):
                 names = {row['name']: row['object_id']
                          for row in json.loads(host.bank.catalog.export())['objects']}
                 table = {'schema': 1, 'generation': 23, 'selections': [
-                    {'object_id': names['App.Fast'], 'mode': 'change', 'interval_ns': 15_000_000,
+                    {'object_id': names['App.Fast'], 'mode': 'change', 'interval_ns': 20_000_000,
                      'condition': names['App.Gate']},
-                    {'object_id': names['App.Event'], 'mode': 'change', 'interval_ns': 15_000_000},
+                    {'object_id': names['App.Event'], 'mode': 'change', 'interval_ns': 20_000_000},
                     {'object_id': names['App.Copy'], 'mode': 'delta', 'interval_ns': 60_000_000,
                      'delta': 2, 'hysteresis': 1},
-                    {'object_id': names['App.Output'], 'mode': 'source_event', 'interval_ns': 20_000_000},
+                    {'object_id': names['App.Periodic'], 'mode': 'periodic', 'interval_ns': 20_000_000,
+                     'condition': names['App.Gate']},
+                    {'object_id': names['App.Output'], 'mode': 'source_event', 'interval_ns': 40_000_000},
                 ]}
                 reply = host.call('record-start', {'path': str(root / 'event-recording'),
                                                    'backend': 'native', 'segment_rows': 1,
                                                    'logging_table': table})
                 self.assertEqual(reply['status'], 'OPEN')
-                self.assertEqual(len(host.record_groups), 2)
-                for _ in range(40):
+                self.assertEqual(len(host.record_groups), 3)
+                for _ in range(100):
                     host.call('frame', {})
+                    host.acquire(host.tick)
                 from base64 import b64decode
                 from services.session.transfer import transfer
                 active_download = {}
@@ -155,10 +162,11 @@ class AuthoredMultiTaskTest(TestCase):
                 self.assertGreater(stopped['groups'][2]['values'], 0)
 
             parent_manifest = json.loads((root / 'event-recording' / 'manifest.json').read_bytes())
-            self.assertEqual([entry['group'] for entry in parent_manifest['child_groups']], [1, 2])
+            self.assertEqual([entry['group'] for entry in parent_manifest['child_groups']], [1, 2, 3])
             child_names = {entry['name'] for entry in parent_manifest['child_artifacts']}
             self.assertTrue(any(name.startswith('group-1/') for name in child_names), child_names)
             self.assertTrue(any(name.startswith('group-2/') for name in child_names), child_names)
+            self.assertTrue(any(name.startswith('group-3/') for name in child_names), child_names)
             download = {}
             files = transfer(root, 'session-files',
                              {'name': 'event-recording', 'identity': reply['session_id']}, download)
@@ -173,7 +181,8 @@ class AuthoredMultiTaskTest(TestCase):
             outputs = {}
             for group_path, channel in ((root / 'event-recording', 'App.Fast'),
                                         (root / 'event-recording' / 'group-1', 'App.Copy'),
-                                        (root / 'event-recording' / 'group-2', 'App.Output')):
+                                        (root / 'event-recording' / 'group-2', 'App.Periodic'),
+                                        (root / 'event-recording' / 'group-3', 'App.Output')):
                 manifest = json.loads((group_path / 'manifest.json').read_bytes())
                 rows = []
                 for entry in manifest['segments']:
@@ -185,12 +194,14 @@ class AuthoredMultiTaskTest(TestCase):
                 outputs[channel] = rows
             self.assertGreater(len(outputs['App.Fast']), 2)
             self.assertTrue(any(not (int(row[1]) & 1) and int(row[2]) > 0
-                                for row in outputs['App.Fast']))
+                                for row in outputs['App.Fast']), outputs['App.Fast'])
             self.assertTrue(any(int(row[1]) & 1 for row in outputs['App.Fast']))
             self.assertTrue(all(int(row[1]) & 1 for row in outputs['App.Copy']))
             delta_values = [int(row[0]) for row in outputs['App.Copy']]
             self.assertTrue(all(right - left >= 2 for left, right in zip(delta_values, delta_values[1:])))
             self.assertGreater(len(outputs['App.Output']), 1)
+            self.assertGreater(len(outputs['App.Periodic']), 0)
+            self.assertTrue(all(int(row[1]) & 1 for row in outputs['App.Periodic']))
             for rows in outputs.values():
                 self.assertTrue(all(int(row[2]) > 0 and int(row[3]) > 0 for row in rows))
 
