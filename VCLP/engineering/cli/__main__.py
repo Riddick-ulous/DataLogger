@@ -400,6 +400,7 @@ class HostClient:
                         child = {"objects": [item.object_id for item in child_items], "profile": "B",
                                  "periodic": child_periodic,
                                  "interval_ns": child_interval if child_periodic else 0, "phase_ns": 0,
+                                 "segment_rows": args.get("segment_rows", 0),
                                  "logging_selections": [dict(object_id=item.object_id, mode=item.mode,
                                                               interval_ns=item.interval_ns, delta=item.delta,
                                                               hysteresis=item.hysteresis)

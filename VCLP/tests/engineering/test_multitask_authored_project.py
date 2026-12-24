@@ -108,11 +108,28 @@ class AuthoredMultiTaskTest(TestCase):
                     {'object_id': names['App.Output'], 'mode': 'source_event', 'interval_ns': 20_000_000},
                 ]}
                 reply = host.call('record-start', {'path': str(root / 'event-recording'),
-                                                   'backend': 'native', 'logging_table': table})
+                                                   'backend': 'native', 'segment_rows': 1,
+                                                   'logging_table': table})
                 self.assertEqual(reply['status'], 'OPEN')
                 self.assertEqual(len(host.record_groups), 2)
                 for _ in range(40):
                     host.call('frame', {})
+                from base64 import b64decode
+                from services.session.transfer import transfer
+                active_download = {}
+                active_files = transfer(
+                    root, 'session-files',
+                    {'name': 'event-recording', 'identity': reply['session_id'], 'active': True},
+                    active_download, active_writer=host.native_recording)
+                active_child = next(item for item in active_files if item['name'].startswith('group-1/'))
+                active_chunk = transfer(
+                    root, 'session-read',
+                    {'name': 'event-recording', 'identity': reply['session_id'],
+                     'artifact': active_child['name'], 'sha256': active_child['sha256'], 'offset': 0},
+                    active_download)
+                self.assertEqual(b64decode(active_chunk),
+                                 (root / 'event-recording' / active_child['name']).read_bytes())
+                transfer(root, 'session-release', {}, active_download)
                 stopped = host.call('record-stop', {})
                 self.assertEqual(stopped['status'], 'COMPLETE', stopped)
                 self.assertGreater(stopped['groups'][1]['event_rate_suppressed'], 0)
@@ -123,8 +140,6 @@ class AuthoredMultiTaskTest(TestCase):
             child_names = {entry['name'] for entry in parent_manifest['child_artifacts']}
             self.assertTrue(any(name.startswith('group-1/') for name in child_names), child_names)
             self.assertTrue(any(name.startswith('group-2/') for name in child_names), child_names)
-            from base64 import b64decode
-            from services.session.transfer import transfer
             download = {}
             files = transfer(root, 'session-files',
                              {'name': 'event-recording', 'identity': reply['session_id']}, download)
