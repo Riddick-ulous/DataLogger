@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+import shutil
 import subprocess
 from tempfile import mkdtemp
 from uuid import UUID, uuid4, uuid5
@@ -52,6 +53,18 @@ def _run(arguments, directory):
     return result.stdout
 
 
+def _compiler_identity(compiler):
+    executable = shutil.which(compiler)
+    if executable is None:
+        raise ValueError(f'Host compiler is unavailable: {compiler}')
+    result = subprocess.run([executable, '--version'], text=True, capture_output=True,
+                            timeout=10, check=False)
+    if result.returncode or not result.stdout.splitlines():
+        raise ValueError(f'Could not identify Host compiler: {compiler}')
+    return {'executable': str(Path(executable).resolve()),
+            'version': result.stdout.splitlines()[0]}
+
+
 def portable_placement(descriptor):
     """Describe RT placement and application edges using admitted bindings."""
     roots = [(0, 9, descriptor['primary_core'], descriptor['bindings']),
@@ -99,12 +112,18 @@ def peer_groups(placement, task_periods):
             for stream, ((source, destination, period), objects) in enumerate(sorted(groups.items()), 1)]
 
 
-def build(project, *, plan_only=False, distributed_plan=False, placement_plan=None):
+def build(project, *, plan_only=False, distributed_plan=False, placement_plan=None,
+          host_build_profile=None):
     """Compile one authored definition; optionally stop before the Host compiler."""
     if distributed_plan and not plan_only:
         raise ValueError('Distributed placement export requires plan_only')
     project = Path(project).resolve()
     spec = json.loads(project.read_text())
+    build_profile = (spec.get('host_build_profile', 'debug') if host_build_profile is None
+                     else host_build_profile)
+    if build_profile not in ('debug', 'release'):
+        raise ValueError('Host build profile must be debug or release')
+    optimization_flags = ['-O0'] if build_profile == 'debug' else ['-O2']
     if spec['schema'] != 1 or type(spec['core']) is not int or not 0 <= spec['core'] < 4:
         raise ValueError('Expected schema 1 and User Core 0–3')
     period = spec['period_ns']
@@ -441,14 +460,22 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
         ''.join(route_code) + '}\n' +
         'inline constexpr vclp::runtime::ParameterRevision project_revision{' +
         ','.join(map(str, bytes.fromhex(dataset.identity))) + '};\n')
+    build_commands = []
     for command in aux_compiles:
-        _run(command, directory)
+        effective = [*command[:2], *optimization_flags, *command[2:]]
+        build_commands.append(effective)
+        _run(effective, directory)
     aux_links = [command[-1] for command in aux_compiles]
     includes = ['-I', str(ROOT), '-I', str(ROOT / 'contracts/abi'), '-I', str(directory)]
     compiler, standard = ('cc', '-std=c11') if source.suffix == '.c' else ('c++', '-std=c++20')
-    _run([compiler, standard, *includes, '-c', str(source), '-o', 'app.o'], directory)
-    _run(['c++', '-std=c++20', '-pthread', *includes, str(ROOT / 'core/runtime/host.cpp'),
-          str(Path(__file__).with_name('project_runner.cpp')), 'app.o', *aux_links, '-o', 'project-host'], directory)
+    app_compile = [compiler, standard, *optimization_flags, *includes, '-c', str(source), '-o', 'app.o']
+    host_link = ['c++', '-std=c++20', '-pthread', *optimization_flags, *includes,
+                 str(ROOT / 'core/runtime/host.cpp'),
+                 str(Path(__file__).with_name('project_runner.cpp')), 'app.o', *aux_links,
+                 '-o', 'project-host']
+    build_commands.extend((app_compile, host_link))
+    _run(app_compile, directory)
+    _run(host_link, directory)
 
     # Same digest-named layout as SysAdmin's bundle transfer. Artifact
     # integrity is checked here. Device-specific admission remains separate.
@@ -474,8 +501,14 @@ def build(project, *, plan_only=False, distributed_plan=False, placement_plan=No
         if sha256((directory / digest).read_bytes()).hexdigest() != digest:
             raise ValueError('Generated bundle failed component verification')
     (directory / 'manifest.json').write_bytes(raw)
+    compiler_names = sorted({command[0] for command in build_commands})
+    compiler_identities = {name: _compiler_identity(name) for name in compiler_names}
     return {'manifest': str(directory / 'manifest.json'), 'executable': str(directory / 'project-host'),
-            'identity': manifest.identity, 'activation': 'Local Host only. Device admission is unavailable.'}
+            'identity': manifest.identity, 'activation': 'Local Host only. Device admission is unavailable.',
+            'host_build': {'profile': build_profile, 'optimization_flags': optimization_flags,
+                           'compiler_identities': compiler_identities,
+                           'commands': build_commands,
+                           'executable_sha256': firmware.removeprefix('sha256:')}}
 
 
 def smoke(executable, value):

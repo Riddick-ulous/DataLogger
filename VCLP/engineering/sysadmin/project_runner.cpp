@@ -247,14 +247,16 @@ public:
                                    if (group) group->observe(batch, identity);
 #endif
                                app.latest = identity;
-                           app.valid_primary_output = false;
+                               ++app.accepted_commits;
+                               app.accepted_values += batch.size();
+                               app.valid_primary_output = false;
                                app.published_count = batch.size();
-                           for (std::size_t i = 0; i < batch.size(); ++i) {
+                               for (std::size_t i = 0; i < batch.size(); ++i) {
                                    app.published[i] = batch[i].slot;
-                               if (batch[i].slot == output_slot &&
-                                   batch[i].value.quality == vclp::signal_store::kQualityValid)
-                                   app.valid_primary_output = true;
-                           }
+                                   if (batch[i].slot == output_slot &&
+                                       batch[i].value.quality == vclp::signal_store::kQualityValid)
+                                       app.valid_primary_output = true;
+                               }
                            });
                            return received == VCLP_NOT_FOUND ? VCLP_OK : received;
                        }});
@@ -284,6 +286,7 @@ public:
     unsigned last_capture_high_water = 0;
     std::size_t last_capture_bytes = 0;
     bool capture_status_valid = false, capture_drained = false, last_capture_failed = false;
+    std::uint64_t accepted_commits = 0, accepted_values = 0;
 #if defined(__linux__)
     vclp::capture::HostPublication* publication = nullptr;
     std::array<vclp::capture::HostProfileB*, 4> profile_b_groups{};
@@ -389,6 +392,15 @@ public:
         autonomous.logical_time_ns = time;
         autonomous.next_deadline_monotonic_ns = autonomous.running ? next_autonomous_deadline_ns() : 0;
         return autonomous;
+    }
+
+    std::array<std::uint64_t, 2> native_publication_counts() const noexcept {
+        std::array<std::uint64_t, 2> counts{};
+        each_application([&](const auto& app) {
+            counts[0] += app.accepted_commits;
+            counts[1] += app.accepted_values;
+        });
+        return counts;
     }
 
     bool autonomous_step_if_due(std::uint64_t now) {
@@ -1425,6 +1437,14 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
                     static_cast<unsigned long long>(status.logical_origin_ns));
                 if (length <= 0 || static_cast<std::size_t>(length) >= line.size()) emit("owner status unavailable");
                 else emit(std::string_view(line.data(), static_cast<std::size_t>(length)));
+            } else if (command == "owner-counters" && !(request >> extra)) {
+                const auto counts = project.native_publication_counts();
+                std::uint64_t sample_monotonic_ns = 0;
+                if (!monotonic_ns(sample_monotonic_ns)) emit("owner counters unavailable");
+                else emit("owner-counters " + std::to_string(counts[0]) + " " +
+                          std::to_string(counts[1]) + " " +
+                          std::to_string(project.autonomous_time_at(sample_monotonic_ns)) + " " +
+                          std::to_string(sample_monotonic_ns));
             } else if (command == "owner-output" && !(request >> extra)) {
                 emit(project.valid_primary_output() ? "owner-output 1" : "owner-output 0");
             } else if (command == "owner-ingress-time" && !(request >> extra)) {
@@ -1612,6 +1632,10 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
         }
 
         timespec timeout{0, 250'000'000};
+        // The dispatch and capture work above may have consumed part of the
+        // interval. Base this relative ppoll timeout on a fresh monotonic
+        // sample so that owner work is not added to the intended sleep.
+        if (!monotonic_ns(now)) return 3;
         const auto& status = project.autonomous_status();
         if (status.running && status.next_deadline_monotonic_ns > now) {
             const auto remaining = status.next_deadline_monotonic_ns - now;

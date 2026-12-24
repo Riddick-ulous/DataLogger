@@ -193,7 +193,10 @@ class LocalProjectHost(HostClient):
                     else route_key(bus, frame) not in self.admitted_rx):
                 raise ValueError('Frame is outside the admitted passive RX routes')
             if self.independent_rx:
-                stamp = self.ingress_time() if now is None else now
+                # The autonomous native RX command returns its authoritative
+                # receive time. Do not spend a second synchronous owner
+                # request querying a timestamp that this command replaces.
+                stamp = (0 if self.process.autonomous_mode else self.ingress_time()) if now is None else now
                 # Preserve the admitted BRS bit through native Raw CAN as
                 # well as IDE/FD. ProjectRuntime validates the complete
                 # physical-equivalent flag mask (IDE=1, FD=4, BRS=8).

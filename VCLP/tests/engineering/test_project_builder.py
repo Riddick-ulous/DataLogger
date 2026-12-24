@@ -16,6 +16,7 @@ class ProjectBuilder(unittest.TestCase):
         import asyncio
         import os
         from struct import unpack_from
+        from unittest.mock import patch
 
         from engineering.network.project_host import open_project_device
 
@@ -41,10 +42,17 @@ class ProjectBuilder(unittest.TestCase):
                     before = runtime.autonomous_status()
                 self.assertTrue(before['running'])
                 self.assertGreater(before['executed_releases'], 0)
-                valid_deadline = monotonic() + 1
-                while not runtime.autonomous_output_valid() and monotonic() < valid_deadline:
-                    sleep(.002)
                 self.assertTrue(runtime.autonomous_output_valid())
+                no_capture_before = runtime.autonomous_counters()
+                sleep(.025)
+                no_capture_after = runtime.autonomous_counters()
+                self.assertGreater(no_capture_after['accepted_commits'],
+                                   no_capture_before['accepted_commits'])
+                self.assertGreater(no_capture_after['accepted_values'],
+                                   no_capture_before['accepted_values'])
+                # open_project_device already gates startup on one valid
+                # native publication. The latest value may legitimately age
+                # out while this test waits for the next management operation.
                 observation_start = monotonic()
                 with self.assertRaisesRegex(RuntimeError, 'Manual task release'):
                     host.call('frame', {})
@@ -68,13 +76,15 @@ class ProjectBuilder(unittest.TestCase):
                         (3, 0x18DAF110, 13, bytes(range(64))),
                     ]
                     stamps = []
-                    for bus, identifier, flags, payload_bytes in ingress:
-                        result = host.call('can-frame', {
-                            'bus': bus, 'id': identifier, 'flags': flags,
-                            'dlc': {0: 0, 8: 8, 64: 15}[len(payload_bytes)],
-                            'payload': payload_bytes.hex()}, engineering=host.engineering)
-                        self.assertTrue(result['accepted'])
-                        stamps.append(result['rx_ns'])
+                    with patch.object(runtime, 'autonomous_ingress_time',
+                                      side_effect=AssertionError('redundant owner time query')):
+                        for bus, identifier, flags, payload_bytes in ingress:
+                            result = host.call('can-frame', {
+                                'bus': bus, 'id': identifier, 'flags': flags,
+                                'dlc': {0: 0, 8: 8, 64: 15}[len(payload_bytes)],
+                                'payload': payload_bytes.hex()}, engineering=host.engineering)
+                            self.assertTrue(result['accepted'])
+                            stamps.append(result['rx_ns'])
                     self.assertEqual(stamps, sorted(stamps))
                     runtime.send('18')
                     raw_status = runtime.reply().split()
@@ -378,6 +388,11 @@ class ProjectBuilder(unittest.TestCase):
                         message='Intel', signal='Value', gain=2)
             project.write_text(json.dumps(spec))
             first = build(project)
+            self.assertEqual(first['host_build']['profile'], 'debug')
+            self.assertEqual(first['host_build']['optimization_flags'], ['-O0'])
+            self.assertTrue(all('-O0' in command for command in first['host_build']['commands']))
+            self.assertEqual(first['host_build']['executable_sha256'],
+                             sha256(Path(first['executable']).read_bytes()).hexdigest())
             raw = Path(first['manifest']).read_bytes()
             manifest = DeploymentManifest.parse(raw)
             _, firmware, (descriptor,) = manifest.components[0]

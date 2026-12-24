@@ -768,7 +768,16 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) {{ return &descriptor; }}
             with self.assertRaisesRegex(ValueError, 'CPU_BUDGET'):
                 build(project)
             project.write_text(json.dumps(config))
-            bundle = build(project)
+            bundle = build(project, host_build_profile='release')
+            build_info = bundle['host_build']
+            self.assertEqual(build_info['profile'], 'release')
+            self.assertEqual(build_info['optimization_flags'], ['-O2'])
+            self.assertEqual(len(build_info['commands']), 4)
+            self.assertTrue(all('-O2' in command for command in build_info['commands']))
+            self.assertTrue(all('-O0' not in command for command in build_info['commands']))
+            self.assertIn('c++', build_info['compiler_identities'])
+            self.assertEqual(build_info['executable_sha256'],
+                             sha256(Path(bundle['executable']).read_bytes()).hexdigest())
             keys = {'operator': 'local-project-operator-key', 'reader': 'local-project-reader-test'}
             credentials = root / 'keys.json'
             credentials.write_text(json.dumps(keys))
