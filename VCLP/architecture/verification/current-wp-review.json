@@ -2,7 +2,7 @@
   "schema": "vclp-current-wp-review-v1",
   "date": "2026-12-24",
   "central_baseline": "30133205215e00caa24bae41b6e1ce5b5c973726",
-  "integration_tree_revision": "9af0453b266935eacc6c004d921f29ef1d47644e",
+  "integration_tree_revision": "da843591ffb57bc995b44f5e4a434958199ed13e",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
     "HOST_PARTIAL",
@@ -500,11 +500,13 @@
       "provisional_review_state": "HOST_PARTIAL",
       "evidence_index": [
         "architecture/verification/recording-research/R05-closure.md",
-        "architecture/verification/sn01-mvp-sprint16-linux.json"
+        "architecture/verification/sn01-mvp-sprint16-linux.json",
+        "architecture/verification/system-core-provider-register-v1.json",
+        "architecture/verification/vclp-core-001-provider-increment-linux.json"
       ],
-      "next_deliverable": "Bind all mandatory 76 channels/19 event types with independent capacity, true validity and resource profiling.",
-      "full_wp_acceptance": "NOT_REASSESSED",
-      "candidate_regression": "NOT_RUN"
+      "next_deliverable": "Independent monotonic Core acquisition with an explicit owner-clock mapping; remaining Linux Logging fields; split-owner aggregation; supported mandatory event producers; empty-User-table mandatory-only recording; retain physical providers open.",
+      "full_wp_acceptance": "NOT_REASSESSED; focused local authored Host provider increment only",
+      "candidate_regression": "FOCUSED_HOST_PASS; 3 targeted tests; full WP regression NOT_RUN"
     },
     {
       "id": "WP1.14",
@@ -2280,6 +2282,14 @@
     "capability_matrix": "architecture/verification/vclp-target-capability-matrix-v1.json",
     "summary": "Reused lazily retained HostScheduler release scratch: a reproducible 4-task benchmark now observes 80002 heap allocations baseline versus 6 total (zero recurring after the first window); warmed scratch is 1192 B plus 680 B release-history capacity in the measured window. Three instrumented Host timing runs had medians 3.46 ms baseline vs 1.53 ms optimized with broad overlapping run variation. StoreReceiver detects strict order in its conversion pass and skips sort only for ordered batches; unordered behavior remains. Its same-build 1024-slot/1000-commit diagnostic accepted 1024000 values and measured medians 101.05 ms before / 88.70 ms after (12.2% Host-only). Focused scheduler, runtime API, StoreReceiver ordering and concurrent Signal Store tests pass. Resource ledger and target-aware hardware matrix record source-level work and unverified ARM facts; Store atomic ordering was not changed. Two full 60-second MDF-002 runs on this source independently verified 110851072 and 108909568 User samples, with 0 User Capture losses; misses were 11752 and 13643. These do not improve the PERF-002 mean and both remain FAIL. Raw CAN was 59864 and 59776/60000; System Core had 55 and 54 windows and remains PARTIAL. The second exact runner JSON is persisted as architecture/verification/vclp-perf003-mdf002-run02.json; MDF-001 was not rerun.",
     "qualification_limits": "MDF-002 Q4 attempted twice and failed target; MDF-001 not rerun; CMake/CTest, ARMv7/AArch64 compilers and perf unavailable. Current target atomics, cache/PMU and physical timing open. No WP closure or physical qualification."
+  },
+  "core001_latest": {
+    "tested_source_revision": "da843591ffb57bc995b44f5e4a434958199ed13e",
+    "status": "FOCUSED_AUTHORED_HOST_PASS / WP1.13_HOST_PARTIAL",
+    "evidence": "architecture/verification/vclp-core-001-provider-increment-linux.json",
+    "provider_register": "architecture/verification/system-core-provider-register-v1.json",
+    "summary": "Added a bounded versioned native owner snapshot with owner/deployment/publication identities, scheduler counters by logical core, actual accepted CAN RX counters/source timestamps and task/core bindings. Connected the shared System Core materializer to owner state, per-core misses, bus-scoped RX and actual parent NativeSession state/session UUID/finalized User bytes/free space. Independent MDF readback verified 11 valid local channels and preserved invalidity for unsupported providers. 76 channel UUIDs and 19 event identities are unchanged.",
+    "qualification_limits": "Independent monotonic 1 Hz acquisition and owner logical-clock mapping not implemented. Split-owner aggregation, remaining Logging fields, most event producers, empty-user-selection mandatory recording, physical providers and full WP1.13/Q3 acceptance remain open."
   },
   "perf002_latest": {
     "tested_source_revision": "81991f32b599d86e164dddd798c43a3f5b2ad8af",

@@ -1,0 +1,109 @@
+{
+  "environment": {
+    "asammdf": "8.8.35",
+    "compiler": "GCC 14.2.0",
+    "mdfreader": "4.8.1",
+    "native_profile_writer": "/tmp/vclp-native-dp-b (existing pinned binary)",
+    "native_raw_can_writer": "/tmp/vclp-native-dp-can (existing pinned binary)",
+    "os": "Linux x86_64 managed host",
+    "python_environment": "/workspace/.vclp-poc-venv",
+    "test_tmpfs": "/dev/shm",
+    "workspace_overlay_available_at_start": "approximately 3.6 MiB; test build artifacts placed in /dev/shm"
+  },
+  "functional_readback": {
+    "System.Logging.Armed_quality": "invalid",
+    "System.Logging.PendingBytes_quality": "invalid",
+    "actual_authored_native_owner": true,
+    "can_rx_value_and_quality": {
+      "quality": 1,
+      "value": 3
+    },
+    "committed_bytes": "0 valid at sample taken before any User segment was finalized",
+    "free_space": "actual statvfs available-byte result; positive in test environment",
+    "raw_can_frames_accepted_and_read_back": 3,
+    "session_id": "compared independent MDF raw channel bytes with NativeSession.session_id.bytes",
+    "unbound_rt_node_state_quality": "invalid",
+    "unsupported_node_cpu_and_ram_quality": "invalid",
+    "valid_local_channels": [
+      "System.Node.0.State",
+      "System.Core.0.DeadlineMiss",
+      "System.Can.0.Rx",
+      "System.Can.1.Rx",
+      "System.Can.2.Rx",
+      "System.Can.3.Rx",
+      "System.Logging.State",
+      "System.Logging.SessionId",
+      "System.Logging.Dropped",
+      "System.Logging.Committed",
+      "System.Logging.FreeSpace"
+    ],
+    "valid_local_periodic_channels_in_test": 11
+  },
+  "implemented": [
+    "Bounded core-snapshot v1 command over the existing local owner control pipe; legacy core-counters remains unchanged.",
+    "Snapshot includes boot, deployment generation, distinct publication generation, owner node and source/monotonic timestamps, lifecycle/fault state, dispatch and autonomous owner counters, per-logical-core scheduler releases/misses, accepted CAN RX counters/source timestamps, and admitted task/core identities.",
+    "Shared sample_runtime_core now resolves actual local node lifecycle, task-bound logical-core deadline counters, and bus-owner-scoped native RX counters; missing providers remain invalid.",
+    "Native parent Core records actual SessionId RFC bytes, active LOG RECORDING state, finalized User segment bytes, Capture loss counter, and statvfs free space. Trigger, armed, pending-byte, retained-time, config-generation and unsupported physical providers remain invalid.",
+    "NativeSegments caches finalized User-segment bytes at commit, avoiding per-Core-sample stat of every committed segment."
+  ],
+  "limitations": [
+    "This is not full WP1.13 or target qualification. Only 11 of 76 periodic channels are valid in the local authored recording scenario; unsupported providers remain invalid.",
+    "Snapshot source providers are per native owner. A split-owner aggregation adapter is still required to combine Node 0, RT-A and RT-B into one session without conflating owners.",
+    "Autonomous NativeCore 1 Hz scheduling is still driven by owner logical time. Independent monotonic acquisition and a verified mapping between logical owner timestamps and acquisition time remain unimplemented.",
+    "System.Logging.Armed, Triggered, PendingBytes, OldestRetained and ConfigGeneration are unavailable or lack an authoritative integrated semantic source.",
+    "Physical CAN load/state/controller errors, physical CPU/RAM scopes, IPC queue counters, time-service quality, storage-health, power providers, and non-recording Core events remain open.",
+    "Empty-user-selection mandatory-only admission remains unverified.",
+    "No full Q3, CMake/CTest, physical board, ARM compiler/runtime, PMU or WCET evidence."
+  ],
+  "profile": "SystemCore V1; original periodic channel and event identities unchanged",
+  "provider_register": "architecture/verification/system-core-provider-register-v1.json",
+  "qualification": "FOCUSED_HOST_FUNCTIONAL_PASS; WP1.13_PARTIAL",
+  "resource_cost": {
+    "actual_recording_volume_bytes": "not retained by the focused test report",
+    "native_session_core_sample": "one versioned owner snapshot control request, existing recording stats request, one statvfs call; 1 Hz sample path",
+    "per_owner_dispatch": {
+      "atomic_operations": 0,
+      "plain_counter_increments": 1
+    },
+    "per_scheduler_release": {
+      "atomic_operations": 0,
+      "conditional_increment_on_deadline_miss": 1,
+      "plain_counter_increments": 1
+    },
+    "persistent_added_native_counter_memory_bytes": 72,
+    "segment_accounting": "one final-file stat after each successful segment commit; no repeated segment traversal on each Core sample",
+    "snapshot_work": "fixed four-bus/four-core arrays plus at most 12 admitted task/core pairs; no Store scan"
+  },
+  "schema": "vclp-core-001-native-provider-increment-v1",
+  "tested_revision": "da843591ffb57bc995b44f5e4a434958199ed13e",
+  "tests": [
+    {
+      "command": "VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can TMPDIR=/dev/shm PYTHONPATH=. /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_native_core_counters_report_owner_and_bus_activity tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_publication_status_stays_outside_system_core_sample_list tests.mdf.test_native_segments_cached_accounting",
+      "result": "PASS; 3 tests; actual authored runner and independent MDF readback in the owner/CAN/session test"
+    },
+    {
+      "command": "python3 ci/check_system_core_provider_register.py",
+      "result": "PASS; profile matches 76 channel UUIDs and 19 event kind/code/UUID identities"
+    },
+    {
+      "command": "python3 validate_plan.py",
+      "result": "PASS; plan structure, dependency DAG, AR and tranche refs"
+    },
+    {
+      "command": "python3 ci/check_policy.py",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python -m py_compile services/mdf/native_core.py services/mdf/native_session.py services/mdf/native_segments.py engineering/sysadmin/project_process.py engineering/network/project_host.py tests/engineering/test_local_project_device.py tests/mdf/test_native_segments_cached_accounting.py ci/check_system_core_provider_register.py",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "python3 ci/check_structured_calibration_spec.py",
+      "result": "PARTIAL: 11 numeric vectors and 31 traceability criteria pass; Rust layout probe not run because rustc is unavailable"
+    }
+  ]
+}

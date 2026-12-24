@@ -4470,3 +4470,58 @@ FAIL; MDF-001 was not rerun. No CMake/CTest, ARM cross-build, physical timing,
 or WCET qualification was performed. See the [PERF-003 resource ledger](vclp-perf-003-resource-ledger-linux.json),
 [target capability matrix](vclp-target-capability-matrix-v1.json), and
 [full second-run evidence](vclp-perf003-mdf002-run02.json).
+
+## VCLP-CORE-001 — Native owner diagnostics and Linux Core providers
+
+**FOCUSED AUTHORED HOST PASS — partial WP1.13.** Commit `5a453b77` adds a
+bounded `core-snapshot 1` response on the existing ProjectProcess control pipe;
+`da843591` carries the final generation/fault-state validation correction.
+The legacy `core-counters` reply is unchanged. The versioned snapshot reads
+actual owner boot, deployment generation, separate publication generation,
+logical node, current lifecycle/fault state, owner dispatch counters,
+autonomous ticks and skipped owner deadlines, per-logical-core scheduler
+release/miss counters, four accepted native RX counts with their last source
+timestamps, and the admitted task/core pairs. It is constant-size apart from
+the bounded maximum of twelve project task/core pairs and does not scan the
+Signal Store. Status metadata exposes the same validated snapshot separately
+from the mandatory System Core sample list.
+
+The shared `sample_runtime_core` path now uses actual node lifecycle,
+task-bound logical-core deadline counters, and bus-owner-scoped native RX
+counts. The RX counter increments after native ingress validation and before
+any DBC-match requirement on the ordinary ingress path; the test includes an
+unmatched frame. On the local authored owner, the connected NativeCore MDF
+readback verified 11 valid channels: Node 0 State, Core 0 deadline misses,
+four software-ingress RX counters, and parent-session Logging State, RFC-order
+SessionId, Dropped, Committed, and FreeSpace. CPU/RAM, unbound node/core data,
+and unsupported providers remained invalid. Logging Armed, Triggered,
+PendingBytes, OldestRetained and ConfigGeneration remain invalid because the
+current NativeSession boundary does not yet expose their approved semantics.
+
+The Linux parent NativeSession now supplies actual session UUID bytes, active
+recording state and `statvfs` available bytes to the existing NativeCore
+writer. `NativeSegments` caches finalized User-segment bytes at commit, so the
+1 Hz Core sample no longer stats every committed segment. `Committed` is
+distinct from accepted Capture; the test observes zero finalized User bytes
+before a segment commit. `PendingBytes` remains invalid rather than using
+reserved buffer size. Provider and event-kind ownership is recorded in the
+[System Core V1 provider register](system-core-provider-register-v1.json),
+whose checker confirms all 76 channel UUIDs and 19 event code/name/UUID tuples
+still match the frozen profile.
+
+The focused command ran three tests: the actual authored native owner/RX and
+independent System Core MDF readback regression, the Engineering status and
+diagnostics regression before/during/after publication subscription, and the
+NativeSegments cached-accounting test. All passed. The register check, plan,
+policy, changed-file Python compilation and diff check passed. The structured
+Calibration check passed its 11 numeric vectors and 31 traceability criteria;
+its Rust layout probe could not run because `rustc` is unavailable. Machine
+evidence: [CORE-001 provider increment](vclp-core-001-provider-increment-linux.json).
+
+This does not close WP1.13. Only the local-owner provider subset above has
+connected readback. Split-owner aggregation, independent real-monotonic 1 Hz
+acquisition with a verified mapping from owner logical source time, most
+Logging trigger/retention/config fields, the remaining physical/IPC/time/
+power/storage providers, most mandatory event producers and empty-User-table
+mandatory-only admission remain open. No target, physical, full-Q3 or
+mandatory-stream acceptance is claimed.
