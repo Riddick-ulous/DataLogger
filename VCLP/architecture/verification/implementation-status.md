@@ -4616,3 +4616,29 @@ physical CAN controller measurements. A short follow-up run passed the
 mandatory-only test; two existing connected-SIL test cases were skipped by
 their fixture conditions. Full 41-test run results remain from the preceding
 code commit, so the follow-up event increment is covered by its focused test.
+
+## INT-006 — native Logging Table and session-transfer increment
+
+Commit `7534b72b` connects versioned LoggingTable declarations to authored native
+periodic Profile B acquisition groups, persists the active configuration
+generation, and admits an empty User table as a mandatory-only root recording.
+Unsupported source-event, change, delta, conditional and burst modes are rejected
+before the session is activated. Native trigger rules and retention remain
+explicitly unavailable; Python remains the default recorder.
+
+Native root sessions now reserve their run number through the existing persistent
+`reserve_run` service. Existing active session transfer accepts NativeSession as
+the lease owner and exposes immutable committed segments and mandatory artifacts;
+Session Library verifies mandatory and child artifact hashes and child status.
+The focused run passed 21 tests (12 skipped) in 15.238 seconds with actual
+pinned native writer readback. A wider 51-test run had one transient observed
+failure in the existing monotonic System Core test (first RAM quality invalid);
+the isolated rerun passed, and the original suite failure is retained in the
+machine report. Plan, policy, provider-register, Python compilation and diff
+checks passed. Structured Calibration numeric and traceability checks passed;
+the Rust ABI probe is NOT RUN because `rustc` is unavailable.
+
+Machine evidence: `vclp-int-006a-session-linux.json`. INT-006 remains PARTIAL.
+Native change/delta/event acquisition, triggers, protected retention, full child
+manifest transfer coverage, recovery/fault tests, and Q3/REG-14/REG-20 remain
+open.

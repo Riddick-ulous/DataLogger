@@ -1,0 +1,69 @@
+{
+  "assignment": "VCLP-INT-006",
+  "increment": "INT-006A with session-transfer lifecycle work",
+  "tested_source_revision": "7534b72b",
+  "baseline": "9450b468ba5b07b9d8d89f1a8d7f3dc865c461e9",
+  "target": "Linux x86-64 authored Virtual ECU",
+  "qualification": "Q2 focused integration; INT-006 overall PARTIAL",
+  "environment": {
+    "python": "/workspace/.vclp-poc-venv/bin/python",
+    "native_profile_b_writer": "/tmp/vclp-native-dp-b",
+    "native_can_writer": "/tmp/vclp-native-dp-can",
+    "temporary_test_storage": "/dev/shm",
+    "workspace_free_storage_at_check": "approximately 1.7 MiB",
+    "rustc": "unavailable"
+  },
+  "implementation": {
+    "native_logging_table": "LoggingTable generation and Catalog selections admitted into authored native Profile B groups, grouped by interval; empty table admits mandatory-only root session; unsupported source-event/change/delta/conditional/burst modes reject before activation",
+    "configuration_generation": "persisted in native capture plan and exposed as System.Logging.ConfigGeneration when active",
+    "session_identity": "native root sessions reserve persistent run_counter through existing services.session.run_identity.reserve_run; child groups are parent-bound",
+    "session_transfer": "NativeSession reader leases expose immutable committed segments and mandatory artifacts during recording; Range-Read uses existing transfer protocol; manifest child-artifact hash verification and transfer handling added",
+    "default_recorder": "Python",
+    "native_trigger_retention": "not integrated; explicit admission rejection remains"
+  },
+  "executed": [
+    {
+      "command": "PYTHONPATH=.:tests/engineering:tests/logging TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_mandatory_only_recording_then_user_recording tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_logging_table_periodic_admission_and_generation tests.engineering.test_session_library tests.engineering.test_session_network tests.logging.test_plan tests.logging.test_retention",
+      "result": "PASS: 21 tests, 12 skipped, 15.238 seconds",
+      "evidence": "actual authored project; mandatory-only System Core/CAL-D/lifecycle/Raw CAN recording and native MDF readback; subsequent User recording; Logging Table periodic Profile B MDF and ConfigGeneration readback; active immutable artifact download and closed session discovery"
+    },
+    {
+      "command": "PYTHONPATH=.:tests/engineering:tests/logging TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device tests.engineering.test_multitask_authored_project tests.engineering.test_session_library tests.engineering.test_session_network tests.logging.test_plan tests.logging.test_retention tests.measurement.test_acquisition tests.mdf.test_native_segments_cached_accounting",
+      "result": "PARTIAL: 51 tests, 12 skipped, 196.258 seconds; one failure",
+      "failure": "test_autonomous_core_acquisition_uses_monotonic_deadlines observed first System.Node.0.RamUsed.Quality=0 instead of expected 1; isolated rerun passed (1 test, 10.113 seconds). The suite failure is retained, not retried away.",
+      "evidence": "remaining tests completed without additional reported failures"
+    },
+    {
+      "command": "PYTHONPATH=.:tests/engineering:tests/logging TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_mandatory_only_recording_then_user_recording",
+      "result": "PASS: 1 test, 8.027 seconds",
+      "evidence": "actual native root run counters 1 then 2, empty User selection, actual mandatory MDF and subsequent normal User MDF"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python validate_plan.py",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_policy.py",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_system_core_provider_register.py",
+      "result": "PASS: 76 channel UUIDs and 19 event UUIDs"
+    },
+    {
+      "command": "python -m py_compile changed Python files; git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_structured_calibration_spec.py",
+      "result": "PARTIAL: 11 numeric vectors and 31 traceability criteria passed; Rust ABI-layout probe NOT_RUN because rustc is unavailable"
+    }
+  ],
+  "remaining": [
+    "Native acquisition currently supports periodic latest only; source-event, change, delta, conditional and burst are explicitly rejected before activation.",
+    "Native trigger rules and protected pre/post-trigger retention are not connected; no native retention or trigger acceptance is claimed.",
+    "No complete child-group manifest/active-transfer integration regression was executed.",
+    "INT-006C resume/recovery and INT-006D writer/storage fault qualification remain open.",
+    "Q3, REG-14/REG-20 formal acceptance and physical qualification were not run."
+  ]
+}
