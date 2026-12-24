@@ -421,6 +421,11 @@ class LocalProjectDeviceTest(unittest.TestCase):
                                   samples['System.Can.0.Rx'].quality), (3, 1))
                 self.assertIn(samples['System.Can.0.Rx'].source_ns, (snapshot['can_rx_last_ns'][0],))
                 self.assertEqual(samples['System.Node.0.CpuBusy'].quality, 0)
+                self.assertEqual(samples['System.Node.0.State'].value, 3)
+                valid_names = {name for name, sample in samples.items() if sample.quality & 1}
+                self.assertEqual(valid_names, {
+                    'System.Node.0.State', 'System.Core.0.DeadlineMiss',
+                    *(f'System.Can.{bus}.Rx' for bus in range(4))})
                 with self.assertRaisesRegex(RuntimeError, 'changed owner'):
                     sample_runtime_core(process.sample_time, process,
                                         expected_owner=(process.boot, 1))

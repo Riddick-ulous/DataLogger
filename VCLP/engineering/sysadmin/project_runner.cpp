@@ -383,7 +383,7 @@ public:
         for (const auto stamp : rx_last_ns) owner_time = std::max(owner_time, stamp);
         std::string result = "core-snapshot 1 " + std::to_string(node) + " " +
             std::to_string(started ? 1 : 0) + " " + std::to_string(autonomous.running ? 1 : 0) + " " +
-            std::to_string(autonomous.faulted || calibration_fault ? 1 : 0) + " ";
+            std::to_string(autonomous.faulted || calibration_fault || last_failed_status ? 1 : 0) + " ";
         static constexpr char digits[] = "0123456789abcdef";
         for (const auto byte : primary.source.boot) {
             result.push_back(digits[byte >> 4]);
