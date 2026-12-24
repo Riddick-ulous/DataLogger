@@ -4,7 +4,7 @@ import json
 import os
 from struct import pack
 import subprocess
-from time import monotonic, sleep
+from time import monotonic, monotonic_ns, sleep
 from uuid import UUID, uuid4, uuid5
 
 from core.diagnostics.events import CoreEvent, RECORD
@@ -23,8 +23,10 @@ def raw_can_failed(result):
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None, parent_session_id=None, parent_event_start_index=0):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None, parent_session_id=None, parent_event_start_index=0, provider_observations=None, linux_metrics=None):
         self.bank = bank
+        self.provider_observations = provider_observations
+        self.linux_metrics = linux_metrics
         self.group = group
         self.authored_task = authored_task
         self.parent_session_id = str(parent_session_id) if parent_session_id else None
@@ -70,6 +72,9 @@ class NativeSession:
         self.core = NativeCore(path, binary, self.session_id) if group == 0 else None
         self.core_result = None
         self.start_ns = now
+        self.core_clock_origin_monotonic_ns = monotonic_ns()
+        self.core_next_acquisition_monotonic_ns = 0
+        self.core_missed_intervals = 0
         self.period_ns = interval if periodic else 0
         self.next_sample_ns = now + phase_ns
         self.missed_samples = 0
@@ -504,21 +509,53 @@ class NativeSession:
             raise RuntimeError("native periodic sampling failed")
 
     def sample_core(self, now):
+        owner_snapshot = None
+        timestamp_offset = 0
+        if getattr(self.bank, "autonomous_mode", False):
+            actual_ns = monotonic_ns()
+            if self.core_next_acquisition_monotonic_ns and actual_ns < self.core_next_acquisition_monotonic_ns:
+                return
+            if self.core_next_acquisition_monotonic_ns:
+                missed = (actual_ns - self.core_next_acquisition_monotonic_ns) // 1_000_000_000
+                self.core_missed_intervals += missed
+                self.core_next_acquisition_monotonic_ns += (missed + 1) * 1_000_000_000
+            else:
+                self.core_next_acquisition_monotonic_ns = actual_ns + 1_000_000_000
+            now = self.start_ns + actual_ns - self.core_clock_origin_monotonic_ns
+            # NativeCore obtains the owner snapshot after reading Linux
+            # metrics, then maps both into this recording clock at one anchor.
+            owner_snapshot = None
+            timestamp_offset = None
         if not (self.user_acquisition_fence is not None and self.raw_acquisition_fence is not None) and \
                 self.core and now >= self.core.next_ns:
-            stats = self.stats()
-            stats["committed_bytes"] = self.segments.committed_bytes
-            stats["session_id_bytes"] = self.session_id.bytes
-            stats["state_code"] = 2 if self.status.get("status") == "OPEN" else None
-            try:
-                volume = os.statvfs(self.path)
-            except OSError:
-                pass
-            else:
-                stats["free_space_bytes"] = volume.f_bavail * volume.f_frsize
-            self.core.sample(now, self.bank, stats,
+            stats = self.core_provider_stats()
+            extra = (self.provider_observations if self.provider_observations is not None and
+                     getattr(self.bank, "autonomous_mode", False) else
+                     self.provider_observations() if self.provider_observations is not None else None)
+            self.core.sample(now, self.bank, stats, extra=extra,
                              expected_owner=(self.owner_identity if
-                                             self.authored_task is not None or self.authored_group else None))
+                                             self.authored_task is not None or self.authored_group else None),
+                             linux_metrics=self.linux_metrics, owner_snapshot=owner_snapshot,
+                             timestamp_offset=timestamp_offset)
+
+    def core_provider_stats(self):
+        """Return cached session facts plus one bounded transport status read."""
+        values = self.stats()
+        committed = self.segments.committed_bytes
+        if self.core is not None:
+            committed += self.core.committed_bytes
+        if self.can is not None:
+            committed += self.can.committed_bytes
+        result = {"lost": values["lost"], "committed_bytes": committed,
+                  "session_id_bytes": self.session_id.bytes,
+                  "state_code": 2 if self.status.get("status") == "OPEN" else None}
+        try:
+            volume = os.statvfs(self.path)
+        except OSError:
+            return result
+        result["free_space_bytes"] = volume.f_bavail * volume.f_frsize
+        result["storage_state_code"] = 3 if result["free_space_bytes"] == 0 else 1
+        return result
 
     def close(self, *, now_ns, invalidated=False):
         try:

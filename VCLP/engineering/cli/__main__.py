@@ -29,7 +29,7 @@ from services.logging.plan import (
 from services.logging.rules import compile_rules
 from services.capture.raw import RawFrame
 from services.mdf.committed import InputOrigin, Observation
-from services.mdf.native_core import sample_runtime_core
+from services.mdf.native_core import LinuxNodeMetrics, sample_runtime_core
 from services.mdf.native_session import NativeSession
 from services.mdf.native_segments import persist
 from services.mdf.segment_writer import SegmentWriter, Window
@@ -50,6 +50,7 @@ class HostClient:
         self.selected_stimulation = None
         self.sil_transport = None
         self.sil_tx_counts = [0] * 4
+        self.linux_core_metrics = LinuxNodeMetrics()
         self.sil_event_sequence = 0
         self.tick = 0
         self.tick_step_ns = tick_step_ns
@@ -307,7 +308,9 @@ class HostClient:
                                                                          if group and self.native_recording else None),
                                                       parent_event_start_index=(
                                                           self.native_recording.calibration_event_count
-                                                          if group and self.native_recording else 0))
+                                                          if group and self.native_recording else 0),
+                                                      provider_observations=self.core_provider_observations,
+                                                      linux_metrics=self.linux_core_metrics)
             except BaseException:
                 self.acquisition.close(token)
                 raise
@@ -520,21 +523,49 @@ class HostClient:
         self.writer.submit(Window(events=((self.tick, record),), end_ns=self.tick))
 
     def core_diagnostics(self):
+        return sample_runtime_core(self.tick, self.bank,
+                                   self._core_recorder_stats(),
+                                   extra=self.core_provider_observations(self.tick),
+                                   linux_metrics=self.linux_core_metrics)
+
+    def _core_recorder_stats(self):
+        if self.native_recording is not None:
+            return self.native_recording.core_provider_stats()
+        if self.writer:
+            stats = {'lost': self.writer.dropped_observations + self.writer.dropped_raw,
+                     'committed_bytes': self.writer.bytes_committed,
+                     'session_id_bytes': self.writer.session_id.bytes,
+                     'state_code': 5 if self.writer.failure else 2}
+            retention = self.writer.retention
+            if retention is not None:
+                stats['armed'] = self.writer.failure is None and not self.writer.closed
+                stats['triggered'] = any(not event.get('released', False)
+                                         for event in retention.status['events'].values())
+            try:
+                volume = os.statvfs(self.writer.root)
+            except OSError:
+                pass
+            else:
+                stats['free_space_bytes'] = volume.f_bavail * volume.f_frsize
+                stats['storage_state_code'] = 3 if stats['free_space_bytes'] == 0 else 1
+            return stats
+        return None
+
+    def core_provider_observations(self, source_ns=None):
+        stamp = self.tick if source_ns is None else source_ns
         providers = {}
+        if getattr(self.bank, 'autonomous_mode', False):
+            providers['System.Time.0.State'] = (0, stamp)
         if self.sil_transport is not None:
             for bus in self.sil_transport.diagnostics()[:len(self.sil_tx_counts)]:
                 index, outcomes = bus['bus'], bus['outcomes']
-                providers[f'System.Can.{index}.State'] = (3 if bus['off'] else 1, self.tick)
-                providers[f'System.Can.{index}.Tx'] = (self.sil_tx_counts[index], self.tick)
+                providers[f'System.Can.{index}.State'] = (3 if bus['off'] else 1, stamp)
+                providers[f'System.Can.{index}.Tx'] = (self.sil_tx_counts[index], stamp)
                 providers[f'System.Can.{index}.Errors'] = (
-                    outcomes.get('RX_CORRUPTED', 0) + outcomes.get('BUS_OFF_ENTER', 0), self.tick)
+                    outcomes.get('RX_CORRUPTED', 0) + outcomes.get('BUS_OFF_ENTER', 0), stamp)
                 providers[f'System.Can.{index}.Drops'] = (
-                    outcomes.get('DROPPED', 0) + outcomes.get('RX_LOST', 0), self.tick)
-        stats = None
-        if self.writer:
-            stats = {'lost': self.writer.dropped_observations + self.writer.dropped_raw,
-                     'committed_bytes': self.writer.bytes_committed}
-        return sample_runtime_core(self.tick, self.bank, stats, extra=providers)
+                    outcomes.get('DROPPED', 0) + outcomes.get('RX_LOST', 0), stamp)
+        return providers
 
     def _advance_logging(self):
         if self.logging_capture is None:

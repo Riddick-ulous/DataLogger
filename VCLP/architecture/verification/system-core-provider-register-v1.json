@@ -377,17 +377,17 @@
       "uuid": "26083f96-317e-5df1-b8f5-5a18456fec31"
     },
     {
-      "authoritative_source": "No admitted OS/RT node health provider with approved node scope",
+      "authoritative_source": "Linux aggregate /proc/stat counters; valid only after two one-second-spaced snapshots",
       "availability": {
-        "local_authored_sil": "UNAVAILABLE",
+        "local_authored_sil": "AVAILABLE_LINUX_NODE_0_ONLY_AFTER_BASELINE",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "SOURCE_ADAPTER_REQUIRED"
       },
       "capability": "3 nodes, scheduler/OS counters",
-      "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
+      "clock_domain": "Linux CLOCK_MONOTONIC mapped through the native owner snapshot into the recording clock",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "MISSING_INTEGRATION",
+      "implementation_status": "IMPLEMENTED_LOCAL_LINUX_OWNER_PROVIDER",
       "logical_identity": "Node 0",
       "name": "System.Node.0.CpuBusy",
       "observation_semantics": "Node health, total busy core-time / available core-time over last second",
@@ -410,7 +410,7 @@
     {
       "authoritative_source": "No admitted OS/RT node health provider with approved node scope",
       "availability": {
-        "local_authored_sil": "UNAVAILABLE",
+        "local_authored_sil": "UNAVAILABLE; local Linux metrics are not duplicated onto RT nodes",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "SOURCE_ADAPTER_REQUIRED"
@@ -418,7 +418,7 @@
       "capability": "3 nodes, scheduler/OS counters",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "MISSING_INTEGRATION",
+      "implementation_status": "MISSING_CORRESPONDING_NODE_OS_ADAPTER",
       "logical_identity": "Node 1",
       "name": "System.Node.1.CpuBusy",
       "observation_semantics": "Node health, total busy core-time / available core-time over last second",
@@ -441,7 +441,7 @@
     {
       "authoritative_source": "No admitted OS/RT node health provider with approved node scope",
       "availability": {
-        "local_authored_sil": "UNAVAILABLE",
+        "local_authored_sil": "UNAVAILABLE; local Linux metrics are not duplicated onto RT nodes",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "SOURCE_ADAPTER_REQUIRED"
@@ -449,7 +449,7 @@
       "capability": "3 nodes, scheduler/OS counters",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "MISSING_INTEGRATION",
+      "implementation_status": "MISSING_CORRESPONDING_NODE_OS_ADAPTER",
       "logical_identity": "Node 2",
       "name": "System.Node.2.CpuBusy",
       "observation_semantics": "Node health, total busy core-time / available core-time over last second",
@@ -470,17 +470,17 @@
       "uuid": "edc5cd80-c481-5a7c-9d59-a37f634d0cb1"
     },
     {
-      "authoritative_source": "No admitted OS/RT node health provider with approved node scope",
+      "authoritative_source": "Linux /proc/meminfo MemTotal minus MemAvailable",
       "availability": {
-        "local_authored_sil": "UNAVAILABLE",
+        "local_authored_sil": "AVAILABLE_LINUX_NODE_0_ONLY",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "SOURCE_ADAPTER_REQUIRED"
       },
       "capability": "3 nodes, memory inventory",
-      "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
+      "clock_domain": "Linux CLOCK_MONOTONIC mapped through the native owner snapshot into the recording clock",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "MISSING_INTEGRATION",
+      "implementation_status": "IMPLEMENTED_LOCAL_LINUX_OWNER_PROVIDER",
       "logical_identity": "Node 0",
       "name": "System.Node.0.RamUsed",
       "observation_semantics": "Node health, physical used bytes in admitted memory region at observation",
@@ -503,7 +503,7 @@
     {
       "authoritative_source": "No admitted OS/RT node health provider with approved node scope",
       "availability": {
-        "local_authored_sil": "UNAVAILABLE",
+        "local_authored_sil": "UNAVAILABLE; local Linux metrics are not duplicated onto RT nodes",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "SOURCE_ADAPTER_REQUIRED"
@@ -511,7 +511,7 @@
       "capability": "3 nodes, memory inventory",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "MISSING_INTEGRATION",
+      "implementation_status": "MISSING_CORRESPONDING_NODE_OS_ADAPTER",
       "logical_identity": "Node 1",
       "name": "System.Node.1.RamUsed",
       "observation_semantics": "Node health, physical used bytes in admitted memory region at observation",
@@ -534,7 +534,7 @@
     {
       "authoritative_source": "No admitted OS/RT node health provider with approved node scope",
       "availability": {
-        "local_authored_sil": "UNAVAILABLE",
+        "local_authored_sil": "UNAVAILABLE; local Linux metrics are not duplicated onto RT nodes",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "SOURCE_ADAPTER_REQUIRED"
@@ -542,7 +542,7 @@
       "capability": "3 nodes, memory inventory",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "MISSING_INTEGRATION",
+      "implementation_status": "MISSING_CORRESPONDING_NODE_OS_ADAPTER",
       "logical_identity": "Node 2",
       "name": "System.Node.2.RamUsed",
       "observation_semantics": "Node health, physical used bytes in admitted memory region at observation",
@@ -1431,9 +1431,9 @@
       "uuid": "9a7bf8dd-315a-5d88-b95d-9e3cf77d61a2"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1441,7 +1441,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 0",
       "name": "System.Can.0.Tx",
       "observation_semantics": "CAN driver, confirmed TX frames since boot",
@@ -1462,9 +1462,9 @@
       "uuid": "a9f0d03c-464c-5d9d-b000-20a82ae4d68e"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1472,7 +1472,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 1",
       "name": "System.Can.1.Tx",
       "observation_semantics": "CAN driver, confirmed TX frames since boot",
@@ -1493,9 +1493,9 @@
       "uuid": "3f78a310-3dbd-503d-9119-33816c4ca230"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1503,7 +1503,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 2",
       "name": "System.Can.2.Tx",
       "observation_semantics": "CAN driver, confirmed TX frames since boot",
@@ -1524,9 +1524,9 @@
       "uuid": "78837526-9ea2-5b81-960b-bf6ecba09563"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1534,7 +1534,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 3",
       "name": "System.Can.3.Tx",
       "observation_semantics": "CAN driver, confirmed TX frames since boot",
@@ -1555,9 +1555,9 @@
       "uuid": "5c6166cc-a9c4-5ebc-94a9-5a013661e2b5"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1565,7 +1565,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 0",
       "name": "System.Can.0.Errors",
       "observation_semantics": "CAN driver, controller error indications since boot",
@@ -1586,9 +1586,9 @@
       "uuid": "02711a16-cd00-5af5-bef5-beb2fcc3cbe2"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1596,7 +1596,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 1",
       "name": "System.Can.1.Errors",
       "observation_semantics": "CAN driver, controller error indications since boot",
@@ -1617,9 +1617,9 @@
       "uuid": "85c027c4-da94-5c07-810c-0c9e60a6e4f0"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1627,7 +1627,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 2",
       "name": "System.Can.2.Errors",
       "observation_semantics": "CAN driver, controller error indications since boot",
@@ -1648,9 +1648,9 @@
       "uuid": "05fbbdfc-c29c-5f6d-8478-ed79add56750"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1658,7 +1658,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 3",
       "name": "System.Can.3.Errors",
       "observation_semantics": "CAN driver, controller error indications since boot",
@@ -1679,9 +1679,9 @@
       "uuid": "5d6c3b50-3eb0-58da-a507-932825755876"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1689,7 +1689,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 0",
       "name": "System.Can.0.Drops",
       "observation_semantics": "CAN driver, explicitly counted rejected or lost frames since boot; mark GAP if exact count unknown",
@@ -1710,9 +1710,9 @@
       "uuid": "539b6333-ba9e-589e-8655-f3d821e7ce56"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1720,7 +1720,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 1",
       "name": "System.Can.1.Drops",
       "observation_semantics": "CAN driver, explicitly counted rejected or lost frames since boot; mark GAP if exact count unknown",
@@ -1741,9 +1741,9 @@
       "uuid": "48ee75e3-621d-53fb-a059-6a3c5178a5f7"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1751,7 +1751,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 2",
       "name": "System.Can.2.Drops",
       "observation_semantics": "CAN driver, explicitly counted rejected or lost frames since boot; mark GAP if exact count unknown",
@@ -1772,9 +1772,9 @@
       "uuid": "8d1ef027-3eba-5715-a399-e13d92c7c7e5"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1782,7 +1782,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 3",
       "name": "System.Can.3.Drops",
       "observation_semantics": "CAN driver, explicitly counted rejected or lost frames since boot; mark GAP if exact count unknown",
@@ -1803,9 +1803,9 @@
       "uuid": "381d4034-388b-5284-8a53-24f9656b1037"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1813,7 +1813,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 0",
       "name": "System.Can.0.State",
       "observation_semantics": "CAN driver, ISO controller state",
@@ -1835,9 +1835,9 @@
       "uuid": "49073618-11b6-51d6-8f94-27bc12d2a358"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1845,7 +1845,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 1",
       "name": "System.Can.1.State",
       "observation_semantics": "CAN driver, ISO controller state",
@@ -1867,9 +1867,9 @@
       "uuid": "e737c21b-cac2-50d9-b8bf-e9ca2a1964d6"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1877,7 +1877,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 2",
       "name": "System.Can.2.State",
       "observation_semantics": "CAN driver, ISO controller state",
@@ -1899,9 +1899,9 @@
       "uuid": "397d0c52-1dde-5ffd-badd-771b4e655a5b"
     },
     {
-      "authoritative_source": "Existing SIL CAN transport diagnostics, only when that virtual bus transport is attached; these are simulated outcomes, not physical controller measurements",
+      "authoritative_source": "Existing HostClient Virtual CAN diagnostics and accepted TX counter; simulation only",
       "availability": {
-        "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+        "local_authored_sil": "AVAILABLE_WHEN_VIRTUAL_CAN_TRANSPORT_CONFIGURED; SIMULATED",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT"
@@ -1909,7 +1909,7 @@
       "capability": "4 buses",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "EXISTING_SIMULATED_SOURCE_REQUIRES_SHARED_RESOLUTION",
+      "implementation_status": "IMPLEMENTED_EXISTING_VIRTUAL_CAN_PROVIDER_SHARED_PATH",
       "logical_identity": "CAN bus 3",
       "name": "System.Can.3.State",
       "observation_semantics": "CAN driver, ISO controller state",
@@ -1931,9 +1931,9 @@
       "uuid": "fa5dccde-9556-523e-8e46-598e0a5528f4"
     },
     {
-      "authoritative_source": "No qualified synchronization/uncertainty provider; Host monotonic clock is not a substitute for target time quality",
+      "authoritative_source": "Autonomous Linux owner uses local monotonic clock without a synchronization service; UNSYNC is explicit",
       "availability": {
-        "local_authored_sil": "UNAVAILABLE",
+        "local_authored_sil": "AVAILABLE_AUTONOMOUS_LOCAL_OWNER_ONLY",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "SOURCE_ADAPTER_REQUIRED"
@@ -1941,7 +1941,7 @@
       "capability": "3 nodes, local clock",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "MISSING_TIME_SERVICE_INTEGRATION",
+      "implementation_status": "IMPLEMENTED_LOCAL_AUTONOMOUS_CLOCK_STATE",
       "logical_identity": "logical node in name",
       "name": "System.Time.0.State",
       "observation_semantics": "Time service, local sync/holdover state",
@@ -2282,9 +2282,9 @@
       "uuid": "bccb711b-3cc1-5a58-9f0d-448beb0f67d8"
     },
     {
-      "authoritative_source": "Trigger/retention state is not exposed as one authoritative NativeSession provider snapshot",
+      "authoritative_source": "Active Python SegmentWriter retention admission; unavailable for NativeSession trigger mode",
       "availability": {
-        "local_authored_sil": "UNAVAILABLE",
+        "local_authored_sil": "AVAILABLE_WITH_ACTIVE_PYTHON_RETENTION_PROFILE",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "UNAVAILABLE"
@@ -2292,7 +2292,7 @@
       "capability": "Linux logger",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "per recording session",
-      "implementation_status": "MISSING_INTEGRATION",
+      "implementation_status": "IMPLEMENTED_PYTHON_RETENTION_PROVIDER",
       "logical_identity": "Linux parent recording session",
       "name": "System.Logging.Armed",
       "observation_semantics": "Logger, trigger engine armed",
@@ -2313,9 +2313,9 @@
       "uuid": "280ad0c0-4498-59b1-bd73-e5c103d81ee6"
     },
     {
-      "authoritative_source": "Trigger/retention state is not exposed as one authoritative NativeSession provider snapshot",
+      "authoritative_source": "Active Python retention event protected-window state; unavailable for NativeSession trigger mode",
       "availability": {
-        "local_authored_sil": "UNAVAILABLE",
+        "local_authored_sil": "AVAILABLE_WITH_ACTIVE_PYTHON_RETENTION_PROFILE",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "UNAVAILABLE"
@@ -2323,7 +2323,7 @@
       "capability": "Linux logger",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "per recording session",
-      "implementation_status": "MISSING_INTEGRATION",
+      "implementation_status": "IMPLEMENTED_PYTHON_RETENTION_PROVIDER",
       "logical_identity": "Linux parent recording session",
       "name": "System.Logging.Triggered",
       "observation_semantics": "Logger, active protected capture window",
@@ -2406,7 +2406,7 @@
       "uuid": "7cfe8090-8a90-5b70-8c1f-dcd8bd59ccfe"
     },
     {
-      "authoritative_source": "NativeSegments cached sum of finalized user segment bytes; does not include accepted Capture or unfinalized artifacts",
+      "authoritative_source": "Python SegmentWriter committed bytes or cached finalized NativeSession User, System Core and segmented Raw CAN bytes",
       "availability": {
         "local_authored_sil": "AVAILABLE_DURING_NATIVE_PARENT_RECORDING",
         "rk3506b": "UNVERIFIED: target evidence required",
@@ -2416,7 +2416,7 @@
       "capability": "Linux logger",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "per recording session",
-      "implementation_status": "IMPLEMENTED_FINALIZED_USER_SEGMENT_BYTES",
+      "implementation_status": "IMPLEMENTED_FINALIZED_SESSION_SEGMENT_BYTES",
       "logical_identity": "Linux parent recording session",
       "name": "System.Logging.Committed",
       "observation_semantics": "Logger, confirmed finalized segment bytes this session",
@@ -2530,9 +2530,9 @@
       "uuid": "dbe0092b-a590-5fbb-9cb1-b80c378aea93"
     },
     {
-      "authoritative_source": "No cached storage health state provider integrated into System Core",
+      "authoritative_source": "Active session statvfs: READY when available bytes are nonzero, FULL at zero; stat failure leaves invalid",
       "availability": {
-        "local_authored_sil": "UNAVAILABLE",
+        "local_authored_sil": "AVAILABLE_DURING_ACTIVE_RECORDING_WHEN_STATVFS_SUCCEEDS",
         "rk3506b": "UNVERIFIED: target evidence required",
         "rk3576": "UNVERIFIED: target evidence required",
         "split_owner_sil": "LINUX_PROVIDER_REQUIRED"
@@ -2540,7 +2540,7 @@
       "capability": "storage adapter",
       "clock_domain": "owner-local monotonic/logical domain; source timestamp preserved",
       "counter_reset_scope": "not applicable / provider contract pending",
-      "implementation_status": "MISSING_INTEGRATION",
+      "implementation_status": "IMPLEMENTED_ACTIVE_LOGGING_VOLUME_STATE",
       "logical_identity": "Linux recording volume on node 0",
       "name": "System.Storage.State",
       "observation_semantics": "Storage owner, state of logging volume",
@@ -2663,5 +2663,5 @@
     0
   ],
   "schema": "vclp-system-core-provider-register-v1",
-  "tested_source_revision": "da843591ffb57bc995b44f5e4a434958199ed13e"
+  "tested_source_revision": "pending"
 }

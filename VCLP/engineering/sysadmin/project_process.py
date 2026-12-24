@@ -224,7 +224,8 @@ class ProjectProcess:
                 len(releases) != 4 or len(misses) != 4 or len(can_rx) != 4 or len(can_rx_last_ns) != 4 or
                 min(dispatches, owner_ticks, owner_misses, failed_task, failed_status, *releases, *misses,
                     *can_rx, *can_rx_last_ns) < 0 or
-                any(core > 3 or task <= 0 for task, core in tasks) or len({task for task, _ in tasks}) != len(tasks)):
+                any(not 0 <= core <= 3 or task <= 0 for task, core in tasks) or
+                len({task for task, _ in tasks}) != len(tasks)):
             raise RuntimeError('native System Core snapshot failed validation')
         if boot != self.boot:
             raise RuntimeError('native System Core owner boot mismatch')
@@ -312,8 +313,12 @@ class ProjectProcess:
 
     def capture_core_for(self, task):
         if task == 9:
-            return int(self.configuration.get('primary_core', 0))
-        return next(core for _, candidate, core in self.application_slots.values() if candidate == task)
+            core = int(self.configuration.get('primary_core', 0))
+        else:
+            core = next(core for _, candidate, core in self.application_slots.values() if candidate == task)
+        if not 0 <= core <= 3:
+            raise ValueError('Native task core is outside the admitted logical-core range')
+        return core
 
     def task_period_ns(self, task):
         if task == 9:

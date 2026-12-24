@@ -60,9 +60,10 @@ class SegmentWriter:
         run_counter = reserve_run(root.parent) if session_context is not None else None
         root.mkdir(parents=True, exist_ok=False)
         self.root = root
+        self.session_id = uuid4()
         self.retention = Retention(retention_profile, session_context['started_ns']) if retention_profile else None
         if session_context is not None:
-            manifest = {'schema_version': 1, 'session_id': str(uuid4()), 'segments': [], 'context': session_context,
+            manifest = {'schema_version': 1, 'session_id': str(self.session_id), 'segments': [], 'context': session_context,
                         'run_counter': run_counter}
             if catalog is not None:
                 persist(root / f'catalog-{catalog.sha256}.json', catalog.export())

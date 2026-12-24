@@ -10,6 +10,7 @@ from shutil import copytree
 from signal import SIGKILL
 from struct import unpack
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import TestCase
 
 from mdfreader import Mdf
@@ -61,6 +62,16 @@ class AuthoredNodes(TestCase):
 
             first_a, first_b = start(1, 20 * MS), start(2, 20 * MS)
             pids = {1: [first_a], 2: [first_b]}
+            from simulation.transports.virtual_can import BusProfile, VirtualCan
+            from simulation.virtual_ecu.authored_diagnostics import AuthoredDiagnostics
+            can = VirtualCan(13, [BusProfile(500_000, 2_000_000, 8)] * 4, {})
+            provider_snapshot = AuthoredDiagnostics(runtimes, model, SimpleNamespace(bus=can)).snapshot()
+            for node, identity in ((1, first_a), (2, first_b)):
+                native = provider_snapshot['nodes'][node]['native_snapshot']
+                self.assertIsNotNone(native)
+                self.assertEqual((native['node'], native['boot'], native['generation']),
+                                 (node, identity[1], 1))
+                self.assertEqual({task for task, _ in native['tasks']}, set(runtimes[node].tasks))
             objects = {row['object_id']: row['name'] for row in json.loads(definition.catalog.export())['objects']}
             consumer = next(key for key, name in objects.items() if name == 'Relay.Consumer')
             routes = {identity: definition.catalog.handle(identity).index for identity in objects

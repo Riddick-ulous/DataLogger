@@ -29,13 +29,24 @@ class AuthoredDiagnostics:
                 nodes[node] = {'health': 'UNAVAILABLE'}
                 continue
             live = owner.process.poll() is None
+            native = None
+            if live and hasattr(owner, 'core_snapshot'):
+                try:
+                    candidate = owner.core_snapshot()
+                    if (candidate['node'] != node or candidate['boot'] != owner.boot or
+                            candidate['generation'] != owner.deployment_generation()):
+                        raise RuntimeError('participant diagnostic identity mismatch')
+                    native = candidate
+                except (OSError, RuntimeError, ValueError):
+                    native = None
             tasks = {}
             for task, core in owner.tasks.items():
                 row = self.commits.get((node, task))
                 verified = row is not None and row.boot.hex() == owner.boot and live
                 tasks[task] = {'core': core, 'last_published_release': row.release if verified else None,
                                'last_commit': row.commit if verified else None}
-            nodes[node] = {'health': 'RUNNING' if live else 'STOPPED', 'boot': owner.boot, 'tasks': tasks}
+            nodes[node] = {'health': 'RUNNING' if live else 'STOPPED', 'boot': owner.boot,
+                           'tasks': tasks, 'native_snapshot': native}
         recording = None
         if self.writer is not None:
             retained = self.writer.retention

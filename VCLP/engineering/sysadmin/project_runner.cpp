@@ -380,7 +380,6 @@ public:
         std::uint64_t monotonic = 0;
         if (!monotonic_ns(monotonic)) return "core-snapshot unavailable";
         auto owner_time = autonomous.running ? autonomous_time_at(monotonic) : time;
-        for (const auto stamp : rx_last_ns) owner_time = std::max(owner_time, stamp);
         std::string result = "core-snapshot 1 " + std::to_string(node) + " " +
             std::to_string(started ? 1 : 0) + " " + std::to_string(autonomous.running ? 1 : 0) + " " +
             std::to_string(autonomous.faulted || calibration_fault || last_failed_status ? 1 : 0) + " ";
@@ -400,14 +399,14 @@ public:
         for (const auto count : scheduler_miss_counts) result += " " + std::to_string(count);
         for (const auto count : rx_counts) result += " " + std::to_string(count);
         for (const auto stamp : rx_last_ns) result += " " + std::to_string(stamp);
-        std::size_t count = started ? 1 : 0;
+        std::size_t count = started && local(project_core) ? 1 : 0;
         for (const auto& app : applications) count += app ? 1 : 0;
         count += tasks.size();
         result += " " + std::to_string(count);
         const auto append_task = [&](const ScheduledApplication& app) {
             result += " " + std::to_string(app.source.task) + " " + std::to_string(app.source.core);
         };
-        if (started) append_task(primary);
+        if (started && local(project_core)) append_task(primary);
         for (const auto& app : applications) if (app) append_task(*app);
         for (const auto& task : tasks) append_task(*task);
         return result;

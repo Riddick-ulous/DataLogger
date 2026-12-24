@@ -336,16 +336,37 @@ class LocalProjectDeviceTest(unittest.TestCase):
                                  if row['name'] == 'App.Output')
                 handle = process.catalog.handle(output_id)
                 task, _ = process.capture_task_for((handle,))
+                from services.mdf.native_core import LinuxNodeMetrics
                 from services.mdf.native_session import NativeSession
+                from engineering.cli.__main__ import HostClient
+                from simulation.transports.virtual_can import BusProfile, VirtualCan
+                virtual_can = VirtualCan(31, [BusProfile(500_000, 2_000_000, 8)] * 4, {})
+                virtual_can.schedule_bus_state(0, 1, off=True)
+                tuple(virtual_can.advance(1))
+                provider_host = object.__new__(HostClient)
+                provider_host.bank = process
+                provider_host.tick = process.sample_time
+                provider_host.sil_transport = virtual_can
+                provider_host.sil_tx_counts = [0] * 4
+                provider_host.linux_core_metrics = LinuxNodeMetrics()
                 recording = NativeSession(capture, profile_writer, process, (handle,), dataset,
                                           process.boot, 0, process.sample_time, profile='A',
-                                          can_writer=can_writer, authored_task=task, block_count=4)
+                                          can_writer=can_writer, authored_task=task, block_count=4,
+                                          linux_metrics=LinuxNodeMetrics(),
+                                          provider_observations=provider_host.core_provider_observations)
                 native_rows = [process.sample(0, 801, bytes.fromhex('0204000000000000'))]
                 with self.assertRaisesRegex(RuntimeError, 'RX rejected'):
                     process.receive(0, 902, bytes(range(9)), 4, process.sample_time + 1)
                 process.receive(0, 901, b'', 0, process.sample_time + 1)
                 native_rows.append(process.sample(0, 900, b'\xab'))  # unmatched DBC ID still reaches raw capture
                 recording.sample_core(process.sample_time)
+                provider_host.native_recording = recording
+                provider_host.writer = None
+                provider_host.logging_capture = None
+                live_diagnostics = {item.name: item for item in provider_host.core_diagnostics()}
+                self.assertEqual(live_diagnostics['System.Logging.SessionId'].value,
+                                 recording.session_id.bytes)
+                self.assertEqual(live_diagnostics['System.Logging.State'].value, 2)
                 status = recording.close(now_ns=process.sample_time + 1)
                 self.assertEqual(status['status'], 'COMPLETE', status)
                 self.assertEqual(status['raw_can']['records'], 3)
@@ -374,6 +395,8 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     self.assertEqual(bytes(payloads[2])[:1], b'\xab')
                     self.assertEqual(core.get('System.Can.0.Rx', raw=True).samples.tolist(), [3])
                     self.assertEqual(core.get('System.Can.0.Rx.Quality', raw=True).samples.tolist(), [1])
+                    self.assertEqual(core.get('System.Can.0.Rx.SourceNs', raw=True).samples.tolist(),
+                                     [process.sample_time])
                     self.assertEqual(core.get('System.Node.0.State', raw=True).samples.tolist(), [3])
                     self.assertEqual(core.get('System.Node.0.State.Quality', raw=True).samples.tolist(), [1])
                     self.assertEqual(core.get('System.Core.0.DeadlineMiss.Quality', raw=True).samples.tolist(), [1])
@@ -389,6 +412,31 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     self.assertEqual(core.get('System.Logging.Armed.Quality', raw=True).samples.tolist(), [0])
                     self.assertGreater(int(core.get('System.Logging.FreeSpace', raw=True).samples[0]), 0)
                     self.assertEqual(core.get('System.Logging.FreeSpace.Quality', raw=True).samples.tolist(), [1])
+                    self.assertEqual(core.get('System.Node.0.RamUsed.Quality', raw=True).samples.tolist(), [1])
+                    self.assertGreater(int(core.get('System.Node.0.RamUsed', raw=True).samples[0]), 0)
+                    self.assertEqual(core.get('System.Storage.State.Quality', raw=True).samples.tolist(), [1])
+                    self.assertEqual(core.get('System.Can.0.State', raw=True).samples.tolist(), [3])
+                    self.assertEqual(core.get('System.Can.0.State.Quality', raw=True).samples.tolist(), [1])
+                    self.assertEqual(core.get('System.Can.0.Errors', raw=True).samples.tolist(), [1])
+                    self.assertEqual(core.get('System.Can.0.Errors.Quality', raw=True).samples.tolist(), [1])
+                    for bus in range(4):
+                        self.assertEqual(core.get(f'System.Can.{bus}.Tx.Quality', raw=True).samples.tolist(), [1])
+                        self.assertEqual(core.get(f'System.Can.{bus}.Errors.Quality', raw=True).samples.tolist(), [1])
+                        self.assertEqual(core.get(f'System.Can.{bus}.Drops.Quality', raw=True).samples.tolist(), [1])
+                        self.assertEqual(core.get(f'System.Can.{bus}.State.Quality', raw=True).samples.tolist(), [1])
+                    self.assertEqual(core.get('System.Can.0.Errors', raw=True).samples.tolist(), [1])
+                    self.assertEqual(core.get('System.Can.1.Errors', raw=True).samples.tolist(), [0])
+                    self.assertEqual(core.get('System.Can.0.Drops', raw=True).samples.tolist(), [0])
+                    from core.diagnostics.profiles import logging_plan
+                    valid_names = {channel['name'] for channel in
+                                   logging_plan([])['system_core']['periodic']
+                                   if int(core.get(channel['name'] + '.Quality', raw=True).samples[0]) & 1}
+                    self.assertEqual(len(valid_names), 29)
+                    self.assertIn('System.Node.0.RamUsed', valid_names)
+                    self.assertIn('System.Storage.State', valid_names)
+                    self.assertTrue(all(f'System.Can.{bus}.{field}' in valid_names
+                                        for bus in range(4)
+                                        for field in ('Rx', 'Tx', 'Errors', 'Drops', 'State')))
                 with MDF(capture / 'calibration-events.mf4') as calibration:
                     events = calibration.get('System.Event.RecordV1', raw=True).samples
                     self.assertEqual(len(events), 1)
@@ -414,6 +462,11 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 with patch.object(process, 'request', return_value=' '.join(raw_snapshot)):
                     with self.assertRaisesRegex(RuntimeError, 'publication generation mismatch'):
                         process.core_snapshot()
+                raw_snapshot = process.request('core-snapshot 1').split()
+                raw_snapshot[34] = '-1'
+                with patch.object(process, 'request', return_value=' '.join(raw_snapshot)):
+                    with self.assertRaisesRegex(RuntimeError, 'failed validation'):
+                        process.core_snapshot()
                 from services.mdf.native_core import sample_runtime_core
                 samples = {sample.name: sample for sample in sample_runtime_core(
                     snapshot['source_time_ns'], process, expected_owner=(process.boot, 0))}
@@ -429,6 +482,69 @@ class LocalProjectDeviceTest(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'changed owner'):
                     sample_runtime_core(process.sample_time, process,
                                         expected_owner=(process.boot, 1))
+
+    def test_autonomous_core_acquisition_uses_monotonic_deadlines(self):
+        from engineering.sysadmin.project_process import open_local_project
+        from services.mdf.native_core import LinuxNodeMetrics
+        from services.mdf.native_session import NativeSession
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'authored'
+            source.mkdir()
+            project = create(source)
+            spec = json.loads(project.read_text())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()), message='Intel',
+                        signal='Value', period_ns=20_000_000)
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            with open_local_project(bundle['manifest'], autonomous=True) as (process, dataset):
+                handle = process.catalog.handle(next(
+                    row['object_id'] for row in json.loads(process.catalog.export())['objects']
+                    if row['name'] == 'App.Output'))
+                task, _ = process.capture_task_for((handle,))
+                from engineering.cli.__main__ import HostClient
+                provider_host = object.__new__(HostClient)
+                provider_host.bank = process
+                provider_host.tick = process.sample_time
+                provider_host.sil_transport = None
+                provider_host.sil_tx_counts = [0] * 4
+                recording = NativeSession(
+                    root / 'autonomous-core', native_writer_path(
+                        'VCLP_NATIVE_PROFILE_B_WRITER', 'vclp-native-dp-b'),
+                    process, (handle,), dataset, process.boot, 0, process.sample_time,
+                    profile='A', authored_task=task, block_count=4,
+                    linux_metrics=LinuxNodeMetrics(),
+                    provider_observations=provider_host.core_provider_observations)
+                recording.sample_core(process.sample_time)
+                first_source = recording.core_clock_origin_monotonic_ns
+                sleep(1.05)
+                recording.sample_core(process.sample_time)
+                self.assertEqual(recording.core.samples, 2)
+                self.assertGreater(recording.core_next_acquisition_monotonic_ns,
+                                   first_source + 1_000_000_000)
+                sleep(2.1)
+                recording.sample_core(process.sample_time)
+                self.assertEqual(recording.core.samples, 3)
+                self.assertGreaterEqual(recording.core.missed_intervals, 1)
+                status = recording.close(now_ns=process.sample_time)
+                self.assertEqual(status['status'], 'COMPLETE', status)
+                self.assertGreaterEqual(status['system_core_missed_intervals'], 1)
+                from asammdf import MDF
+                with MDF(root / 'autonomous-core' / 'system-core.mf4') as core:
+                    capture_ns = list(map(int, core.get('CaptureNs', raw=True).samples))
+                    self.assertEqual(len(capture_ns), 3)
+                    self.assertGreaterEqual(capture_ns[1] - capture_ns[0], 1_000_000_000)
+                    self.assertGreaterEqual(capture_ns[2] - capture_ns[1], 2_000_000_000)
+                    self.assertEqual(core.get('System.Time.0.State', raw=True).samples.tolist(), [0, 0, 0])
+                    self.assertEqual(core.get('System.Time.0.State.Quality', raw=True).samples.tolist(), [1, 1, 1])
+                    self.assertEqual(core.get('System.Node.0.CpuBusy.Quality', raw=True).samples.tolist(), [0, 1, 1])
+                    self.assertEqual(core.get('System.Node.0.RamUsed.Quality', raw=True).samples.tolist(), [1, 1, 1])
+                    from core.diagnostics.profiles import logging_plan
+                    valid_names = {channel['name'] for channel in
+                                   logging_plan([])['system_core']['periodic']
+                                   if int(core.get(channel['name'] + '.Quality', raw=True).samples[-1]) & 1}
+                    self.assertEqual(len(valid_names), 15)
 
     def test_native_paced_run_delivers_commits_without_sample_responses(self):
         from engineering.sysadmin.project_process import open_local_project
@@ -495,7 +611,15 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     process.capture_start(task, fifo, selected, dataset.identity, 4)
                     observations = [process.frame(bytes.fromhex(value)) for value in (
                         '0204000000000000', '0208000000000000', '020c000000000000')]
-                    accepted, lost, high_water, pool_bytes = process.capture_status(task, stop=True)
+                    status = process.capture_status_details(task, stop=True)
+                    deadline = monotonic() + 3.5
+                    while not status['drained'] and monotonic() < deadline:
+                        sleep(0.001)
+                        status = process.capture_status_details(task)
+                    accepted, lost = status['accepted'], status['lost']
+                    high_water, pool_bytes = status['high_water'], status['pool_bytes']
+                    self.assertTrue(status['drained'], status)
+                    self.assertFalse(status['failed'], status)
                     raw = bytearray()
                     while True:
                         try:

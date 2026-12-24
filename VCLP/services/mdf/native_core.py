@@ -4,21 +4,93 @@ import json
 import os
 from struct import pack
 import subprocess
+from time import monotonic_ns
 
 from core.diagnostics.core_samples import core_samples
 from services.mdf.native_segments import persist
 
 
-def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None, expected_owner=None):
-    snapshot = None
+class LinuxNodeMetrics:
+    """Bounded observations for this Linux node only; never used for RT nodes."""
+
+    def __init__(self):
+        self.previous_cpu = None
+        self.previous_time_ns = 0
+        self.cached_cpu_ppm = None
+        self.cached_ram_used = None
+
+    @staticmethod
+    def _read_cpu():
+        with open("/proc/stat", encoding="ascii") as stream:
+            fields = stream.readline().split()
+        if not fields or fields[0] != "cpu" or len(fields) < 5:
+            raise OSError("Linux aggregate CPU counters unavailable")
+        values = tuple(map(int, fields[1:]))
+        return sum(values), values[3] + (values[4] if len(values) > 4 else 0)
+
+    @staticmethod
+    def _read_ram():
+        values = {}
+        with open("/proc/meminfo", encoding="ascii") as stream:
+            for line in stream:
+                key, _, remainder = line.partition(":")
+                if key in {"MemTotal", "MemAvailable"}:
+                    values[key] = int(remainder.split()[0]) * 1024
+        if set(values) != {"MemTotal", "MemAvailable"} or values["MemAvailable"] > values["MemTotal"]:
+            raise OSError("Linux memory inventory unavailable")
+        return values["MemTotal"] - values["MemAvailable"]
+
+    def observe(self):
+        timestamp = monotonic_ns()
+        if self.previous_time_ns and timestamp - self.previous_time_ns < 1_000_000_000:
+            result = {}
+            if self.cached_ram_used is not None:
+                result["System.Node.0.RamUsed"] = (self.cached_ram_used, self.previous_time_ns)
+            if self.cached_cpu_ppm is not None:
+                result["System.Node.0.CpuBusy"] = (self.cached_cpu_ppm, self.previous_time_ns)
+            return result
+        try:
+            cpu = self._read_cpu()
+            ram = self._read_ram()
+        except (OSError, ValueError, IndexError):
+            return {}
+        if self.previous_cpu is not None:
+            total = cpu[0] - self.previous_cpu[0]
+            idle = cpu[1] - self.previous_cpu[1]
+            if total > 0 and 0 <= idle <= total:
+                self.cached_cpu_ppm = (total - idle) * 1_000_000 // total
+        self.previous_cpu = cpu
+        self.previous_time_ns = timestamp
+        self.cached_ram_used = ram
+        result = {"System.Node.0.RamUsed": (ram, timestamp)}
+        if self.cached_cpu_ppm is not None:
+            result["System.Node.0.CpuBusy"] = (self.cached_cpu_ppm, timestamp)
+        return result
+
+
+def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None, expected_owner=None,
+                        linux_metrics=None, owner_snapshot=None, timestamp_offset=0):
+    providers = linux_metrics.observe() if linux_metrics is not None else {}
+    snapshot = owner_snapshot
     if hasattr(bank, "core_snapshot"):
-        snapshot = bank.core_snapshot()
+        if snapshot is None:
+            snapshot = bank.core_snapshot()
         if expected_owner is not None and (snapshot["boot"], snapshot["generation"]) != expected_owner:
             raise RuntimeError("native System Core provider changed owner during recording")
         if snapshot["version"] != 1 or len(snapshot["can_rx"]) != 4:
             raise RuntimeError("native System Core snapshot version or bus set is invalid")
-        provider_time = max(now, snapshot["source_time_ns"])
-        providers = {}
+        if timestamp_offset is None:
+            timestamp_offset = now - snapshot["source_time_ns"]
+        provider_time = snapshot["source_time_ns"] + timestamp_offset
+        monotonic_offset = provider_time - snapshot["monotonic_ns"]
+        for name in ("System.Node.0.CpuBusy", "System.Node.0.RamUsed"):
+            if name in providers:
+                value, source_ns = providers[name]
+                mapped_source = source_ns + monotonic_offset
+                if 0 <= mapped_source <= provider_time:
+                    providers[name] = (value, mapped_source)
+                else:
+                    providers.pop(name)
         state_name = f"System.Node.{snapshot['node']}.State"
         if snapshot["started"]:
             state = 9 if snapshot["faulted"] else (4 if snapshot["running"] else 3)
@@ -27,10 +99,10 @@ def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None, expected_
             owned_bus = snapshot["node"] == 0 or snapshot["node"] == 1 + bus // 2
             if not owned_bus:
                 continue
-            if count:
-                providers[f"System.Can.{bus}.Rx"] = (count, source_ns)
-            elif snapshot["started"]:
-                providers[f"System.Can.{bus}.Rx"] = (0, provider_time)
+            if snapshot["started"]:
+                # This is a cumulative software ingress counter. Its source
+                # time is the owner snapshot, not the last frame arrival.
+                providers[f"System.Can.{bus}.Rx"] = (count, provider_time)
         active_cores = {core for _, core in snapshot["tasks"]}
         for core in active_cores:
             providers[f"System.Core.{core}.DeadlineMiss"] = (snapshot["core_misses"][core], provider_time)
@@ -42,14 +114,14 @@ def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None, expected_
         rx = snapshot["can_rx"]
         if len(rx) != 4:
             raise RuntimeError("native CAN counter provider returned an invalid bus set")
-        providers = {f"System.Can.{bus}.Rx": (int(count), now) for bus, count in enumerate(rx)}
+        providers.update({f"System.Can.{bus}.Rx": (int(count), now) for bus, count in enumerate(rx)})
     else:
         # Compatibility path for the existing reference Virtual ECU owner.
         bank.send("20")
         tag, *rx = bank.reply().split()
         if tag != "core" or len(rx) != 4:
             raise RuntimeError("native CAN counter provider unavailable")
-        providers = {f"System.Can.{bus}.Rx": (int(count), now) for bus, count in enumerate(rx)}
+        providers.update({f"System.Can.{bus}.Rx": (int(count), now) for bus, count in enumerate(rx)})
     if recorder_stats is not None:
         providers["System.Logging.Dropped"] = (recorder_stats["lost"], now)
         providers["System.Logging.Committed"] = (recorder_stats["committed_bytes"], now)
@@ -59,8 +131,21 @@ def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None, expected_
             providers["System.Logging.State"] = (recorder_stats["state_code"], now)
         if recorder_stats.get("free_space_bytes") is not None:
             providers["System.Logging.FreeSpace"] = (recorder_stats["free_space_bytes"], now)
+        if recorder_stats.get("storage_state_code") is not None:
+            providers["System.Storage.State"] = (recorder_stats["storage_state_code"], now)
+        if recorder_stats.get("armed") is not None:
+            providers["System.Logging.Armed"] = (int(recorder_stats["armed"]), now)
+        if recorder_stats.get("triggered") is not None:
+            providers["System.Logging.Triggered"] = (int(recorder_stats["triggered"]), now)
+    if callable(extra) and snapshot is not None:
+        extra = extra(snapshot["source_time_ns"])
     if extra:
-        providers.update(extra)
+        providers.update({name: (value, source_ns + timestamp_offset)
+                          for name, (value, source_ns) in extra.items()})
+    if snapshot is None and linux_metrics is not None:
+        for name in ("System.Node.0.CpuBusy", "System.Node.0.RamUsed"):
+            if name in providers:
+                providers[name] = (providers[name][0], now)
     return core_samples(providers, now)
 
 
@@ -76,15 +161,20 @@ class NativeCore:
         self.samples = 0
         self.missed_intervals = 0
         self.lost = 0
+        self.committed_bytes = 0
 
-    def sample(self, now, bank, recorder_stats, *, expected_owner=None):
+    def sample(self, now, bank, recorder_stats, *, extra=None, expected_owner=None,
+               linux_metrics=None, owner_snapshot=None, timestamp_offset=0):
         if now < self.next_ns:
             return
         if self.next_ns:
             self.missed_intervals += (now - self.next_ns) // 1_000_000_000
         self.next_ns = (now // 1_000_000_000 + 1) * 1_000_000_000
-        samples = sample_runtime_core(now, bank, recorder_stats, expected_owner=expected_owner)
-        sample_ns = max(now, *(sample.source_ns for sample in samples))
+        samples = sample_runtime_core(now, bank, recorder_stats, extra=extra,
+                                      expected_owner=expected_owner, linux_metrics=linux_metrics,
+                                      owner_snapshot=owner_snapshot,
+                                      timestamp_offset=timestamp_offset)
+        sample_ns = now
         fields = ["f\t8\ttime", "u\t8\tCaptureNs"]
         payload = bytearray(pack("<dQ", sample_ns / 1e9, sample_ns))
         for sample in samples:
@@ -126,7 +216,9 @@ class NativeCore:
             name = "system-core.mf4" if index == 0 else f"system-core-{index:06d}.mf4"
             final = self.root / name
             ready.rename(final)
-            self.segments.append({"name": name, "sha256": hashlib.sha256(final.read_bytes()).hexdigest()})
+            data = final.read_bytes()
+            self.committed_bytes += len(data)
+            self.segments.append({"name": name, "sha256": hashlib.sha256(data).hexdigest()})
             # Preserve a crash-verifiable index before publishing any more segments.
             persist(self.root / "system-core-index.json",
                     json.dumps({"recording_session_id": str(self.session_id) if self.session_id else None,

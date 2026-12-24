@@ -15,7 +15,6 @@ from engineering.sysadmin.rx_profile import route_frame, route_key
 from engineering.sysadmin.streaming_profile import streaming_profile
 from services.calibration.working import WorkingCalibration
 from services.capture.raw import RawFrame
-from services.mdf.native_core import sample_runtime_core
 from services.logging.plan import LoggingTable
 from services.mdf.segment_writer import Window
 from services.measurement.native_publications import NativePublicationReceiver
@@ -144,11 +143,7 @@ class LocalProjectHost(HostClient):
             self.native_publication_fault = str(error)
 
     def core_diagnostics(self):
-        stats = None
-        if self.writer:
-            stats = {'lost': self.writer.dropped_observations + self.writer.dropped_raw,
-                     'committed_bytes': self.writer.bytes_committed}
-        return sample_runtime_core(self.tick, self.bank, stats)
+        return super().core_diagnostics()
 
     def status_metadata(self):
         publication = (self.process.publication_status() if self.native_publication_supported

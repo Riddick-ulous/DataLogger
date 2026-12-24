@@ -61,6 +61,10 @@ class NativeCanSession:
         rc = self.writer.poll()
         return self.publication_error is not None or rc is not None and rc != 0
 
+    @property
+    def committed_bytes(self):
+        return self.segments.committed_bytes if self.segments is not None else 0
+
     def fence(self):
         """Stop native Raw CAN admission without waiting for writer drain."""
         if self.fence_status is not None:
