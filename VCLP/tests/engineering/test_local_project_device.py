@@ -190,9 +190,10 @@ class LocalProjectDeviceTest(unittest.TestCase):
                                          'interval_ns': 40_000_000}]}
                 path = root / 'logging-table'
                 unsupported = {'schema': 1, 'generation': 18,
-                               'selections': [{'object_id': object_id, 'mode': 'change',
-                                               'interval_ns': 40_000_000}]}
-                with self.assertRaisesRegex(ValueError, 'periodic latest'):
+                               'selections': [{'object_id': object_id, 'mode': 'periodic',
+                                               'interval_ns': 40_000_000,
+                                               'condition': object_id}]}
+                with self.assertRaisesRegex(ValueError, 'conditional or burst|Boolean Catalog'):
                     host.start_recording(root / 'unsupported-table',
                                          {'backend': 'native', 'logging_table': unsupported})
                 self.assertIsNone(host.native_recording)

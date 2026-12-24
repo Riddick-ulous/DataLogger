@@ -7,6 +7,7 @@
 #include "services/capture/host_record_blocks.hpp"
 #include <memory>
 #include <bit>
+#include <cmath>
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
@@ -20,13 +21,28 @@ public:
     // Admission ceiling for one statically configured capture group. Runtime
     // storage is allocated once by start(), never resized on publication.
     static constexpr unsigned max_channels = 32768;
-    struct Binding { std::uint16_t slot; std::uint8_t type; std::uint32_t context; };
+    enum class SamplingMode : std::uint8_t { periodic = 0, source_event = 1, change = 2, delta = 3 };
+    struct Binding {
+        std::uint16_t slot;
+        std::uint8_t type;
+        std::uint32_t context;
+        SamplingMode mode = SamplingMode::periodic;
+        std::uint64_t interval_ns = 0;
+        std::uint64_t delta_bits = 0;
+        std::uint64_t hysteresis_bits = 0;
+    };
     struct SourceContext {
         std::uint32_t reference;
         runtime::SourceIdentity source;
         std::uint32_t generation;
     };
     enum class SampleResult { not_due, unavailable, accepted, lost };
+    struct Snapshot {
+        vclp_value_t value;
+        runtime::CommitIdentity id;
+        std::uint32_t revision;
+        bool valid;
+    };
 
     ~HostProfileB() { stop(); }
 
@@ -56,12 +72,22 @@ public:
             bindings_.assign(selection.begin(), selection.end());
             contexts_.assign(contexts.begin(), contexts.end());
             snapshots_.assign(selection.size(), Snapshot{});
+            emitted_.assign(selection.size(), Snapshot{});
+            event_mask_.assign(selection.size(), false);
+            event_latched_.assign(selection.size(), false);
+            event_seen_.assign(selection.size(), false);
+            event_last_ns_.assign(selection.size(), 0);
             selected_outputs_.assign(selection.size(), nullptr);
             slot_to_index_.assign(65536, -1);
             binding_context_indexes_.resize(selection.size());
             last_sampled_commit_by_context_.assign(contexts.size(), 0);
             pending_sampled_commit_by_context_.assign(contexts.size(), 0);
             for (std::size_t i = 0; i < selection.size(); ++i) {
+                if (selection[i].mode > SamplingMode::delta ||
+                    (selection[i].mode != SamplingMode::periodic && !selection[i].interval_ns)) return false;
+                if (selection[i].mode == SamplingMode::delta &&
+                    (selection[i].type == 11 || selection[i].type == 12 || !selection[i].delta_bits ||
+                     selection[i].hysteresis_bits >= selection[i].delta_bits)) return false;
                 if (slot_to_index_[selection[i].slot] >= 0) return false;
                 const auto context = std::find_if(contexts.begin(), contexts.end(), [&](const auto& entry) {
                     return entry.reference == selection[i].context;
@@ -90,6 +116,11 @@ public:
             return false;
         }
         std::fill(snapshots_.begin(), snapshots_.end(), Snapshot{});
+        std::fill(emitted_.begin(), emitted_.end(), Snapshot{});
+        std::fill(event_mask_.begin(), event_mask_.end(), false);
+        std::fill(event_latched_.begin(), event_latched_.end(), false);
+        std::fill(event_seen_.begin(), event_seen_.end(), false);
+        std::fill(event_last_ns_.begin(), event_last_ns_.end(), 0);
         coherent_source_ = contexts.front().source;
         generation_ = contexts.front().generation;
         interval_ = interval;
@@ -97,9 +128,11 @@ public:
         transport_failed_ = false;
         revisions_ = 0;
         last_fresh_values_ = last_fresh_commits_ = 0;
+        event_suppressed_ = 0;
         invalidated_ = false;
         block_high_water = 0;
         block_bytes = 0;
+        external_schedule_ = false;
         if (block_count) {
             try {
                 blocks_ = std::make_unique<HostRecordBlocks>();
@@ -127,6 +160,7 @@ public:
     void use_external_schedule() noexcept {
         interval_ = 0;
         next_ = 0;
+        external_schedule_ = true;
     }
 
     // Called at the accepted StoreReceiver commit boundary. A coherent row is
@@ -223,13 +257,25 @@ public:
             for (std::uint32_t i = 0; i < revisions_; ++i)
                 if (references_[i] == *id.parameter_revision) { reference = i + 1; break; }
         }
+        std::fill(selected_outputs_.begin(), selected_outputs_.end(), nullptr);
+        for (const auto& output : values) {
+            if (output.slot >= slot_to_index_.size()) continue;
+            const auto mapped = slot_to_index_[output.slot];
+            if (mapped < 0) continue;
+            auto*& target = selected_outputs_[static_cast<std::size_t>(mapped)];
+            if (target) {
+                ++lost;
+                return;
+            }
+            target = &output;
+        }
+        std::fill(event_mask_.begin(), event_mask_.end(), false);
+        bool event_due = false;
         for (std::size_t i = 0; i < selected_; ++i) {
             const auto binding = bindings_[i];
             if (binding.context != context->reference) continue;
-            const auto sample = std::find_if(values.begin(), values.end(), [&](const auto& output) {
-                return output.slot == binding.slot;
-            });
-            if (sample == values.end()) continue;
+            const auto* sample = selected_outputs_[i];
+            if (!sample) continue;
             if (sample->value.type != binding.type || sample->value.epoch != 0 ||
                 sample->value.generation != id.generation || sample->value.quality > 127 ||
                 (id.parameter_revision && !reference)) {
@@ -237,12 +283,24 @@ public:
                 ++lost;
                 continue;
             }
-            snapshots_[i] = {sample->value, id, reference, true};
+            const Snapshot current{sample->value, id, reference, true};
+            snapshots_[i] = current;
+            if (binding.mode == SamplingMode::periodic || !event_wants(i, current)) continue;
+            const auto time = id.dispatch_ns;
+            if (event_seen_[i] &&
+                (time < event_last_ns_[i] || time - event_last_ns_[i] < binding.interval_ns)) {
+                ++event_suppressed_;
+                continue;
+            }
+            event_mask_[i] = true;
+            event_due = true;
         }
+        if (event_due) (void)emit_event_row(id.dispatch_ns);
     }
 
     SampleResult sample(std::uint64_t time) noexcept {
         if (fd_ < 0 || !active_ || invalidated_) return SampleResult::lost;
+        if (!interval_ && !external_schedule_) return SampleResult::not_due;
         if (time < next_) return SampleResult::not_due;
         for (std::size_t i = 0; i < selected_; ++i)
             if (!snapshots_[i].valid) return SampleResult::unavailable;
@@ -368,23 +426,149 @@ public:
     unsigned pool_peak() const noexcept { return blocks_ ? blocks_->high_water : block_high_water; }
     std::uint64_t last_fresh_values() const noexcept { return last_fresh_values_; }
     std::uint64_t last_fresh_commits() const noexcept { return last_fresh_commits_; }
+    std::uint64_t event_suppressed() const noexcept { return event_suppressed_; }
 
 private:
     static constexpr std::array<unsigned, 12> widths{1,1,2,2,4,4,8,8,4,8,1,4};
+    static std::uint64_t unsigned_value(std::uint8_t type, std::uint64_t bits) noexcept {
+        const auto width = widths[type - 1];
+        return width == 8 ? bits : bits & ((std::uint64_t{1} << (width * 8)) - 1);
+    }
+
+    static std::int64_t signed_value(std::uint8_t type, std::uint64_t bits) noexcept {
+        const auto width = widths[type - 1];
+        if (width == 8) return std::bit_cast<std::int64_t>(bits);
+        const auto bit_count = width * 8;
+        const auto mask = (std::uint64_t{1} << bit_count) - 1;
+        const auto raw = bits & mask;
+        const auto sign = std::uint64_t{1} << (bit_count - 1);
+        return std::bit_cast<std::int64_t>((raw & sign) ? raw | ~mask : raw);
+    }
+
+    static bool equal_value(std::uint8_t type, std::uint64_t left, std::uint64_t right) noexcept {
+        if (type == 9) {
+            const auto a = std::bit_cast<float>(static_cast<std::uint32_t>(left));
+            const auto b = std::bit_cast<float>(static_cast<std::uint32_t>(right));
+            return a == b || (std::isnan(a) && std::isnan(b));
+        }
+        if (type == 10) {
+            const auto a = std::bit_cast<double>(left);
+            const auto b = std::bit_cast<double>(right);
+            return a == b || (std::isnan(a) && std::isnan(b));
+        }
+        return unsigned_value(type, left) == unsigned_value(type, right);
+    }
+
+    bool delta_crossed(std::size_t index, const Snapshot& current) noexcept {
+        const auto& binding = bindings_[index];
+        const auto& previous = emitted_[index].value;
+        bool high = false;
+        if (binding.type == 9 || binding.type == 10) {
+            long double now_value = binding.type == 9
+                ? static_cast<long double>(std::bit_cast<float>(static_cast<std::uint32_t>(current.value.bits)))
+                : static_cast<long double>(std::bit_cast<double>(current.value.bits));
+            long double old_value = binding.type == 9
+                ? static_cast<long double>(std::bit_cast<float>(static_cast<std::uint32_t>(previous.bits)))
+                : static_cast<long double>(std::bit_cast<double>(previous.bits));
+            if (std::isnan(now_value) || std::isnan(old_value))
+                return std::isnan(now_value) != std::isnan(old_value);
+            const auto difference = now_value == old_value ? 0.0L : std::fabs(now_value - old_value);
+            const auto threshold = static_cast<long double>(std::bit_cast<double>(binding.delta_bits));
+            const auto hysteresis = static_cast<long double>(std::bit_cast<double>(binding.hysteresis_bits));
+            high = difference >= threshold;
+            if (!high && difference <= threshold - hysteresis) event_latched_[index] = false;
+        } else {
+            std::uint64_t difference = 0;
+            if (binding.type == 2 || binding.type == 4 || binding.type == 6 ||
+                binding.type == 8 || binding.type == 12) {
+                const auto now_value = signed_value(binding.type, current.value.bits);
+                const auto old_value = signed_value(binding.type, previous.bits);
+                const auto now_ordered = std::bit_cast<std::uint64_t>(now_value) ^ (std::uint64_t{1} << 63);
+                const auto old_ordered = std::bit_cast<std::uint64_t>(old_value) ^ (std::uint64_t{1} << 63);
+                difference = now_ordered > old_ordered ? now_ordered - old_ordered : old_ordered - now_ordered;
+            } else {
+                const auto now_value = unsigned_value(binding.type, current.value.bits);
+                const auto old_value = unsigned_value(binding.type, previous.bits);
+                difference = now_value > old_value ? now_value - old_value : old_value - now_value;
+            }
+            high = difference >= binding.delta_bits;
+            if (!high && difference <= binding.delta_bits - binding.hysteresis_bits)
+                event_latched_[index] = false;
+        }
+        if (high) event_latched_[index] = true;
+        return event_latched_[index];
+    }
+
+    bool event_wants(std::size_t index, const Snapshot& current) noexcept {
+        const auto& binding = bindings_[index];
+        const auto& previous = emitted_[index];
+        if (!previous.valid || previous.value.quality != current.value.quality) return true;
+        if (binding.mode == SamplingMode::source_event) return true;
+        if (!(current.value.quality & 1)) return false;
+        if (binding.mode == SamplingMode::change)
+            return !equal_value(binding.type, previous.value.bits, current.value.bits);
+        return binding.mode == SamplingMode::delta && delta_crossed(index, current);
+    }
+
+    bool emit_event_row(std::uint64_t capture_time) noexcept {
+        static_assert(std::endian::native == std::endian::little);
+        auto* cursor = row_.data();
+        const auto put = [&](auto field) {
+            std::memcpy(cursor, &field, sizeof field);
+            cursor += sizeof field;
+        };
+        put(static_cast<double>(capture_time) / 1e9);
+        put(capture_time);
+        for (std::size_t index = 0; index < selected_; ++index) {
+            const auto& binding = bindings_[index];
+            const auto& snapshot = snapshots_[index];
+            const bool valid_snapshot = snapshot.valid;
+            const auto& value = snapshot.value;
+            const auto& identity = snapshot.id;
+            const auto width = widths[binding.type - 1];
+            const auto bits = valid_snapshot ? value.bits : 0;
+            std::memcpy(cursor, &bits, width);
+            cursor += width;
+            put(binding.context);
+            put(valid_snapshot ? value.source_seq : std::uint32_t{0});
+            put(valid_snapshot ? value.source_ns : std::uint64_t{0});
+            put(valid_snapshot ? identity.dispatch_ns : std::uint64_t{0});
+            put(valid_snapshot ? identity.commit_sequence : std::uint64_t{0});
+            put(valid_snapshot ? identity.release_sequence : std::uint64_t{0});
+            put(valid_snapshot ? snapshot.revision : std::uint32_t{0});
+            put(std::uint32_t{0});
+            put(static_cast<std::uint8_t>(valid_snapshot && event_mask_[index] ? value.quality : 0));
+            put(static_cast<std::uint8_t>(valid_snapshot && identity.dispatch_ns != capture_time));
+        }
+        const auto size = static_cast<std::size_t>(cursor - row_.data());
+        const bool queued = blocks_ ? blocks_->submit(std::span(row_).first(size))
+                                    : ::write(fd_, row_.data(), size) == static_cast<ssize_t>(size);
+        if (!queued) {
+            ++lost;
+            return false;
+        }
+        ++accepted;
+        for (std::size_t index = 0; index < selected_; ++index) {
+            if (!event_mask_[index]) continue;
+            emitted_[index] = snapshots_[index];
+            event_last_ns_[index] = capture_time;
+            event_seen_[index] = true;
+            event_latched_[index] = false;
+        }
+        return true;
+    }
+
     std::unique_ptr<HostRecordBlocks> blocks_;
-    bool invalidated_ = false;
+    bool invalidated_ = false, external_schedule_ = false;
     int fd_ = -1;
     std::uint64_t interval_ = 0, next_ = 0;
-    struct Snapshot {
-        vclp_value_t value;
-        runtime::CommitIdentity id;
-        std::uint32_t revision;
-        bool valid;
-    };
     std::vector<SourceContext> contexts_;
     runtime::SourceIdentity coherent_source_{};
     std::uint32_t generation_ = 0;
     std::vector<Snapshot> snapshots_;
+    std::vector<Snapshot> emitted_;
+    std::vector<bool> event_mask_, event_latched_, event_seen_;
+    std::vector<std::uint64_t> event_last_ns_;
     std::vector<const runtime::Output*> selected_outputs_;
     std::vector<Binding> bindings_;
     std::vector<std::int32_t> slot_to_index_;
@@ -398,6 +582,7 @@ private:
     std::array<runtime::ParameterRevision, 32> references_{};
     std::size_t revisions_ = 0;
     std::uint64_t last_fresh_values_ = 0, last_fresh_commits_ = 0;
+    std::uint64_t event_suppressed_ = 0;
 };
 }
 #endif

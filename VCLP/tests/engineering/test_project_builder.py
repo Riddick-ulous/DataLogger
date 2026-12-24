@@ -169,7 +169,7 @@ class ProjectBuilder(unittest.TestCase):
                         capture = runtime.capture_group_status(0)
                         self.assertGreater(status['executed_releases'], before['executed_releases'])
                         self.assertGreater(capture['scheduled'], 0)
-                        self.assertGreater(capture['accepted'], 0)
+                        self.assertGreater(capture['accepted'], 0, capture)
                         self.assertGreater(capture['distinct_source_commits'], 0)
                         self.assertGreater(capture['fresh_values'], 0)
                         self.assertLessEqual(capture['distinct_source_commits'], capture['fresh_values'])

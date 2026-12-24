@@ -78,6 +78,86 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
 
 
 class AuthoredMultiTaskTest(TestCase):
+    def test_native_logging_table_source_event_change_and_delta_mdf(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            project = create(root)
+            (root / 'app.c').write_text(SOURCE)
+            config = json.loads(project.read_bytes())
+            config.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                          message='Intel', signal='Value', period_ns=40_000_000, active_cell=True,
+                          parameters=[{'token': 'CURVE', 'kind': 'curve',
+                                       'initial': {'x': [0, 1], 'values': [2, 3]}}],
+                          outputs=[{'token': 'FAST', 'name': 'App.Fast', 'kind': 'u32'},
+                                   {'token': 'COPY', 'name': 'App.Copy', 'kind': 'u32'}],
+                          tasks=[{'id': 32, 'application': 0, 'period_ns': 15_000_000,
+                                  'execution_budget_ns': 200_000, 'inputs': ['OUTPUT'],
+                                  'outputs': ['FAST', 'COPY']}])
+            project.write_text(json.dumps(config))
+            bundle = build(project)
+            writer = test_local_project_device.native_writer_path(
+                'VCLP_NATIVE_PROFILE_B_WRITER', 'vclp-native-dp-b')
+            with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                     bytes.fromhex('0204000000000000'), native_writer=writer) as host:
+                names = {row['name']: row['object_id']
+                         for row in json.loads(host.bank.catalog.export())['objects']}
+                table = {'schema': 1, 'generation': 23, 'selections': [
+                    {'object_id': names['App.Fast'], 'mode': 'change', 'interval_ns': 15_000_000},
+                    {'object_id': names['App.Copy'], 'mode': 'delta', 'interval_ns': 60_000_000,
+                     'delta': 2, 'hysteresis': 1},
+                    {'object_id': names['App.Output'], 'mode': 'source_event', 'interval_ns': 20_000_000},
+                ]}
+                reply = host.call('record-start', {'path': str(root / 'event-recording'),
+                                                   'backend': 'native', 'logging_table': table})
+                self.assertEqual(reply['status'], 'OPEN')
+                self.assertEqual(len(host.record_groups), 2)
+                for _ in range(40):
+                    host.call('frame', {})
+                stopped = host.call('record-stop', {})
+                self.assertEqual(stopped['status'], 'COMPLETE', stopped)
+                self.assertGreater(stopped['groups'][1]['event_rate_suppressed'], 0)
+                self.assertGreater(stopped['groups'][2]['values'], 0)
+
+            parent_manifest = json.loads((root / 'event-recording' / 'manifest.json').read_bytes())
+            self.assertEqual([entry['group'] for entry in parent_manifest['child_groups']], [1, 2])
+            child_names = {entry['name'] for entry in parent_manifest['child_artifacts']}
+            self.assertTrue(any(name.startswith('group-1/') for name in child_names), child_names)
+            self.assertTrue(any(name.startswith('group-2/') for name in child_names), child_names)
+            from base64 import b64decode
+            from services.session.transfer import transfer
+            download = {}
+            files = transfer(root, 'session-files',
+                             {'name': 'event-recording', 'identity': reply['session_id']}, download)
+            child_file = next(item for item in files if item['name'].startswith('group-1/'))
+            chunk = transfer(root, 'session-read',
+                             {'name': 'event-recording', 'identity': reply['session_id'],
+                              'artifact': child_file['name'], 'sha256': child_file['sha256'],
+                              'offset': 0}, download)
+            self.assertEqual(b64decode(chunk),
+                             (root / 'event-recording' / child_file['name']).read_bytes())
+
+            outputs = {}
+            for group_path, channel in ((root / 'event-recording', 'App.Fast'),
+                                        (root / 'event-recording' / 'group-1', 'App.Copy'),
+                                        (root / 'event-recording' / 'group-2', 'App.Output')):
+                manifest = json.loads((group_path / 'manifest.json').read_bytes())
+                rows = []
+                for entry in manifest['segments']:
+                    data = Mdf(str(group_path / entry['name']), convert_after_read=False)
+                    rows.extend(zip(data.get_channel_data(channel),
+                                    data.get_channel_data(channel + '.Quality'),
+                                    data.get_channel_data(channel + '.SourceNs'),
+                                    data.get_channel_data(channel + '.Commit')))
+                outputs[channel] = rows
+            self.assertGreater(len(outputs['App.Fast']), 2)
+            self.assertTrue(all(int(row[1]) & 1 for row in outputs['App.Fast']))
+            self.assertTrue(all(int(row[1]) & 1 for row in outputs['App.Copy']))
+            delta_values = [int(row[0]) for row in outputs['App.Copy']]
+            self.assertTrue(all(right - left >= 2 for left, right in zip(delta_values, delta_values[1:])))
+            self.assertGreater(len(outputs['App.Output']), 1)
+            for rows in outputs.values():
+                self.assertTrue(all(int(row[2]) > 0 and int(row[3]) > 0 for row in rows))
+
     def test_failed_child_group_prevents_complete_parent_status(self):
         from engineering.cli.__main__ import HostClient
 
@@ -147,6 +227,52 @@ class AuthoredMultiTaskTest(TestCase):
                              (17, 0x11223344 + index, 0x0102030405060708 + index, 900,
                               0x3132333435363738, 0x2122232425262728, 1, 0, index % 2, 1))
             offset += width + 50
+
+    def test_profile_b_event_modes_preserve_sparse_events_and_typed_delta_boundaries(self):
+        compiler = shutil.which('g++')
+        self.assertIsNotNone(compiler)
+        root = Path(__file__).resolve().parents[2]
+        source = root / 'tests/runtime/profile_b_event_vector.cpp'
+        with TemporaryDirectory() as folder:
+            path = Path(folder)
+            binary = path / 'event-vector'
+            change_fifo, delta_fifo = path / 'change.fifo', path / 'delta.fifo'
+            subprocess.run([compiler, '-std=c++20', '-pthread', '-I', str(root),
+                            '-I', str(root / 'contracts/abi'), '-I', str(root / 'sdk/include'),
+                            str(source), '-o', str(binary)], check=True, capture_output=True,
+                           text=True, timeout=60)
+            os.mkfifo(change_fifo, 0o600)
+            os.mkfifo(delta_fifo, 0o600)
+            readers = [os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+                       for fifo in (change_fifo, delta_fifo)]
+            subprocess.run([str(binary), str(change_fifo), str(delta_fifo)],
+                           check=True, timeout=10)
+            payloads = []
+            for reader in readers:
+                payload = bytearray()
+                while True:
+                    try:
+                        chunk = os.read(reader, 4096)
+                    except BlockingIOError:
+                        break
+                    if not chunk:
+                        break
+                    payload.extend(chunk)
+                os.close(reader)
+                payloads.append(payload)
+        changes, deltas = payloads
+        change_row_bytes = 16 + 2 * (4 + 50)
+        delta_row_bytes = 16 + 2 * (8 + 50)
+        self.assertEqual(len(changes), 2 * change_row_bytes)
+        self.assertEqual(len(deltas), 3 * delta_row_bytes)
+        self.assertEqual([changes[row * change_row_bytes + offset]
+                          for row in range(2) for offset in (68, 122)], [1, 1, 1, 0])
+        self.assertEqual([deltas[row * delta_row_bytes + offset]
+                          for row in range(3) for offset in (72, 130)], [1, 1, 1, 0, 0, 1])
+        self.assertEqual(unpack_from('<Q', deltas, 16)[0], (1 << 64) - 3)
+        self.assertEqual(unpack_from('<Q', deltas, delta_row_bytes + 16)[0], 0)
+        self.assertEqual(unpack_from('<q', deltas, 2 * delta_row_bytes + 16 + 8 + 50)[0],
+                         -(1 << 63))
 
     def test_authored_periodic_schedule_does_not_backfill_delayed_cycles(self):
         from services.mdf.native_session import NativeSession

@@ -362,21 +362,43 @@ class ProjectProcess:
         return result
 
     def capture_group_start(self, group, path, interval, phase, fifo_bytes, block_count,
-                            selected, contexts):
+                            selected, contexts, logging_selections=None):
         if (type(group) is not int or not 0 <= group <= 3 or type(interval) is not int or
-                interval <= 0 or type(phase) is not int or not 0 <= phase < interval or
+                interval < 0 or type(phase) is not int or
+                (interval and not 0 <= phase < interval) or (not interval and phase) or
                 type(block_count) is not int or not 1 <= block_count <= 64):
             raise ValueError('Native Profile B resource admission rejected')
         context_by_id = {entry['id']: entry for entry in contexts}
         if len(context_by_id) != len(contexts) or not selected:
             raise ValueError('Native Profile B source context admission rejected')
+        mode_codes = {'periodic': 0, 'source_event': 1, 'change': 2, 'delta': 3}
+        specs = {item['object_id']: item for item in (logging_selections or ())}
+        if len(specs) != len(logging_selections or ()):
+            raise ValueError('Duplicate native Logging Table binding')
+        slot_objects = {slot: identity for identity, slot in self.record_outputs.items()}
         selection = []
         for slot, scalar_type, task, context in selected:
             source = context_by_id.get(context)
             if (source is None or source['task'] != task or type(slot) is not int or
                     not 0 <= slot <= 65535 or type(scalar_type) is not int or not 1 <= scalar_type <= 12):
                 raise ValueError('Native Profile B binding does not match its producer context')
-            selection.extend((str(slot), str(scalar_type), str(task), str(context)))
+            identity = slot_objects.get(slot)
+            spec = specs.get(identity, {'mode': 'periodic', 'interval_ns': interval,
+                                        'delta': 0, 'hysteresis': 0})
+            mode = mode_codes.get(spec['mode'])
+            event_interval = spec['interval_ns']
+            if (mode is None or type(event_interval) is not int or event_interval <= 0 or
+                    mode == 0 and not interval or mode != 0 and interval or
+                    mode != 3 and (spec.get('delta', 0) or spec.get('hysteresis', 0))):
+                raise ValueError('Invalid native Logging Table group semantics')
+            if scalar_type in (9, 10):
+                delta_bits = int.from_bytes(pack('<d', float(spec.get('delta', 0))), 'little')
+                hysteresis_bits = int.from_bytes(pack('<d', float(spec.get('hysteresis', 0))), 'little')
+            else:
+                delta_bits = spec.get('delta', 0)
+                hysteresis_bits = spec.get('hysteresis', 0)
+            selection.extend((str(slot), str(scalar_type), str(task), str(context), str(mode),
+                              str(event_interval if mode else 0), str(delta_bits), str(hysteresis_bits)))
         command = (f'capture-group-start {group} {path.resolve().as_posix().encode().hex()} '
                    f'{interval} {phase} {fifo_bytes} {block_count} {len(selected)} ' + ' '.join(selection))
         if self.request(command) != 'capture-group 1':
@@ -393,20 +415,23 @@ class ProjectProcess:
     def capture_group_status(self, group, *, stop=False):
         command = 'capture-group-stop' if stop else 'capture-group-status'
         fields = self.request(f'{command} {group}').split()
-        if len(fields) not in (8, 16, 18) or fields[0] != 'capture-group':
+        if len(fields) not in (8, 9, 16, 18, 19) or fields[0] != 'capture-group':
             raise RuntimeError('Native Profile B group status unavailable')
         active, failed, drained, accepted, lost, high_water, pool_bytes = map(int, fields[1:8])
         result = {'active': bool(active), 'failed': bool(failed), 'drained': bool(drained),
                 'accepted': accepted, 'lost': lost,
                 'high_water': high_water, 'pool_bytes': pool_bytes}
+        if len(fields) in (9, 19):
+            result['event_suppressed'] = int(fields[-1])
         if len(fields) == 16:
             interval, scheduled, missed, unavailable, last_capture, last_late, max_late, last_actual = map(int, fields[8:])
             result.update(interval_ns=interval, scheduled=scheduled, missed=missed,
                           unavailable=unavailable, last_capture_ns=last_capture,
                           last_lateness_ns=last_late, max_lateness_ns=max_late,
                           last_capture_monotonic_ns=last_actual)
-        elif len(fields) == 18:
-            interval, scheduled, missed, unavailable, last_capture, last_late, max_late, last_actual, fresh, distinct = map(int, fields[8:])
+        elif len(fields) in (18, 19):
+            periodic_fields = fields[8:-1] if len(fields) == 19 else fields[8:]
+            interval, scheduled, missed, unavailable, last_capture, last_late, max_late, last_actual, fresh, distinct = map(int, periodic_fields)
             result.update(interval_ns=interval, scheduled=scheduled, missed=missed,
                           unavailable=unavailable, last_capture_ns=last_capture,
                           last_lateness_ns=last_late, max_lateness_ns=max_late,

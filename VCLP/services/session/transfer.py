@@ -135,7 +135,8 @@ def transfer(root, command, request, snapshot, *, active_writer=None):
         files = []
         for path, digest in _files(session):
             verified_file(path, digest)
-            files.append({'name': path.name, 'sha256': digest, 'size': path.stat().st_size})
+            files.append({'name': path.relative_to(session.root).as_posix(), 'sha256': digest,
+                          'size': path.stat().st_size})
         snapshot.update(root=session.root, identity=identity, inline={},
                         files={item['name']: item['sha256'] for item in files})
         return files

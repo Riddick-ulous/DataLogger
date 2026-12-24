@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+from pathlib import Path
 from struct import pack
 import subprocess
 from threading import RLock
@@ -29,7 +30,7 @@ def raw_can_failed(result):
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None, parent_session_id=None, parent_event_start_index=0, provider_observations=None, linux_metrics=None, logging_generation=None, logging_table=None):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None, parent_session_id=None, parent_event_start_index=0, provider_observations=None, linux_metrics=None, logging_generation=None, logging_table=None, logging_selections=None):
         self.bank = bank
         self.provider_observations = provider_observations
         self.linux_metrics = linux_metrics
@@ -40,6 +41,7 @@ class NativeSession:
             raise ValueError("invalid active Logging Table generation")
         self.logging_generation = logging_generation
         self.logging_table = logging_table
+        self.logging_selections = tuple(logging_selections) if logging_selections is not None else None
         self.mandatory_only = group == 0 and not handles
         self.parent_session_id = str(parent_session_id) if parent_session_id else None
         self.child_sessions = {}
@@ -60,7 +62,7 @@ class NativeSession:
             if owner["boot"] != boot:
                 raise ValueError("authored Capture owner boot changed during admission")
             owner_generation = owner["generation"]
-        elif periodic and profile == "B" and hasattr(bank, "capture_group_for"):
+        elif profile == "B" and hasattr(bank, "capture_group_for") and (periodic or self.logging_selections is not None):
             self.authored_bindings, self.authored_contexts = bank.capture_group_for(handles)
             if bank.revision() != active.identity:
                 raise ValueError("authored native Dataset changed during recording admission")
@@ -113,8 +115,12 @@ class NativeSession:
         self.selected_channels = len(handles)
         candidate_period = interval if periodic else (
             bank.task_period_ns(authored_task) if authored_task is not None else max(1, interval))
-        self.reserved_rate = ((len(handles) * 1_000_000_000 + candidate_period - 1) // candidate_period
-                              if candidate_period else 0)
+        if self.logging_selections is not None:
+            self.reserved_rate = sum((1_000_000_000 + item['interval_ns'] - 1) // item['interval_ns']
+                                     for item in self.logging_selections)
+        else:
+            self.reserved_rate = ((len(handles) * 1_000_000_000 + candidate_period - 1) // candidate_period
+                                  if candidate_period else 0)
         self.max_dispatch_late_ns = 0
         self.unavailable_samples = 0
         self.last_schedule_ns = None
@@ -216,7 +222,7 @@ class NativeSession:
                     elif self.authored_group:
                         bank.capture_group_start(group, fifo, interval, phase_ns, fifo_bytes,
                                                  block_count or 32, self.authored_bindings,
-                                                 self.authored_contexts)
+                                                 self.authored_contexts, self.logging_selections)
                         opened = True
                         self.add_dataset(active)
                     else:
@@ -576,6 +582,8 @@ class NativeSession:
         result = {"values": accepted, "lost": lost, "queue_pending_bytes": pending,
                   "queue_capacity_bytes": capacity, "block_high_water": peak,
                   "block_pool_bytes": pool_bytes, "transport_failed": transport_failed}
+        if self.authored_group:
+            result['event_rate_suppressed'] = native.get('event_suppressed', 0)
         if self.authored_group and "scheduled" in native:
             result.update(scheduled_acquisition_intervals=native["scheduled"],
                           missed_acquisition_intervals=native["missed"],

@@ -16,8 +16,11 @@ class LinuxNodeMetrics:
     def __init__(self):
         self.previous_cpu = None
         self.previous_time_ns = 0
+        self.cpu_source_ns = 0
+        self.ram_source_ns = 0
         self.cached_cpu_ppm = None
         self.cached_ram_used = None
+        self.last_errors = {}
 
     @staticmethod
     def _read_cpu():
@@ -45,26 +48,34 @@ class LinuxNodeMetrics:
         if self.previous_time_ns and timestamp - self.previous_time_ns < 1_000_000_000:
             result = {}
             if self.cached_ram_used is not None:
-                result["System.Node.0.RamUsed"] = (self.cached_ram_used, self.previous_time_ns)
+                result["System.Node.0.RamUsed"] = (self.cached_ram_used, self.ram_source_ns)
             if self.cached_cpu_ppm is not None:
-                result["System.Node.0.CpuBusy"] = (self.cached_cpu_ppm, self.previous_time_ns)
+                result["System.Node.0.CpuBusy"] = (self.cached_cpu_ppm, self.cpu_source_ns)
             return result
+        self.previous_time_ns = timestamp
+        self.last_errors = {}
+        try:
+            self.cached_ram_used = self._read_ram()
+            self.ram_source_ns = timestamp
+        except (OSError, ValueError, IndexError) as error:
+            self.last_errors['System.Node.0.RamUsed'] = str(error)
         try:
             cpu = self._read_cpu()
-            ram = self._read_ram()
-        except (OSError, ValueError, IndexError):
-            return {}
-        if self.previous_cpu is not None:
-            total = cpu[0] - self.previous_cpu[0]
-            idle = cpu[1] - self.previous_cpu[1]
-            if total > 0 and 0 <= idle <= total:
-                self.cached_cpu_ppm = (total - idle) * 1_000_000 // total
-        self.previous_cpu = cpu
-        self.previous_time_ns = timestamp
-        self.cached_ram_used = ram
-        result = {"System.Node.0.RamUsed": (ram, timestamp)}
+        except (OSError, ValueError, IndexError) as error:
+            self.last_errors['System.Node.0.CpuBusy'] = str(error)
+        else:
+            if self.previous_cpu is not None:
+                total = cpu[0] - self.previous_cpu[0]
+                idle = cpu[1] - self.previous_cpu[1]
+                if total > 0 and 0 <= idle <= total:
+                    self.cached_cpu_ppm = (total - idle) * 1_000_000 // total
+                    self.cpu_source_ns = timestamp
+            self.previous_cpu = cpu
+        result = {}
+        if self.cached_ram_used is not None:
+            result['System.Node.0.RamUsed'] = (self.cached_ram_used, self.ram_source_ns)
         if self.cached_cpu_ppm is not None:
-            result["System.Node.0.CpuBusy"] = (self.cached_cpu_ppm, timestamp)
+            result["System.Node.0.CpuBusy"] = (self.cached_cpu_ppm, self.cpu_source_ns)
         return result
 
 

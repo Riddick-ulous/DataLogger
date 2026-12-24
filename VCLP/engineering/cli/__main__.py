@@ -30,6 +30,7 @@ from services.logging.rules import compile_rules
 from services.capture.raw import RawFrame
 from services.mdf.committed import InputOrigin, Observation
 from services.mdf.native_core import LinuxNodeMetrics, sample_runtime_core
+from services.mdf.native.profile_b import compile_group
 from services.mdf.native_session import CORE_CHANNEL_IDS, NativeSession
 from services.mdf.native_segments import persist
 from services.mdf.segment_writer import SegmentWriter, Window
@@ -204,33 +205,47 @@ class HostClient:
                 raise ValueError("native backend was not configured by the host")
             table = None
             table_groups = ()
+            logging_selections = args.get('logging_selections')
             if "logging_table" in args:
                 if group or "objects" in args or args.keys() & {"profile", "periodic", "interval_ns", "phase_ns"}:
                     raise ValueError("Logging Table cannot be combined with direct native capture options")
                 limits = getattr(self.bank, "logging_limits", {})
                 table = LoggingTable.compile(args["logging_table"], self.bank.catalog, **limits)
                 unsupported = tuple(item.object_id for item in table.selections
-                                    if item.mode != "periodic" or item.condition is not None or
-                                    item.burst_interval_ns is not None)
+                                    if item.condition is not None or item.burst_interval_ns is not None)
                 if unsupported:
-                    raise ValueError("Native Logging Table currently admits periodic latest selections only")
+                    raise ValueError("Native conditional or burst Logging Table selection is not admitted yet")
                 grouped = {}
                 for item in table.selections:
-                    grouped.setdefault(item.interval_ns, []).append(item.object_id)
-                table_groups = tuple((interval_ns, tuple(objects))
-                                     for interval_ns, objects in sorted(grouped.items()))
+                    grouped.setdefault((item.mode, item.interval_ns), []).append(item)
+                table_groups = tuple((mode, interval_ns, tuple(items))
+                                     for (mode, interval_ns), items in sorted(grouped.items()))
                 group_limit = getattr(self.bank, "capture_group_limit", 3)
                 if len(table_groups) > group_limit + 1:
                     raise ValueError("Logging Table exceeds native acquisition group admission")
                 minimum = 500_000 if getattr(self.bank, "autonomous_mode", False) else 1_000_000
-                if any(not minimum <= interval_ns <= 10**12 for interval_ns, _ in table_groups):
-                    raise ValueError("Logging Table periodic interval is outside native capture admission")
+                if any(not minimum <= interval_ns <= 10**12 for _, interval_ns, _ in table_groups):
+                    raise ValueError("Logging Table acquisition interval is outside native capture admission")
                 if hasattr(self.bank, "capture_group_for"):
-                    for _, objects in table_groups:
-                        self.bank.capture_group_for(tuple(self.bank.catalog.handle(obj) for obj in objects))
+                    for _, _, items in table_groups:
+                        handles_for_group = tuple(self.bank.catalog.handle(item.object_id) for item in items)
+                        self.bank.capture_group_for(handles_for_group)
+                        compile_group(self.bank.catalog, handles_for_group, profile="B")
+                limits = getattr(self.bank, "logging_limits", {})
+                active_sessions = list(self._active_recordings())
+                reserved_channels = sum(session.selected_channels for session in active_sessions)
+                reserved_rate = sum(session.reserved_rate for session in active_sessions)
+                if (reserved_channels + len(table.selections) > limits.get('channel_limit', 32768) or
+                        reserved_rate + table.reserved_user_rate > limits.get('rate_limit', 2_048_000)):
+                    raise ValueError('Aggregate native Logging Table admission rejected')
                 if table_groups:
-                    interval, selection = table_groups[0]
-                    profile, periodic, phase = "B", True, 0
+                    mode, interval, items = table_groups[0]
+                    selection = [item.object_id for item in items]
+                    logging_selections = [dict(object_id=item.object_id, mode=item.mode,
+                                               interval_ns=item.interval_ns, delta=item.delta,
+                                               hysteresis=item.hysteresis) for item in items]
+                    profile, periodic, phase = "B", mode == "periodic", 0
+                    interval = interval if periodic else 0
                 else:
                     interval, selection = 0, ()
                     profile, periodic, phase = "A", False, 0
@@ -271,7 +286,8 @@ class HostClient:
             fifo_bytes = args.get("fifo_bytes", 4096)
             if type(fifo_bytes) is not int or fifo_bytes not in (4096, 8192, 16384, 32768, 65536):
                 raise ValueError("invalid native measurement FIFO size")
-            authored_group = (profile == "B" and periodic and hasattr(self.bank, "capture_group_for"))
+            authored_group = (profile == "B" and hasattr(self.bank, "capture_group_for") and
+                              (periodic or logging_selections is not None))
             default_blocks = 32 if len(selection) > 64 or authored_group else 0
             block_count = args.get("block_count", default_blocks)
             if type(block_count) is not int or not 0 <= block_count <= 64:
@@ -284,19 +300,20 @@ class HostClient:
                     profile not in ("A", "B") or
                     periodic and (profile != "B" or type(interval) is not int or
                                   not minimum_periodic_interval <= interval <= 10**12 or not 0 <= phase < interval) or
-                    not periodic and (phase or profile == "B" and hasattr(self.bank, "capture_group_for"))):
+                    not periodic and (phase or profile == "B" and hasattr(self.bank, "capture_group_for") and
+                                      logging_selections is None)):
                 raise ValueError("invalid native periodic schedule")
             if hasattr(self.bank, "capture_group_for") and not mandatory_only:
                 if profile == "A" and not periodic:
                     authored_task, _ = self.bank.capture_task_for(handles)
-                elif profile == "B" and periodic:
+                elif profile == "B" and (periodic or logging_selections is not None):
                     # Full Catalog/task ownership is resolved before leases or
                     # a writer are opened. NativeSession repeats the same check
                     # at its construction boundary.
                     self.bank.capture_group_for(handles)
                 else:
                     raise ValueError("Authored native recording requires coherent Profile A or periodic Profile B")
-            if group and (profile != "B" or not periodic):
+            if group and (profile != "B" or not (periodic or logging_selections is not None)):
                 raise ValueError("Additional authored recording groups require periodic Profile B")
             if group and args.get("online_events", False):
                 raise ValueError("CAL-D and lifecycle event streams are owned by the primary recording group")
@@ -311,9 +328,13 @@ class HostClient:
                 raise ValueError("invalid native segment row count")
             if hasattr(self.bank, "logging_limits") and not mandatory_only and (
                     authored_task is not None or (periodic and profile == "B" and
-                                                  hasattr(self.bank, "capture_group_for"))):
-                candidate_period = (interval if periodic else self.bank.task_period_ns(authored_task))
-                candidate_rate = (len(handles) * 1_000_000_000 + candidate_period - 1) // candidate_period
+                                                  hasattr(self.bank, "capture_group_for")) or authored_group):
+                if logging_selections is not None:
+                    candidate_rate = sum((1_000_000_000 + item['interval_ns'] - 1) // item['interval_ns']
+                                         for item in logging_selections)
+                else:
+                    candidate_period = (interval if periodic else self.bank.task_period_ns(authored_task))
+                    candidate_rate = (len(handles) * 1_000_000_000 + candidate_period - 1) // candidate_period
                 active_sessions = list(self._active_recordings())
                 reserved_channels = sum(session.selected_channels for session in active_sessions)
                 reserved_rate = sum(session.reserved_rate for session in active_sessions)
@@ -333,6 +354,10 @@ class HostClient:
                     # reserving an idle Python queue cell per signal would
                     # both waste memory and reintroduce per-value Python work.
                     self.acquisition.subscribe(token, self.record_source, interval_ns=interval, depth=1)
+                elif authored_group:
+                    self.acquisition.subscribe(token, self.record_source,
+                                               interval_ns=min(item['interval_ns'] for item in logging_selections),
+                                               depth=1)
                 else:
                     for route in routes:
                         self.acquisition.subscribe(token, route, interval_ns=interval, depth=1)
@@ -354,7 +379,8 @@ class HostClient:
                                                       logging_generation=(logging_generation if logging_generation is not None
                                                                           else args.get("logging_generation")),
                                                       logging_table=(json.loads(json.dumps(args["logging_table"]))
-                                                                     if "logging_table" in args else None))
+                                                                     if "logging_table" in args else None),
+                                                      logging_selections=logging_selections)
             except BaseException:
                 self.acquisition.close(token)
                 raise
@@ -369,9 +395,15 @@ class HostClient:
             self.recorder = token
             if table is not None:
                 try:
-                    for child_group, (child_interval, child_objects) in enumerate(table_groups[1:], 1):
-                        child = {"objects": list(child_objects), "profile": "B", "periodic": True,
-                                 "interval_ns": child_interval, "phase_ns": 0}
+                    for child_group, (child_mode, child_interval, child_items) in enumerate(table_groups[1:], 1):
+                        child_periodic = child_mode == "periodic"
+                        child = {"objects": [item.object_id for item in child_items], "profile": "B",
+                                 "periodic": child_periodic,
+                                 "interval_ns": child_interval if child_periodic else 0, "phase_ns": 0,
+                                 "logging_selections": [dict(object_id=item.object_id, mode=item.mode,
+                                                              interval_ns=item.interval_ns, delta=item.delta,
+                                                              hysteresis=item.hysteresis)
+                                                        for item in child_items]}
                         self.start_recording(path / f"group-{child_group}", child, group=child_group,
                                              engineering=eng, logging_generation=table.generation)
                         child_session = self.record_groups[child_group][0]
