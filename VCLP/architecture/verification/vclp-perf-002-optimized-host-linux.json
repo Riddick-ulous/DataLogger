@@ -1,7 +1,7 @@
 {
   "schema": "vclp-perf-002-host-evidence-v1",
   "assignment": "VCLP-PERF-002",
-  "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+  "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
   "branch": "vclp-development",
   "qualification": {
     "q2_focused": "PASS for Project Builder Debug/Release, autonomous owner, Raw CAN ingress timestamp path, multi-application Release build, scheduler and Signal Store unit checks",
@@ -225,7 +225,8 @@
       "raw_accepted_and_verified": 59804,
       "raw_rejected": 0,
       "raw_capture_losses": 0,
-      "raw_missed_ticks": 49
+      "raw_missed_ticks": 49,
+      "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f"
     },
     {
       "result": "FAIL_USER_TARGET",
@@ -260,7 +261,8 @@
         "system_usec": 16637462,
         "nr_throttled": 0,
         "throttled_usec": 0
-      }
+      },
+      "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f"
     }
   ],
   "historical_baseline": {
@@ -294,7 +296,8 @@
     "policy": "PASS",
     "structured_calibration": "11 numeric vectors and 31 traceability criteria passed; Rust layout phase NOT_RUN because rustc is unavailable",
     "python_compile_and_diff_check": "PASS",
-    "full_q3": "NOT_RUN; cmake/ctest unavailable"
+    "full_q3": "NOT_RUN; cmake/ctest unavailable",
+    "sampled_native_dispatch_timing": "PASS: optional timing fields and counters exercised by actual autonomous Project Builder regression; sampled every 64 dispatches to reduce measurement overhead"
   },
   "remaining_limitations": [
     "MDF-002 remains FAIL at 109249536/122880000 User values in the attributed complete run.",
@@ -303,5 +306,32 @@
     "Raw CAN remains below 60000 offered frames due Host stimulus scheduling misses; no physical CAN timing claim.",
     "Raw CAN writer CPU/RSS and per-process Python management CPU/RSS were not separately retained; cgroup delta and User/System Core writer samples are available.",
     "No Q3, REG-13, Host G5, physical RT/WCET, ARM, SSD, or physical CAN qualification is claimed."
-  ]
+  ],
+  "official_mdf_002_tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+  "sampled_native_dispatch_diagnostics": {
+    "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
+    "mode": "VCLP_NATIVE_TIMING=1; optional sample every 64 native owner dispatches; default disabled in product and official Q4 runs",
+    "measurement_scope": "scheduler.run_until wall duration, including scheduler planning, application callback and accepted commit observer; aggregate total and sampled maximum; this does not split internal scheduler preparation from application work",
+    "release_no_capture_5s": {
+      "accepted_user_values": 9405440,
+      "owner_missed_deadlines": 854,
+      "dispatch_samples": 143,
+      "dispatch_total_ns": 12244574,
+      "average_sample_ns": 85626,
+      "max_sampled_dispatch_ns": 188816
+    },
+    "release_managed_raw_product_5s": {
+      "verified_user_values": 6983680,
+      "owner_missed_deadlines": 3182,
+      "capture_losses": 0,
+      "raw_accepted": 4688,
+      "raw_offered": 5000,
+      "dispatch_samples": 107,
+      "dispatch_total_ns": 27607517,
+      "average_sample_ns": 257920,
+      "max_sampled_dispatch_ns": 4191847,
+      "python_service_and_stimulus_cpu_ns": 708379554
+    },
+    "interpretation": "Optional timing shows much larger dispatch duration tails under the combined product workload. These are independent short runs under a variable shared Host; they are diagnostic, not accepted throughput. MDF writer drain and Capture loss measurements separately do not indicate writer backpressure as the dominant full-run limit."
+  }
 }

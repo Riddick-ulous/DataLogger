@@ -4383,3 +4383,5 @@ offered frames with zero Raw Capture loss. System Core still has unavailable
 providers. MDF-001 was not rerun because MDF-002 did not reach its target;
 REG-13, Host G5, Q3 and physical timing/storage remain open. See
 [PERF-002 evidence](vclp-perf-002-optimized-host-linux.json).
+
+Commit `f752261f` adds opt-in native dispatch timing sampled once per 64 owner dispatches; the default and official Q4 runs leave it disabled. Short instrumented Release runs measured 85.6 us average sampled dispatch duration without Capture and 257.9 us with management and Raw CAN, with a 4.19 ms sampled maximum in the combined run. The sample is scheduler `run_until` wall time including app callbacks and commit observation, not an internal root-cause split. These diagnostic measurements are recorded in the PERF-002 evidence.

@@ -2,7 +2,7 @@
   "schema": "vclp-current-wp-review-v1",
   "date": "2026-12-24",
   "central_baseline": "30133205215e00caa24bae41b6e1ce5b5c973726",
-  "integration_tree_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+  "integration_tree_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
     "HOST_PARTIAL",
@@ -129,7 +129,7 @@
         "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
       },
       "latest_perf002": {
-        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
         "status": "HOST_PARTIAL; MDF-002 FAIL",
         "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
         "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
@@ -300,7 +300,7 @@
         "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
       },
       "latest_perf002": {
-        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
         "status": "HOST_PARTIAL; MDF-002 FAIL",
         "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
         "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
@@ -421,7 +421,7 @@
         "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
       },
       "latest_perf002": {
-        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
         "status": "HOST_PARTIAL; MDF-002 FAIL",
         "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
         "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
@@ -1080,7 +1080,7 @@
         "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
       },
       "latest_perf002": {
-        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
         "status": "HOST_PARTIAL; MDF-002 FAIL",
         "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
         "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
@@ -1223,7 +1223,7 @@
         "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
       },
       "latest_perf002": {
-        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
         "status": "HOST_PARTIAL; MDF-002 FAIL",
         "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
         "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
@@ -1977,7 +1977,7 @@
         "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
       },
       "latest_perf002": {
-        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
         "status": "HOST_PARTIAL; MDF-002 FAIL",
         "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
         "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
@@ -2156,7 +2156,7 @@
         "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
       },
       "latest_perf002": {
-        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
         "status": "HOST_PARTIAL; MDF-002 FAIL",
         "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
         "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
@@ -2274,10 +2274,10 @@
     "verification": "Focused native authored owner/System Core tests 2/2 PASS; plan, policy, Python compile and diff PASS; C++ integrated full MDF reader runs completed using pinned writer binaries."
   },
   "perf002_latest": {
-    "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+    "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
     "status": "Q2_FOCUSED_PASS / Q4_MDF_002_FAIL",
     "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
-    "summary": "Added explicit Debug (-O0, default) and Release (-O2) Project Builder Host profiles across authored applications, runtime and runner. Release increased median actual no-Capture accepted Store-value rate about 12.4% versus Debug. Two completed Release MDF-002 product runs independently verified 111308800 and 109249536 of 122880000 required User samples, with zero Capture losses; owner logical progress and missed deadlines remain the dominant observed limitation. Mandatory streams and MDF-001 remain open.",
+    "summary": "Added explicit Debug (-O0, default) and Release (-O2) Project Builder Host profiles across authored applications, runtime and runner. Release increased median actual no-Capture accepted Store-value rate about 12.4% versus Debug. Two completed Release MDF-002 product runs independently verified 111308800 and 109249536 of 122880000 required User samples, with zero Capture losses; owner logical progress and missed deadlines remain the dominant observed limitation. Mandatory streams and MDF-001 remain open. Optional sampled native dispatch timing is now available (1 of 64 dispatches, default off); short diagnostic samples show longer tails under the combined workload, but do not identify an internal scheduler or Store root cause.",
     "qualification_limits": "No MDF-001/Q3/REG-13/Host G5/physical qualification. One full invocation failed with coroutine StopIteration and is separately recorded; no pass inferred."
   }
 }
