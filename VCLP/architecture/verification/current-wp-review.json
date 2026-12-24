@@ -1321,6 +1321,13 @@
       ],
       "full_wp_acceptance": "NOT_REASSESSED",
       "id": "WP3.05",
+      "latest_int006b2": {
+        "evidence": "architecture/verification/vclp-int-006b2-native-trigger-retention-linux.json",
+        "implementation_commit": "477369e7bc36676319d256653c66da4fbebfacef",
+        "tested_revision": "477369e7bc36676319d256653c66da4fbebfacef",
+        "status": "HOST_PARTIAL",
+        "scope": "Actual authored Boolean and authorized manual triggers activate admitted native Burst groups; actual MDF readback and explicit incomplete status are verified. Native Hybrid Retention and remaining trigger adapters stay open."
+      },
       "latest_connected_q2": {
         "evidence": "architecture/verification/authored-native-raw-can-linux.json",
         "scope": "Native unmatched-ID RX to bounded Profile-C binary packet; no authored raw MDF finalization/readback claimed",
@@ -1328,7 +1335,7 @@
       },
       "manifest": "architecture/work_packages/WP3.05.json",
       "milestone": "M05 \u00b7 G5, G8",
-      "next_deliverable": "Qualify retention/full window, parallel read and persistent filesystem at admitted load; physical power loss separate.",
+      "next_deliverable": "Connect common NativeSession segment time ranges and reader leases to the existing Retention owner; verify protected windows, artifact protection and exhaustion.",
       "planned_path_inventory": [
         {
           "exists_in_candidate": true,
@@ -2348,6 +2355,14 @@
     "status": "Q2_FOCUSED_PASS / INT-006B_PARTIAL / INT-006_PARTIAL",
     "summary": "The INT-006A2 modes remain connected. Native Boolean conditions now gate periodic and sparse event Profile B rows with same-commit producer provenance. The autonomous owner supports admitted periodic Burst activation, retrigger extension, and nominal-rate return through bounded group control. Actual authored MDF readback verifies periodic and event conditional behavior.",
     "qualification_limits": "Invalid/stale Boolean negative readback, the common Trigger Engine rule/source integration, protected 60-second pre/post native retention, retention manifest pins/exhaustion, Logging.Armed/Triggered/OldestRetained providers, mixed root/child rollback coverage, sustained REG-13, live configuration replacement, Q3, full WP3.02/WP3.03, REG-14/20 and physical qualification remain open. Python remains the default recorder."
+  },
+  "int006b2_latest": {
+    "evidence": "architecture/verification/vclp-int-006b2-native-trigger-retention-linux.json",
+    "implementation_commit": "477369e7bc36676319d256653c66da4fbebfacef",
+    "tested_source_revision": "477369e7bc36676319d256653c66da4fbebfacef",
+    "status": "Q2_FOCUSED_TRIGGER_PASS / INT-006B2_PARTIAL / INT-006_PARTIAL",
+    "summary": "Actual authored Boolean and manual triggers reach existing native Burst groups. MDF readback verifies conditional data, sparse invalid-quality distinction, source provenance and trigger activation metadata.",
+    "remaining": "Native Hybrid Retention remains unimplemented: no protected 60-second windows, shared cross-stream segment-time manifest, overlapping-window protection, reader pin/eviction integration, or exhaustion handling. Other software trigger adapters and retention diagnostics remain open."
   },
   "int006a2_latest": {
     "evidence": "architecture/verification/vclp-int-006a2-native-acquisition-linux.json",

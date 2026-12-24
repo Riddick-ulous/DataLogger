@@ -1,0 +1,85 @@
+{
+  "assignment": "VCLP-INT-006B2",
+  "base_revision": "1cffa00c8bfeadfa07aa5176bba483cd2e635ee1",
+  "tested_source_revision": "477369e7bc36676319d256653c66da4fbebfacef",
+  "implementation_commits": [
+    "477369e7bc36676319d256653c66da4fbebfacef"
+  ],
+  "qualification": "Q2 focused trigger/Burst integration PASS; native Hybrid Retention NOT_IMPLEMENTED; INT-006B2 PARTIAL",
+  "environment": {
+    "platform": "Linux x86-64",
+    "python": "/workspace/.vclp-poc-venv/bin/python",
+    "native_profile_b_writer": "/tmp/vclp-native-dp-b",
+    "independent_reader": "mdfreader 4.8.1",
+    "temporary_directory": "/dev/shm",
+    "workspace_free_storage_at_preflight": "approximately 2 MiB; final authored fixture used RAM-backed TMPDIR"
+  },
+  "results": [
+    {
+      "name": "Actual authored native trigger, Burst, and MDF readback",
+      "status": "PASS",
+      "command": "TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b PYTHONPATH=.:tests/engineering /workspace/.vclp-poc-venv/bin/python -m unittest test_multitask_authored_project.AuthoredMultiTaskTest.test_native_logging_table_source_event_change_and_delta_mdf -v",
+      "details": "An actual autonomous Project Builder application used an authorized manual trigger and an admitted Boolean-level rule over a selected VCPB slot. Both reached existing native Burst control. The capture-plan trigger entry retained source boot/node/core/task/domain/generation/release/commit/dispatch/slot/type/quality/source time/sequence/revision, Logging Table generation, and owner monotonic activation timestamp. Independent MDF readback covered conditional periodic/event, Change, Delta, stale Boolean quality and valid/invalid distinction. Incomplete native acquisition status remained visible while accepted artifacts were finalized and read back."
+    },
+    {
+      "name": "Authored multi-task regressions",
+      "status": "PASS",
+      "command": "TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b PYTHONPATH=.:tests/engineering /workspace/.vclp-poc-venv/bin/python -m unittest test_multitask_authored_project -v",
+      "result": "10 tests passed in 43.734 s",
+      "details": "Includes actual authored MDF, native publication identity/admission, three producer identities, independent group pools and event-row binary vectors. The authored trigger/MDF test checks loss-to-session-status propagation rather than masking an observed incomplete child."
+    },
+    {
+      "name": "Existing autonomous Profile A/B control regression",
+      "status": "PASS",
+      "command": "TMPDIR=/dev/shm PYTHONPATH=.:tests/engineering /workspace/.vclp-poc-venv/bin/python -m unittest test_project_builder.ProjectBuilder.test_autonomous_native_owner_and_periodic_capture -v",
+      "result": "1 test passed in 9.825 s"
+    },
+    {
+      "name": "Existing Python hybrid-retention reference workflow",
+      "status": "PASS",
+      "command": "TMPDIR=/dev/shm PYTHONPATH=.:tests/engineering /workspace/.vclp-poc-venv/bin/python -m unittest test_local_project_device.LocalProjectDeviceTest.test_authored_boolean_trigger_retains_full_logical_window -v",
+      "result": "1 test passed in 12.986 s",
+      "details": "This preserves the Python reference path; it is not evidence for native retention."
+    },
+    {
+      "name": "Logging plan and existing retention suites",
+      "status": "PARTIAL",
+      "command": "TMPDIR=/dev/shm PYTHONPATH=.:tests/logging /workspace/.vclp-poc-venv/bin/python -m unittest test_retention test_plan -v",
+      "result": "5 passed; 9 retention integration tests skipped because their native-host fixture was unavailable",
+      "details": "No native 60-second protected-window, pin, exhaustion or common-artifact test ran."
+    },
+    {
+      "name": "Planning, policy, provider register, and diff checks",
+      "status": "PASS",
+      "commands": [
+        "/workspace/.vclp-poc-venv/bin/python -B validate_plan.py",
+        "/workspace/.vclp-poc-venv/bin/python -B ci/check_policy.py",
+        "/workspace/.vclp-poc-venv/bin/python -B ci/check_system_core_provider_register.py",
+        "git diff --check"
+      ],
+      "details": "Provider register validation preserved all 76 channel UUIDs and 19 event identities."
+    },
+    {
+      "name": "Structured Calibration check",
+      "status": "PARTIAL",
+      "command": "/workspace/.vclp-poc-venv/bin/python -B ci/check_structured_calibration_spec.py",
+      "details": "Numeric vectors, traceability, and C/C++ layout probes passed. Rust ABI layout probe is NOT_RUN because rustc is unavailable."
+    }
+  ],
+  "implemented": [
+    "Authenticated native record-start accepts existing Boolean trigger rules only when an admitted Burst group is present.",
+    "The existing VCPB bridge selects only admitted trigger-source slots alongside existing consumers; it does not forward the complete high-rate publication stream for trigger evaluation.",
+    "Accepted Boolean trigger requests and authorized manual record-trigger requests activate already reserved native Burst endpoints.",
+    "Trigger records preserve source identity and values plus distinct source-trigger time and owner monotonic activation time.",
+    "Native record-status exposes accepted Burst and rejected rule counts; System.Logging.Triggered derives from accepted native trigger requests. Unsupported Armed remains unavailable.",
+    "NativeSession finalizes accepted User segments even when the session is incomplete, preserving available data and the explicit incomplete status."
+  ],
+  "not_implemented_or_not_qualified": [
+    "Native Hybrid Retention remains rejected at admission. No 60-second pre/post protection, overlap merge, missing-prehistory, rolling eviction, reader pin integration, exhaustion handling, or protected common-artifact reconstruction is implemented.",
+    "Native manual record-trigger reports retention NOT_ADMITTED; native record-release remains explicitly unavailable.",
+    "Only Boolean Catalog publication rules and the authorized manual command are connected. CAN/system-event, application-request, calibration/parameter, time and physical trigger adapters are not connected to the native trigger path.",
+    "Native segment manifests are per user group/raw CAN stream while System Core, CAL-D/lifecycle and event artifacts have separate manifests/indexes. The existing Retention owner expects one authoritative segment manifest with immutable start/end/size entries and reader pins. Native segments currently lack an integrated cross-stream time-range commit/protection boundary. This is the precise remaining integration dependency; no alternate retention engine was introduced.",
+    "Logging.Armed and OldestRetained remain unavailable for native sessions; PendingBytes remains unavailable where complete queue accounting is not established.",
+    "Full startup rollback, 60-second native retention, active download pinning under eviction, retention exhaustion, mixed root/child protected history, full WP acceptance, REG-13 and physical storage qualification remain open."
+  ]
+}

@@ -4716,3 +4716,52 @@ Native trigger rules, software trigger source adapters, 60-second protected
 pre/post windows, retention pins/exhaustion, and the corresponding full-session
 reconstruction tests remain open. No trigger or retention acceptance is
 claimed. Python remains the default recorder.
+
+## INT-006B2 — Native Boolean triggers and Burst connection
+
+Commit `477369e7` connects the existing compiled Boolean `Rule` path to the
+native authored owner. Native admission accepts rules only with an already
+admitted periodic Burst group. The optional VCPB bridge selects only each rule's
+Boolean source slots. At the Engineering service boundary, valid publications
+are evaluated with the existing debounce, holdoff and edge/level behavior;
+accepted rules and authorized manual `record-trigger` requests call the
+existing native `capture-group-burst` control. That control now returns the
+owner monotonic activation timestamp. Persisted child plans distinguish the
+source event timestamp and owner activation time and retain source boot, node,
+core, task, domain, generation, release, commit, slot, type, quality, source
+sequence and parameter revision. `record-status` exposes accepted Burst and
+rejected rule counts. Manual native trigger replies state `retention:
+NOT_ADMITTED`; native release remains rejected.
+
+NativeSession now finalizes accepted User segment artifacts even when Capture
+reports loss, while retaining INCOMPLETE session/group status. The actual
+authored regression independently reads the resulting MDF and verifies that
+the status was not hidden. Its table combines conditional Periodic, Source
+Event, Change and Delta, an admitted Burst group, manual trigger and automatic
+Boolean trigger. The same MDF readback verifies valid and stale Boolean
+quality. The direct Profile B binary vector distinguishes a recorded
+invalid-quality event (quality 2) from a non-firing channel (quality 0).
+
+At revision `477369e7bc36676319d256653c66da4fbebfacef`, the 10-test authored
+multi-task suite passed (43.734 s), the Project Builder autonomous Capture test
+passed (9.825 s), and the existing Python reference hybrid-retention workflow
+passed (12.986 s). Five Logging plan tests passed; nine native retention tests
+were skipped because their native-host fixture was unavailable. Plan, policy,
+provider-register and diff checks passed. Structured Calibration numeric,
+traceability and C/C++ layout checks passed; the Rust probe is NOT_RUN because
+`rustc` is unavailable. Machine evidence is
+`vclp-int-006b2-native-trigger-retention-linux.json`.
+
+This increment does not implement native Hybrid Retention. Native `record-start`
+continues to reject retention profiles; manual native triggers explicitly
+report that protection is not admitted. No native 60-second pre/post windows,
+overlap merge, retention eviction, reader-lease pinning, exhaustion behavior,
+or common protected-artifact reconstruction is claimed. The existing Retention
+owner consumes one manifest with immutable segment time ranges, while Native
+User groups and Raw CAN currently publish per-stream manifests and mandatory
+Core/CAL-D/events use separate artifacts. No common cross-stream commit and
+time-range protection boundary exists in the current connection. CAN/system,
+application-request, calibration/parameter, time and physical trigger adapters
+remain open. `System.Logging.Armed`, `OldestRetained`, and complete native
+`PendingBytes` are not reported as valid. INT-006B2, WP3.03, WP3.05 and overall
+INT-006 remain PARTIAL; Python remains the default recorder.
