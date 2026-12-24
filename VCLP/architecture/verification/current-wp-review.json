@@ -1,8 +1,8 @@
 {
   "schema": "vclp-current-wp-review-v1",
-  "date": "2026-12-23",
+  "date": "2026-12-24",
   "central_baseline": "30133205215e00caa24bae41b6e1ce5b5c973726",
-  "integration_tree_revision": "ab4f679c02d1ff030628e0c7ebb91f335aa55404",
+  "integration_tree_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
     "HOST_PARTIAL",
@@ -95,7 +95,8 @@
         "architecture/verification/authored-production-capacity-linux.json",
         "architecture/verification/native-authored-full-capacity-linux.json",
         "architecture/verification/integrated-native-session-linux.json",
-        "architecture/verification/vclp-int-003-profile-b-linux.json"
+        "architecture/verification/vclp-int-003-profile-b-linux.json",
+        "architecture/verification/vclp-perf-002-optimized-host-linux.json"
       ],
       "next_deliverable": "Run authored periodic groups through NativeSession and independently read back values and per-producer provenance from native MDF.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -126,6 +127,12 @@
         "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
         "existing_host_coverage": "Additional existing regressions passed: CAN ingress/raw capture between releases at two periods and three native applications exchanging at distinct periods (2 tests, 14.263 s). These do not close native Profile B or binary consumer-fanout integration.",
         "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
+      },
+      "latest_perf002": {
+        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "status": "HOST_PARTIAL; MDF-002 FAIL",
+        "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
+        "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
       }
     },
     {
@@ -258,7 +265,8 @@
         "architecture/verification/sn01-mvp-sprint11-linux.json",
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/native-authored-full-capacity-linux.json",
-        "architecture/verification/vclp-int-005a-autonomous-owner-linux.json"
+        "architecture/verification/vclp-int-005a-autonomous-owner-linux.json",
+        "architecture/verification/vclp-perf-002-optimized-host-linux.json"
       ],
       "next_deliverable": "Run autonomous scheduler tests in the pinned no-shim environment and qualify Target timing separately.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -290,6 +298,12 @@
         "tests": "Actual Project Builder autonomous owner/Profile A/Profile B/Raw CAN test, Measurement/Acquisition/VCPB focused suite, and focused authored multi-task/Profile B group/admission/binary-layout tests passed. Exact commands and dependency caveats are in the evidence report.",
         "not_run": "Pinned MDF readback, complete MDF-001/002 workloads, approved Raw CAN companion workload, no-stub full Q3, sustained combined qualification and target RT/WCET/physical CAN/storage.",
         "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
+      },
+      "latest_perf002": {
+        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "status": "HOST_PARTIAL; MDF-002 FAIL",
+        "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
+        "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
       }
     },
     {
@@ -368,7 +382,8 @@
         "architecture/verification/native-system-core-authored-linux.json",
         "architecture/verification/native-system-core-connected-authored-linux.json",
         "architecture/verification/integrated-native-session-linux.json",
-        "architecture/verification/vclp-int-003-profile-b-linux.json"
+        "architecture/verification/vclp-int-003-profile-b-linux.json",
+        "architecture/verification/vclp-perf-002-optimized-host-linux.json"
       ],
       "next_deliverable": "Qualify combined admitted Profile A/Profile B plus mandatory stream reservations and native-writer failure accounting.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -404,6 +419,12 @@
         "scope": "One common NativeSession connects authored User Capture, mandatory System Core, Raw CAN and CAL-D checkpoint; owner/session generation and shared session identity are verified by independent MDF readback.",
         "open_acceptance": "Native Measurement/Telemetry fanout, authored asynchronous Profile B, calibration transition history, failure/recovery, and full G5/MDF capacity remain open; no Work Package closure claimed.",
         "raw_can_loss_accounting": "Terminal loss is included in mandatory Raw CAN failure status; targeted rejection and connected MDF tests passed."
+      },
+      "latest_perf002": {
+        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "status": "HOST_PARTIAL; MDF-002 FAIL",
+        "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
+        "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
       }
     },
     {
@@ -982,7 +1003,8 @@
         "architecture/verification/native-publications-measurement-telemetry-linux.json",
         "architecture/verification/vclp-int-003-profile-b-linux.json",
         "architecture/verification/vclp-int-004-authored-calibration-recording-linux.json",
-        "architecture/verification/vclp-int-005a-autonomous-owner-linux.json"
+        "architecture/verification/vclp-int-005a-autonomous-owner-linux.json",
+        "architecture/verification/vclp-perf-002-optimized-host-linux.json"
       ],
       "next_deliverable": "Run autonomous Profile A/B through NativeSession and pinned MDF readback, then exercise stalled/closed group transport and session failure propagation.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -1056,6 +1078,12 @@
         "tests": "Actual Project Builder autonomous owner/Profile A/Profile B/Raw CAN test, Measurement/Acquisition/VCPB focused suite, and focused authored multi-task/Profile B group/admission/binary-layout tests passed. Exact commands and dependency caveats are in the evidence report.",
         "not_run": "Pinned MDF readback, complete MDF-001/002 workloads, approved Raw CAN companion workload, no-stub full Q3, sustained combined qualification and target RT/WCET/physical CAN/storage.",
         "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
+      },
+      "latest_perf002": {
+        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "status": "HOST_PARTIAL; MDF-002 FAIL",
+        "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
+        "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
       }
     },
     {
@@ -1138,7 +1166,8 @@
         "architecture/verification/authored-native-raw-can-linux.json",
         "architecture/verification/integrated-native-session-linux.json",
         "architecture/verification/vclp-int-003-profile-b-linux.json",
-        "architecture/verification/vclp-int-004-authored-calibration-recording-linux.json"
+        "architecture/verification/vclp-int-004-authored-calibration-recording-linux.json",
+        "architecture/verification/vclp-perf-002-optimized-host-linux.json"
       ],
       "next_deliverable": "Run actual authored A→B→A Profile A/Profile B recording and independent MDF readback with pinned writer/reader dependencies.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -1192,6 +1221,12 @@
         "tests": "Actual Project Builder autonomous owner/Profile A/Profile B/Raw CAN test, Measurement/Acquisition/VCPB focused suite, and focused authored multi-task/Profile B group/admission/binary-layout tests passed. Exact commands and dependency caveats are in the evidence report.",
         "not_run": "Pinned MDF readback, complete MDF-001/002 workloads, approved Raw CAN companion workload, no-stub full Q3, sustained combined qualification and target RT/WCET/physical CAN/storage.",
         "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
+      },
+      "latest_perf002": {
+        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "status": "HOST_PARTIAL; MDF-002 FAIL",
+        "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
+        "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
       }
     },
     {
@@ -1887,7 +1922,8 @@
         "architecture/verification/authored-native-raw-can-linux.json",
         "architecture/verification/integrated-native-session-linux.json",
         "architecture/verification/vclp-int-003-profile-b-linux.json",
-        "architecture/verification/vclp-int-005a-autonomous-owner-linux.json"
+        "architecture/verification/vclp-int-005a-autonomous-owner-linux.json",
+        "architecture/verification/vclp-perf-002-optimized-host-linux.json"
       ],
       "next_deliverable": "Qualify autonomous local owner lifecycle with pinned Engineering/MDF services, then proceed to split-node owner autonomy and fault recovery.",
       "full_wp_acceptance": "NOT_REASSESSED",
@@ -1939,6 +1975,12 @@
         "tests": "Actual Project Builder autonomous owner/Profile A/Profile B/Raw CAN test, Measurement/Acquisition/VCPB focused suite, and focused authored multi-task/Profile B group/admission/binary-layout tests passed. Exact commands and dependency caveats are in the evidence report.",
         "not_run": "Pinned MDF readback, complete MDF-001/002 workloads, approved Raw CAN companion workload, no-stub full Q3, sustained combined qualification and target RT/WCET/physical CAN/storage.",
         "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
+      },
+      "latest_perf002": {
+        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "status": "HOST_PARTIAL; MDF-002 FAIL",
+        "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
+        "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
       }
     },
     {
@@ -2080,9 +2122,10 @@
         "architecture/verification/sn01-mvp-sprint16-linux.json",
         "architecture/verification/WP5.03-sustained-native-mdf-linux.json",
         "architecture/verification/authored-production-capacity-linux.json",
-        "architecture/verification/native-authored-full-capacity-linux.json"
+        "architecture/verification/native-authored-full-capacity-linux.json",
+        "architecture/verification/vclp-perf-002-optimized-host-linux.json"
       ],
-      "next_deliverable": "Pass full MDF-001/002 including mandatory system and raw CAN load; then separate target timing/storage qualification.",
+      "next_deliverable": "Attribute remaining autonomous owner release deficit using measured low-overhead stage timing, then repeat exact MDF-002; retain mandatory System Core and Raw CAN acceptance.",
       "full_wp_acceptance": "NOT_REASSESSED",
       "candidate_regression": "HOST_Q3_PASS",
       "capacity_increment": {
@@ -2111,6 +2154,12 @@
         "tests": "Actual Project Builder autonomous owner/Profile A/Profile B/Raw CAN test, Measurement/Acquisition/VCPB focused suite, and focused authored multi-task/Profile B group/admission/binary-layout tests passed. Exact commands and dependency caveats are in the evidence report.",
         "not_run": "Pinned MDF readback, complete MDF-001/002 workloads, approved Raw CAN companion workload, no-stub full Q3, sustained combined qualification and target RT/WCET/physical CAN/storage.",
         "acceptance_effect": "Focused Linux Host functionality only. No WP closure, MDF-001/002 acceptance or physical qualification claimed."
+      },
+      "latest_perf002": {
+        "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+        "status": "HOST_PARTIAL; MDF-002 FAIL",
+        "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
+        "scope": "Measured Debug versus Release authored native execution and Capture/MDF/management/Raw CAN stages; no WP closure."
       }
     },
     {
@@ -2223,5 +2272,12 @@
       "physical acceptance NOT_RUN"
     ],
     "verification": "Focused native authored owner/System Core tests 2/2 PASS; plan, policy, Python compile and diff PASS; C++ integrated full MDF reader runs completed using pinned writer binaries."
+  },
+  "perf002_latest": {
+    "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+    "status": "Q2_FOCUSED_PASS / Q4_MDF_002_FAIL",
+    "evidence": "architecture/verification/vclp-perf-002-optimized-host-linux.json",
+    "summary": "Added explicit Debug (-O0, default) and Release (-O2) Project Builder Host profiles across authored applications, runtime and runner. Release increased median actual no-Capture accepted Store-value rate about 12.4% versus Debug. Two completed Release MDF-002 product runs independently verified 111308800 and 109249536 of 122880000 required User samples, with zero Capture losses; owner logical progress and missed deadlines remain the dominant observed limitation. Mandatory streams and MDF-001 remain open.",
+    "qualification_limits": "No MDF-001/Q3/REG-13/Host G5/physical qualification. One full invocation failed with coroutine StopIteration and is separately recorded; no pass inferred."
   }
 }

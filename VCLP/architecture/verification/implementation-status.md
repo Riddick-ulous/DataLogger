@@ -4339,3 +4339,47 @@ sustained qualification. WP1.07, WP3.02, WP3.04, WP5.03 and WP5.08 remain
 HOST_PARTIAL. MDF-001/002, NativeSession MDF readback, no-stub pinned
 regressions, sustained combined workload, mandatory Raw CAN profile, Q3/Q4,
 and physical ARM/RT/WCET/CAN/storage qualification remain open.
+
+## VCLP-PERF-002 — Optimized Host build and capacity isolation
+
+Commit `2d6f6821` adds explicit reproducible Project Builder Host profiles:
+Debug `-O0` remains the default and Release applies `-O2` to authored main and
+auxiliary applications, `host.cpp`, and `project_runner.cpp`. Build results
+include compiler identity, effective argv and executable SHA-256. The
+autonomous owner now exposes accepted commit/value counters; the capacity
+runner uses these for native Store measurements without Capture, supports
+isolated FIFO/native-MDF/managed/product stages, collects cgroup CPU deltas,
+and records writer process samples and artifact bytes. The native `ppoll`
+timeout is based on a fresh monotonic sample. Autonomous Raw CAN ingress skips
+the redundant time-query request and still uses the owner-returned timestamp.
+
+The focused Builder/Device regression passed 19 tests and 2 subtests in
+203.44 s with the existing pinned MDF writer paths. Scheduler and Signal Store
+C++ checks passed; the latter completed 10,000 publish/read pairs with zero
+allocation delta. Plan and policy checks passed. Structured Calibration passed
+11 numeric vectors and 31 traceability criteria; its Rust layout probe could
+not run because `rustc` is unavailable. Full Q3 was not run because CMake/CTest
+are unavailable.
+
+On the actual 1,024-channel/2-kHz authored workload without Capture, Release
+raised the median accepted Store-value rate about 12.4% over Debug and lowered
+median missed owner deadlines from 1,631 to 586. Against the previous full
+MDF-002 baseline (74,989,568 values; 46,765 missed deadlines), two completed
+60-second Release product runs independently verified 111,308,800 and
+109,249,536 of 122,880,000 User values. Both had zero Capture losses; owner
+logical progress was 54.35 s and 53.34 s respectively, with 11,305 and 13,313
+missed deadlines. The second run drained in 0.772 s and produced 670,415,258
+artifact bytes on tmpfs. Release improved verified User samples by 45.7–48.4%
+and reduced missed owner deadlines by 71.5–75.8%, but MDF-002 remains FAIL.
+
+Native MDF and managed 5-second Release stages had zero Capture loss and
+drained in under 0.1 s. The separate Profile A FIFO diagnostic saturated its
+64-block pool and reported 17 Release losses, so that reader path is not a
+representative lossless product qualification. The observed dominant product
+limitation is insufficient owner release/logical progress; the measurements do
+not yet attribute a root cause to scheduler allocations, Store validation or
+the writer. The full Raw CAN companion accepted 59,804 and 59,780 of 60,000
+offered frames with zero Raw Capture loss. System Core still has unavailable
+providers. MDF-001 was not rerun because MDF-002 did not reach its target;
+REG-13, Host G5, Q3 and physical timing/storage remain open. See
+[PERF-002 evidence](vclp-perf-002-optimized-host-linux.json).

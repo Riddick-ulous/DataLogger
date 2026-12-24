@@ -1,0 +1,307 @@
+{
+  "schema": "vclp-perf-002-host-evidence-v1",
+  "assignment": "VCLP-PERF-002",
+  "tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
+  "branch": "vclp-development",
+  "qualification": {
+    "q2_focused": "PASS for Project Builder Debug/Release, autonomous owner, Raw CAN ingress timestamp path, multi-application Release build, scheduler and Signal Store unit checks",
+    "q4_mdf_002": "FAIL: two completed optimized 60-second product runs independently verified fewer than 122880000 User samples",
+    "q4_mdf_001": "NOT_RUN because MDF-002 did not reach its target",
+    "q3": "NOT_RUN: CMake/CTest unavailable",
+    "physical_rt_wcET_can_storage": "NOT_RUN; Host evidence only"
+  },
+  "environment": {
+    "cpu_model": "Intel Xeon Platinum 8573C",
+    "visible_cpus": 3,
+    "cpuset_cpus_effective": "0-2",
+    "cpu_max": "200000 100000",
+    "cpu_quota": "2 CPU-equivalents",
+    "full_run_cpu_throttling": "0 throttled periods",
+    "workspace_available_bytes_at_preflight": 5872025,
+    "recording_filesystem": "tmpfs (/dev/shm)",
+    "python": "3.12.14",
+    "compiler": {
+      "cc": "/usr/bin/x86_64-linux-gnu-gcc-14, cc (Debian 14.2.0-19)",
+      "c++": "/usr/bin/x86_64-linux-gnu-g++-14, c++ (Debian 14.2.0-19)"
+    },
+    "independent_mdf_readers": {
+      "mdfreader": "4.8.1",
+      "asammdf": "8.8.35"
+    },
+    "native_writers": {
+      "profile_a": {
+        "path": "/tmp/vclp-native-dp-b",
+        "sha256": "53ab2eb094ec4575bf42a0cd97184dbd51ac2beda278aac441427505305dc19a"
+      },
+      "raw_can": {
+        "path": "/tmp/vclp-native-dp-can",
+        "sha256": "51b18e68af91233ef54cd3e792e8cc410428599cf26b662f9a4e3991b00cfa02"
+      }
+    },
+    "storage_limitations": "Workspace overlay had about 5.6 MiB free; full artifacts used disposable tmpfs. No SSD performance qualification."
+  },
+  "host_build_profiles": {
+    "default": "debug",
+    "debug": {
+      "flags": [
+        "-O0"
+      ],
+      "sample_commands": [
+        [
+          "cc",
+          "-std=c11",
+          "-O0",
+          "-I",
+          "<VCLP>",
+          "-I",
+          "<VCLP>/contracts/abi",
+          "-I",
+          "<generated-host-build>",
+          "-c",
+          "<generated-app.c>",
+          "-o",
+          "app.o"
+        ],
+        [
+          "c++",
+          "-std=c++20",
+          "-pthread",
+          "-O0",
+          "-I",
+          "<VCLP>",
+          "-I",
+          "<VCLP>/contracts/abi",
+          "-I",
+          "<generated-host-build>",
+          "<VCLP>/core/runtime/host.cpp",
+          "<VCLP>/engineering/sysadmin/project_runner.cpp",
+          "app.o",
+          "-o",
+          "project-host"
+        ]
+      ],
+      "sample_executable_sha256": "f6fd5cc5904407b3f2b5643355395dffbf4c24720d2678326a05e5204975e14c"
+    },
+    "release": {
+      "flags": [
+        "-O2"
+      ],
+      "sample_commands": [
+        [
+          "cc",
+          "-std=c11",
+          "-O2",
+          "-I",
+          "<VCLP>",
+          "-I",
+          "<VCLP>/contracts/abi",
+          "-I",
+          "<generated-host-build>",
+          "-c",
+          "<generated-app.c>",
+          "-o",
+          "app.o"
+        ],
+        [
+          "c++",
+          "-std=c++20",
+          "-pthread",
+          "-O2",
+          "-I",
+          "<VCLP>",
+          "-I",
+          "<VCLP>/contracts/abi",
+          "-I",
+          "<generated-host-build>",
+          "<VCLP>/core/runtime/host.cpp",
+          "<VCLP>/engineering/sysadmin/project_runner.cpp",
+          "app.o",
+          "-o",
+          "project-host"
+        ]
+      ],
+      "sample_executable_sha256": "c9bb32ad57659c72525052b4586c24b041a9f220ceb0e7bc212b44cdcff9e54f",
+      "multi_application_test": "Two auxiliary applications, main application, and runtime/runner link were checked for -O2"
+    },
+    "safety": "No fast-math, unrestricted compiler flags, architecture-specific assumptions or ABI changes. Effective argv, compiler identities and executable SHA-256 are returned by Project Builder."
+  },
+  "short_diagnostic_comparison": {
+    "profile": "Actual generated 1024-channel/2000-Hz authored project; 5 seconds; native accepted Store commits/values; no Capture/MDF",
+    "debug": [
+      {
+        "values": 8520704,
+        "wall_values_per_second": 1699660,
+        "commits": 8321,
+        "missed_owner_deadlines": 1706,
+        "owner_cpu_ticks": 329,
+        "owner_rss_kib": 2684
+      },
+      {
+        "values": 8673280,
+        "wall_values_per_second": 1730096,
+        "commits": 8470,
+        "missed_owner_deadlines": 1556,
+        "owner_cpu_ticks": 327,
+        "owner_rss_kib": 2716
+      }
+    ],
+    "release": [
+      {
+        "values": 9676800,
+        "wall_values_per_second": 1931230,
+        "commits": 9450,
+        "missed_owner_deadlines": 571,
+        "owner_cpu_ticks": 106,
+        "owner_rss_kib": 2436
+      },
+      {
+        "values": 9649152,
+        "wall_values_per_second": 1925200,
+        "commits": 9423,
+        "missed_owner_deadlines": 601,
+        "owner_cpu_ticks": 103,
+        "owner_rss_kib": 2424
+      }
+    ],
+    "comparison": "Release median native value rate was about 12.4% higher; median missed owner deadlines fell from 1631 to 586. Counts come from accepted Store commits, not captured rows."
+  },
+  "stage_isolation": {
+    "stage_a_native_store_without_capture": "Release about 1.93M accepted values/s; owner misses still present.",
+    "stage_b_profile_a_fifo_5s_debug": {
+      "rows": 5819,
+      "values": 5958656,
+      "capture_hz": 1162,
+      "capture_losses": 34,
+      "pool_high_water": 64,
+      "pool_blocks": 64,
+      "owner_missed_deadlines": 4190
+    },
+    "stage_b_profile_a_fifo_5s_release": {
+      "rows": 8875,
+      "values": 9088000,
+      "capture_hz": 1774,
+      "capture_losses": 17,
+      "pool_high_water": 64,
+      "pool_blocks": 64,
+      "owner_missed_deadlines": 1115
+    },
+    "stage_c_native_mdf_no_management_5s_release": {
+      "verified_values": 9463808,
+      "wall_ns": 5005701144,
+      "logical_ns": 4618500000,
+      "capture_losses": 0,
+      "writer_drain_ns": 90658720
+    },
+    "stage_d_native_mdf_managed_no_raw_can_5s_release": {
+      "verified_values": 9247744,
+      "wall_ns": 5000715996,
+      "logical_ns": 4509500000,
+      "capture_losses": 0,
+      "writer_drain_ns": 87161307
+    },
+    "stage_e_product_management_raw_can_5s_release": {
+      "verified_values": 9117696,
+      "wall_ns": 5000860364,
+      "logical_ns": 4451000000,
+      "capture_losses": 0,
+      "raw_offered": 5000,
+      "raw_accepted": 4880,
+      "raw_missed_ticks": 30,
+      "writer_drain_ns": 84849204
+    },
+    "attribution": "Native MDF and managed product stages had zero Capture loss and drained in under 0.1 seconds. Stage E reached about 1.82M verified User values/s. The observed dominant limit is owner release/logical progress. The FIFO diagnostic reader separately saturated its admitted pool. No scheduler algorithm, Store, writer or storage root cause is asserted beyond these measurements."
+  },
+  "official_mdf_002_release_runs": [
+    {
+      "result": "FAIL_USER_TARGET",
+      "required_user_samples": 122880000,
+      "independently_verified_user_samples": 111308800,
+      "capture_rows": 108700,
+      "capture_losses": 0,
+      "wall_acquisition_ns": 60000337844,
+      "logical_elapsed_ns": 54348500000,
+      "missed_owner_deadlines": 11305,
+      "raw_offered": 60000,
+      "raw_accepted_and_verified": 59804,
+      "raw_rejected": 0,
+      "raw_capture_losses": 0,
+      "raw_missed_ticks": 49
+    },
+    {
+      "result": "FAIL_USER_TARGET",
+      "required_user_samples": 122880000,
+      "independently_verified_user_samples": 109249536,
+      "capture_rows": 106689,
+      "capture_losses": 0,
+      "wall_acquisition_ns": 60000938489,
+      "logical_elapsed_ns": 53344500000,
+      "missed_owner_deadlines": 13313,
+      "raw_offered": 60000,
+      "raw_attempted_and_accepted": 59780,
+      "raw_rejected": 0,
+      "raw_verified": 59780,
+      "raw_capture_losses": 0,
+      "raw_missed_ticks": 55,
+      "writer_drain_ns": 771966171,
+      "recorded_artifact_bytes": 670415258,
+      "storage": "tmpfs",
+      "process_measurements": {
+        "owner_cpu_ticks_delta": 2559,
+        "owner_peak_rss_kib": 3348,
+        "user_mdf_writer_cpu_ticks_delta": 313,
+        "user_mdf_writer_sampled_peak_rss_kib": 5576,
+        "system_core_writer_cpu_ticks_delta": 0,
+        "system_core_writer_sampled_peak_rss_kib": 3764,
+        "raw_can_writer": "NOT_SAMPLED"
+      },
+      "cgroup_cpu_stat_delta": {
+        "usage_usec": 103240730,
+        "user_usec": 86603267,
+        "system_usec": 16637462,
+        "nr_throttled": 0,
+        "throttled_usec": 0
+      }
+    }
+  ],
+  "historical_baseline": {
+    "evidence": "architecture/verification/vclp-perf-001-autonomous-capacity-linux.json",
+    "debug_user_samples": 74989568,
+    "debug_missed_owner_deadlines": 46765,
+    "release_user_sample_improvement": "45.7%-48.4% over the two completed 60-second runs",
+    "release_missed_deadline_reduction": "71.5%-75.8%",
+    "capture_losses": 0
+  },
+  "failed_attempts": [
+    "One full attributed invocation exited inside autonomous_acquisition with RuntimeError: coroutine raised StopIteration before qualification data was available. It is recorded as failure and excluded from sample comparisons. A later complete run remained FAIL; no retry is counted as PASS."
+  ],
+  "executed_commands": [
+    "VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can PYTHONPATH=/workspace/.datalogger-venv/lib/python3.12/site-packages:/workspace/.vclp-poc-venv/lib/python3.12/site-packages:. TMPDIR=/dev/shm /workspace/.vclp-poc-venv/bin/python -m pytest -q tests/engineering/test_project_builder.py tests/engineering/test_local_project_device.py",
+    "VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can PYTHONPATH=/workspace/.datalogger-venv/lib/python3.12/site-packages:/workspace/.vclp-poc-venv/lib/python3.12/site-packages:. TMPDIR=/dev/shm /workspace/.vclp-poc-venv/bin/python tests/sil/authored_capacity.py MDF-002 --out <new-tmpfs-output> --owner-profile autonomous --build-profile release --stage product --duration-seconds 60 --native-writer /tmp/vclp-native-dp-b --native-can-writer /tmp/vclp-native-dp-can",
+    "/usr/bin/c++ -std=c++20 -I. tests/scheduler/test_host.cpp -o /dev/shm/vclp-perf002-scheduler && /dev/shm/vclp-perf002-scheduler",
+    "/usr/bin/c++ -std=c++20 -I. tests/signal_store/test_store.cpp -pthread -o /dev/shm/vclp-perf002-store && /dev/shm/vclp-perf002-store",
+    "/workspace/.vclp-poc-venv/bin/python validate_plan.py",
+    "/workspace/.vclp-poc-venv/bin/python ci/check_policy.py",
+    "/workspace/.vclp-poc-venv/bin/python ci/check_structured_calibration_spec.py",
+    "python -m py_compile engineering/sysadmin/project.py engineering/sysadmin/project_process.py engineering/network/project_host.py tests/engineering/test_project_builder.py tests/engineering/test_local_project_device.py tests/sil/authored_capacity.py",
+    "git diff --check"
+  ],
+  "verification_results": {
+    "engineering_project_builder_and_device": "PASS: 19 tests and 2 subtests in 203.44 s with explicit pinned writer paths",
+    "focused_autonomous_owner_raw_can_regression": "PASS: 1 test in 10.71 s",
+    "scheduler_cpp": "PASS",
+    "signal_store_cpp": "PASS: 10000 publish/read pairs, zero allocation delta",
+    "plan_validator": "PASS (planning structure, GA-002 references and document anchors; not implementation tests)",
+    "policy": "PASS",
+    "structured_calibration": "11 numeric vectors and 31 traceability criteria passed; Rust layout phase NOT_RUN because rustc is unavailable",
+    "python_compile_and_diff_check": "PASS",
+    "full_q3": "NOT_RUN; cmake/ctest unavailable"
+  },
+  "remaining_limitations": [
+    "MDF-002 remains FAIL at 109249536/122880000 User values in the attributed complete run.",
+    "MDF-001 was not rerun because MDF-002 did not reach its target.",
+    "System Core still has unavailable providers from PERF-001; mandatory stream acceptance is not claimed.",
+    "Raw CAN remains below 60000 offered frames due Host stimulus scheduling misses; no physical CAN timing claim.",
+    "Raw CAN writer CPU/RSS and per-process Python management CPU/RSS were not separately retained; cgroup delta and User/System Core writer samples are available.",
+    "No Q3, REG-13, Host G5, physical RT/WCET, ARM, SSD, or physical CAN qualification is claimed."
+  ]
+}
