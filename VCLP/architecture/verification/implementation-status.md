@@ -4399,3 +4399,74 @@ and its consumers in that sample, but is not a causal attribution of all
 owner deadline misses; the short runs are distinct and sampled maxima are not
 acquisition-window maxima. The official MDF-002 results remain tied to source
 `2d6f6821`, where this optional instrumentation was disabled.
+
+## VCLP-PERF-003 — Target-aware bounded work reduction
+
+The host scheduler now retains lazily grown `pending` and `planned` scratch
+vectors instead of constructing both on every `run_until`. The hard one-million
+pending-release bound and all ordering/planning semantics remain unchanged.
+The normal warmed 4-task cycle uses zero recurring heap allocations. The
+reproducible 4-task benchmark source records 80,002 heap allocations over
+20,000 baseline calls versus six total allocations in the optimized run (all
+in its first release window, zero recurring after that). Warmed pending and
+planned scratch is 1,192 bytes; release history retained capacity is another
+680 bytes for the measured 17-release window. Three instrumented Host timing
+runs had medians 3.46 ms before and 1.53 ms after, but broad run-to-run spread
+overlaps; the allocation reduction is deterministic, while the wall-time
+change is only Host characterization and not Cortex-A7/AArch64 timing.
+
+`StoreReceiver::apply` detects strictly increasing slots during its existing
+conversion pass and skips `std::sort` only for that established ordering.
+Unordered and reverse-ordered commits retain the original sorting behavior;
+duplicate slots remain rejected by `Store::publish_batch`. A focused regression
+checks ordered/reversed input, duplicates, bad type/generation/owner and
+all-or-nothing rejection. The existing runtime API and 10,000-pair Signal Store
+tests also pass.
+
+A same-build 1,024-slot, 1,000-commit `BatchRing`/`StoreReceiver`/Store
+diagnostic measured medians of 101.05 ms before and 88.70 ms after (three runs
+per revision), about 12.2% lower wall time on this Host. It transported and
+accepted 1,024,000 values each run. Run-to-run spread remains visible, and the
+result is neither ARM timing nor a full authored application measurement.
+
+The [PERF-003 resource ledger](vclp-perf-003-resource-ledger-linux.json)
+records fixed-width object sizes, logical source-level bytes, traversal and
+atomic-operation counts, scheduler allocation/working-set results and static
+Host disassembly. It does not claim cache/DDR traffic or dynamic instruction
+counts. The [target capability matrix](vclp-target-capability-matrix-v1.json)
+separates the observed x86-64 Host from documented RK3506B/RK3576 capabilities.
+No ARM cross compiler, CMake/CTest or `perf` executable is available in this
+environment. The 64-bit ARMv7 atomic implementation, actual Target instruction
+selection, PMU/cache behavior and physical timing remain unverified. Store
+atomic ordering and representation were not changed; the observed Host x86
+`xchg` and locked version increments are documented as evidence for further
+review, not grounds for an unproven memory-order weakening.
+
+Two complete official MDF-002 Release/O2 product runs were then executed with
+the pinned native MDF writers and independent readers on the exact source
+revision `9af0453b266935eacc6c004d921f29ef1d47644e`. Both used 1,024 channels
+at 2 kHz for a fenced 60-second wall-clock acquisition, the mandatory-stream
+path and the historical four-bus 1,000-frame/s Host Raw CAN stimulus. Run 1
+independently verified 110,851,072 of 122,880,000 User samples (90.21%); run 2
+verified 108,909,568 (88.63%). Capture loss was zero in both. Owner logical
+progress was 54.1265 s and 53.178 s; owner deadline misses were 11,752 and
+13,643. Run 2 drained in 755.4 ms and produced 668,355,034 artifact bytes on
+tmpfs. Raw CAN independently verified 59,864 and 59,776 of 60,000 offered
+frames, with zero Raw CAN Capture loss. The mandatory System Core channel
+definitions were present, but only 330/324 observations were valid and
+3,850/3,780 were unavailable or invalid; mandatory-stream qualification
+therefore remains open. Each run recorded one calibration checkpoint and two
+lifecycle events. The exact second-run JSON is
+[`vclp-perf003-mdf002-run02.json`](vclp-perf003-mdf002-run02.json); the
+aggregate measurements and command are in the resource ledger.
+
+The two-run PERF-003 mean was 109,880,320 verified User samples, 398,848
+(0.36%) below the PERF-002 mean of 110,279,168. This does not demonstrate an
+end-to-end product throughput improvement, and it does not identify a single
+cause for the missed deadlines. The measured ordered-batch and scheduler
+reductions remain useful bounded-work improvements, but the official workload
+does not show that they resolve its producer-progress deficit. MDF-002 remains
+FAIL; MDF-001 was not rerun. No CMake/CTest, ARM cross-build, physical timing,
+or WCET qualification was performed. See the [PERF-003 resource ledger](vclp-perf-003-resource-ledger-linux.json),
+[target capability matrix](vclp-target-capability-matrix-v1.json), and
+[full second-run evidence](vclp-perf003-mdf002-run02.json).

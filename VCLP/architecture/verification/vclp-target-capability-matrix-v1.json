@@ -1,0 +1,96 @@
+{
+  "schema": "vclp-target-capability-matrix-v1",
+  "revision": "v1",
+  "status": "documented capabilities distinguished from executable/physical verification; no ARM timing inference",
+  "profile_H_x86_64_sil": {
+    "observed_environment": {
+      "cpu": "Intel Xeon Platinum 8573C in KVM guest",
+      "cpus_online": "0-2",
+      "cgroup_cpu_max": "200000 100000 (2 CPU equivalents)",
+      "os": "Linux x86_64; kernel and libc exact versions not captured in this run",
+      "cache_reported_by_lscpu": "L1d 96 KiB / L1i 64 KiB / L2 4 MiB / L3 260 MiB (guest-visible; not physical DDR evidence)",
+      "memory_cgroup_max_bytes": 8589934592,
+      "workspace_free_bytes_at_check": 4149248,
+      "shm_capacity_bytes": 5226217472
+    },
+    "cpu_hardware_flags_observed": [
+      "SSE2",
+      "SSE3",
+      "SSSE3",
+      "SSE4.1",
+      "SSE4.2",
+      "AVX",
+      "AVX2",
+      "AVX-512 families",
+      "FMA",
+      "AES",
+      "BMI1/2",
+      "CX16"
+    ],
+    "compiler": {
+      "gxx": "GCC 14.2.0 (Debian 14.2.0-19)",
+      "target": "x86_64-linux-gnu",
+      "effective_default_march": "x86-64",
+      "effective_default_sse2": true,
+      "effective_default_avx": false,
+      "release_profile": "-O2, no -march=native or explicit AVX/AVX2",
+      "hardware_flags_are_not_generated_instruction_evidence": true
+    },
+    "atomics": {
+      "uint32_lock_free_probe": true,
+      "uint64_lock_free_probe": true,
+      "scope": "host process only; C++ std::atomic probe",
+      "generated_instruction_audit": "not completed in this increment"
+    },
+    "runtime_library_acceleration": "glibc implementation/version and selected memcpy IFUNC variant not captured; no claim",
+    "compiler_vectorization": "no report collected; default x86-64 target permits baseline SSE2 but not AVX",
+    "performance_counters": "perf executable unavailable; PMU events not collected",
+    "qualification": "Host only; cgroup limits and guest-visible cache data recorded above",
+    "static_disassembly_observation": "Representative GCC -O2 Store::publish_batch disassembly: atomic_flag xchg, version locked addq, and seq_cst field stores emitted xchg. No AVX family instruction was observed in this representative function. Static output only; no dynamic executed-instruction counts."
+  },
+  "profile_R_rk3506b": {
+    "approved_architecture": {
+      "cores": "Cortex-A7 / ARMv7-A; RT-Thread; AMP independent execution contexts; four dedicated User cores across two RT nodes",
+      "abi": "Existing ARMv7 EABI hard-float target artifacts; do not infer final Central C++ runtime compatibility"
+    },
+    "documented_capabilities": {
+      "integer": "32-bit ARMv7-A; Thumb-2 available",
+      "floating_point": "VFPv4 and NEONv1 documented and present in reviewed BUILD-011D object ELF attributes",
+      "atomics": "ARMv7 exclusive access exists architecturally; actual C++ 32/64-bit lock-free mapping and runtime helpers not verified for Central target toolchain",
+      "memory": "Cache line constant 64 bytes in reviewed SoC source; local uncached/shared boot visibility has limited evidence; cross-node coherency is not assumed",
+      "dma_peripherals": "SoC peripheral/DMA integration is target platform responsibility; no DMA acceleration used by this data path",
+      "timers": "Generic timer support appears in bring-up artifacts; calibrated product timing/PMU accessibility not qualified"
+    },
+    "verified_target_execution": "none for Central product runtime/performance in this increment",
+    "local_artifact_reference": "platform/rk3506/bringup/build011d/LOCAL-ABI-EVIDENCE.txt (static application fixture only; not native product runtime qualification)"
+  },
+  "profile_L_rk3576": {
+    "approved_architecture": {
+      "cores": "Cortex-A72 and Cortex-A53, AArch64 Linux; Linux data plane, Engineering, Recording and Storage responsibilities"
+    },
+    "documented_capabilities": {
+      "integer": "AArch64 64-bit execution",
+      "floating_point": "Armv8 Advanced SIMD/NEON and FP capabilities are architecture-documented; product flags/output not verified",
+      "atomics": "AArch64 exclusive atomics available; LSE use is not assumed without target flags/runtime observation",
+      "cache_memory": "Target cache sizes, coherency under actual RT links, DDR and cache behavior remain to be measured on board",
+      "dma_accelerators": "RGA/VPU/ISP/NPU are in approved SoC profile and Multimedia/Inference ownership; not used or assumed for acquisition data plane",
+      "performance_counters": "Linux PMU/perf availability and permissions not verified"
+    },
+    "target_compiler_available_in_current_environment": false,
+    "cross_build_or_emulation": "not run; no physical timing inference"
+  },
+  "build_profiles": {
+    "host_debug": "-O0 (existing default)",
+    "host_release": "-O2 (existing product builder)",
+    "portable_x86_64": "GCC baseline target x86-64, no -march=native",
+    "rk3506b": "approved SDK ARMv7-A hard-float compiler/toolchain not installed in current environment",
+    "rk3576": "approved AArch64 product toolchain not installed in current environment"
+  },
+  "sources": [
+    "architecture/text/VCLP_Architekturbaseline_Rev1.6.md",
+    "hardware/p1/SN00-IBN01-02.md",
+    "platform/rk3506/bringup/build011d/LOCAL-ABI-EVIDENCE.txt",
+    "platform/rk3506/bringup/build011d/README.md"
+  ],
+  "tested_source_revision": "9af0453b266935eacc6c004d921f29ef1d47644e"
+}

@@ -1,0 +1,293 @@
+{
+  "schema": "vclp-native-resource-ledger-v1",
+  "revision": "v1",
+  "measurement_scope": "Source-level logical operations and Host object sizes. Logical traffic is not cache/DDR transactions. Workload multipliers are illustrative formulas; no physical ARM cycle estimate.",
+  "host_sizes_bytes": {
+    "runtime_Output": 40,
+    "signal_store_Value": 40,
+    "signal_store_Update": 56,
+    "scheduler_Release": 40,
+    "method": "GCC 14.2.0 host sizeof probe",
+    "SignalStore_Slot": 64,
+    "max_65536_slots_storage": 4194304
+  },
+  "pipeline": [
+    {
+      "stage": "HostContext staging",
+      "path": "core/runtime/host.cpp",
+      "per_commit": "N admitted Output assignments into preallocated staging; Output representation is 40 B; bounded by admitted task outputs; no runtime heap allocation in invoke path",
+      "copies": "producer call writes staged output fields; no separate full batch copy at this point"
+    },
+    {
+      "stage": "BatchRing ownership",
+      "path": "core/runtime/host.cpp",
+      "per_commit": {
+        "copy_count": 1,
+        "logical_bytes": "40*N",
+        "work": "O(N)",
+        "preallocated_memory": "ring_depth * slot_capacity * 40 B plus slot metadata"
+      },
+      "why_copy": "SPSC consumer lifetime and producer reuse isolation"
+    },
+    {
+      "stage": "StoreReceiver conversion",
+      "path": "core/runtime/store_receiver.hpp",
+      "per_commit": {
+        "traversals": "one conversion and validation pass; strict-order detection in same pass",
+        "temporary_bytes": "ring_capacity * 56 B preallocated",
+        "ordered_batch": "O(N), no sort after strict order established",
+        "unordered_batch": "O(N log N) sort retained",
+        "conversion_write_bytes": "56*N logical Update object writes"
+      },
+      "why_conversion": "Store::Update owner and Value representation required for atomic Store admission"
+    },
+    {
+      "stage": "Signal Store",
+      "path": "core/signal_store/store.hpp",
+      "per_batch": "validation/lock pass O(N), accepted write pass O(N), unlock pass O(N); no per-batch heap allocation",
+      "per_accepted_slot": "write() has 2 version fetch_add operations and 7 atomic field stores; before write, owner/type/writer/sequence validation performs additional atomics; accepted batch must lock all slots before any write",
+      "ordering": "default sequentially consistent atomics for unqualified load/store/fetch_add; writing flag acquire/release; unchanged by this increment",
+      "reader": "one type check; each attempt reads version, fields (8 atomics), and version again; maximum 64 attempts by default caller; can fail if writer contention persists"
+    },
+    {
+      "stage": "Profile A serialization",
+      "path": "services/capture/host_profile_b.hpp",
+      "per_commit": "selected-output map initialization O(S), input scan O(N), selected validation/serialization O(S)",
+      "row_bytes_formula": "60 + sum(width(type_i) + 2) for Profile A; selected user types width 1/2/4/8",
+      "max_all_u64_example": "32768 channels => 327740 B row"
+    },
+    {
+      "stage": "HostRecordBlocks",
+      "path": "services/capture/host_record_blocks.hpp",
+      "per_accepted_row": {
+        "copy_count": 1,
+        "logical_bytes": "row_width",
+        "worker": "asynchronous bounded FIFO drain; one or more write syscalls depending on partial write/pipe behavior",
+        "pool_bytes": "row_width * admitted_depth"
+      },
+      "why_copy": "producer row buffer is reused; FIFO consumer owns bounded queued copy"
+    },
+    {
+      "stage": "Profile B snapshot/sample",
+      "path": "services/capture/host_profile_b.hpp",
+      "per_commit": "admitted producer/slot lookup and selected snapshot update; periodic sample serializes held source metadata without changing producer provenance",
+      "bounded": "admitted selection, snapshots and record blocks preallocated; asynchronous groups independently reserved"
+    }
+  ],
+  "representative_logical_bytes": {
+    "1024_channels_per_commit": {
+      "BatchRing_copy": 40960,
+      "StoreReceiver_Update_writes": 57344,
+      "Store_atomic_value_field_writes": 37888,
+      "ProfileA_row_all_u32": 6204,
+      "ProfileA_row_all_u64": 10300
+    },
+    "32768_channels_per_commit": {
+      "BatchRing_copy": 1310720,
+      "StoreReceiver_Update_writes": 1835008,
+      "Store_atomic_value_field_writes": 1212416,
+      "ProfileA_row_all_u32": 196668,
+      "ProfileA_row_all_u64": 327740
+    },
+    "note": "These counts exclude metadata/capacity reservation and do not claim physical bus traffic."
+  },
+  "scheduler_scratch_measurement": {
+    "workload": "4 cyclic tasks, 500 us periods, 20,000 calls after warm-up; exact same compiled source before/after scratch reuse",
+    "before_wall_ns_runs": [
+      2163542,
+      3464609,
+      5239375
+    ],
+    "after_wall_ns_runs": [
+      1297727,
+      1534431,
+      3659230
+    ],
+    "before_median_ns": 3464609,
+    "after_median_ns": 1534431,
+    "host_only": "microbenchmark; not product workload or target timing",
+    "scratch_capacity_bytes_after_warmup": 1192,
+    "allocation_regression": "Committed allocation test: 8 warm-up allocations in a two-task 17-release window, then zero across 100 calls; measured retained pending/planned scratch 1192 B. Baseline allocation comparison is the separate reproducible four-task benchmark: 80002 total over 20000 calls versus 6 after reuse.",
+    "before_after_allocation_count_test": "baseline old local vectors: 252 recurring allocations across 101 run_until calls; reused scratch: 0 recurring allocations across 101 calls (same test harness and compiler)",
+    "scheduler_retained_release_history_bytes_after_warmup": 680,
+    "scheduler_total_retained_buffers_bytes_after_warmup": 1872,
+    "allocation_test_commands": [
+      "git show 6075fe0f0d4a979d90f8206a2854b726a9526224:VCLP/core/scheduler/host.hpp > /tmp/vclp-perf003-baseline/core/scheduler/host.hpp",
+      "g++ -std=c++20 -O2 -Icontracts/abi -I/tmp/vclp-perf003-baseline -I. tests/scheduler/benchmark_host_scheduler.cpp -o /tmp/vclp-perf003-scheduler-before",
+      "g++ -std=c++20 -O2 -Icontracts/abi -I. tests/scheduler/benchmark_host_scheduler.cpp -o /tmp/vclp-perf003-scheduler-after",
+      "run each binary three times; observed 80002 baseline versus 6 total optimized heap allocations"
+    ],
+    "baseline_comparison_notes": "Baseline header extracted from revision 6075fe0f; same committed benchmark source and flags compiled with baseline/current include path. Separate allocation regression verifies zero recurring allocations after warm-up.",
+    "microbenchmark_source": "tests/scheduler/benchmark_host_scheduler.cpp; global operator new counter enabled; four cyclic tasks at 500 us, 20000 calls, 80004 release records per run",
+    "warmup_allocations_in_committed_regression": 8,
+    "recurring_allocations_in_committed_regression": 0,
+    "calls_in_committed_regression": 100,
+    "baseline_allocation_comparison_calls": 101,
+    "median_wall_reduction_percent": 55.7,
+    "before_total_heap_allocations": 80002,
+    "after_total_heap_allocations": 6,
+    "after_allocation_scope": "Six first-window vector allocations; zero recurring after retained capacities are warm.",
+    "run_variance": "Large Host run-to-run spread; ranges overlap. Do not treat median wall reduction as ARM prediction or robust target throughput result."
+  },
+  "limitations": [
+    "No hardware DDR/cache traffic measured.",
+    "No ARM cross-compiler/disassembly available in current environment.",
+    "No physical CPU-cycle or PMU event count.",
+    "No change to Signal Store atomic ordering or representation.",
+    "Host microbenchmark is not Cortex-A7/A72/A53 timing evidence."
+  ],
+  "store_receiver_optimization": {
+    "implemented": "same conversion pass tracks strictly increasing slot order; sorted batches skip std::sort; unordered and reverse batches retain sort",
+    "complexity": "ordered O(N) versus prior O(N log N); unordered O(N log N) unchanged",
+    "regression": "ordered, descending, duplicate, type-invalid, generation-invalid, owner-invalid, rejected-batch atomicity; existing runtime API and concurrent Store regression"
+  },
+  "host_disassembly_observation": {
+    "build": "GCC 14.2.0, x86_64-linux-gnu, -O2, representative out-of-line Store::publish_batch; static object disassembly only",
+    "observed": "atomic_flag acquire emitted xchg; version fetch_add emitted lock addq; sequentially consistent atomic field stores emitted xchg on this host",
+    "dynamic_instruction_counts": "not collected",
+    "interpretation": "Target-specific cost only. No ARM-cycle conversion. Field atomic ordering remains unchanged pending a cross-architecture C++ correctness proof and ARM output."
+  },
+  "executed_commands": [
+    "g++ -std=c++20 -O2 -I. tests/scheduler/test_reuse_allocations.cpp -o /tmp/vclp-perf003-scheduler-allocation && /tmp/vclp-perf003-scheduler-allocation",
+    "g++ -std=c++20 -O2 -I. -Icontracts/abi tests/runtime/test_store_receiver_order.cpp core/runtime/host.cpp -pthread -o /tmp/vclp-perf003-store-receiver && /tmp/vclp-perf003-store-receiver",
+    "g++ -std=c++20 -O2 -I. tests/scheduler/test_host.cpp -o /tmp/vclp-perf003-scheduler-existing && /tmp/vclp-perf003-scheduler-existing",
+    "python tests/runtime/generate_bindings.py /tmp/generated_runtime_bindings.hpp && gcc -std=c11 -I. -Icontracts/abi -c tests/runtime/native_api_app.c -o /tmp/vclp-perf003-native_api_app.o && g++ -std=c++20 -O2 -I. -Icontracts/abi -I/tmp core/runtime/host.cpp tests/runtime/test_api_host.cpp /tmp/vclp-perf003-native_api_app.o -o /tmp/vclp-perf003-runtime-api && /tmp/vclp-perf003-runtime-api",
+    "g++ -std=c++20 -O2 -pthread -I. tests/signal_store/test_store.cpp -o /tmp/vclp-perf003-signal-store && /tmp/vclp-perf003-signal-store",
+    "g++ -std=c++20 -O2 -I. -Icontracts/abi -c /tmp/store_batch_probe.cpp -o /tmp/store_batch_probe.o && objdump -drC /tmp/store_batch_probe.o",
+    "g++ -std=c++20 -O2 -Icontracts/abi -I/tmp/vclp-perf003-baseline -I. tests/runtime/benchmark_store_receiver.cpp core/runtime/host.cpp -pthread -o /tmp/vclp-perf003-receiver-before; g++ -std=c++20 -O2 -Icontracts/abi -I. tests/runtime/benchmark_store_receiver.cpp core/runtime/host.cpp -pthread -o /tmp/vclp-perf003-receiver-after; run each binary three times",
+    "g++ -std=c++20 -O2 -Icontracts/abi -I/tmp/vclp-perf003-baseline -I. tests/scheduler/benchmark_host_scheduler.cpp -o /tmp/vclp-perf003-scheduler-before; g++ -std=c++20 -O2 -Icontracts/abi -I. tests/scheduler/benchmark_host_scheduler.cpp -o /tmp/vclp-perf003-scheduler-after; run each binary three times"
+  ],
+  "qualification": "Q2 focused Host PASS; two official Q4 MDF-002 attempts executed on tested revision 9af0453b. Both independently verified User data but failed the fixed 122880000-sample target. MDF-001 not rerun. Target and Q3 not run.",
+  "test_results": {
+    "scheduler_reuse_allocations": "PASS: 8 warm-up allocations in 2-task regression, 0 allocations over 100 warmed calls; pending/planned scratch 1192 B and observed release-history capacity 680 B for a 17-release window",
+    "baseline_scheduler_allocation_comparison": "PASS measurement: old local-vector implementation 252 allocations over 101 calls; new retained scratch 0 over same calls",
+    "scheduler_host_reference": "PASS: existing tests/scheduler/test_host.cpp direct compile/run",
+    "runtime_api_host": "PASS: generated bindings plus native_api_app.c and test_api_host.cpp direct GCC/G++ build/run",
+    "store_receiver_order": "PASS: strict order, reverse order, duplicate, type/generation/owner rejection, batch atomicity; direct build/run",
+    "signal_store_reference": "PASS: 10000 publish/read pairs, no allocation delta; existing concurrency test",
+    "plan_validator": "PASS: planning structure and dependency DAG",
+    "policy": "PASS: GA-002 references and regression specifications",
+    "cmake_ctest": "NOT_RUN: executables unavailable",
+    "target_cross_build": "NOT_RUN: ARMv7 and AArch64 cross compilers unavailable",
+    "scheduler_host_microbenchmark": "PASS: committed 4-task benchmark source, 20000 calls per run; 80004 release records each run; noisy Host medians 3.46 ms baseline / 1.53 ms optimized, with overlapping ranges; allocation result is more deterministic than timing result",
+    "store_receiver_microbenchmark": "PASS: 1024 slots x 1000 commits, 1024000 accepted values per run; three runs per revision, medians 101.05 ms baseline / 88.70 ms optimized (~12.2%); Host-only"
+  },
+  "excluded_attempts": [
+    "An initial discarded microbenchmark configured 500 ns task periods while advancing 500 us per call; it produced an unintended large overdue window and was interrupted. No result from that run is included. Corrected comparison used 500 us periods and produced 80004 releases per 20000-call run.",
+    "The first StoreReceiver timing harness failed compilation because its test callback did not satisfy the existing noexcept observer contract. It was corrected before measurement; no failed build result was used as benchmark data."
+  ],
+  "target_revision": "9af0453b266935eacc6c004d921f29ef1d47644e",
+  "store_receiver_benchmark": {
+    "source": "tests/runtime/benchmark_store_receiver.cpp",
+    "workload": "1024 slots, 1000 accepted commits, 1024000 values; BatchRing and StoreReceiver plus real Signal Store; baseline uses pre-change StoreReceiver header from revision 6075fe0f; current uses ordered fast path",
+    "before_wall_ns_runs": [
+      101050245,
+      107318225,
+      93586898
+    ],
+    "after_wall_ns_runs": [
+      88696196,
+      84278385,
+      94283445
+    ],
+    "before_median_ns": 101050245,
+    "after_median_ns": 88696196,
+    "median_wall_reduction_percent": 12.22,
+    "interpretation": "Host microbenchmark only; observed run-to-run variability; it does not estimate ARM cycles or isolate Store atomic cost. The algorithmic change skips O(N log N) sort only when slots were verified strictly increasing.",
+    "tested_source_revision": "9af0453b266935eacc6c004d921f29ef1d47644e"
+  },
+  "tested_source_revision": "9af0453b266935eacc6c004d921f29ef1d47644e",
+  "official_mdf_002_runs": [
+    {
+      "run": 1,
+      "result": "FAIL_USER_TARGET_AND_MANDATORY_STREAMS",
+      "tested_source_revision": "9af0453b266935eacc6c004d921f29ef1d47644e",
+      "channels": 1024,
+      "requested_hz": 2000,
+      "duration_ns": 60000000000,
+      "wall_acquisition_ns": 60001275258,
+      "required_user_samples": 122880000,
+      "independently_verified_user_samples": 110851072,
+      "achievement_percent": 90.2118,
+      "owner_logical_elapsed_ns": 54126500000,
+      "owner_missed_deadline_delta": 11752,
+      "capture_rows": 108253,
+      "capture_losses": 0,
+      "capture_pool_bytes": 397056,
+      "capture_high_water_blocks": 34,
+      "writer_drain_ns": 744802165,
+      "artifact_bytes": 680129857,
+      "raw_can_offered": 60000,
+      "raw_can_accepted_and_verified": 59864,
+      "raw_can_capture_losses": 0,
+      "raw_missed_ticks": 34,
+      "system_core_windows": 55,
+      "system_core_valid_observations": 330,
+      "system_core_unavailable_or_invalid_observations": 3850,
+      "calibration_events": 1,
+      "lifecycle_events": 2,
+      "owner_cpu_ticks": 2566,
+      "owner_peak_rss_kib": 3360,
+      "runner_peak_rss_kib": 820476,
+      "cgroup_cpu_usage_usec": 103650555,
+      "cgroup_cpu_nr_throttled_delta": 0,
+      "storage": "tmpfs",
+      "full_runner_json": "terminal result reviewed; first command did not persist a separate report file"
+    },
+    {
+      "run": 2,
+      "result": "FAIL_USER_TARGET_AND_MANDATORY_STREAMS",
+      "tested_source_revision": "9af0453b266935eacc6c004d921f29ef1d47644e",
+      "channels": 1024,
+      "requested_hz": 2000,
+      "duration_ns": 60000000000,
+      "wall_acquisition_ns": 60000414874,
+      "required_user_samples": 122880000,
+      "independently_verified_user_samples": 108909568,
+      "achievement_percent": 88.6312,
+      "owner_logical_elapsed_ns": 53178000000,
+      "owner_missed_deadline_delta": 13643,
+      "capture_rows": 106357,
+      "capture_losses": 0,
+      "capture_pool_bytes": 397056,
+      "capture_high_water_blocks": 61,
+      "writer_drain_ns": 755373418,
+      "artifact_bytes": 668355034,
+      "raw_can_offered": 60000,
+      "raw_can_accepted_and_verified": 59776,
+      "raw_can_capture_losses": 0,
+      "raw_missed_ticks": 56,
+      "system_core_windows": 54,
+      "system_core_valid_observations": 324,
+      "system_core_unavailable_or_invalid_observations": 3780,
+      "calibration_events": 1,
+      "lifecycle_events": 2,
+      "owner_cpu_ticks": 2517,
+      "owner_peak_rss_kib": 3360,
+      "runner_peak_rss_kib": 808184,
+      "cgroup_cpu_usage_usec": 102994718,
+      "cgroup_cpu_nr_throttled_delta": 0,
+      "storage": "tmpfs",
+      "full_runner_json": "architecture/verification/vclp-perf003-mdf002-run02.json",
+      "native_writer_sha256": "53ab2eb094ec4575bf42a0cd97184dbd51ac2beda278aac441427505305dc19a",
+      "raw_can_writer_sha256": "51b18e68af91233ef54cd3e792e8cc410428599cf26b662f9a4e3991b00cfa02"
+    }
+  ],
+  "official_mdf_002_comparison": {
+    "previous_perf002_runs": [
+      111308800,
+      109249536
+    ],
+    "previous_mean_user_samples": 110279168,
+    "perf003_runs": [
+      110851072,
+      108909568
+    ],
+    "perf003_mean_user_samples": 109880320,
+    "mean_difference_user_samples": -398848,
+    "relative_mean_difference_percent": -0.3618,
+    "interpretation": "No full-product throughput improvement demonstrated; sample variability and missed deadlines remain. This does not identify a root cause. Native Capture had zero losses in both PERF-003 runs."
+  },
+  "official_mdf_002_command": "VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can PYTHONPATH=/workspace/.datalogger-venv/lib/python3.12/site-packages:/workspace/.vclp-poc-venv/lib/python3.12/site-packages:. TMPDIR=/dev/shm /workspace/.vclp-poc-venv/bin/python tests/sil/authored_capacity.py MDF-002 --out /dev/shm/vclp-perf003-mdf002-r2 --owner-profile autonomous --build-profile release --stage product --duration-seconds 60 --native-writer /tmp/vclp-native-dp-b --native-can-writer /tmp/vclp-native-dp-can",
+  "native_writer_and_reader_preflight": "Existing pinned native Profile A and Raw CAN writer binaries and Python asammdf 8.8.35/mdfreader 4.8.1 were available; no installs or pin changes."
+}

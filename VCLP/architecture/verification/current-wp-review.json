@@ -2,7 +2,7 @@
   "schema": "vclp-current-wp-review-v1",
   "date": "2026-12-24",
   "central_baseline": "30133205215e00caa24bae41b6e1ce5b5c973726",
-  "integration_tree_revision": "81991f32b599d86e164dddd798c43a3f5b2ad8af",
+  "integration_tree_revision": "9af0453b266935eacc6c004d921f29ef1d47644e",
   "scope": "Initial consolidated review against all 63 exact MIP rows, candidate path inventory and evidence index. Not a complete case-by-case WP acceptance audit; no WP is closed or requalified here. Historical reports remain authoritative only within their tested scope.",
   "qualification_states": [
     "HOST_PARTIAL",
@@ -2272,6 +2272,14 @@
       "physical acceptance NOT_RUN"
     ],
     "verification": "Focused native authored owner/System Core tests 2/2 PASS; plan, policy, Python compile and diff PASS; C++ integrated full MDF reader runs completed using pinned writer binaries."
+  },
+  "perf003_latest": {
+    "tested_source_revision": "9af0453b266935eacc6c004d921f29ef1d47644e",
+    "status": "Q2_FOCUSED_HOST_PASS / Q4_MDF_002_FAIL",
+    "evidence": "architecture/verification/vclp-perf-003-resource-ledger-linux.json",
+    "capability_matrix": "architecture/verification/vclp-target-capability-matrix-v1.json",
+    "summary": "Reused lazily retained HostScheduler release scratch: a reproducible 4-task benchmark now observes 80002 heap allocations baseline versus 6 total (zero recurring after the first window); warmed scratch is 1192 B plus 680 B release-history capacity in the measured window. Three instrumented Host timing runs had medians 3.46 ms baseline vs 1.53 ms optimized with broad overlapping run variation. StoreReceiver detects strict order in its conversion pass and skips sort only for ordered batches; unordered behavior remains. Its same-build 1024-slot/1000-commit diagnostic accepted 1024000 values and measured medians 101.05 ms before / 88.70 ms after (12.2% Host-only). Focused scheduler, runtime API, StoreReceiver ordering and concurrent Signal Store tests pass. Resource ledger and target-aware hardware matrix record source-level work and unverified ARM facts; Store atomic ordering was not changed. Two full 60-second MDF-002 runs on this source independently verified 110851072 and 108909568 User samples, with 0 User Capture losses; misses were 11752 and 13643. These do not improve the PERF-002 mean and both remain FAIL. Raw CAN was 59864 and 59776/60000; System Core had 55 and 54 windows and remains PARTIAL. The second exact runner JSON is persisted as architecture/verification/vclp-perf003-mdf002-run02.json; MDF-001 was not rerun.",
+    "qualification_limits": "MDF-002 Q4 attempted twice and failed target; MDF-001 not rerun; CMake/CTest, ARMv7/AArch64 compilers and perf unavailable. Current target atomics, cache/PMU and physical timing open. No WP closure or physical qualification."
   },
   "perf002_latest": {
     "tested_source_revision": "81991f32b599d86e164dddd798c43a3f5b2ad8af",
