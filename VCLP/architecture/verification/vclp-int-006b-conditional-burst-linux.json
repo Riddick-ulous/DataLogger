@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "assignment": "VCLP-INT-006B",
+  "branch": "vclp-development",
+  "base_revision": "5b6155cbad5af5669b9d91590a0d298f1742d0a0",
+  "implementation_commits": [
+    "980ca839",
+    "dc99e3c0"
+  ],
+  "tested_source_revision": "dc99e3c0",
+  "qualification": "Q2_FOCUSED_PASS / INT-006B_PARTIAL",
+  "environment": {
+    "platform": "Linux x86-64",
+    "compiler": "GCC 14.2.0 (Project Builder host compiler)",
+    "python": "/workspace/.vclp-poc-venv/bin/python",
+    "native_profile_b_writer": "/tmp/vclp-native-dp-b",
+    "native_can_writer": "/tmp/vclp-native-dp-can",
+    "test_temporary_directory": "/dev/shm",
+    "workspace_free_bytes_preflight": 298000,
+    "pinned_mdf_reader": "available; actual authored MDF tests used independent mdfreader readback"
+  },
+  "implemented": {
+    "conditional_periodic": true,
+    "conditional_source_event_change_delta": true,
+    "same_commit_condition_and_value": true,
+    "cross_producer_condition": "rejected during admission; no cross-owner freshness/coherence contract exists",
+    "false_or_invalid_condition": "event suppressed; periodic samples omitted when all selected values are gated, and gated members in mixed rows carry invalid quality with original source provenance",
+    "burst": {
+      "admission": "nominal interval, burst interval and duration are validated before endpoint start",
+      "activation": "capture-group-burst on the existing ProjectProcess control strand",
+      "retrigger": "extends the active end deadline",
+      "return": "native autonomous owner restores nominal cadence without backfilling missed intervals"
+    },
+    "sparse_event_provenance": "existing Profile B row layout retained; gated or non-firing values keep source metadata where a row is emitted"
+  },
+  "bounded_resource_change": {
+    "new_queue_or_pool": false,
+    "condition_slot_index": "one 65,536-entry int32 slot map per conditional group (256 KiB), allocated at admission; no map allocated for groups without conditions",
+    "condition_state": "one preallocated source snapshot and pointer per distinct admitted condition",
+    "burst_state": "bounded per-group deadline and interval fields; reuses existing Profile B pool and autonomous owner scheduler",
+    "capture_block_depth_change": 0
+  },
+  "tests": [
+    {
+      "command": "PYTHONPATH=.:tests/engineering:tests/logging TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device tests.engineering.test_multitask_authored_project tests.engineering.test_project_builder tests.engineering.test_session_library tests.engineering.test_session_network tests.logging.test_plan tests.logging.test_connected tests.logging.test_retention tests.mdf.test_capture_queue tests.mdf.test_native_core_providers",
+      "result": "PASS",
+      "passed": 57,
+      "skipped": 14,
+      "failed": 0,
+      "elapsed_seconds": 246.764
+    },
+    {
+      "command": "python3 -m py_compile engineering/sysadmin/project_process.py engineering/cli/__main__.py services/mdf/native_session.py",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python validate_plan.py",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_policy.py",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_system_core_provider_register.py",
+      "result": "PASS; 76 channel UUIDs and 19 event identities"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_structured_calibration_spec.py",
+      "result": "PARTIAL; numeric and traceability checks passed, Rust ABI layout probe NOT_RUN because rustc is unavailable"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "readback": {
+    "native_mdf": "PASS for actual authored conditional periodic and event Profile B test recordings",
+    "native_fifo": "PASS for autonomous Burst activation/retrigger/nominal-rate restoration regression",
+    "full_60s_pre_post_retention": "NOT_IMPLEMENTED / NOT_RUN",
+    "REG_13_sustained_500hz_producer_2khz_capture": "NOT_RUN"
+  },
+  "remaining": [
+    "Existing common Trigger Engine rules and software source adapters are not connected to native recording groups.",
+    "Native Hybrid Retention is not connected to NativeSegments or session reader leases; protected 60 second pre/post windows, retrigger union, exhaustion and missing prehistory remain open.",
+    "Logging.Armed, Logging.Triggered and Logging.OldestRetained native diagnostic providers remain unavailable; PendingBytes remains incomplete where complete persistence queue accounting is absent.",
+    "Root/child full preflight and rollback qualification, full REG-13, Q3, formal WP acceptance and physical qualification remain open.",
+    "Python remains the approved default recorder."
+  ]
+}

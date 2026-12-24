@@ -4673,3 +4673,45 @@ endpoint activation. LoggingTable live reconfiguration, sustained REG-13 MDF
 qualification and atomic reservation of all root/child OS endpoints are also
 open. Python remains the default recorder. No trigger, retention, full WP,
 Q3, REG-14/20 or physical acceptance is claimed.
+
+## INT-006B — conditional acquisition and autonomous Burst slice
+
+Commits `980ca839` and `dc99e3c0` extend the existing native Profile B path.
+Boolean condition dependencies are resolved from Catalog/task ownership before
+group activation and transported as bounded native slot bindings. A condition
+is accepted only when it is a valid Boolean publication from the same producer
+commit as the selected value; a condition owned by a different producer is
+rejected at admission because no approved cross-owner freshness/coherence
+contract exists. False or invalid conditions suppress event emission; for a
+periodic mixed row, a gated value retains its source bits and provenance but is
+marked invalid. Conditional suppression is counted separately from transport
+loss and event-rate suppression.
+
+Periodic groups now retain nominal interval, burst interval and duration in
+their admitted native owner state. The bounded `capture-group-burst` control
+operation activates the high-rate interval, extends the end deadline on
+retrigger, and returns to nominal cadence without backfilling missed samples.
+It reuses the autonomous owner clock and Profile B endpoint. Existing direct
+Capture calls remain compatible. The focused authored MDF test exercises
+conditional periodic and event modes, including false and true gates and
+quality/provenance; the autonomous owner regression exercises Burst start,
+retrigger and nominal-rate restoration.
+
+The focused command below passed 57 tests with 14 fixture skips in 246.764 s
+at source revision `dc99e3c0`:
+
+`PYTHONPATH=.:tests/engineering:tests/logging TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device tests.engineering.test_multitask_authored_project tests.engineering.test_project_builder tests.engineering.test_session_library tests.engineering.test_session_network tests.logging.test_plan tests.logging.test_connected tests.logging.test_retention tests.mdf.test_capture_queue tests.mdf.test_native_core_providers`
+
+Plan validation, policy, provider-register, changed-file Python compile and
+`git diff --check` passed. Structured Calibration numeric and traceability
+checks passed; its Rust ABI layout probe is NOT_RUN because `rustc` is absent.
+The pinned native Profile B writer and independent MDF reader were available;
+the test verified actual authored MDF files. No sustained REG-13 500 Hz/2 kHz
+acceptance was run.
+
+This is a partial INT-006B increment. Existing `Rule`/`TriggerWindows` and
+`Retention` are not yet connected to the native session/segment lifecycle.
+Native trigger rules, software trigger source adapters, 60-second protected
+pre/post windows, retention pins/exhaustion, and the corresponding full-session
+reconstruction tests remain open. No trigger or retention acceptance is
+claimed. Python remains the default recorder.

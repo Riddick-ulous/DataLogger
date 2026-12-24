@@ -2342,12 +2342,12 @@
     }
   ],
   "int006_latest": {
-    "evidence": "architecture/verification/vclp-int-006a2-native-acquisition-linux.json",
-    "implementation_commit": "908d2194666394f94c55121d18ada7dbb57d1e20",
-    "tested_source_revision": "908d2194666394f94c55121d18ada7dbb57d1e20",
-    "status": "Q2_FOCUSED_PASS / INT-006A2_PARTIAL / INT-006_PARTIAL",
-    "summary": "Periodic latest, source-event, typed Change and typed Delta with hysteresis are connected to actual authored native Profile B groups. Actual authored MDF readback and active/closed child-artifact transfer are verified. Mandatory-only recording, ConfigGeneration and persistent run identity remain connected. Python is still the default recorder.",
-    "qualification_limits": "Conditional and Burst acquisition, live LoggingTable reconfiguration, sustained REG-13 MDF qualification and atomic multi-endpoint OS resource reservation remain open. Trigger/retention, recovery/fault qualification, Q3, full WP3.02/WP3.03, REG-14/20 and physical qualification are not accepted. The Rust ABI-layout probe is NOT_RUN because rustc is unavailable."
+    "evidence": "architecture/verification/vclp-int-006b-conditional-burst-linux.json",
+    "implementation_commit": "980ca839",
+    "tested_source_revision": "dc99e3c0",
+    "status": "Q2_FOCUSED_PASS / INT-006B_PARTIAL / INT-006_PARTIAL",
+    "summary": "The INT-006A2 modes remain connected. Native Boolean conditions now gate periodic and sparse event Profile B rows with same-commit producer provenance. The autonomous owner supports admitted periodic Burst activation, retrigger extension, and nominal-rate return through bounded group control. Actual authored MDF readback verifies periodic and event conditional behavior.",
+    "qualification_limits": "The common Trigger Engine rule/source integration, protected 60-second pre/post native retention, retention manifest pins/exhaustion, Logging.Armed/Triggered/OldestRetained providers, mixed root/child rollback coverage, sustained REG-13, live configuration replacement, Q3, full WP3.02/WP3.03, REG-14/20 and physical qualification remain open. Python remains the default recorder."
   },
   "int006a2_latest": {
     "evidence": "architecture/verification/vclp-int-006a2-native-acquisition-linux.json",
@@ -2360,5 +2360,13 @@
     "status": "Q2_FOCUSED_PASS / INT-006A2_PARTIAL",
     "summary": "57 connected tests passed with 14 fixture skips. Native MDF readback covers authored Source Event, Change and Delta; direct FIFO vectors cover typed boundaries and sparse rows. The autonomous owner Capture and mixed-group child transfer regressions pass.",
     "remaining": "Conditional/Burst, sustained REG-13 MDF, full atomic multi-endpoint admission, INT-006B/C/D, Q3, REG-14/20 and physical qualification remain open."
+  },
+  "int006b_latest": {
+    "evidence": "architecture/verification/vclp-int-006b-conditional-burst-linux.json",
+    "implementation_commits": ["980ca839", "dc99e3c0"],
+    "tested_source_revision": "dc99e3c0",
+    "status": "Q2_FOCUSED_PASS / INT-006B_PARTIAL",
+    "summary": "Native conditional periodic and event acquisition plus autonomous periodic Burst activation/retrigger/nominal return are implemented. The 57-test focused regression passed with 14 fixture skips; actual authored MDF readback covers conditional modes.",
+    "remaining": "Common Trigger Engine rule/source integration, protected native 60s pre/post retention and reader pins, logging retention diagnostics, REG-13 sustained acquisition, full WP acceptance, Q3 and physical qualification remain open."
   }
 }
