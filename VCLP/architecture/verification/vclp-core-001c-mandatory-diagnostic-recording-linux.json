@@ -6,7 +6,8 @@
     "The mandatory-only parent owns System Core, CAL-D checkpoints, recording lifecycle events, bounded software Core events, and independently admitted Raw CAN.",
     "Mandatory-only sessions validate active Dataset and actual owner boot/generation, persist immutable Dataset and capture-plan evidence, publish a root manifest with no User segments and checksum-listed mandatory artifacts, and can be followed by normal User recording.",
     "Autonomous Core acquisition records monotonic missed intervals once, finalizes usable MDF while reporting INCOMPLETE coverage, and emits a bounded LogGap event without backfill.",
-    "Existing actual VirtualCan bus-state transitions feed typed CoreEvent kind 6; existing owner per-core missed counters, terminal capture-loss counters, and logging-volume state changes have bounded adapters (the not-yet fault-injected adapters remain unqualified)."
+    "Existing actual VirtualCan bus-state transitions feed typed CoreEvent kind 6; existing owner per-core missed counters, terminal capture-loss counters, and logging-volume state changes have bounded adapters (the not-yet fault-injected adapters remain unqualified).",
+    "Connected actual admitted VirtualCan DROPPED, BUS_OFF and RX_LOST outcomes to typed CAN-drop CoreEvents with event timestamp and source request number; no physical CAN state is inferred."
   ],
   "coverage": {
     "autonomous_local_delayed_management": {
@@ -35,13 +36,19 @@
     "rustc": "UNAVAILABLE"
   },
   "implementation_commit": "239144ae2341eb3333b0d20598c6d266a4b956f5",
+  "implementation_commits": [
+    "239144ae2341eb3333b0d20598c6d266a4b956f5",
+    "27f5b0ced5c77b43992f2c497d469b8c8a6bfb51"
+  ],
   "independent_readback": {
     "event_kinds_implemented_but_fault_injection_not_run": [
       3,
+      4,
       7,
       8
     ],
     "event_kinds_verified": [
+      5,
       6,
       19
     ],
@@ -66,7 +73,7 @@
   "schema": "vclp-core-001c-mandatory-diagnostic-recording-linux-v1",
   "status": "FOCUSED_HOST_PASS; WP1.13_PARTIAL; target_and_formal_acceptance_open",
   "target": "Linux x86-64 local authored Virtual ECU / SIL",
-  "tested_source_revision": "239144ae2341eb3333b0d20598c6d266a4b956f5",
+  "tested_source_revision": "27f5b0ced5c77b43992f2c497d469b8c8a6bfb51",
   "tests": [
     {
       "command": "PYTHONPATH=.:tests/engineering TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device tests.engineering.test_multitask_authored_project tests.measurement.test_native_publications tests.measurement.test_acquisition tests.mdf.test_native_core_providers tests.sil.test_authored_nodes tests.mdf.test_active_calibration tests.sil.test_authored_calibration",
@@ -103,6 +110,11 @@
     {
       "command": "/workspace/.vclp-poc-venv/bin/python ci/check_structured_calibration_spec.py",
       "result": "PARTIAL: 11 numeric vectors and 31 traceability criteria passed before rustc layout probe failed; rustc is unavailable."
+    },
+    {
+      "command": "PYTHONPATH=.:tests/engineering TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_mandatory_only_recording_then_user_recording tests.sil.test_connected",
+      "duration_seconds": 7.588,
+      "result": "PASS; 3 tests, 2 skipped by existing conditions; the mandatory-only actual MDF test passed and read back VirtualCan Drop/State event kinds 5/6"
     }
   ]
 }

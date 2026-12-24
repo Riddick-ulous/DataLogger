@@ -83,15 +83,15 @@
       "uuid": "5db6d5eb-8cd2-5b36-815c-59e892b94259"
     },
     {
-      "authoritative_source": "Existing SIL transport outcomes are conditionally available; no physical controller event adapter in Host.",
+      "authoritative_source": "Actual VirtualCan DROPPED/BUS_OFF/RX_LOST event objects carry bus, event timestamp, and request number; the existing Host hook writes bounded CoreEvent kind 5.",
       "code": 5,
-      "local_authored_sil": "CONDITIONAL_SIMULATED_SIL_TRANSPORT",
+      "local_authored_sil": "VERIFIED",
       "name": "System.Event.CanDrop",
       "payload": "first / last affected raw sequence when flag bit 5 is set",
       "physical_target": "UNVERIFIED",
       "priority": "P1",
       "producer": "CAN driver / native bus",
-      "source_status": "SIMULATED_EVENT_SOURCE_PARTIAL",
+      "source_status": "VIRTUAL_CAN_DROP_ADAPTER_MDF_READBACK_VERIFIED",
       "split_owner_sil": "OWNER_ADAPTER_REQUIRED",
       "uuid": "21eebdda-2519-57f5-95b4-cb319a534d29"
     },
@@ -2663,5 +2663,5 @@
     0
   ],
   "schema": "vclp-system-core-provider-register-v1",
-  "tested_source_revision": "239144ae2341eb3333b0d20598c6d266a4b956f5"
+  "tested_source_revision": "27f5b0ced5c77b43992f2c497d469b8c8a6bfb51"
 }

@@ -4606,3 +4606,13 @@ verified clock mapping/aggregation adapter for those remote observations. Node
 qualified time epoch/uncertainty, power, NativeSession PendingBytes,
 OldestRetained and ConfigGeneration remain unavailable or unverified. No
 formal WP1.13, SC-D04, physical, or Q3 acceptance is claimed.
+
+Follow-up commit `27f5b0ce` connected actual admitted VirtualCan drop/error
+outcome objects to the same parent event stream. The mandatory-only regression
+filled the existing bounded VirtualCan queue, observed a real `DROPPED` event,
+and independently read back the typed Drop (kind 5) and BusState (kind 6)
+records with the source boot and event timestamp. This does not represent
+physical CAN controller measurements. A short follow-up run passed the
+mandatory-only test; two existing connected-SIL test cases were skipped by
+their fixture conditions. Full 41-test run results remain from the preceding
+code commit, so the follow-up event increment is covered by its focused test.

@@ -20,11 +20,15 @@
   "core001c_latest": {
     "evidence": "architecture/verification/vclp-core-001c-mandatory-diagnostic-recording-linux.json",
     "implementation_commit": "239144ae2341eb3333b0d20598c6d266a4b956f5",
+    "implementation_commits": [
+      "239144ae2341eb3333b0d20598c6d266a4b956f5",
+      "27f5b0ced5c77b43992f2c497d469b8c8a6bfb51"
+    ],
     "qualification_limits": "Split-owner snapshots are not aggregated into one parent MDF due to absent verified cross-owner source-clock mapping/parent aggregation adapter. Event kinds 3, 7 and 8 require fault-injection readback. Remaining target/physical providers, Q3, formal WP1.13 and SC-D04 acceptance remain OPEN.",
     "status": "FOCUSED_MANDATORY_ONLY_AND_EVENT_MDF_PASS / WP1.13_HOST_PARTIAL",
-    "summary": "Added real mandatory-only root NativeSession recording with no User Capture/FIFO/MDF writer, checksum-listed mandatory artifacts, actual independent System Core/CAL-D/lifecycle/Raw CAN/event MDF readback, and subsequent normal User recording. Corrected duplicate missed-interval ownership and report successful MDF finalization separately from incomplete Core acquisition. Actual typed event readback verified Virtual CAN state and diagnostic LogGap. Periodic provider coverage remains 29/76 local configured Virtual CAN and 15/76 autonomous; no periodic channel expansion is claimed.",
-    "tested_source_revision": "239144ae2341eb3333b0d20598c6d266a4b956f5",
-    "verification": "41 focused connected tests PASS (2 skipped) in 222.264s; plan, policy, provider register, Python compile, diff PASS. Structured Calibration numeric/traceability checks pass but Rust ABI layout probe is NOT_RUN (rustc unavailable)."
+    "summary": "Added real mandatory-only root NativeSession recording with no User Capture/FIFO/MDF writer, checksum-listed mandatory artifacts, actual independent System Core/CAL-D/lifecycle/Raw CAN/event MDF readback, and subsequent normal User recording. Corrected duplicate missed-interval ownership and report successful MDF finalization separately from incomplete Core acquisition. Actual typed event readback verified Virtual CAN state/drop and diagnostic LogGap. Periodic provider coverage remains 29/76 local configured Virtual CAN and 15/76 autonomous; no periodic channel expansion is claimed.",
+    "tested_source_revision": "27f5b0ced5c77b43992f2c497d469b8c8a6bfb51",
+    "verification": "41 focused connected tests PASS (2 skipped) in 222.264s; plan, policy, provider register, Python compile, diff PASS. Structured Calibration numeric/traceability checks pass but Rust ABI layout probe is NOT_RUN (rustc unavailable). Follow-up actual event test passed and independently read back Virtual CAN Drop and State kinds 5/6; two connected-SIL tests were skipped by existing conditions."
   },
   "date": "2026-12-24",
   "integration_tree_revision": "da843591ffb57bc995b44f5e4a434958199ed13e",
