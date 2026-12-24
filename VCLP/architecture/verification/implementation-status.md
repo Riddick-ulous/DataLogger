@@ -4525,3 +4525,43 @@ Logging trigger/retention/config fields, the remaining physical/IPC/time/
 power/storage providers, most mandatory event producers and empty-User-table
 mandatory-only admission remain open. No target, physical, full-Q3 or
 mandatory-stream acceptance is claimed.
+
+## VCLP-CORE-001B — Expanded authoritative System Core providers
+
+**FOCUSED HOST PASS; WP1.13 remains PARTIAL.** Commit `d3275e95`
+connects the existing shared `sample_runtime_core` materializer to the Linux
+Node 0 CPU/RAM provider, active NativeSession facts, cached finalized bytes,
+actual active-volume state, local autonomous UNSYNC state, native owner task
+and scheduler counters, and the existing four-bus VirtualCan diagnostics.
+All simulated CAN TX/Error/Drop/State values are labelled as simulation and do
+not claim physical controller measurements. Native RX counts are timestamped
+at the authoritative owner snapshot, not at the last frame arrival. Node 1/2
+OS resources remain unavailable instead of copying Linux metrics to them.
+
+Autonomous System Core acquisition now has its own monotonic one-second
+schedule, maps native owner and Linux source timestamps into the recording
+clock using an explicit owner snapshot anchor, preserves source timestamps,
+and counts missed intervals without backfilling. Manual/deterministic
+acquisition remains on its existing logical time. A delayed actual authored
+owner test independently read back three Core rows, including a missed
+interval, monotonic CaptureNs, explicit local UNSYNC state and invalid first
+CPU delta. The actual local authored NativeSession MDF test verified 29/76
+channels with four-bus VirtualCan configured. A separate local autonomous
+configuration verified 15/76. Actual RT-A and RT-B owner snapshots verified
+separately retain node, boot, deployment generation, and task/core identities;
+no unapproved cross-owner MDF clock merge is claimed.
+
+The 37-test connected Engineering, authored multi-task, publication,
+AcquisitionManager, provider and split-owner run passed. The plan validator,
+policy checker, provider register checker, Python compile and diff checks
+passed. Structured Calibration numeric and traceability checks passed, while
+its Rust ABI-layout probe is NOT RUN because `rustc` is absent. Machine evidence
+is [CORE-001B provider implementation](vclp-core-001b-provider-implementation-linux.json).
+
+Open implementation dependencies include RT-node CPU/admitted-RAM providers,
+physical CAN measurements, direction-specific IPC queue counters, synchronized
+time epoch/uncertainty, several NativeSession logging fields, split-owner
+clock-mapped Core aggregation, additional typed event producers, and
+mandatory-only recording with an empty User selection. Unsupported channels
+remain invalid. No physical target, full WP1.13, Q3, or mandatory-stream
+acceptance is claimed.

@@ -1,0 +1,131 @@
+{
+  "schema": "vclp-core-001b-provider-implementation-linux-v1",
+  "assignment": "VCLP-CORE-001B",
+  "tested_source_revision": "d3275e9502e5cd656d084da9adeacefa3fc0f6e0",
+  "branch": "vclp-development",
+  "target": "Linux x86-64 authored Virtual ECU / SIL",
+  "status": "FOCUSED_HOST_PASS; WP1.13_PARTIAL; target_and_physical_qualification_open",
+  "implementation_commit": "d3275e9502e5cd656d084da9adeacefa3fc0f6e0",
+  "provider_register": "architecture/verification/system-core-provider-register-v1.json",
+  "profile_integrity": {
+    "periodic_channel_count": 76,
+    "event_kind_count": 19,
+    "uuid_changes": 0
+  },
+  "coverage": [
+    {
+      "configuration": "local authored NativeSession, actual authored application, native Profile A + System Core MDF + Raw CAN companion + configured four-bus VirtualCan diagnostics",
+      "valid_channels": 29,
+      "total_channels": 76,
+      "verified_groups": [
+        "local Node lifecycle",
+        "active logical-core miss count",
+        "four native software ingress RX counters",
+        "four-bus simulated CAN TX/Errors/Drops/State",
+        "Node 0 Linux RAM use",
+        "recording SessionId/State/Dropped/Committed/FreeSpace",
+        "active recording volume State"
+      ],
+      "independent_readback": "Pinned asammdf readback of produced System Core MDF; unavailable CPU baseline remains invalid on first short sample; unsupported channels retain quality=invalid"
+    },
+    {
+      "configuration": "actual autonomous local authored owner; three independently acquired System Core rows with service delay",
+      "valid_channels_last_row": 15,
+      "total_channels": 76,
+      "verified": [
+        "monotonic 1 Hz acquisition independent of logical owner progress",
+        "explicit missed diagnostic interval accounting without backfill",
+        "capture clock monotonicity",
+        "local clock State=UNSYNC",
+        "Linux Node 0 CPU/RAM validity semantics",
+        "owner and recording identity fencing"
+      ]
+    },
+    {
+      "configuration": "split-owner SIL with independently running RT-A and RT-B native owners",
+      "valid_owner_snapshots": 2,
+      "owner_count": 2,
+      "verified": [
+        "actual owner snapshots",
+        "node/boot/deployment-generation identity match",
+        "actual task/core identities per owner"
+      ],
+      "limitation": "Snapshots are exposed by AuthoredDiagnostics but are not yet merged into a common parent System Core MDF because owner clock mapping and parent ownership adapter are not integrated."
+    }
+  ],
+  "executed_tests": [
+    {
+      "command": "PYTHONPATH=.:tests/engineering TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_authored_native_core_counters_report_owner_and_bus_activity tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_autonomous_core_acquisition_uses_monotonic_deadlines tests.sil.test_authored_nodes.AuthoredNodes.test_authored_peer_publications_restart_and_connected_readback tests.mdf.test_native_core_providers",
+      "result": "PASS",
+      "tests": 4,
+      "duration_seconds": 23.958
+    },
+    {
+      "command": "PYTHONPATH=.:tests/engineering TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can /workspace/.vclp-poc-venv/bin/python -m unittest tests.engineering.test_local_project_device tests.engineering.test_multitask_authored_project tests.measurement.test_native_publications tests.measurement.test_acquisition tests.mdf.test_native_core_providers tests.sil.test_authored_nodes",
+      "result": "PASS",
+      "tests": 37,
+      "duration_seconds": 199.141
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python validate_plan.py",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_policy.py",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_system_core_provider_register.py",
+      "result": "PASS; 76 channels and 19 event identities preserved"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python -m compileall -q core services engineering simulation tests/mdf/test_native_core_providers.py tests/engineering/test_local_project_device.py tests/sil/test_authored_nodes.py",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "/workspace/.vclp-poc-venv/bin/python ci/check_structured_calibration_spec.py",
+      "result": "PARTIAL: 11 numeric vectors and 31 traceability criteria passed; Rust layout probe not run because rustc is unavailable"
+    }
+  ],
+  "resource_characterization": {
+    "new_native_per_release_operations": 0,
+    "diagnostic_schedule": "one monotonic deadline every 1 s in autonomous NativeSession; manual mode retains logical clock",
+    "snapshot_requests": "one bounded core-snapshot per Core sample; constant-size plus admitted task/core pairs; no Signal Store scan",
+    "linux_provider_reads": "/proc/stat and /proc/meminfo at most once per second per HostClient",
+    "additional_persistent_state": "previous aggregate CPU counters and cached CPU ppm/RAM bytes; fixed-size"
+  },
+  "environment": {
+    "cpu": "Intel Xeon Platinum 8573C",
+    "cgroup_cpu_max": "200000 100000 (2 CPU equivalents)",
+    "memory_available": "9.0 GiB at check",
+    "workspace_available": "2.6 MiB at check; /dev/shm 4.9 GiB",
+    "compiler": "g++ 14.2.0",
+    "python": "3.12.14 pinned /workspace/.vclp-poc-venv",
+    "native_writer_binaries": [
+      "/tmp/vclp-native-dp-b",
+      "/tmp/vclp-native-dp-can"
+    ],
+    "unavailable": [
+      "cmake/ctest",
+      "rustc",
+      "ARMv7 cross compiler",
+      "AArch64 cross compiler",
+      "physical target hardware"
+    ]
+  },
+  "remaining_dependencies": [
+    "Node 1/2 CPU and admitted RAM require target/RT-node OS adapters; local Linux metrics are Node 0 only.",
+    "Per-bus physical TX/error/drop/controller state is unavailable; current 16 added CAN fields are explicitly simulated VirtualCan state/counters.",
+    "Time synchronization epoch and uncertainty providers are not integrated; local autonomous TIME state is UNSYNC.",
+    "IPC occupancy/high-water/drop providers need authoritative direction-specific queue counters from AMP/IPC owners.",
+    "Logging PendingBytes, OldestRetained and ConfigGeneration lack authoritative NativeSession/resource snapshots; Native Native trigger state remains unavailable.",
+    "Split-owner snapshots are validated independently but not converted to parent System Core MDF observations because clock mapping and aggregation ownership are absent.",
+    "Mandatory-only empty User selection is still rejected by NativeSession/Profile writer admission; no dummy user channel was added.",
+    "Additional typed CoreEvent adapters for scheduler/CAN/IPC/storage/deployment faults and target provider qualification remain incomplete.",
+    "Full MDF-001/002 mandatory-stream acceptance, Q3, WP1.13 closure and physical qualification were not run or claimed."
+  ]
+}
