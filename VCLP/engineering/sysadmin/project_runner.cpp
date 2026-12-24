@@ -52,6 +52,20 @@ namespace {
 
 using namespace vclp::runtime;
 
+struct TimingAggregate {
+    std::uint64_t count = 0, total_ns = 0, max_ns = 0;
+    void add(std::uint64_t duration) noexcept {
+        ++count;
+        total_ns += duration;
+        max_ns = std::max(max_ns, duration);
+    }
+};
+
+struct NativeTimingBreakdown {
+    std::uint64_t sequence = 0;
+    TimingAggregate application, commit, capture;
+};
+
 bool hex_bytes(std::string_view text, std::span<std::uint8_t> bytes) {
     if (text.size() != bytes.size() * 2) return false;
     for (auto& byte : bytes) {
@@ -218,30 +232,43 @@ public:
         return loader.activate_parameters() == VCLP_OK;
     }
 
-    bool start(vclp::scheduler::HostScheduler& scheduler, std::uint64_t period) {
+    bool start(vclp::scheduler::HostScheduler& scheduler, std::uint64_t period,
+               NativeTimingBreakdown* timing_breakdown = nullptr) {
         if (loader.app().init() != VCLP_OK) return false;
         if (loader.app().start() != VCLP_OK) {
             if (loader.app().shutdown_after_failed_start() == VCLP_OK) loader.unload();
             return false;
         }
-        schedule(scheduler, period);
+        schedule(scheduler, period, nullptr, timing_breakdown);
         return true;
     }
 
     void schedule(vclp::scheduler::HostScheduler& scheduler, std::uint64_t period,
-                  StaticLoader* owner = nullptr) {
+                  StaticLoader* owner = nullptr, NativeTimingBreakdown* timing_breakdown = nullptr) {
         lifecycle = owner;
+        timing = timing_breakdown;
         scheduler.add({.id = source.task, .core = source.core, .period_ns = period,
                        .deadline_ns = period, .context = reinterpret_cast<vclp_ctx_t*>(this),
                        .dispatch = [](vclp_ctx_t* context, std::uint32_t task, std::uint64_t time,
                                       bool met) noexcept {
                            auto& app = *reinterpret_cast<ScheduledApplication*>(context);
+                           const bool sample_timing = app.timing && (++app.timing->sequence % 64 == 0);
+                           std::uint64_t app_start = 0, app_finish = 0;
+                           const bool measure_application = sample_timing && monotonic_ns(app_start);
                            const auto status = app.lifecycle
                                ? app.loader.dispatch_shared(*app.lifecycle, task, time, met)
                                : app.loader.app().step(task, time, met);
+                           if (measure_application && monotonic_ns(app_finish) && app_finish >= app_start)
+                               app.timing->application.add(app_finish - app_start);
                            if (status != VCLP_OK) return status;
+                           std::uint64_t commit_start = 0, commit_finish = 0;
+                           const bool measure_commit = sample_timing && monotonic_ns(commit_start);
                            const auto received = app.receiver.receive_commit([&](auto batch, const CommitIdentity& identity) noexcept {
+                               std::uint64_t capture_start = 0, capture_finish = 0;
+                               const bool measure_capture = sample_timing && app.capture && monotonic_ns(capture_start);
                                if (app.capture) (void)app.capture->capture_commit(batch, identity);
+                               if (measure_capture && monotonic_ns(capture_finish) && capture_finish >= capture_start)
+                                   app.timing->capture.add(capture_finish - capture_start);
 #if defined(__linux__)
                                if (app.publication) (void)app.publication->publish(batch, identity);
                                for (auto* group : app.profile_b_groups)
@@ -259,6 +286,8 @@ public:
                                        app.valid_primary_output = true;
                                }
                            });
+                           if (measure_commit && monotonic_ns(commit_finish) && commit_finish >= commit_start)
+                               app.timing->commit.add(commit_finish - commit_start);
                            return received == VCLP_NOT_FOUND ? VCLP_OK : received;
                        }});
     }
@@ -280,6 +309,7 @@ public:
     StoreReceiver receiver;
     std::optional<CommitIdentity> latest;
     bool valid_primary_output = false;
+    NativeTimingBreakdown* timing = nullptr;
     std::vector<std::pair<std::uint16_t, std::uint8_t>> outputs;
     std::unique_ptr<vclp::capture::HostProfileB> capture;
     std::unique_ptr<vclp::capture::HostProfileB> retired_capture;
@@ -412,6 +442,13 @@ public:
         return {dispatch_timing_count, dispatch_timing_total_ns, dispatch_timing_max_ns};
     }
     bool timing_enabled_value() const noexcept { return timing_enabled; }
+    std::array<std::uint64_t, 9> native_timing_breakdown() const noexcept {
+        return {native_timing.application.count, native_timing.application.total_ns,
+                native_timing.application.max_ns, native_timing.commit.count,
+                native_timing.commit.total_ns, native_timing.commit.max_ns,
+                native_timing.capture.count, native_timing.capture.total_ns,
+                native_timing.capture.max_ns};
+    }
 
     bool autonomous_step_if_due(std::uint64_t now) {
         if (!autonomous.running || now < next_owner_deadline_ns) return true;
@@ -787,19 +824,21 @@ public:
     bool start() {
         if (started || calibration_fault || pending || !has_revision(revision)) return false;
         if (local(project_core)) {
-            if (!primary.start(scheduler, project_period_ns)) return false;
+            if (!primary.start(scheduler, project_period_ns, timing_enabled ? &native_timing : nullptr)) return false;
             primary_started = true;
         }
         for (std::size_t i = 0; i < applications.size(); ++i) {
             auto& app = applications[i];
-            if (app && !app->start(scheduler, project_aux_specs[i].period)) return false;
+            if (app && !app->start(scheduler, project_aux_specs[i].period,
+                                   timing_enabled ? &native_timing : nullptr)) return false;
             ++aux_started;
         }
         for (auto& task : tasks) {
             const auto spec = std::find_if(project_tasks.begin(), project_tasks.end(),
                                            [&](const auto& item) { return item.task == task->source.task; });
             auto& owner = spec->application ? applications[spec->application - 1]->loader : primary.loader;
-            task->schedule(scheduler, spec->period, &owner);
+            task->schedule(scheduler, spec->period, &owner,
+                           timing_enabled ? &native_timing : nullptr);
         }
         started = true;
         return true;
@@ -1318,6 +1357,7 @@ private:
     std::array<std::uint64_t, 4> rx_last_ns{};
     std::uint64_t time = 0, last_rx = 0;
     bool timing_enabled = false;
+    NativeTimingBreakdown native_timing{};
     std::uint64_t dispatch_timing_sequence = 0;
     std::uint64_t dispatch_timing_count = 0, dispatch_timing_total_ns = 0, dispatch_timing_max_ns = 0;
     ParameterRevision revision = project_revision;
@@ -1463,15 +1503,20 @@ int serve_autonomous(ProjectRuntime& project, bool deferred) {
             } else if (command == "owner-counters" && !(request >> extra)) {
                 const auto counts = project.native_publication_counts();
                 const auto timing = project.native_timing_counts();
+                const auto stages = project.native_timing_breakdown();
                 std::uint64_t sample_monotonic_ns = 0;
                 if (!monotonic_ns(sample_monotonic_ns)) emit("owner counters unavailable");
-                else emit("owner-counters " + std::to_string(counts[0]) + " " +
-                          std::to_string(counts[1]) + " " +
-                          std::to_string(project.autonomous_time_at(sample_monotonic_ns)) + " " +
-                          std::to_string(sample_monotonic_ns) + " " +
-                          std::to_string(project.timing_enabled_value()) + " " +
-                          std::to_string(timing[0]) + " " + std::to_string(timing[1]) + " " +
-                          std::to_string(timing[2]));
+                else {
+                    std::string response = "owner-counters " + std::to_string(counts[0]) + " " +
+                        std::to_string(counts[1]) + " " +
+                        std::to_string(project.autonomous_time_at(sample_monotonic_ns)) + " " +
+                        std::to_string(sample_monotonic_ns) + " " +
+                        std::to_string(project.timing_enabled_value()) + " " +
+                        std::to_string(timing[0]) + " " + std::to_string(timing[1]) + " " +
+                        std::to_string(timing[2]);
+                    for (const auto value : stages) response += " " + std::to_string(value);
+                    emit(response);
+                }
             } else if (command == "owner-output" && !(request >> extra)) {
                 emit(project.valid_primary_output() ? "owner-output 1" : "owner-output 0");
             } else if (command == "owner-ingress-time" && !(request >> extra)) {

@@ -4385,3 +4385,17 @@ REG-13, Host G5, Q3 and physical timing/storage remain open. See
 [PERF-002 evidence](vclp-perf-002-optimized-host-linux.json).
 
 Commit `f752261f` adds opt-in native dispatch timing sampled once per 64 owner dispatches; the default and official Q4 runs leave it disabled. Short instrumented Release runs measured 85.6 us average sampled dispatch duration without Capture and 257.9 us with management and Raw CAN, with a 4.19 ms sampled maximum in the combined run. The sample is scheduler `run_until` wall time including app callbacks and commit observation, not an internal root-cause split. These diagnostic measurements are recorded in the PERF-002 evidence.
+
+The follow-up timing increment adds separately sampled native application-step,
+accepted commit-observer and Profile A Capture durations to the same owner
+counters, still sampled once per 64 dispatches and disabled by default. In a
+5-second Release no-Capture run, 149 sampled app steps totalled 1.72 ms
+(60.9 us max) and 149 commit observations totalled 11.38 ms (198.2 us max).
+In a separate 5-second Release product+management+Raw CAN run, 144 sampled
+steps totalled 2.01 ms (178.1 us max), 144 commit observations totalled
+17.07 ms (2.20 ms max), and 141 Profile A submissions totalled 1.03 ms
+(171.2 us max). This narrows the observed time to native commit observation
+and its consumers in that sample, but is not a causal attribution of all
+owner deadline misses; the short runs are distinct and sampled maxima are not
+acquisition-window maxima. The official MDF-002 results remain tied to source
+`2d6f6821`, where this optional instrumentation was disabled.

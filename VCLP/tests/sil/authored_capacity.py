@@ -345,7 +345,21 @@ def native_dispatch_timing(before, after):
                               before.get('dispatch_timing_count', 0),
             'dispatch_total_ns': after.get('dispatch_timing_total_ns', 0) -
                                  before.get('dispatch_timing_total_ns', 0),
-            'max_ns_lifetime': after.get('dispatch_timing_max_ns', 0)}
+            'dispatch_max_ns_lifetime': after.get('dispatch_timing_max_ns', 0),
+            'application_count': after.get('application_timing_count', 0) -
+                                 before.get('application_timing_count', 0),
+            'application_total_ns': after.get('application_timing_total_ns', 0) -
+                                    before.get('application_timing_total_ns', 0),
+            'application_max_ns_lifetime': after.get('application_timing_max_ns', 0),
+            'commit_count': after.get('commit_timing_count', 0) - before.get('commit_timing_count', 0),
+            'commit_total_ns': after.get('commit_timing_total_ns', 0) -
+                               before.get('commit_timing_total_ns', 0),
+            'commit_max_ns_lifetime': after.get('commit_timing_max_ns', 0),
+            'capture_count': after.get('capture_timing_count', 0) -
+                             before.get('capture_timing_count', 0),
+            'capture_total_ns': after.get('capture_timing_total_ns', 0) -
+                                before.get('capture_timing_total_ns', 0),
+            'capture_max_ns_lifetime': after.get('capture_timing_max_ns', 0)}
 
 
 def verify_fifo_rows(data, channels, period_ns, counters):

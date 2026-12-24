@@ -285,7 +285,8 @@
     "/workspace/.vclp-poc-venv/bin/python ci/check_policy.py",
     "/workspace/.vclp-poc-venv/bin/python ci/check_structured_calibration_spec.py",
     "python -m py_compile engineering/sysadmin/project.py engineering/sysadmin/project_process.py engineering/network/project_host.py tests/engineering/test_project_builder.py tests/engineering/test_local_project_device.py tests/sil/authored_capacity.py",
-    "git diff --check"
+    "git diff --check",
+    "VCLP_NATIVE_PROFILE_B_WRITER=/tmp/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/tmp/vclp-native-dp-can PYTHONPATH=/workspace/.datalogger-venv/lib/python3.12/site-packages:/workspace/.vclp-poc-venv/lib/python3.12/site-packages:. TMPDIR=/dev/shm /workspace/.vclp-poc-venv/bin/python -m pytest -q tests/engineering/test_project_builder.py::ProjectBuilder::test_edit_build_and_run_actual_native_source tests/engineering/test_project_builder.py::ProjectBuilder::test_autonomous_native_owner_and_periodic_capture tests/engineering/test_local_project_device.py::LocalProjectDeviceTest::test_three_native_applications_exchange_commits_at_distinct_periods"
   ],
   "verification_results": {
     "engineering_project_builder_and_device": "PASS: 19 tests and 2 subtests in 203.44 s with explicit pinned writer paths",
@@ -297,7 +298,8 @@
     "structured_calibration": "11 numeric vectors and 31 traceability criteria passed; Rust layout phase NOT_RUN because rustc is unavailable",
     "python_compile_and_diff_check": "PASS",
     "full_q3": "NOT_RUN; cmake/ctest unavailable",
-    "sampled_native_dispatch_timing": "PASS: optional timing fields and counters exercised by actual autonomous Project Builder regression; sampled every 64 dispatches to reduce measurement overhead"
+    "sampled_native_dispatch_timing": "PASS: optional timing fields and counters exercised by actual autonomous Project Builder regression; sampled every 64 dispatches to reduce measurement overhead",
+    "focused_latest_native_profile_tests": "PASS: 3 tests in 36.91 s: Project Builder Debug/Release, autonomous native owner/periodic Capture, and authored multi-application distinct-period commits. This source includes optional sampled app/commit/Capture timings; official Q4 remains tested on 2d6f682."
   },
   "remaining_limitations": [
     "MDF-002 remains FAIL at 109249536/122880000 User values in the attributed complete run.",
@@ -305,13 +307,14 @@
     "System Core still has unavailable providers from PERF-001; mandatory stream acceptance is not claimed.",
     "Raw CAN remains below 60000 offered frames due Host stimulus scheduling misses; no physical CAN timing claim.",
     "Raw CAN writer CPU/RSS and per-process Python management CPU/RSS were not separately retained; cgroup delta and User/System Core writer samples are available.",
-    "No Q3, REG-13, Host G5, physical RT/WCET, ARM, SSD, or physical CAN qualification is claimed."
+    "No Q3, REG-13, Host G5, physical RT/WCET, ARM, SSD, or physical CAN qualification is claimed.",
+    "The latest optional native timing split is a sparse diagnostic sample, not full attribution of producer/scheduler/commit bottlenecks; no corrective scheduler/Store optimization is justified yet. Full MDF-002 was not rerun after optional default-off timing instrumentation; its tested source is explicitly 2d6f682."
   ],
   "official_mdf_002_tested_source_revision": "2d6f682107468f1ed118eee15832bfc49f42c00f",
   "sampled_native_dispatch_diagnostics": {
-    "tested_source_revision": "f752261f319e7a86feb238b32e867a249ddc735d",
+    "tested_source_revision": "pending-commit",
     "mode": "VCLP_NATIVE_TIMING=1; optional sample every 64 native owner dispatches; default disabled in product and official Q4 runs",
-    "measurement_scope": "scheduler.run_until wall duration, including scheduler planning, application callback and accepted commit observer; aggregate total and sampled maximum; this does not split internal scheduler preparation from application work",
+    "measurement_scope": "scheduler.run_until wall duration, including scheduler planning, application callback and accepted commit observer; aggregate total and sampled maximum; this does not split internal scheduler preparation from application work; latest increment separately samples application invocation, full accepted commit observer, and nested Profile A submission once per 64 dispatches",
     "release_no_capture_5s": {
       "accepted_user_values": 9405440,
       "owner_missed_deadlines": 854,
@@ -332,6 +335,62 @@
       "max_sampled_dispatch_ns": 4191847,
       "python_service_and_stimulus_cpu_ns": 708379554
     },
-    "interpretation": "Optional timing shows much larger dispatch duration tails under the combined product workload. These are independent short runs under a variable shared Host; they are diagnostic, not accepted throughput. MDF writer drain and Capture loss measurements separately do not indicate writer backpressure as the dominant full-run limit."
+    "interpretation": "Optional timing shows much larger dispatch duration tails under the combined product workload. These are independent short runs under a variable shared Host; they are diagnostic, not accepted throughput. MDF writer drain and Capture loss measurements separately do not indicate writer backpressure as the dominant full-run limit.",
+    "native_stage_breakdown_release": {
+      "sampling": "VCLP_NATIVE_TIMING=1; each aggregate samples 1 of every 64 owner dispatches; counters are delta over the 5-second acquisition window; timing disabled by default and in official MDF-002 runs",
+      "no_capture": {
+        "accepted_user_values": 9543680,
+        "owner_missed_deadlines": 708,
+        "scheduler": {
+          "sample_count": 146,
+          "total_ns": 18379613,
+          "max_sampled_ns": 2254564
+        },
+        "application": {
+          "sample_count": 149,
+          "total_ns": 1720196,
+          "max_sampled_ns": 60921
+        },
+        "commit_observer": {
+          "sample_count": 149,
+          "total_ns": 11383638,
+          "max_sampled_ns": 198225
+        },
+        "capture": {
+          "sample_count": 0,
+          "total_ns": 0,
+          "max_sampled_ns": 0
+        }
+      },
+      "product_management_raw_can": {
+        "verified_user_values": 9222144,
+        "owner_missed_deadlines": 994,
+        "capture_losses": 0,
+        "raw_offered": 5000,
+        "raw_accepted": 4904,
+        "scheduler": {
+          "sample_count": 141,
+          "total_ns": 17225074,
+          "max_sampled_ns": 723670
+        },
+        "application": {
+          "sample_count": 144,
+          "total_ns": 2012306,
+          "max_sampled_ns": 178086
+        },
+        "commit_observer": {
+          "sample_count": 144,
+          "total_ns": 17070729,
+          "max_sampled_ns": 2196068
+        },
+        "profile_a_capture_nested": {
+          "sample_count": 141,
+          "total_ns": 1032468,
+          "max_sampled_ns": 171204
+        },
+        "python_service_and_stimulus_cpu_ns": 518811118
+      },
+      "interpretation": "The sampled commit observer plus downstream callbacks is materially longer under the combined workload than in the no-Capture run; nested Profile A submission is separately visible. The 5-second runs differ and sampling is sparse, so these values identify a relevant region for follow-up, not a proven causal root cause for the 60-second deficit. No scheduler, Store, or writer redesign was made."
+    }
   }
 }

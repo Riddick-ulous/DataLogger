@@ -54,6 +54,8 @@ class ProjectBuilder(unittest.TestCase):
                 self.assertTrue(no_capture_after['timing_enabled'])
                 self.assertGreater(no_capture_after['dispatch_timing_count'], 0)
                 self.assertGreater(no_capture_after['dispatch_timing_total_ns'], 0)
+                self.assertGreater(no_capture_after['application_timing_count'], 0)
+                self.assertGreater(no_capture_after['commit_timing_count'], 0)
                 # open_project_device already gates startup on one valid
                 # native publication. The latest value may legitimately age
                 # out while this test waits for the next management operation.
