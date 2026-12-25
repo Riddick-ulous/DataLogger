@@ -4765,3 +4765,11 @@ application-request, calibration/parameter, time and physical trigger adapters
 remain open. `System.Logging.Armed`, `OldestRetained`, and complete native
 `PendingBytes` are not reported as valid. INT-006B2, WP3.03, WP3.05 and overall
 INT-006 remain PARTIAL; Python remains the default recorder.
+
+## INT-006B3 — Native multi-stream retention integration (partial)
+
+Commits `c1c0d1f0` and `27dfa9fc` add per-segment native Profile A/B and Raw CAN time/count metadata, durable sequence and stream identity in the existing NativeSegments commit, and one root NativeSession retention inventory for admitted User/child, System Core, Raw CAN, diagnostic, event and Dataset dependencies. The existing Retention owner now tracks independent stream progress and explicit idle watermarks for sparse event streams. Trigger requests reach the existing retention owner; release requests release protected windows. Active NativeSession snapshots acquire retention reader pins and release or expire them with the existing lease. Root status reports retention outcome and marks protection/stream failures incomplete.
+
+The Profile B and Raw CAN writer metadata scripts passed against binaries built with pinned mdflib revision `2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16`. Ten Retention frontier/sequence tests passed. Plan, policy, provider-register, Python compilation and diff checks passed. Structured Calibration numeric/traceability checks passed, while its Rust probe is NOT_RUN because `rustc` is unavailable. Machine evidence is `vclp-int-006b3-native-retention-linux.json`.
+
+This remains partial. The actual authored NativeSession protected-window flow, overlapping trigger retention, root/child/Core/Raw CAN/CAL-D reconstruction, rolling eviction under active download pins, and independent MDF readback were NOT_RUN. `asammdf` and `mdfreader` are absent in the available Python environments; the pinned C++ writer is available and passed direct metadata/commit tests, which do not establish MDF readback. Full aggregate rate/storage pre-admission is also open because the existing Raw CAN owner does not expose a reviewed maximum ingress-rate contract. No native retention acceptance or WP3.05 closure is claimed. Python remains the default recorder.

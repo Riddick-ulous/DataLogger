@@ -1335,7 +1335,7 @@
       },
       "manifest": "architecture/work_packages/WP3.05.json",
       "milestone": "M05 \u00b7 G5, G8",
-      "next_deliverable": "Connect common NativeSession segment time ranges and reader leases to the existing Retention owner; verify protected windows, artifact protection and exhaustion.",
+      "next_deliverable": "Use the pinned MDF reader environment to exercise actual NativeSession root/child, Core, Raw CAN and CAL-D protected windows, rolling eviction and transfer pins; complete aggregate admitted-rate/storage accounting.",
       "planned_path_inventory": [
         {
           "exists_in_candidate": true,
@@ -1348,6 +1348,13 @@
         "evidence": "architecture/verification/vclp-int-006a-session-linux.json",
         "status": "HOST_PARTIAL",
         "summary": "INT-006A periodic native LoggingTable and mandatory-only session/transfer integration has focused actual MDF evidence; trigger/retention and later INT-006 lifecycle/recovery work remain open."
+      },
+      "latest_int006b3": {
+        "evidence": "architecture/verification/vclp-int-006b3-native-retention-linux.json",
+        "implementation_commit": "27dfa9fcc97220d8b85ba369998bbd3953d6e610",
+        "tested_revision": "27dfa9fcc97220d8b85ba369998bbd3953d6e610",
+        "status": "HOST_PARTIAL",
+        "scope": "Per-stream native segment metadata, common root retention manifest, independent progress/idle frontier, manual trigger/release wiring and reader pins are implemented; only bounded component checks pass and authored cross-stream protection remains unqualified."
       }
     },
     {
@@ -2378,10 +2385,24 @@
   },
   "int006b_latest": {
     "evidence": "architecture/verification/vclp-int-006b-conditional-burst-linux.json",
-    "implementation_commits": ["980ca839", "dc99e3c0"],
+    "implementation_commits": [
+      "980ca839",
+      "dc99e3c0"
+    ],
     "tested_source_revision": "dc99e3c0",
     "status": "Q2_FOCUSED_PASS / INT-006B_PARTIAL",
     "summary": "Native conditional periodic and event acquisition plus autonomous periodic Burst activation/retrigger/nominal return are implemented. The 57-test focused regression passed with 14 fixture skips; actual authored MDF readback covers conditional modes.",
     "remaining": "Invalid/stale condition negative readback, Common Trigger Engine rule/source integration, protected native 60s pre/post retention and reader pins, logging retention diagnostics, REG-13 sustained acquisition, full WP acceptance, Q3 and physical qualification remain open."
+  },
+  "int006b3_latest": {
+    "evidence": "architecture/verification/vclp-int-006b3-native-retention-linux.json",
+    "implementation_commits": [
+      "c1c0d1f04d13d289940b50fe41bc08630ca7d075",
+      "27dfa9fcc97220d8b85ba369998bbd3953d6e610"
+    ],
+    "tested_source_revision": "27dfa9fcc97220d8b85ba369998bbd3953d6e610",
+    "status": "Q2_FOCUSED_PASS / NATIVE_RETENTION_PARTIAL / INT-006_PARTIAL",
+    "summary": "Native Profile A/B and Raw CAN segment metadata is committed through existing writer/segment paths. Root NativeSession retention now tracks independent stream progress, sparse-event idle watermarks, trigger protection requests, and active reader pins. Direct writer and bounded Retention tests pass; actual authored cross-stream MDF protection/readback is NOT_RUN because pinned readers are unavailable.",
+    "remaining": "Actual NativeSession 60-second pre/post retention, overlap and eviction across User/Core/Raw CAN/CAL-D, active-download pin under eviction, complete aggregate rate/storage admission, and independent MDF readback remain unverified. Python remains default."
   }
 }

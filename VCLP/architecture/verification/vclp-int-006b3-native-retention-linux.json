@@ -1,0 +1,85 @@
+{
+  "assignment": "VCLP-INT-006B3",
+  "base_revision": "a754f8fd00a81c4f056ede9c21ba1b98a4028234",
+  "tested_source_revision": "27dfa9fcc97220d8b85ba369998bbd3953d6e610",
+  "implementation_commits": [
+    "c1c0d1f04d13d289940b50fe41bc08630ca7d075",
+    "27dfa9fcc97220d8b85ba369998bbd3953d6e610"
+  ],
+  "qualification": "Q2 focused native segment metadata and Retention frontier checks PASS; native protected-window integration PARTIAL; MDF readback NOT_RUN",
+  "environment": {
+    "platform": "Linux x86-64",
+    "python": "Codex Python 3.12 runtime",
+    "compiler": "g++ 14.2.0",
+    "pinned_mdflib_revision": "2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16",
+    "pinned_mdflib_library": "/tmp/vclp-mdflib-r03-build/mdflib/libmdf.a",
+    "independent_python_readers": {
+      "asammdf": "unavailable",
+      "mdfreader": "unavailable"
+    },
+    "workspace_free_storage_after_tests": "approximately 2.6 MiB; TMPDIR=/dev/shm used for disposable writer artifacts",
+    "physical_hardware": "not used; no physical CAN, power-cut, or target qualification"
+  },
+  "implemented": [
+    "Profile A/B native writer records per-segment record count and actual CaptureNs minimum/maximum while processing rows; writer emits an immutable metadata sidecar before segment publication.",
+    "Native Raw CAN writer records row count, source-time bounds, and receive/CaptureNs bounds during its existing row processing.",
+    "NativeSegments persists stream identity, sequence independent of retained count, file size, metadata, artifact dependencies, and commit hash; it publishes metadata through the existing atomic segment commit protocol.",
+    "NativeCore persists System Core segment sequence and metadata and supports index-first eviction; NativeSession aggregates User/child, Core, Raw CAN, diagnostic, event, and Dataset dependency references in a root retention_segments manifest.",
+    "Retention now tracks per-stream monotonic progress and explicit sparse-event idle watermarks; trigger prehistory is bounded by the most conservative admitted stream evidence rather than one arbitrary stream.",
+    "NativeSession wires manual trigger/release to the existing Retention owner, protects active snapshot artifacts with Retention reader pins, exposes actual retained status, and marks retention failures or unfinished windows incomplete."
+  ],
+  "results": [
+    {
+      "name": "Native Profile A/B writer segment metadata",
+      "status": "PASS",
+      "command": "g++ -std=c++20 -O3 -include cstdint -I/tmp/vclp-mdflib-r03/include -I/tmp/vclp-mdflib-r03/mdflib/src VCLP/services/mdf/native/profile_b.cpp /tmp/vclp-mdflib-r03-build/mdflib/libmdf.a -pthread -lz -lexpat -o /tmp/vclp-profile-b-retention-check; TMPDIR=/dev/shm PYTHONPATH=VCLP python VCLP/ci/check_r05_native_segment_metadata.py profile /tmp/vclp-profile-b-retention-check",
+      "details": "Two independently rotated Profile B rows produced correct CaptureNs bounds, row count, stream identity, monotonic sequence, segment commit hash, and no open segment in session_probe."
+    },
+    {
+      "name": "Native Raw CAN writer segment metadata",
+      "status": "PASS",
+      "command": "g++ -std=c++20 -O3 -include cstdint -I/tmp/vclp-mdflib-r03/include -I/tmp/vclp-mdflib-r03/mdflib/src VCLP/services/mdf/native/raw_can.cpp /tmp/vclp-mdflib-r03-build/mdflib/libmdf.a -pthread -lz -lexpat -o /tmp/vclp-raw-can-retention-check; TMPDIR=/dev/shm PYTHONPATH=VCLP python VCLP/ci/check_r05_native_segment_metadata.py can /tmp/vclp-raw-can-retention-check",
+      "details": "Two rows verified actual source and receive time bounds, record count, stream identity, sequence, and committed hash. The artifact was not independently MDF-decoded."
+    },
+    {
+      "name": "Retention frontier and lifecycle unit tests",
+      "status": "PASS",
+      "command": "PYTHONPATH=VCLP PYTHONPYCACHEPREFIX=/dev/shm/vclp-pycache python -m unittest VCLP.tests.logging.test_retention_stream_frontier VCLP.tests.mdf.test_native_segments_cached_accounting",
+      "result": "10 tests passed",
+      "details": "Covered out-of-order streams, explicit idle watermarks, conservative prehistory, window retrigger merge, insufficient protection reservation, per-stream progress, reader pin survival/release, and manifest sequence/metadata."
+    },
+    {
+      "name": "Plan, policy, provider register, Python compile, and diff checks",
+      "status": "PASS",
+      "commands": [
+        "python VCLP/validate_plan.py",
+        "python VCLP/ci/check_policy.py",
+        "python VCLP/ci/check_system_core_provider_register.py",
+        "python -m py_compile $(git -C VCLP ls-files '*.py' | sed 's#^#VCLP/#')",
+        "git diff --check"
+      ],
+      "details": "Plan and policy validators report structure/references only. Provider register integrity remains 76 channel UUIDs and 19 event identities."
+    },
+    {
+      "name": "Structured Calibration specification",
+      "status": "PARTIAL",
+      "command": "python VCLP/ci/check_structured_calibration_spec.py",
+      "details": "Numeric vectors and traceability passed; the Rust layout probe could not run because rustc is unavailable."
+    },
+    {
+      "name": "Native authored retention and independent MDF readback suites",
+      "status": "NOT_RUN",
+      "commands": [
+        "PYTHONPATH=VCLP:VCLP/tests/logging python -m unittest test_retention_stream_frontier test_retention",
+        "PYTHONPATH=VCLP python -m unittest VCLP.tests.mdf.test_session_probe"
+      ],
+      "details": "The full retention module imports asammdf; test_session_probe imports mdfreader. Neither pinned reader is installed in available Python environments. Workspace overlay was nearly full. The pinned mdflib writer did build and run, but this is not independent MDF readback."
+    }
+  ],
+  "remaining": [
+    "No actual NativeSession authored product run exercised cross-stream rolling eviction, 60-second pre/post windows, overlapping triggers, root/child plus CAL-D reconstruction, or active transfer pinning under eviction.",
+    "The complete admitted-rate/storage envelope across User, Core, Raw CAN, events, Dataset artifacts, pending writers, and finalization reserve is not yet demonstrated. Current User admission is computed at record-start; Raw CAN has no established owner-side maximum-rate contract, so no complete pre-activation rate bound is claimed.",
+    "Out-of-order completion/frontier and idle-stream unit evidence exists, but multi-stream MDF artifacts were not independently decoded because pinned Python readers are unavailable.",
+    "Physical power-cut durability, distributed clock mapping, additional trigger sources, formal WP3.05 acceptance, Q3, and physical qualification remain open. Python remains the approved default recorder."
+  ]
+}
