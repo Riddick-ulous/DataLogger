@@ -91,6 +91,20 @@ class RetentionStreamFrontierTest(unittest.TestCase):
         removed = self.owner.trim(self.manifest, self.manifest['segments'], self.owner.latest_ns)
         self.assertIn('user/0-0.mf4', {item['name'] for item in removed})
 
+    def test_retrigger_merges_window_and_insufficient_reservation_is_rejected(self):
+        self.owner.request(self.manifest, RetentionRequest('trigger', 'launch', 60 * SECOND_NS))
+        self.owner.request(self.manifest, RetentionRequest('trigger', 'launch', 70 * SECOND_NS))
+        event = self.manifest['retention']['events']['launch']
+        self.assertEqual((event['start_ns'], event['end_ns']), (0, 130 * SECOND_NS))
+        self.assertEqual(event['triggers_ns'], [60 * SECOND_NS, 70 * SECOND_NS])
+
+        small = Retention(RetentionProfile(70_000, 1_000, 2), 0)
+        manifest = {'segments': [], 'retention': {'events': {}, 'evicted_segments': 0}}
+        small.register_stream(manifest, 'user/0')
+        with self.assertRaisesRegex(ValueError, 'retention admission exhausted'):
+            small.request(manifest, RetentionRequest('trigger', 'too-large', 60 * SECOND_NS))
+        self.assertEqual(manifest['retention']['events'], {})
+
 
 if __name__ == '__main__':
     unittest.main()
