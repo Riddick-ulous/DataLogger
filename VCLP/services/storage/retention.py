@@ -51,14 +51,50 @@ class RetentionRequest:
 
 
 class Retention:
-    def __init__(self, profile, started_ns):
+    def __init__(self, profile, started_ns, *, segment_key='segments'):
         self.profile = profile
         self.started_ns = started_ns
         self.latest_ns = started_ns
+        self.segment_key = segment_key
+        self.stream_progress = {}
+        self.stream_idle_through = {}
         self.status = {'retained_bytes': 0, 'retained_segments': 0, 'events': {}}
         self.last_operation = None
         self.reader_lock = RLock()
         self.readers = {}
+
+    def _segments(self, manifest):
+        return manifest.setdefault(self.segment_key, [])
+
+    def register_stream(self, manifest, stream_id):
+        """Admit one independent stream into the common retention frontier."""
+        if not isinstance(stream_id, str) or not stream_id or len(stream_id) > 128:
+            raise ValueError('Invalid retention stream identity')
+        progress = manifest.setdefault('retention', {}).setdefault('stream_progress', {})
+        if stream_id not in progress:
+            progress[stream_id] = self.started_ns
+        self.stream_progress = dict(progress)
+        idle = manifest.setdefault('retention', {}).setdefault('stream_idle_through', {})
+        self.stream_idle_through = dict(idle)
+        self.latest_ns = self._frontier()
+
+    def advance_stream(self, manifest, stream_id, through_ns, *, idle=False):
+        """Confirm a stream is complete through time, including an explicit idle interval."""
+        if (stream_id not in self.stream_progress or type(through_ns) is not int or
+                through_ns < self.stream_progress[stream_id]):
+            raise ValueError('Invalid or nonmonotonic retention stream watermark')
+        self.stream_progress[stream_id] = through_ns
+        retention = manifest.setdefault('retention', {})
+        retention.setdefault('stream_progress', {})[stream_id] = through_ns
+        if idle:
+            self.stream_idle_through[stream_id] = through_ns
+            retention.setdefault('stream_idle_through', {})[stream_id] = through_ns
+        self.latest_ns = self._frontier()
+        retention['confirmed_through_ns'] = self.latest_ns
+        return self.latest_ns
+
+    def _frontier(self):
+        return min(self.stream_progress.values(), default=self.latest_ns)
 
     def _reader_pins(self):
         now = monotonic_ns()
@@ -70,7 +106,7 @@ class Retention:
     def admit_reader(self, manifest, *, ttl_ns=120 * SECOND_NS):
         with self.reader_lock:
             pinned = self._reader_pins()
-            entries = manifest['segments']
+            entries = self._segments(manifest)
             if not entries or len(entries) > 4096 or len(self.readers) >= 2:
                 raise ValueError('Active snapshot outside reader admission')
             names = frozenset(entry['name'] for entry in entries)
@@ -128,10 +164,25 @@ class Retention:
             raise ValueError('Retrigger history reservation exhausted')
         start = event['start_ns'] if event else timestamp - WINDOW_NS
         end = timestamp + WINDOW_NS
-        entries = manifest['segments']
-        retained_since = min((item['start_ns'] for item in entries
-                              if self._overlaps(item, start, timestamp)), default=timestamp)
-        available_from = max(start, retained_since, self.started_ns)
+        entries = self._segments(manifest)
+        # A segment from one stream cannot prove that other admitted streams
+        # were retained. Sparse event streams can prove an empty interval only
+        # through an explicit owner watermark.
+        available = []
+        progress = retention.get('stream_progress', {})
+        for stream_id, stream_start in progress.items():
+            first = min((item['start_ns'] for item in entries
+                         if item.get('stream_id') == stream_id and
+                         self._overlaps(item, start, timestamp)), default=None)
+            if first is not None:
+                available.append(max(start, first, self.started_ns))
+            elif self.stream_idle_through.get(stream_id, -1) >= timestamp:
+                available.append(max(start, self.started_ns))
+            else:
+                available.append(max(timestamp, stream_start, self.started_ns))
+        if not available:
+            available.append(max(start, self.started_ns))
+        available_from = max(available)
 
         def reserve(_):
             return self._fits(manifest, entries, self._reader_pins(), start=start, end=end)
@@ -143,24 +194,40 @@ class Retention:
         window = ranges.windows[0]
         if event is None:
             event = events[request.event] = {'start_ns': window.start_ns, 'available_from_ns': available_from,
-                                              'end_ns': window.end_ns, 'triggers_ns': [], 'released': False}
+                                              'end_ns': window.end_ns, 'triggers_ns': [], 'released': False,
+                                              'status': 'COLLECTING'}
         event['end_ns'] = window.end_ns
         event['triggers_ns'].append(timestamp)
         if request.rule:
             event['rule'] = request.rule
 
-    def commit(self, manifest, entry, start_ns, end_ns, size):
-        if not self.started_ns <= start_ns <= end_ns or end_ns < self.latest_ns:
+    def commit(self, manifest, entry, start_ns, end_ns, size, *, stream_id=None):
+        if not self.started_ns <= start_ns <= end_ns:
             raise ValueError('Nonmonotonic retention segment time')
-        entries = manifest['segments']
+        stream_id = stream_id or 'legacy'
+        if stream_id not in self.stream_progress:
+            self.register_stream(manifest, stream_id)
+        if end_ns < self.stream_progress[stream_id]:
+            raise ValueError('Nonmonotonic retention segment time for stream')
+        entries = self._segments(manifest)
         bucket = end_ns // SECOND_NS
         same_bucket = [item for item in entries if item['end_ns'] // SECOND_NS == bucket]
         if len(same_bucket) >= 16 or size + sum(item['size'] for item in same_bucket) > self.profile.bytes_per_second:
             raise ValueError('Retention segment burst exceeded admitted profile')
-        entry.update(start_ns=start_ns, end_ns=end_ns, size=size)
+        entry.update(start_ns=start_ns, end_ns=end_ns, size=size, stream_id=stream_id)
         current = [*entries, entry]
-        removed = self.trim(manifest, current, end_ns)
-        self.latest_ns = end_ns
+        previous_progress = self.stream_progress[stream_id]
+        previous_frontier = self.latest_ns
+        self.stream_progress[stream_id] = end_ns
+        manifest.setdefault('retention', {}).setdefault('stream_progress', {})[stream_id] = end_ns
+        self.latest_ns = self._frontier()
+        try:
+            removed = self.trim(manifest, current, self.latest_ns)
+        except BaseException:
+            self.stream_progress[stream_id] = previous_progress
+            manifest.setdefault('retention', {}).setdefault('stream_progress', {})[stream_id] = previous_progress
+            self.latest_ns = previous_frontier
+            raise
         return removed
 
     def trim(self, manifest, entries, end_ns):
@@ -176,10 +243,12 @@ class Retention:
         size = sum(item['size'] for item in keep)
         if size > self.profile.bytes or len(keep) > 4_096:
             raise ValueError('Retained segment storage exhausted')
-        manifest['segments'] = keep
+        manifest[self.segment_key] = keep
         retention['evicted_segments'] += len(removed)
         retention['retained_bytes'] = size
         retention['confirmed_through_ns'] = end_ns
+        retention['stream_progress'] = dict(self.stream_progress)
+        retention['stream_idle_through'] = dict(self.stream_idle_through)
         for event in events.values():
             if event['released']:
                 event.update(status='RELEASED', segments=[])
@@ -194,7 +263,8 @@ class Retention:
     def update_status(self, manifest):
         retention = manifest['retention']
         self.status = {'retained_bytes': retention['retained_bytes'],
-                       'retained_segments': len(manifest['segments']),
+                       'retained_segments': len(self._segments(manifest)),
                        'evicted_segments': retention['evicted_segments'],
                        'confirmed_through_ns': retention['confirmed_through_ns'],
+                       'stream_progress': dict(retention.get('stream_progress', {})),
                        'events': {key: event.copy() for key, event in retention['events'].items()}}

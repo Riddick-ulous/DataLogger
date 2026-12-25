@@ -121,6 +121,23 @@ def scan_probe_session(root: Path, *, manifest=None) -> dict[str, list[str]]:
         elif not path.is_file():
             result["missing"].append(name)
         else:
+            if "stream_id" in item:
+                capture_min, capture_max = item.get("capture_min_ns"), item.get("capture_max_ns")
+                if (not isinstance(item.get("stream_id"), str) or not item["stream_id"] or
+                        type(item.get("sequence")) is not int or item["sequence"] < 0 or
+                        type(item.get("record_count")) is not int or item["record_count"] < 0 or
+                        type(item.get("file_size")) is not int or item["file_size"] != path.stat().st_size or
+                        type(capture_min) is not int or type(capture_max) is not int or
+                        not 0 <= capture_min <= capture_max < 2**64 or
+                        not isinstance(item.get("dependencies", []), list)):
+                    result["checksum_mismatch"].append(name)
+                    continue
+                dependencies = item.get("dependencies", [])
+                if any(not isinstance(dependency, str) or not dependency or
+                       (root / dependency).is_symlink() or not (root / dependency).is_file()
+                       for dependency in dependencies):
+                    result["missing"].append(name)
+                    continue
             with path.open("rb") as stream:
                 digest = hashlib.file_digest(stream, "sha256").hexdigest()
             if "plan_sha256" in item:

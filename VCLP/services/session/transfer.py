@@ -71,9 +71,9 @@ def release(snapshot):
 
 def _active_files(writer, identity, snapshot):
     manifest, token = writer.lease_snapshot(identity)
-    owner = getattr(writer, 'retention', None)
-    if owner is None and all(hasattr(writer, name) for name in ('release_reader', 'reader_valid', 'reader_lock')):
-        owner = writer
+    owner = (writer if all(hasattr(writer, name) for name in
+                           ('release_reader', 'reader_valid', 'reader_lock')) else
+             getattr(writer, 'retention', None))
     if owner is None:
         raise ValueError('Active recording has no reader-lease owner')
     snapshot.update(owner=owner, token=token)

@@ -2,12 +2,19 @@
 #include "mdf/canmessage.h"
 #include "mdf/ichannel.h"
 #include "mdf/ifilehistory.h"
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstring>
+#include <fcntl.h>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
+#include <string>
+#include <string_view>
+#include <unistd.h>
 #include <vector>
 
 namespace {
@@ -19,6 +26,30 @@ template<class T> T get(const std::byte* ptr) {
     T value;
     std::memcpy(&value, ptr, sizeof value);
     return value;
+}
+
+void publish_segment_metadata(const std::string& path, std::size_t records,
+                              std::uint64_t source_min, std::uint64_t source_max,
+                              std::uint64_t receive_min, std::uint64_t receive_max) {
+    constexpr std::string_view suffix = ".open";
+    require(path.ends_with(suffix), "segmented CAN path lacks open suffix");
+    const auto ready = path.substr(0, path.size() - suffix.size());
+    const auto pending = ready + ".metadata.tmp";
+    const auto final = ready + ".metadata.json";
+    std::ofstream output(pending, std::ios::binary | std::ios::trunc);
+    require(bool(output), "cannot create CAN segment metadata");
+    output << "{\"record_count\":" << records << ",\"source_min_ns\":" << source_min
+           << ",\"source_max_ns\":" << source_max << ",\"capture_min_ns\":"
+           << receive_min << ",\"capture_max_ns\":" << receive_max << "}\n";
+    output.flush();
+    require(bool(output), "cannot write CAN segment metadata");
+    output.close();
+    const int fd = ::open(pending.c_str(), O_RDONLY | O_CLOEXEC);
+    require(fd >= 0, "cannot open CAN metadata for sync");
+    const bool synced = ::fsync(fd) == 0;
+    ::close(fd);
+    require(synced, "cannot sync CAN segment metadata");
+    std::filesystem::rename(pending, final);
 }
 }
 
@@ -62,6 +93,10 @@ bool write_segment(const std::string& path, std::size_t limit) {
     payload_bytes.reserve(64);
     std::size_t used = 0;
     std::size_t rows = 0;
+    std::uint64_t source_min = std::numeric_limits<std::uint64_t>::max();
+    std::uint64_t source_max = 0;
+    std::uint64_t receive_min = std::numeric_limits<std::uint64_t>::max();
+    std::uint64_t receive_max = 0;
     while (rows < limit && std::cin.read(reinterpret_cast<char*>(input.data()), input.size())) {
         const auto bus = get<std::uint8_t>(input.data() + 44);
         const auto length = get<std::uint8_t>(input.data() + 45);
@@ -71,6 +106,12 @@ bool write_segment(const std::string& path, std::size_t limit) {
                 (length <= 8 || (flags & 4)) && (!(flags & 24) || (flags & 4)) && flags < 32,
                 "invalid admitted CAN frame");
         const auto id = get<std::uint32_t>(input.data());
+        const auto source_ns = get<std::uint64_t>(input.data() + 4);
+        const auto receive_ns = get<std::uint64_t>(input.data() + 12);
+        source_min = std::min(source_min, source_ns);
+        source_max = std::max(source_max, source_ns);
+        receive_min = std::min(receive_min, receive_ns);
+        receive_max = std::max(receive_max, receive_ns);
         require(id <= ((flags & 1) ? 0x1fffffffU : 0x7ffU), "invalid CAN identifier");
         message.MessageId(id);
         message.ExtendedId(flags & 1);
@@ -103,6 +144,8 @@ bool write_segment(const std::string& path, std::size_t limit) {
     if (rows < limit) require(std::cin.eof() && !std::cin.bad() && std::cin.gcount() == 0, "truncated CAN capture");
     if (used) require(writer.append(std::span(block).first(used)), "CAN tail write failed");
     require(writer.finish(), "CAN finalization failed");
+    if (path.ends_with(".open"))
+        publish_segment_metadata(path, rows, source_min, source_max, receive_min, receive_max);
     return rows != 0;
 }
 

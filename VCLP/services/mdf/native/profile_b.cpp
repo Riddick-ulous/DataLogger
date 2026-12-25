@@ -2,18 +2,41 @@
 #include "profile_b_capture.hpp"
 #include "mdf/ichannel.h"
 #include "mdf/ifilehistory.h"
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <filesystem>
 #include <fstream>
+#include <fcntl.h>
 #include <iostream>
+#include <limits>
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <unistd.h>
 
 namespace {
 void require(bool valid, const char* message) {
     if (!valid) throw std::runtime_error(message);
+}
+
+void publish_segment_metadata(const std::string& ready, std::uint64_t records,
+                              std::uint64_t minimum, std::uint64_t maximum) {
+    const auto pending = ready + ".metadata.tmp";
+    const auto final = ready + ".metadata.json";
+    std::ofstream output(pending, std::ios::binary | std::ios::trunc);
+    require(bool(output), "cannot create segment metadata");
+    output << "{\"record_count\":" << records << ",\"capture_min_ns\":"
+           << minimum << ",\"capture_max_ns\":" << maximum << "}\n";
+    output.flush();
+    require(bool(output), "cannot write segment metadata");
+    output.close();
+    const int fd = ::open(pending.c_str(), O_RDONLY | O_CLOEXEC);
+    require(fd >= 0, "cannot open segment metadata for sync");
+    const bool synced = ::fsync(fd) == 0;
+    ::close(fd);
+    require(synced, "cannot sync segment metadata");
+    std::filesystem::rename(pending, final);
 }
 }
 
@@ -82,17 +105,29 @@ int main(int argc, char** argv) try {
             const auto ready = std::string(argv[1]) + "." + std::to_string(number);
             auto writer = open_writer(ready + ".open");
             std::uint64_t remaining = rows;
+            std::uint64_t record_count = 0;
+            std::uint64_t capture_min = std::numeric_limits<std::uint64_t>::max();
+            std::uint64_t capture_max = 0;
             while (remaining) {
                 const auto bytes = std::min<std::uint64_t>(remaining, block.size() / width) * width;
                 std::cin.read(reinterpret_cast<char*>(block.data()), bytes);
                 const auto count = static_cast<std::size_t>(std::cin.gcount());
                 require(count % width == 0 && (count == bytes || (std::cin.eof() && !std::cin.bad())),
                         "truncated segment input");
+                for (std::size_t offset = 0; offset < count; offset += width) {
+                    std::uint64_t capture_ns = 0;
+                    std::memcpy(&capture_ns, block.data() + offset + 8, sizeof capture_ns);
+                    capture_min = std::min(capture_min, capture_ns);
+                    capture_max = std::max(capture_max, capture_ns);
+                    ++record_count;
+                }
                 if (count) require(writer->append(std::span(block).first(count)), "MDF write failed");
                 if (count != bytes) break;
                 remaining -= count / width;
             }
             require(writer->finish(), "MDF finalize or sync failed");
+            require(record_count > 0, "empty segment metadata");
+            publish_segment_metadata(ready, record_count, capture_min, capture_max);
             std::filesystem::rename(ready + ".open", ready);
         }
     }

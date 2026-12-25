@@ -148,6 +148,8 @@ def sample_runtime_core(now, bank, recorder_stats=None, *, extra=None, expected_
             providers["System.Storage.State"] = (recorder_stats["storage_state_code"], now)
         if recorder_stats.get("armed") is not None:
             providers["System.Logging.Armed"] = (int(recorder_stats["armed"]), now)
+        if recorder_stats.get("oldest_retained_ns") is not None:
+            providers["System.Logging.OldestRetained"] = (recorder_stats["oldest_retained_ns"], now)
         if recorder_stats.get("triggered") is not None:
             providers["System.Logging.Triggered"] = (int(recorder_stats["triggered"]), now)
         if recorder_stats.get("config_generation") is not None:
@@ -169,6 +171,8 @@ class NativeCore:
         self.root, self.binary, self.session_id = root, binary, session_id
         self.writer = None
         self.segments = []
+        self.next_sequence = 0
+        self.ready_index = 0
         self.failure = None
         self.layout = None
         self.channels = None
@@ -226,20 +230,48 @@ class NativeCore:
 
     def publish_ready(self):
         while True:
-            index = len(self.segments)
-            ready = self.root / f"system-core.pending.{index}"
+            ready = self.root / f"system-core.pending.{self.ready_index}"
             if not ready.is_file():
                 return
-            name = "system-core.mf4" if index == 0 else f"system-core-{index:06d}.mf4"
+            sequence = self.next_sequence
+            name = "system-core.mf4" if sequence == 0 else f"system-core-{sequence:06d}.mf4"
             final = self.root / name
+            metadata_path = ready.with_name(ready.name + ".metadata.json")
+            metadata = json.loads(metadata_path.read_bytes()) if metadata_path.is_file() else {}
             ready.rename(final)
-            data = final.read_bytes()
-            self.committed_bytes += len(data)
-            self.segments.append({"name": name, "sha256": hashlib.sha256(data).hexdigest()})
+            final_metadata = final.with_name(final.name + ".metadata.json")
+            if metadata_path.is_file():
+                metadata_path.rename(final_metadata)
+            with final.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            size = final.stat().st_size
+            self.committed_bytes += size
+            self.segments.append({"name": name, "sha256": digest, "sequence": sequence,
+                                  "stream_id": "system-core", "file_size": size, **metadata})
             # Preserve a crash-verifiable index before publishing any more segments.
             persist(self.root / "system-core-index.json",
                     json.dumps({"recording_session_id": str(self.session_id) if self.session_id else None,
-                                "segments": self.segments}, sort_keys=True).encode())
+                                "segments": self.segments, "next_sequence": sequence + 1}, sort_keys=True).encode())
+            self.ready_index += 1
+            self.next_sequence = sequence + 1
+
+    def evict(self, sequence):
+        index_path = self.root / "system-core-index.json"
+        row = next((item for item in self.segments if item.get("sequence") == sequence), None)
+        if row is None:
+            return False
+        self.segments = [item for item in self.segments if item.get("sequence") != sequence]
+        persist(index_path, json.dumps({"recording_session_id": str(self.session_id) if self.session_id else None,
+                                        "segments": self.segments,
+                                        "next_sequence": self.next_sequence}, sort_keys=True).encode())
+        path = self.root / row["name"]
+        size = path.stat().st_size
+        path.unlink()
+        metadata = path.with_name(path.name + ".metadata.json")
+        if metadata.exists():
+            metadata.unlink()
+        self.committed_bytes -= size
+        return True
 
     def finalize(self):
         self.writer.stdin.close()

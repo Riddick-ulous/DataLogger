@@ -16,7 +16,7 @@ class NativeDiagnostic:
         if segment_rows:
             root = path / prefix
             root.mkdir()
-            self.segments = NativeSegments(root)
+            self.segments = NativeSegments(root, stream_id=f"diagnostic:{kind}")
         self.pending = path / f"{prefix}.open.mf4"
         self.final = path / f"{prefix}.mf4"
         layout = path / f"{prefix}.tsv"
@@ -49,9 +49,12 @@ class NativeDiagnostic:
     def publish_ready(self, plan):
         if self.segments is None:
             return
-        number = len(self.segments.committed)
+        context = json.loads(plan) if plan else {}
+        dependencies = tuple(f"dataset-{digest}.json"
+                             for digest in context.get("revision_references", {}))
+        number = self.segments.next_sequence
         while self.segments.publish(number, self.pending.with_name(f"{self.pending.name}.{number}"),
-                                    segment_plan=plan):
+                                    segment_plan=plan, dependencies=dependencies):
             number += 1
 
     def close(self, plan=None):

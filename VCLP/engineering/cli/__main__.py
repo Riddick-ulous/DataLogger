@@ -199,8 +199,11 @@ class HostClient:
         active = self.service.active
         backend = "native" if group else args.get("backend", "python")
         if backend == "native":
+            retention_profile = None
             if "retention" in args:
-                raise ValueError("Native hybrid retention is not admitted until its shared artifact protection boundary is available")
+                if group or "logging_table" not in args:
+                    raise ValueError("Native retention requires one root Logging Table session")
+                retention_profile = RetentionProfile.admit(args["retention"], path.parent)
             rules = compile_rules(args.get("trigger_rules", []), self.bank.catalog,
                                   self.bank.record_outputs)
             if self.native_writer is None:
@@ -224,6 +227,16 @@ class HostClient:
                 table_groups = tuple((mode, interval_ns, burst_interval, burst_duration, tuple(items))
                                      for (mode, interval_ns, burst_interval, burst_duration), items
                                      in sorted(grouped.items()))
+                if retention_profile is not None:
+                    user_bytes_per_second = 0
+                    for _, group_interval, group_burst, _, group_items in table_groups:
+                        group_handles = tuple(self.bank.catalog.handle(item.object_id) for item in group_items)
+                        group_plan = compile_group(self.bank.catalog, group_handles, profile="B")
+                        period = group_burst or group_interval
+                        row_rate = (1_000_000_000 + period - 1) // period
+                        user_bytes_per_second += group_plan.record_bytes * row_rate
+                    if user_bytes_per_second > retention_profile.bytes_per_second:
+                        raise ValueError("Native retention reservation is below admitted User stream bytes/s")
                 group_limit = getattr(self.bank, "capture_group_limit", 3)
                 if len(table_groups) > group_limit + 1:
                     raise ValueError("Logging Table exceeds native acquisition group admission")
@@ -288,12 +301,16 @@ class HostClient:
             diagnostic_segment_rows = args.get("diagnostic_segment_rows", 0)
             if type(diagnostic_segment_rows) is not int or not 0 <= diagnostic_segment_rows <= 1_000_000:
                 raise ValueError("invalid native diagnostic segment row count")
+            if retention_profile is not None and diagnostics and not diagnostic_segment_rows:
+                diagnostic_segment_rows = 60
             capture_can = args.get("raw_can", False)
             if group and capture_can:
                 raise ValueError("raw CAN is owned by the recording session")
             if type(capture_can) is not bool or (capture_can and self.native_can_writer is None):
                 raise ValueError("native raw CAN backend was not configured by the host")
             can_segment_rows = args.get("can_segment_rows", 0)
+            if retention_profile is not None and capture_can and not can_segment_rows:
+                can_segment_rows = max(1, (60 * retention_profile.bytes_per_second + 116) // 117)
             if (type(can_segment_rows) is not int or not 0 <= can_segment_rows <= 1_000_000 or
                     can_segment_rows and not capture_can):
                 raise ValueError("invalid native CAN segment row count")
@@ -340,6 +357,10 @@ class HostClient:
             segment_rows = args.get("segment_rows", 0)
             if type(segment_rows) is not int or not 0 <= segment_rows <= 1_000_000:
                 raise ValueError("invalid native segment row count")
+                if retention_profile is not None and table_groups and not segment_rows:
+                    group_mode, group_interval, group_burst, _, _ = table_groups[0]
+                    segment_rows = (max(1, (60_000_000_000 + (group_burst or group_interval) - 1) //
+                                        (group_burst or group_interval)) if group_mode == "periodic" else 1)
             if hasattr(self.bank, "logging_limits") and not mandatory_only and (
                     authored_task is not None or (periodic and profile == "B" and
                                                   hasattr(self.bank, "capture_group_for")) or authored_group):
@@ -394,7 +415,10 @@ class HostClient:
                                                                           else args.get("logging_generation")),
                                                       logging_table=(json.loads(json.dumps(args["logging_table"]))
                                                                      if "logging_table" in args else None),
-                                                      logging_selections=logging_selections)
+                                                      logging_selections=logging_selections,
+                                                      retention_profile=retention_profile,
+                                                      retention_owner=(self.native_recording
+                                                                       if group and self.native_recording else None))
             except BaseException:
                 self.acquisition.close(token)
                 raise
@@ -412,10 +436,15 @@ class HostClient:
                     for child_group, (child_mode, child_interval, child_burst_interval,
                                       child_burst_duration, child_items) in enumerate(table_groups[1:], 1):
                         child_periodic = child_mode == "periodic"
+                        child_segment_rows = args.get("segment_rows", 0)
+                        if retention_profile is not None and not child_segment_rows:
+                            child_period = child_burst_interval or child_interval
+                            child_segment_rows = (max(1, (60_000_000_000 + child_period - 1) // child_period)
+                                                  if child_mode == "periodic" else 1)
                         child = {"objects": [item.object_id for item in child_items], "profile": "B",
                                  "periodic": child_periodic,
                                  "interval_ns": child_interval if child_periodic else 0, "phase_ns": 0,
-                                 "segment_rows": args.get("segment_rows", 0),
+                                 "segment_rows": child_segment_rows,
                                  "logging_selections": [dict(object_id=item.object_id, mode=item.mode,
                                                               interval_ns=item.interval_ns, delta=item.delta,
                                                               hysteresis=item.hysteresis,
@@ -948,18 +977,28 @@ class HostClient:
                 if not isinstance(event, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,48}', event):
                     raise ValueError('Invalid native trigger event identity')
                 if cmd == 'record-release':
-                    raise ValueError('Native retention event release is unavailable without an admitted retention manifest')
+                    if self.native_recording.retention is None:
+                        raise ValueError('Native retention event release requires an admitted retention profile')
+                    status = self.native_recording.request_retention(
+                        RetentionRequest('release', event, self.tick))
+                    return {'status': 'RELEASED', 'event': event, 'retention': status}
                 accepted = False
+                protected = False
+                if self.native_recording.retention is not None:
+                    self.native_recording.request_retention(
+                        RetentionRequest('trigger', event, self.tick, event))
+                    protected = True
                 for session in (self.native_recording,
                                 *(item[0] for _, item in sorted(self.record_groups.items()))):
                     try:
                         accepted = session.activate_burst(self.tick, event) or accepted
                     except (OSError, RuntimeError, ValueError):
                         self.trigger_rejections += 1
-                if not accepted:
+                if not accepted and not protected:
                     raise ValueError('No admitted native Burst group accepted the manual trigger')
-                return {'status': 'BURST_ACCEPTED', 'event': event,
-                        'retention': 'NOT_ADMITTED'}
+                return {'status': 'BURST_ACCEPTED' if accepted else 'PROTECTED', 'event': event,
+                        'burst': 'ACCEPTED' if accepted else 'NOT_ADMITTED',
+                        'retention': 'PROTECTED' if protected else 'NOT_ADMITTED'}
             if not self.writer or not self.writer.retention:
                 raise ValueError('No admitted hybrid recording session')
             event = args['event']

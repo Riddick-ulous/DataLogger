@@ -20,7 +20,7 @@ class NativeCanSession:
         if segment_rows:
             root = path / "raw-can"
             root.mkdir()
-            self.segments = NativeSegments(root)
+            self.segments = NativeSegments(root, stream_id="raw-can")
         fifo = path / "raw-can.fifo"
         os.mkfifo(fifo, 0o600)
         try:
@@ -49,10 +49,12 @@ class NativeCanSession:
         if self.segments is None or self.publication_error is not None:
             return
         plan = json.dumps(context, sort_keys=True).encode()
-        number = len(self.segments.committed)
+        dependencies = tuple(f"dataset-{digest}.json"
+                             for digest in context.get("revision_references", {}))
+        number = self.segments.next_sequence
         try:
             while self.segments.publish(number, self.pending.with_name(f"{self.pending.name}.{number}"),
-                                        segment_plan=plan):
+                                        segment_plan=plan, dependencies=dependencies):
                 number += 1
         except (OSError, ValueError) as error:
             self.publication_error = str(error)

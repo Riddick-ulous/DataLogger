@@ -19,6 +19,7 @@ from services.mdf.native_diagnostics import NativeDiagnostic
 from services.mdf.native_segments import NativeSegments, manifest_prefix_hash, persist
 from services.mdf.session_probe import publish_manifest
 from services.session.run_identity import reserve_run
+from services.storage.retention import Retention, RetentionRequest
 
 CORE_CHANNEL_IDS = {row["name"]: UUID(row["uuid"])
                     for row in logging_plan([])["system_core"]["periodic"]}
@@ -30,7 +31,7 @@ def raw_can_failed(result):
 
 
 class NativeSession:
-    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None, parent_session_id=None, parent_event_start_index=0, provider_observations=None, linux_metrics=None, logging_generation=None, logging_table=None, logging_selections=None):
+    def __init__(self, path, binary, bank, handles, active, boot, interval, now, segment_rows=0, event_capacity=256, can_writer=None, fifo_bytes=4096, profile="B", periodic=False, phase_ns=0, group=0, diagnostics=(), block_count=0, diagnostic_segment_rows=0, can_segment_rows=0, online_events=False, authored_task=None, parent_session_id=None, parent_event_start_index=0, provider_observations=None, linux_metrics=None, logging_generation=None, logging_table=None, logging_selections=None, retention_profile=None, retention_owner=None):
         self.bank = bank
         self.provider_observations = provider_observations
         self.linux_metrics = linux_metrics
@@ -95,6 +96,14 @@ class NativeSession:
         self.event_file_sha256 = None
         self.lifecycle_sha256 = None
         self.session_id = uuid4()
+        self.retention_owner = retention_owner if retention_owner is not None else self
+        self.retention = (self.retention_owner.retention if retention_owner is not None else
+                          Retention(retention_profile, now, segment_key="retention_segments")
+                          if retention_profile is not None else None)
+        self.retention_streams = {} if retention_owner is None else None
+        self.retention_committed = set() if retention_owner is None else None
+        self.retention_error = None
+        self.retention_rejections = 0
         self.run_counter = reserve_run(path.parent) if self.session_global else None
         self.lifecycle_events = []
         self.online_events = online_events
@@ -144,6 +153,7 @@ class NativeSession:
         self.root = path
         self.reader_lock = RLock()
         self.reader_leases = {}
+        self.retention_reader_leases = {}
         self.references = {}
         self.events = []
         self.calibration_event_count = 0
@@ -196,7 +206,21 @@ class NativeSession:
             self.source_context = (self.contexts[1] if profile == "A" and
                                    bank.catalog.resolve(handles[0])["owner"] == "Task10" else self.context)
         path.mkdir()
-        self.segments = NativeSegments(path)
+        self.segments = NativeSegments(path, stream_id=f"user-group:{group}")
+        if self.session_global and self.retention is not None:
+            manifest_path = path / "manifest.json"
+            manifest = json.loads(manifest_path.read_bytes()) if manifest_path.exists() else {
+                "schema_version": 1, "segments": []}
+            manifest.setdefault("retention_segments", [])
+            manifest.setdefault("retention", {"events": {}, "evicted_segments": 0,
+                                              "retained_bytes": 0,
+                                              "confirmed_through_ns": now})
+            persist(path / "manifest.json", json.dumps(manifest, sort_keys=True).encode())
+            self._register_retention_stream("system-core", self.core)
+            self._register_retention_stream("system-events", None)
+            self._register_retention_stream("logging-events", None)
+        if self.retention is not None and not self.mandatory_only:
+            self._register_retention_stream(self.segments.stream_id, self.segments)
         self.segment_rows = segment_rows
         self.pending = None
         self.writer = None
@@ -263,6 +287,10 @@ class NativeSession:
             self.can = NativeCanSession(path, can_writer, bank, can_segment_rows) if can_writer else None
             if self.can is not None:
                 self.raw_capture_start_fence = dict(self.can.start_status)
+                self._register_retention_stream("raw-can", self.can.segments)
+            for kind, diagnostic in self.diagnostics.items():
+                if diagnostic.segments is not None:
+                    self._register_retention_stream(f"diagnostic:{kind}", diagnostic.segments)
         except BaseException:
             for endpoint in self.diagnostics.values():
                 endpoint.close()
@@ -274,6 +302,129 @@ class NativeSession:
         self.status = {"status": "OPEN"}
         self._logging_transition(now, 0, 2)
         persist(path / "recording-status.json", json.dumps(self.status).encode())
+
+    def _retention_manifest(self):
+        root = self.retention_owner
+        path = root.path / "manifest.json"
+        manifest = json.loads(path.read_bytes()) if path.is_file() else {
+            "schema_version": 1, "segments": []}
+        manifest.setdefault("retention_segments", [])
+        manifest.setdefault("retention", {"events": {}, "evicted_segments": 0,
+                                          "retained_bytes": 0, "confirmed_through_ns": root.start_ns})
+        return manifest
+
+    def _register_retention_stream(self, stream_id, owner):
+        root = self.retention_owner
+        if root.retention is None:
+            return
+        stream_root = getattr(owner, "root", root.path) if owner is not None else root.path
+        prefix = stream_root.relative_to(root.path).as_posix()
+        root.retention_streams[stream_id] = (owner, prefix)
+        with root.reader_lock:
+            manifest = root._retention_manifest()
+            root.retention.register_stream(manifest, stream_id)
+            root.retention.update_status(manifest)
+            publish_manifest(root.path, manifest)
+
+    def _register_retention_entries(self, stream_id, owner):
+        root = self.retention_owner
+        if root.retention is None or owner is None:
+            return
+        if isinstance(owner, NativeSegments):
+            manifest_path = owner.root / "manifest.json"
+            entries = json.loads(manifest_path.read_bytes()).get("segments", []) if manifest_path.exists() else []
+        else:
+            entries = tuple(owner.segments)
+        for item in entries:
+            sequence = item.get("sequence")
+            key = (stream_id, sequence)
+            if sequence is None or key in root.retention_committed:
+                continue
+            start_ns, end_ns = item.get("capture_min_ns"), item.get("capture_max_ns")
+            count = item.get("record_count")
+            if (type(start_ns) is not int or type(end_ns) is not int or
+                    type(count) is not int or count < 0):
+                root.retention_rejections += 1
+                root.retention_error = f"retention metadata unavailable for {stream_id} segment {sequence}"
+                root.retention.last_operation = {"operation": "segment-commit", "stream": stream_id,
+                                                 "sequence": sequence, "status": "FAILED",
+                                                 "reason": root.retention_error}
+                if hasattr(root, "status"):
+                    root.status["status"] = "INCOMPLETE"
+                root.retention_committed.add(key)
+                continue
+            local_name = item["name"]
+            owner_obj, prefix = root.retention_streams[stream_id]
+            relative = str(Path(prefix) / local_name) if prefix else local_name
+            manifest_name = str(Path(prefix) / "manifest.json") if prefix else "manifest.json"
+            retained = {"name": relative, "local_name": local_name,
+                        "stream_manifest": manifest_name, "sequence": sequence,
+                        "stream_id": stream_id, "record_count": count,
+                        "dependencies": [str(Path(prefix) / dependency) if prefix else dependency
+                                         for dependency in item.get("dependencies", [])]}
+            size = item.get("file_size", (owner_obj.root / local_name).stat().st_size
+                            if isinstance(owner_obj, NativeSegments) else
+                            (root.path / local_name).stat().st_size)
+            try:
+                with root.reader_lock:
+                    manifest = root._retention_manifest()
+                    removed = root.retention.commit(manifest, retained, start_ns, end_ns, size,
+                                                    stream_id=stream_id)
+                    root.retention.update_status(manifest)
+                    publish_manifest(root.path, manifest)
+                    for obsolete in removed:
+                        target, _ = root.retention_streams.get(obsolete["stream_id"], (None, ""))
+                        if target is None or not target.evict(obsolete["sequence"]):
+                            raise ValueError("retention eviction target is unavailable")
+            except (OSError, ValueError) as error:
+                root.retention_rejections += 1
+                root.retention_error = str(error)
+                root.retention.last_operation = {"operation": "segment-commit", "stream": stream_id,
+                                                 "sequence": sequence, "status": "FAILED",
+                                                 "reason": str(error)}
+                if hasattr(root, "status"):
+                    root.status["status"] = "INCOMPLETE"
+                root.retention_committed.add(key)
+                continue
+            root.retention_committed.add(key)
+
+    def _advance_retention_stream(self, stream_id, through_ns, *, idle=False):
+        root = self.retention_owner
+        if root.retention is None or stream_id not in root.retention_streams:
+            return
+        with root.reader_lock:
+            manifest = root._retention_manifest()
+            root.retention.advance_stream(manifest, stream_id, through_ns, idle=idle)
+            root.retention.update_status(manifest)
+            publish_manifest(root.path, manifest)
+
+    def request_retention(self, request):
+        root = self.retention_owner
+        if root.retention is None:
+            raise ValueError("Native hybrid retention is not admitted")
+        with root.reader_lock:
+            manifest = root._retention_manifest()
+            try:
+                root.retention.request(manifest, request)
+            except ValueError as error:
+                root.retention_rejections += 1
+                root.retention.last_operation = {"operation": request.operation, "event": request.event,
+                                                 "timestamp_ns": request.timestamp_ns,
+                                                 "status": "REJECTED", "reason": str(error)}
+                raise
+            removed = root.retention.trim(manifest, root.retention._segments(manifest),
+                                          root.retention.latest_ns)
+            root.retention.update_status(manifest)
+            publish_manifest(root.path, manifest)
+            for obsolete in removed:
+                target, _ = root.retention_streams.get(obsolete["stream_id"], (None, ""))
+                if target is None or not target.evict(obsolete["sequence"]):
+                    root.retention_error = "retention eviction target is unavailable"
+                    root.retention_rejections += 1
+                    raise ValueError(root.retention_error)
+            root.retention.last_operation = {"operation": request.operation, "event": request.event,
+                                             "timestamp_ns": request.timestamp_ns, "status": "COMMITTED"}
+        return root.retention.status
 
     def _command(self, command, expected=None):
         if self.authored_task is not None:
@@ -320,6 +471,19 @@ class NativeSession:
         digest = dataset.identity
         if digest in self.references:
             return
+        root = self.retention_owner
+        if root.retention is not None:
+            artifact_paths = []
+            sessions = (root, *root.child_sessions.values())
+            for session in sessions:
+                artifact_paths.extend(session.path / f"dataset-{identity}.json"
+                                      for identity in session.references)
+            candidate_path = self.path / f"dataset-{digest}.json"
+            used = sum(item.stat().st_size for item in set(artifact_paths) if item.is_file())
+            if candidate_path not in artifact_paths:
+                used += len(dataset.serialized)
+            if used > root.retention.profile.artifact_bytes:
+                raise ValueError("native Dataset artifacts exceed retention reservation")
         persist(self.path / f"dataset-{digest}.json", dataset.serialized)
         if self.mandatory_only:
             pass
@@ -355,9 +519,16 @@ class NativeSession:
                 "parameter_revision": source.parameter_revision.hex()
                 if source.parameter_revision else None,
             }
-        self._command("burst")
+        retention_state = "NOT_ADMITTED"
+        if self.retention_owner.retention is not None:
+            self.request_retention(RetentionRequest("trigger", rule, timestamp_ns, rule))
+            retention_state = "PROTECTED"
+        burst_reply = self._command("burst")
+        if not burst_reply or burst_reply[0] != "1":
+            raise RuntimeError("native Burst activation was rejected")
         self.trigger_requests.append({"time_ns": timestamp_ns, "rule": rule,
                                       "group": self.group, "status": "BURST_ACCEPTED",
+                                      "retention": retention_state,
                                       "configuration_generation": self.logging_generation,
                                       "activation_monotonic_ns": getattr(
                                           self.bank, "last_burst_activation_monotonic_ns", None),
@@ -434,16 +605,38 @@ class NativeSession:
             manifest["child_artifacts"] = child_artifacts
             token = uuid4().hex
             self.reader_leases[token] = now + 30.0
+            retention_owner = self.retention_owner
+            if retention_owner.retention is not None:
+                try:
+                    with retention_owner.reader_lock:
+                        retention_manifest = retention_owner._retention_manifest()
+                        retained_token = retention_owner.retention.admit_reader(
+                            retention_manifest, ttl_ns=30 * 1_000_000_000)
+                except BaseException:
+                    self.reader_leases.pop(token, None)
+                    raise
+                self.retention_reader_leases[token] = retained_token
             return manifest, token
 
     def reader_valid(self, token):
         with self.reader_lock:
             deadline = self.reader_leases.get(token)
-            return deadline is not None and deadline > monotonic()
+            if deadline is None or deadline <= monotonic():
+                self.reader_leases.pop(token, None)
+                retained_token = self.retention_reader_leases.pop(token, None)
+                if retained_token is not None:
+                    self.retention_owner.retention.release_reader(retained_token)
+                return False
+            retained_token = self.retention_reader_leases.get(token)
+            return (retained_token is None or
+                    self.retention_owner.retention.reader_valid(retained_token))
 
     def release_reader(self, token):
         with self.reader_lock:
             self.reader_leases.pop(token, None)
+            retained_token = self.retention_reader_leases.pop(token, None)
+            if retained_token is not None:
+                self.retention_owner.retention.release_reader(retained_token)
 
     def validate_dataset_reference(self, dataset):
         """Check immutable artifact and native dictionary capacity without mutation."""
@@ -590,10 +783,11 @@ class NativeSession:
 
     def stats(self, close=False):
         if self.mandatory_only:
-            return {"values": 0, "lost": 0, "queue_pending_bytes": 0,
-                    "queue_capacity_bytes": 0, "block_high_water": 0,
-                    "block_pool_bytes": 0, "transport_failed": False,
-                    "user_capture": "NOT_ADMITTED"}
+            result = {"values": 0, "lost": 0, "queue_pending_bytes": 0,
+                      "queue_capacity_bytes": 0, "block_high_water": 0,
+                      "block_pool_bytes": 0, "transport_failed": False,
+                      "user_capture": "NOT_ADMITTED"}
+            return self._add_retention_stats(result)
         transport_failed = False
         if self.authored_group:
             native = self.bank.capture_group_status(
@@ -646,6 +840,16 @@ class NativeSession:
                           last_capture_attempt_ns=native["last_capture_ns"],
                           last_capture_monotonic_ns=native["last_capture_monotonic_ns"],
                           max_dispatch_late_ns=native["max_lateness_ns"])
+        return self._add_retention_stats(result)
+
+    def _add_retention_stats(self, result):
+        root = self.retention_owner
+        if root.retention is None:
+            return result
+        result["retention"] = {**root.retention.status,
+                               "rejections": root.retention_rejections,
+                               "error": root.retention_error,
+                               "last_operation": root.retention.last_operation}
         return result
 
     def fence_user_acquisition(self):
@@ -686,20 +890,29 @@ class NativeSession:
         return dict(fence)
 
     def publish_ready(self):
+        if self.core is not None:
+            self._register_retention_entries("system-core", self.core)
         if self.can:
-            self.can.publish_ready(self.context)
+            self.can.publish_ready(dict(self.context, revision_references=self.references))
+            if self.can.segments is not None:
+                self._register_retention_entries("raw-can", self.can.segments)
         plan = (self.path / "capture-plan.json").read_bytes() if self.diagnostics else None
         for diagnostic in self.diagnostics.values():
             diagnostic.publish_ready(plan)
+            if diagnostic.segments is not None:
+                self._register_retention_entries(diagnostic.segments.stream_id, diagnostic.segments)
         if not self.segment_rows:
             return 0
         # The owner thread alone publishes; the producer and writer never
         # wait on file hashing or manifest synchronization.
-        number = len(self.segments.committed)
+        number = self.segments.next_sequence
         ready = self.pending.with_name(f"{self.pending.name}.{number}")
         if ready.is_file():
             plan = (self.path / "capture-plan.json").read_bytes()
-            while self.segments.publish(number, ready, segment_plan=plan):
+            while self.segments.publish(
+                    number, ready, segment_plan=plan,
+                    dependencies=tuple(f"dataset-{digest}.json" for digest in self.references)):
+                self._register_retention_entries(self.segments.stream_id, self.segments)
                 number += 1
                 ready = self.pending.with_name(f"{self.pending.name}.{number}")
         return number
@@ -727,15 +940,22 @@ class NativeSession:
             if name not in self.event_streams:
                 root = self.path / name
                 root.mkdir()
-                self.event_streams[name] = NativeSegments(root)
+                self.event_streams[name] = NativeSegments(root, stream_id=name)
             stream = self.event_streams[name]
-            number = len(stream.committed)
+            self._register_retention_stream(stream.stream_id, stream)
+            number = stream.next_sequence
             ready = stream.root / f"writer-{number:06d}.open.mf4"
             self._write_events(name, events, ready=ready)
             plan = json.dumps({"source": self.context, "events": events,
                                "revision_references": self.references},
                               sort_keys=True).encode()
-            stream.publish(number, ready, segment_plan=plan)
+            times = [event["time_ns"] for event in events]
+            metadata = {"record_count": len(events), "capture_min_ns": min(times),
+                        "capture_max_ns": max(times), "source_min_ns": min(times),
+                        "source_max_ns": max(times)}
+            stream.publish(number, ready, segment_plan=plan, metadata=metadata,
+                           dependencies=tuple(f"dataset-{digest}.json" for digest in self.references))
+            self._register_retention_entries(stream.stream_id, stream)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             self.event_errors[name] = str(error)
 
@@ -903,6 +1123,9 @@ class NativeSession:
                              owner_snapshot=owner_snapshot,
                              timestamp_offset=timestamp_offset,
                              count_missed=not getattr(self.bank, "autonomous_mode", False))
+            self._register_retention_entries("system-core", self.core)
+            self._advance_retention_stream("system-events", now, idle=True)
+            self._advance_retention_stream("logging-events", now, idle=True)
 
     def core_provider_stats(self, sample_ns=None):
         """Return cached session facts plus one bounded transport status read."""
@@ -916,7 +1139,18 @@ class NativeSession:
                   "session_id_bytes": self.session_id.bytes,
                   "state_code": 2 if self.status.get("status") == "OPEN" else None,
                   "triggered": bool(self.trigger_requests or any(
-                      child.trigger_requests for child in self.child_sessions.values()))}
+                      child.trigger_requests for child in self.child_sessions.values()) or
+                      retention_owner.retention is not None and any(
+                          event.get("triggers_ns") and not event.get("released", False)
+                          for event in retention_owner.retention.status.get("events", {}).values()))}
+        retention_owner = self.retention_owner
+        if retention_owner.retention is not None:
+            result["armed"] = self.status.get("status") == "OPEN" and retention_owner.retention_error is None
+            manifest = retention_owner._retention_manifest()
+            starts = [item["start_ns"] for item in manifest.get("retention_segments", [])
+                      if type(item.get("start_ns")) is int]
+            if starts:
+                result["oldest_retained_ns"] = min(starts)
         if self.logging_generation is not None:
             result["config_generation"] = self.logging_generation
         try:
@@ -965,6 +1199,8 @@ class NativeSession:
                     self.diagnostic_results[f"D{kind}"] = diagnostic.close((self.path / "capture-plan.json").read_bytes())
                 except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
                     self.diagnostic_results[f"D{kind}"] = {"error": str(error)}
+                if diagnostic.segments is not None:
+                    self._register_retention_entries(diagnostic.segments.stream_id, diagnostic.segments)
             if self.diagnostics:
                 self.status["lookup_diagnostics"] = self.diagnostic_results
             if self.can is not None:
@@ -972,6 +1208,8 @@ class NativeSession:
                     self.can_result = self.can.close(self.context)
                 except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
                     self.can_result = {"error": str(error)}
+                if self.can.segments is not None:
+                    self._register_retention_entries("raw-can", self.can.segments)
                 self.status["raw_can"] = self.can_result
                 raw_lost = int(self.can_result.get("lost", 0)) + int(self.can_result.get("terminal_loss", 0))
                 if raw_lost:
@@ -992,6 +1230,7 @@ class NativeSession:
             if self.core:
                 try:
                     self.core_result = self.core.finalize()
+                    self._register_retention_entries("system-core", self.core)
                     self.status["system_core_samples"] = self.core.samples
                     self.status["system_core_lost"] = self.core.lost
                     if self.core.lost:
@@ -1033,6 +1272,11 @@ class NativeSession:
             if self.system_event_exhausted:
                 self.status["mandatory_system_event_reservation_exhausted"] = True
             can_failed = raw_can_failed(self.can_result)
+            retention_owner = self.retention_owner
+            retention_incomplete = bool(retention_owner.retention_error or
+                                        retention_owner.retention is not None and any(
+                                            event.get("status") in ("COLLECTING", "MISSING_PREHISTORY")
+                                            for event in retention_owner.retention.status.get("events", {}).values()))
             direct_missing_core = self.session_global and self.authored_task is not None and not self.core
             core_missed = (self.core_missed_intervals if getattr(self.bank, "autonomous_mode", False)
                            else self.core.missed_intervals) if self.core else 0
@@ -1041,6 +1285,7 @@ class NativeSession:
             if (self.event_errors or can_failed or (self.core and self.core.lost) or rc or self.status["lost"] or
                     self.status.get("transport_failed") or invalidated or self.event_exhausted or
                     self.system_event_exhausted or
+                    retention_incomplete or
                     any(key in self.status for key in ("mandatory_writer_error", "system_core_writer_error",
                                                        "lifecycle_writer_error"))):
                 self.status["status"] = "INCOMPLETE"
@@ -1063,8 +1308,11 @@ class NativeSession:
                     # Every completed group gets an immutable plan beside its
                     # committed segment. Child calibration history resolves
                     # the parent by session identity through this artifact.
-                    self.segments.publish(0, self.pending, plan_sha256=plan_hash,
-                                          segment_plan=(self.path / "capture-plan.json").read_bytes())
+                    self.segments.publish(
+                        self.segments.next_sequence, self.pending, plan_sha256=plan_hash,
+                        segment_plan=(self.path / "capture-plan.json").read_bytes(),
+                        dependencies=tuple(f"dataset-{digest}.json" for digest in self.references))
+                    self._register_retention_entries(self.segments.stream_id, self.segments)
                 # The user data segment is independently committed even when
                 # an authored direct profile lacks a mandatory companion
                 # stream. Session status remains incomplete for that gap.
