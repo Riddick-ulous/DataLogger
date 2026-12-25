@@ -172,6 +172,7 @@ class NativeCore:
         self.writer = None
         self.segments = []
         self.next_sequence = 0
+        self.evicted_segments = 0
         self.ready_index = 0
         self.failure = None
         self.layout = None
@@ -251,19 +252,24 @@ class NativeCore:
             # Preserve a crash-verifiable index before publishing any more segments.
             persist(self.root / "system-core-index.json",
                     json.dumps({"recording_session_id": str(self.session_id) if self.session_id else None,
-                                "segments": self.segments, "next_sequence": sequence + 1}, sort_keys=True).encode())
+                                "segments": self.segments, "next_sequence": sequence + 1,
+                                "evicted_segments": self.evicted_segments}, sort_keys=True).encode())
             self.ready_index += 1
             self.next_sequence = sequence + 1
 
     def evict(self, sequence):
         index_path = self.root / "system-core-index.json"
+        index = json.loads(index_path.read_bytes())
         row = next((item for item in self.segments if item.get("sequence") == sequence), None)
         if row is None:
             return False
         self.segments = [item for item in self.segments if item.get("sequence") != sequence]
+        evicted = int(index.get("evicted_segments", 0)) + 1
+        self.evicted_segments = evicted
         persist(index_path, json.dumps({"recording_session_id": str(self.session_id) if self.session_id else None,
                                         "segments": self.segments,
-                                        "next_sequence": self.next_sequence}, sort_keys=True).encode())
+                                        "next_sequence": self.next_sequence,
+                                        "evicted_segments": evicted}, sort_keys=True).encode())
         path = self.root / row["name"]
         size = path.stat().st_size
         path.unlink()

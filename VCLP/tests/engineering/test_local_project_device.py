@@ -46,6 +46,7 @@ def native_writer_path(environment, executable):
 class LocalProjectDeviceTest(unittest.TestCase):
     def test_native_mandatory_only_recording_then_user_recording(self):
         from asammdf import MDF
+        from services.session.library import open_session
 
         with TemporaryDirectory() as folder:
             root = Path(folder)
@@ -142,8 +143,11 @@ class LocalProjectDeviceTest(unittest.TestCase):
                     self.assertEqual((decoded[1][17], decoded[1][18]), (9, 9))
                     self.assertEqual(decoded[1][7], event_time)
                 closed = transfer(root, 'session-list', {}, {})
+                verified_mandatory = open_session(mandatory_path)
+                self.assertEqual(verified_mandatory.status, 'COMPLETE',
+                                 (verified_mandatory.scan, verified_mandatory.report))
                 self.assertEqual(next(row['status'] for row in closed if row['name'] == 'mandatory-only'),
-                                 'COMPLETE')
+                                 'COMPLETE', closed)
                 mandatory_manifest = json.loads((mandatory_path / 'manifest.json').read_bytes())
                 self.assertEqual(mandatory_manifest['session_id'], opened['session_id'])
                 self.assertEqual(mandatory_manifest['run_counter'], 1)
@@ -1315,6 +1319,159 @@ const vclp_app_desc_v1_t* vclp_get_app_v1(void) { return &descriptor; }
                 self.assertEqual(recording.status, 'COMPLETE')
                 self.assertEqual(recording.metadata['context']['retention_profile'], retention)
                 self.assertEqual(recording.metadata['context']['trigger_rules'], operation['trigger_rules'])
+
+    def test_native_retention_protects_multiple_streams_and_active_reader_pin(self):
+        from base64 import b64decode
+        from services.session.library import open_session
+        from services.session.transfer import transfer
+
+        second = 1_000_000_000
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'authored'
+            source.mkdir()
+            project = create(source)
+            spec = json.loads(project.read_text())
+            spec.update(dbc=str(Path('tests/runtime/dbc/bus0.dbc').resolve()),
+                        message='Intel', signal='Value', period_ns=second, log_interval_ns=second)
+            project.write_text(json.dumps(spec))
+            bundle = build(project)
+            capture = root / 'native-retention'
+            retention = {'bytes': 64 * 1024 * 1024, 'bytes_per_second': 256 * 1024,
+                         'event_slots': 2}
+            with open_project_device(bundle['manifest'], root / 'journal', lambda *_: True,
+                                     bytes.fromhex('0204000000000000'),
+                                     native_writer=native_writer_path(
+                                         'VCLP_NATIVE_PROFILE_B_WRITER', 'vclp-native-dp-b'),
+                                     native_can_writer=native_writer_path(
+                                         'VCLP_NATIVE_CAN_WRITER', 'vclp-native-dp-can')) as host:
+                object_id = next(identity for identity in host.native_sources
+                                 if host.bank.catalog.resolve(host.bank.catalog.handle(identity))['name'] ==
+                                 'App.Output')
+                table = {'schema': 1, 'generation': 31,
+                         'selections': [{'object_id': object_id, 'mode': 'periodic',
+                                         'interval_ns': second}]}
+                with self.assertRaisesRegex(ValueError, 'aggregate User/Core/event/Raw CAN demand'):
+                    host.call('record-start', {
+                        'path': str(root / 'overcommitted'), 'backend': 'native',
+                        'logging_table': table, 'retention': retention, 'raw_can': True,
+                        'raw_can_max_frames_per_second': 3_000}, engineering=host.engineering)
+                self.assertIsNone(host.native_recording)
+                opened = host.call('record-start', {
+                    'path': str(capture), 'backend': 'native', 'logging_table': table,
+                    'retention': retention, 'raw_can': True,
+                    'raw_can_max_frames_per_second': 1_000,
+                    'can_segment_rows': 8}, engineering=host.engineering)
+                self.assertEqual(opened['backend'], 'native')
+                child = host.call('record-add-group', {
+                    'group': 1, 'objects': [object_id], 'profile': 'B', 'periodic': True,
+                    'interval_ns': 2 * second, 'phase_ns': 0, 'block_count': 4,
+                    'segment_rows': 5}, engineering=host.engineering)
+                self.assertEqual(child['status'], 'OPEN')
+                snapshot = {}
+                pinned_file = None
+                for release in range(1, 221):
+                    host.call('frame', {})
+                    host.acquire(host.tick)
+                    host.process.receive(0, 801, bytes.fromhex('0204000000000000'), 0, host.tick)
+                    if release in (61, 70):
+                        reply = host.call('record-trigger', {'event': 'overlap'},
+                                          engineering=host.engineering)
+                        self.assertEqual(reply['retention'], 'PROTECTED')
+                    if release == 130:
+                        files = transfer(root, 'session-files', {
+                            'name': capture.name, 'identity': opened['session_id'], 'active': True},
+                            snapshot, active_writer=host.native_recording)
+                        pinned_file = next(item for item in files
+                                           if item['name'].startswith('segment_') and item['name'].endswith('.mf4'))
+                        chunk = transfer(root, 'session-read', {
+                            'name': capture.name, 'identity': opened['session_id'],
+                            'artifact': pinned_file['name'], 'sha256': pinned_file['sha256'], 'offset': 0},
+                            snapshot)
+                        self.assertTrue(b64decode(chunk))
+                    if release == 182:
+                        protected = host.native_recording.retention.status['events']['overlap']
+                        self.assertEqual(protected['status'], 'AVAILABLE', protected)
+                        self.assertEqual(protected['available_through_ns'], protected['end_ns'])
+                        self.assertEqual(host.call('record-release', {'event': 'overlap'},
+                                                   engineering=host.engineering)['status'], 'RELEASED')
+                    if release == 170:
+                        self.assertTrue((capture / pinned_file['name']).is_file())
+                self.assertTrue((capture / pinned_file['name']).is_file())
+                transfer(root, 'session-release', {}, snapshot)
+                for _ in range(15):
+                    host.call('frame', {})
+                    host.acquire(host.tick)
+                    host.process.receive(0, 801, bytes.fromhex('0204000000000000'), 0, host.tick)
+                status = host.call('record-stop', {}, engineering=host.engineering)
+                self.assertEqual(status['status'], 'COMPLETE', status)
+                self.assertGreater(status['committed_segments'], status['retained_segments'])
+                self.assertGreater(status['evicted_segments'], 0)
+                self.assertEqual(status['raw_can']['committed_segments'],
+                                 (status['raw_can']['records'] + 7) // 8)
+                early_path = root / 'native-early-trigger'
+                early_open = host.call('record-start', {
+                    'path': str(early_path), 'backend': 'native', 'logging_table': table,
+                    'retention': retention}, engineering=host.engineering)
+                host.call('frame', {})
+                host.acquire(host.tick)
+                early_trigger = host.call('record-trigger', {'event': 'early'},
+                                          engineering=host.engineering)
+                self.assertEqual(early_trigger['retention'], 'PROTECTED')
+                for _ in range(61):
+                    host.call('frame', {})
+                    host.acquire(host.tick)
+                early_status = host.call('record-stop', {}, engineering=host.engineering)
+                self.assertEqual(early_status['status'], 'INCOMPLETE', early_status)
+            session = open_session(capture)
+            self.assertEqual(session.status, 'COMPLETE', session.scan)
+            retention_state = session.manifest['retention']
+            self.assertEqual(retention_state['events']['overlap']['status'], 'RELEASED')
+            self.assertEqual(len(retention_state['events']['overlap']['triggers_ns']), 2)
+            self.assertGreater(retention_state['evicted_segments'], 0)
+            streams = {item['stream_id'] for item in session.manifest['retention_segments']}
+            self.assertTrue({'user-group:0', 'user-group:1', 'system-core', 'raw-can'} <= streams, streams)
+            self.assertTrue(all(isinstance(item.get('sha256'), str)
+                                for item in session.manifest['retention_segments']))
+            self.assertFalse((capture / pinned_file['name']).exists())
+            user_segment = next(item for item in session.manifest['segments']
+                                if item['name'].endswith('.mf4'))
+            from asammdf import MDF
+            with MDF(session.segment(user_segment)) as data:
+                self.assertGreater(len(data.get('App.Output', raw=True).samples), 0)
+            child_mdf = next(item for item in session.manifest['child_artifacts']
+                             if item['name'].endswith('.mf4'))
+            with MDF(capture / child_mdf['name']) as data:
+                self.assertGreater(len(data.get('App.Output', raw=True).samples), 0)
+            core_artifact = next(item for item in session.manifest['mandatory_artifacts']
+                                 if item['name'].startswith('system-core') and
+                                 item['name'].endswith('.mf4'))
+            with MDF(capture / core_artifact['name']) as data:
+                self.assertGreater(len(data.get('CaptureNs', raw=True).samples), 0)
+            raw_segments = [item for item in session.manifest['retention_segments']
+                            if item['stream_id'] == 'raw-can']
+            raw_rows = 0
+            for item in raw_segments:
+                with MDF(capture / item['name']) as data:
+                    raw_rows += len(data.get('CAN_DataFrame.ID', raw=True).samples)
+            self.assertGreater(raw_rows, 0)
+            event_artifacts = [item for item in session.manifest['mandatory_artifacts']
+                               if item['name'].startswith('calibration-events/') and
+                               item['name'].endswith('.mf4')]
+            self.assertTrue(event_artifacts)
+            event_rows = 0
+            for item in event_artifacts:
+                with MDF(capture / item['name']) as data:
+                    event_rows += len(data.get('System.Event.RecordV1', raw=True).samples)
+            self.assertGreater(event_rows, 0)
+            plan = json.loads((capture / 'capture-plan.json').read_bytes())
+            for digest in plan['revision_references']:
+                self.assertIsInstance(session.dataset(digest), dict)
+                self.assertEqual(sha256((capture / f'dataset-{digest}.json').read_bytes()).hexdigest(), digest)
+            early_session = open_session(early_path)
+            self.assertEqual(early_session.status, 'INCOMPLETE')
+            self.assertEqual(early_session.metadata['retention']['events']['early']['status'],
+                             'MISSING_PREHISTORY')
 
     def test_authored_logging_budget_and_scalar_types(self):
         from core.config_compiler.runtime_bindings import SCALAR_CODES

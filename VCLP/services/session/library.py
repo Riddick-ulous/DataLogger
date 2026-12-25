@@ -50,7 +50,11 @@ class Session:
             return 'INCOMPLETE'
         if self.report.get('status') == 'OPEN':
             return 'OPEN'
-        reported_segments = self.report.get('segments', self.report.get('committed_segments'))
+        # A rolling-retention manifest contains only the currently retained
+        # files. Compare it to the retained count when available; total
+        # committed sequence numbers intentionally continue across eviction.
+        reported_segments = self.report.get(
+            'retained_segments', self.report.get('segments', self.report.get('committed_segments')))
         if self.report.get('status') == 'COMPLETE' and reported_segments == len(self.scan['complete']):
             return 'COMPLETE'
         return 'INCOMPLETE'
@@ -105,6 +109,58 @@ def open_session(root):
             scan[f'{field}_missing'] = missing
         if corrupt:
             scan[f'{field}_checksum_mismatch'] = corrupt
+    retained_names = {item.get('name') for item in manifest.get('segments', ())
+                      if isinstance(item, dict) and isinstance(item.get('name'), str)}
+    retention_segments = manifest.get('retention_segments')
+    if retention_segments is None and 'retention' not in manifest:
+        retention_segments = ()
+    elif not isinstance(retention_segments, list):
+        scan['retention_index_error'] = ['retention_segments is not a list']
+        retention_segments = ()
+    for entry in retention_segments:
+        if not isinstance(entry, dict):
+            scan.setdefault('retention_index_error', []).append('invalid retention segment entry')
+            continue
+        name, stream_id, sequence = entry.get('name'), entry.get('stream_id'), entry.get('sequence')
+        relative = PurePosixPath(name) if isinstance(name, str) else None
+        if (relative is None or relative.is_absolute() or '\\' in name or
+                any(part in ('', '.', '..') for part in relative.parts) or
+                not isinstance(stream_id, str) or not stream_id or
+                type(sequence) is not int or sequence < 0):
+            scan.setdefault('retention_index_error', []).append('unsafe or incomplete retention segment identity')
+            continue
+        candidate = root.joinpath(*relative.parts)
+        if not candidate.resolve().is_relative_to(root.resolve()) or candidate.is_symlink() or not candidate.is_file():
+            scan.setdefault('retention_missing', []).append(name)
+            continue
+        digest = entry.get('sha256')
+        if isinstance(digest, str) and _DIGEST.fullmatch(digest):
+            try:
+                verified_file(candidate, digest)
+            except (OSError, ValueError):
+                scan.setdefault('retention_checksum_mismatch', []).append(name)
+                continue
+        else:
+            # Compatibility for earlier B3 manifests: resolve the digest from
+            # the committed owner index and never trust the mutable file alone.
+            owner_manifest = entry.get('stream_manifest')
+            owner_relative = PurePosixPath(owner_manifest) if isinstance(owner_manifest, str) else None
+            if (owner_relative is None or owner_relative.is_absolute() or '\\' in owner_manifest or
+                    any(part in ('', '.', '..') for part in owner_relative.parts)):
+                scan.setdefault('retention_index_error', []).append(f'{name}: missing owner manifest')
+                continue
+            try:
+                owner = read_object(root.joinpath(*owner_relative.parts))
+                matches = [item for item in owner.get('segments', ())
+                           if item.get('sequence') == sequence]
+                source_digest = matches[0].get('sha256') if len(matches) == 1 else None
+                if not isinstance(source_digest, str):
+                    raise ValueError('owner segment digest is unavailable')
+                verified_file(candidate, source_digest)
+            except (OSError, ValueError, IndexError) as error:
+                scan.setdefault('retention_checksum_mismatch', []).append(f'{name}: {error}')
+                continue
+        retained_names.add(name)
     if any(not isinstance(item, dict) or item.get('status') != 'COMPLETE'
            for item in manifest.get('child_groups', ())):
         scan['child_group_incomplete'] = ['one or more child groups are incomplete']
@@ -112,15 +168,16 @@ def open_session(root):
     ordinals = sorted(int(entry['name'][8:14]) for entry in entries)
     gaps = [(left, right) for left, right in zip(ordinals, ordinals[1:]) if right != left + 1]
     if 'retention' in manifest and ordinals:
-        # Count prefix and interior holes. Verified retained files and the
-        # eviction count are published together by the sole writer.
-        missing = ordinals[-1] + 1 - len(ordinals)
-        expected = manifest['retention'].get('evicted_segments', 0)
-        if type(expected) is not int or expected != missing:
-            scan['retention_sequence'] = [f'{missing} holes, {expected} evictions']
-        by_name = {item['name'] for item in entries}
+        # Root User Capture has its own sequence. The retention eviction count
+        # is common across streams and must not be compared to this one stream.
+        next_sequence = manifest.get('next_sequence')
+        evicted = manifest.get('evicted_segments')
+        if (type(next_sequence) is int and type(evicted) is int and
+                next_sequence != len(entries) + evicted):
+            scan['retention_sequence'] = [
+                f"user stream next_sequence={next_sequence}, retained={len(entries)}, evicted={evicted}"]
         for event_id, event in manifest['retention']['events'].items():
-            if any(name not in by_name for name in event['segments']):
+            if any(name not in retained_names for name in event['segments']):
                 scan.setdefault('retention_references', []).append(event_id)
         gaps = []
     scan['sequence_gaps'] = gaps

@@ -78,17 +78,26 @@ class Retention:
         self.stream_idle_through = dict(idle)
         self.latest_ns = self._frontier()
 
-    def advance_stream(self, manifest, stream_id, through_ns, *, idle=False):
+    def advance_stream(self, manifest, stream_id, through_ns, *, idle=False, fence=None):
         """Confirm a stream is complete through time, including an explicit idle interval."""
         if (stream_id not in self.stream_progress or type(through_ns) is not int or
                 through_ns < self.stream_progress[stream_id]):
             raise ValueError('Invalid or nonmonotonic retention stream watermark')
-        self.stream_progress[stream_id] = through_ns
+        if idle:
+            if (not isinstance(fence, dict) or fence.get('stream_id') != stream_id or
+                    fence.get('through_ns') != through_ns or
+                    type(fence.get('producer_sequence')) is not int or
+                    type(fence.get('persisted_sequence')) is not int or
+                    fence['producer_sequence'] != fence['persisted_sequence'] or
+                    fence.get('pending_records') != 0):
+                raise ValueError('Idle retention watermark lacks a completed producer/persistence fence')
         retention = manifest.setdefault('retention', {})
+        self.stream_progress[stream_id] = through_ns
         retention.setdefault('stream_progress', {})[stream_id] = through_ns
         if idle:
             self.stream_idle_through[stream_id] = through_ns
             retention.setdefault('stream_idle_through', {})[stream_id] = through_ns
+            retention.setdefault('stream_idle_fences', {})[stream_id] = dict(fence)
         self.latest_ns = self._frontier()
         retention['confirmed_through_ns'] = self.latest_ns
         return self.latest_ns
@@ -212,9 +221,16 @@ class Retention:
         entries = self._segments(manifest)
         bucket = end_ns // SECOND_NS
         same_bucket = [item for item in entries if item['end_ns'] // SECOND_NS == bucket]
-        if len(same_bucket) >= 16 or size + sum(item['size'] for item in same_bucket) > self.profile.bytes_per_second:
+        duration_ns = max(1, end_ns - start_ns + 1)
+        duration_seconds = max(1, (duration_ns + SECOND_NS - 1) // SECOND_NS)
+        bucket_seconds = max([duration_seconds, *(item.get('duration_seconds', 1)
+                                                  for item in same_bucket)])
+        if (len(same_bucket) >= 16 or
+                size + sum(item['size'] for item in same_bucket) >
+                self.profile.bytes_per_second * bucket_seconds):
             raise ValueError('Retention segment burst exceeded admitted profile')
-        entry.update(start_ns=start_ns, end_ns=end_ns, size=size, stream_id=stream_id)
+        entry.update(start_ns=start_ns, end_ns=end_ns, size=size, stream_id=stream_id,
+                     duration_seconds=duration_seconds)
         current = [*entries, entry]
         previous_progress = self.stream_progress[stream_id]
         previous_frontier = self.latest_ns
@@ -237,8 +253,9 @@ class Retention:
         keep, removed = [], []
         reader_pins = self._reader_pins()
         for item in entries:
-            pinned = any(not event['released'] and self._overlaps(item, event['start_ns'], event['end_ns'])
-                         for event in events.values())
+            pinned = (bool(item.get('session_dependency')) or
+                      any(not event['released'] and self._overlaps(item, event['start_ns'], event['end_ns'])
+                          for event in events.values()))
             (keep if pinned or item['name'] in reader_pins or item['end_ns'] >= cutoff else removed).append(item)
         size = sum(item['size'] for item in keep)
         if size > self.profile.bytes or len(keep) > 4_096:
@@ -249,6 +266,7 @@ class Retention:
         retention['confirmed_through_ns'] = end_ns
         retention['stream_progress'] = dict(self.stream_progress)
         retention['stream_idle_through'] = dict(self.stream_idle_through)
+        retention['stream_idle_fences'] = dict(retention.get('stream_idle_fences', {}))
         for event in events.values():
             if event['released']:
                 event.update(status='RELEASED', segments=[])

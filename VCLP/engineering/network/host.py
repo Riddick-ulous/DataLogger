@@ -471,7 +471,8 @@ class HostService:
             native_options = {'objects', 'profile', 'raw_can', 'can_segment_rows', 'fifo_bytes',
                               'block_count', 'segment_rows', 'online_events', 'event_capacity',
                               'diagnostics', 'diagnostic_segment_rows', 'lease_ns', 'interval_ns',
-                              'periodic', 'phase_ns', 'logging_table'}
+                              'periodic', 'phase_ns', 'logging_table',
+                              'raw_can_max_frames_per_second'}
             allowed = {'command', 'name', 'backend'} | (native_options if backend == 'native' else python_options)
             if backend not in ('python', 'native') or set(request) - allowed:
                 raise ValueError('record-start contains unknown or incompatible options')

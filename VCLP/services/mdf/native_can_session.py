@@ -88,16 +88,16 @@ class NativeCanSession:
             rc = self.writer.wait(timeout=10)
             if self.segments:
                 self.publish_ready(context)
-                count = len(self.segments.committed)
-                result["segments"] = count
-                if count:
+                result["retained_segments"] = len(self.segments.committed)
+                result["committed_segments"] = self.segments.next_sequence
+                if self.segments.committed:
                     result["manifest_sha256"] = hashlib.sha256(
                         (self.segments.root / "manifest.json").read_bytes()).hexdigest()
                 expected = (result["records"] + self.segment_rows - 1) // self.segment_rows
                 if self.publication_error is not None:
                     result["error"] = self.publication_error
-                elif count != expected:
-                    result["error"] = "native CAN segment count differs from accepted rows"
+                elif self.segments.next_sequence != expected:
+                    result["error"] = "native CAN total segment count differs from accepted rows"
             if rc:
                 result["writer_exit"] = rc
             elif result["records"] and self.segments is None:

@@ -35,6 +35,7 @@ class NativeSegments:
                 self.committed_bytes += entry.get("file_size", (root / name).stat().st_size)
         self.next_sequence = max(int(manifest.get("next_sequence", 0)),
                                  max(self.committed, default=-1) + 1)
+        self.evicted_segments = int(manifest.get("evicted_segments", 0))
 
     def publish(self, number, ready, *, plan_sha256=None, segment_plan=None, stage_hook=None,
                 metadata=None, dependencies=()):
@@ -101,6 +102,7 @@ class NativeSegments:
         if len(filtered) == len(entries):
             raise ValueError("native segment is absent from its committed manifest")
         manifest["segments"] = filtered
+        manifest["evicted_segments"] = int(manifest.get("evicted_segments", 0)) + 1
         from services.mdf.session_probe import publish_manifest
         publish_manifest(self.root, manifest)
         size = final.stat().st_size
@@ -111,6 +113,7 @@ class NativeSegments:
         _sync_directory(self.root)
         self.committed.pop(sequence)
         self.committed_bytes -= size
+        self.evicted_segments += 1
         return True
 
 

@@ -162,11 +162,35 @@ int main(int argc, char** argv) try {
                 "extra capture data or read failure");
         if (used) require(writer->append(std::span(block).first(used)), "MDF write failed");
     } else {
-        while (std::cin.read(reinterpret_cast<char*>(block.data()), block_bytes))
-            require(writer->append(std::span(block).first(block_bytes)), "MDF write failed");
+        std::uint64_t record_count = 0;
+        std::uint64_t capture_min = std::numeric_limits<std::uint64_t>::max();
+        std::uint64_t capture_max = 0;
+        const auto inspect_rows = [&](std::span<const std::byte> bytes) {
+            require(bytes.size() % width == 0, "truncated record metadata");
+            for (std::size_t offset = 0; offset < bytes.size(); offset += width) {
+                std::uint64_t capture_ns = 0;
+                std::memcpy(&capture_ns, bytes.data() + offset + 8, sizeof capture_ns);
+                capture_min = std::min(capture_min, capture_ns);
+                capture_max = std::max(capture_max, capture_ns);
+                ++record_count;
+            }
+        };
+        while (std::cin.read(reinterpret_cast<char*>(block.data()), block_bytes)) {
+            const auto bytes = std::span(block).first(block_bytes);
+            inspect_rows(bytes);
+            require(writer->append(bytes), "MDF write failed");
+        }
         const auto tail = static_cast<std::size_t>(std::cin.gcount());
         require(std::cin.eof() && tail % width == 0, "truncated records");
-        if (tail) require(writer->append(std::span(block).first(tail)), "MDF write failed");
+        if (tail) {
+            const auto bytes = std::span(block).first(tail);
+            inspect_rows(bytes);
+            require(writer->append(bytes), "MDF write failed");
+        }
+        require(record_count > 0, "empty unsegmented Profile B recording");
+        require(writer->finish(), "MDF finalize or sync failed");
+        publish_segment_metadata(argv[1], record_count, capture_min, capture_max);
+        return 0;
     }
     require(writer->finish(), "MDF finalize or sync failed");
     return 0;
