@@ -4773,3 +4773,46 @@ Commits `c1c0d1f0` and `27dfa9fc` add per-segment native Profile A/B and Raw CAN
 The Profile B and Raw CAN writer metadata scripts passed against binaries built with pinned mdflib revision `2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16`. Ten Retention frontier/sequence tests passed. Plan, policy, provider-register, Python compilation and diff checks passed. Structured Calibration numeric/traceability checks passed, while its Rust probe is NOT_RUN because `rustc` is unavailable. Machine evidence is `vclp-int-006b3-native-retention-linux.json`.
 
 This remains partial. The actual authored NativeSession protected-window flow, overlapping trigger retention, root/child/Core/Raw CAN/CAL-D reconstruction, rolling eviction under active download pins, and independent MDF readback were NOT_RUN. `asammdf` and `mdfreader` are absent in the available Python environments; the pinned C++ writer is available and passed direct metadata/commit tests, which do not establish MDF readback. Full aggregate rate/storage pre-admission is also open because the existing Raw CAN owner does not expose a reviewed maximum ingress-rate contract. No native retention acceptance or WP3.05 closure is claimed. Python remains the default recorder.
+
+## INT-006B4 — Native retention correctness and authored product verification (partial)
+
+Commit `61c2616e75933b729be2094f91c61d5115ef5d49` fixes the NativeSession
+retention-owner initialization order and distinguishes total committed, retained,
+evicted, missing, corrupt and orphan User segments at close. Retention event idle
+watermarks now require a producer/persistence sequence fence with no pending
+records. A duration-aware burst budget handles finalized multi-second segments.
+Retention failures mark the root incomplete and fence additional User and Raw CAN
+acquisition. Root retention bookkeeping is bounded by per-stream high-water
+sequences. Session Library validates retained artifact hashes, and CAL-D, logging
+and system-event dependencies are pinned against rolling eviction. Record-start
+admission includes conservative User, Core, event and explicit Raw CAN frame-rate
+budgets shared with admitted child groups. The default initial User segment size
+is 10 seconds, as identified by ICD-08.
+
+An actual authored NativeSession regression now runs a root User group, child User
+group, System Core, Raw CAN and mandatory event/Dataset paths. In accelerated
+logical time it requests overlapping triggers, observes an AVAILABLE protected
+window through its end, performs active Range-Read and hash-checked download,
+verifies the reader pin survives eviction, then releases the reader and observes
+legal eviction. Pinned `asammdf 8.8.35` independently reads root User, child User,
+Core, Raw CAN and CAL-D artifacts. The test also verifies missing initial
+prehistory and rejection of an overcommitted 3,000-frame/s Raw CAN reservation.
+This is logical-time functional evidence, not 60 seconds of wall-clock acquisition
+or physical storage qualification. The test asserts nonzero evictions and retained
+artifacts, but does not persist their exact numeric counts in its result output.
+
+The pinned readers from `ci/mdf-poc-requirements.txt` and native writers built
+against mdflib revision `2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16` were used from
+`/dev/shm` to avoid workspace overlay limits. The focused set passed 46 tests with
+11 expected skips; after the final 10-second default-segment admission correction,
+the authored retention test passed again. Twelve Retention/frontier and cached
+segment-accounting tests passed. Plan, policy, provider-register, changed-file
+Python compilation and diff checks passed. Structured Calibration numeric and
+traceability checks passed; its Rust ABI probe is NOT_RUN because `rustc` is
+unavailable. Evidence: `vclp-int-006b4-native-retention-linux.json`.
+
+INT-006B4 and WP3.05 remain PARTIAL. Dataset A-to-B-to-A activation and retained
+child history reconstruction, disk-full/writer/eviction failure injection, exact
+segment-count reporting, wall-clock 60-second qualification, physical durability,
+SC-D03, AC-3.05-01 and full WP acceptance remain open. Python remains the approved
+default recorder.

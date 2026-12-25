@@ -1,0 +1,95 @@
+{
+  "assignment": "VCLP-INT-006B4",
+  "base_revision": "0448253ff1be4943354e6b76811cb541d38b10c0",
+  "tested_source_revision": "61c2616e75933b729be2094f91c61d5115ef5d49",
+  "implementation_commits": [
+    "61c2616e75933b729be2094f91c61d5115ef5d49"
+  ],
+  "qualification": "Q2_FOCUSED_PASS / INT-006B4_PARTIAL / WP3.05_HOST_PARTIAL",
+  "environment": {
+    "platform": "Linux x86-64",
+    "python": "3.12.14",
+    "compiler": "g++ 14.2.0",
+    "mdflib_revision": "2eabc2b3ac89b4bf41d65dc0416ae1d34f1c1f16",
+    "mdflib_library": "/tmp/vclp-mdflib-r03-build/mdflib/libmdf.a",
+    "independent_readers": {
+      "asammdf": "8.8.35, installed into disposable /dev/shm target from ci/mdf-poc-requirements.txt",
+      "mdfreader": "4.8.1, installed into disposable /dev/shm target from ci/mdf-poc-requirements.txt"
+    },
+    "temporary_storage": "/dev/shm for pinned readers, compiled writers and test artifacts",
+    "unavailable_tools": ["cmake", "ctest", "rustc"],
+    "hardware_scope": "Host only; no physical CAN, power-cut or target qualification"
+  },
+  "implementation": [
+    "Fixed NativeSession.core_provider_stats retention-owner initialization order.",
+    "Separated generated/committed, retained, evicted, missing, corrupt and orphan segment accounting; close no longer compares total generation against retained count after rolling eviction.",
+    "Made event-stream idle watermarks require matching producer and persistence sequence fences with zero pending events.",
+    "Bounded retention commit bookkeeping by per-stream highest committed sequence instead of retaining a historical set.",
+    "Made retention stream failures mark the session INCOMPLETE and fence further User and Raw CAN acquisition instead of allowing uncontrolled continuing growth.",
+    "Applied serialized segment burst checks using actual segment duration, including the approved 10-second initial segment duration for Logging Table retention defaults.",
+    "Added immutable retention artifact digest and plan references, retained-file validation in Session Library, and pinning for CAL-D, logging and system-event dependency artifacts.",
+    "Added aggregate record-start admission across User rows, Core rows, bounded event envelopes and an explicit Raw CAN frame-rate envelope; child User groups reserve from the same root budget.",
+    "Added unsegmented Profile B CaptureNs bounds/count metadata through the existing writer path."
+  ],
+  "verification": [
+    {
+      "name": "Actual authored NativeSession rolling retention and independent MDF readback",
+      "status": "PASS",
+      "command": "TMPDIR=/dev/shm python -m pip install --no-cache-dir --target /dev/shm/vclp-int006b4-site -r ci/mdf-poc-requirements.txt; compile services/mdf/native/profile_b.cpp and services/mdf/native/raw_can.cpp against pinned mdflib; PYTHONPATH=/dev/shm/vclp-int006b4-site:.:tests/engineering:tests/logging:tests/catalog TMPDIR=/dev/shm VCLP_NATIVE_PROFILE_B_WRITER=/dev/shm/vclp-native-dp-b VCLP_NATIVE_CAN_WRITER=/dev/shm/vclp-native-dp-can python -m unittest tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_retention_protects_multiple_streams_and_active_reader_pin",
+      "result": "1 authored product test passed after the final implementation change.",
+      "details": "Used a Project Builder application with a root native periodic User group, a child User group, NativeCore, NativeCanSession, CAL-D/lifecycle event streams and immutable Dataset references. Logical source time covered more than 200 seconds. The test requested overlapping triggers at logical 61 and 70 seconds, verified protection through the merged window end, performed active session Range-Read and hash-checked transfer, verified a pinned segment survived eviction, released the reader, and verified legal eviction on later progress/finalization. It independently decoded root User, child User, System Core, Raw CAN and CAL-D MDF artifacts with pinned asammdf. It also checked missing initial prehistory and rejection of an overcommitted 3,000-frame/s Raw CAN reservation before root activation. This is logical-time functional evidence, not 60 seconds of wall-clock acquisition or physical storage qualification.",
+      "observed_budget": {
+        "retention_bytes": 67108864,
+        "admitted_bytes_per_second": 262144,
+        "raw_can_max_frames_per_second": 1000,
+        "segment_duration_default_seconds": 10,
+        "evictions": "asserted greater than zero; exact count not persisted by the test fixture",
+        "retained_segments": "verified from manifest and independently read; exact count not persisted by the test fixture",
+        "protected_streams": ["user-group:0", "user-group:1", "system-core", "raw-can", "calibration-events", "logging-events", "system-events"]
+      }
+    },
+    {
+      "name": "Focused retention, session and calibration regression set",
+      "status": "PASS",
+      "command": "python -m unittest tests.logging.test_retention_stream_frontier tests.logging.test_retention tests.mdf.test_native_segments_cached_accounting tests.mdf.test_session_probe tests.mdf.test_active_calibration tests.calibration.test_restart tests.catalog.test_native_calibration tests.engineering.test_session_library tests.engineering.test_multitask_authored_project tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_retention_protects_multiple_streams_and_active_reader_pin tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_mandatory_only_recording_then_user_recording tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_native_logging_table_periodic_admission_and_generation tests.engineering.test_local_project_device.LocalProjectDeviceTest.test_network_record_start_forwards_only_admitted_native_profile_a_options",
+      "result": "46 tests passed, 11 expected skips. The authored retention test was rerun separately after the final 10-second default-segment admission correction and passed."
+    },
+    {
+      "name": "Retention frontier and cached segment accounting",
+      "status": "PASS",
+      "command": "PYTHONPATH=. python -m unittest tests.logging.test_retention_stream_frontier tests.mdf.test_native_segments_cached_accounting",
+      "result": "12 tests passed, including idle-watermark fence rejection and multi-second segment budget accounting."
+    },
+    {
+      "name": "Plan, policy, provider register, Python compilation and diff",
+      "status": "PASS",
+      "commands": [
+        "python validate_plan.py",
+        "python ci/check_policy.py",
+        "python ci/check_system_core_provider_register.py",
+        "python -m py_compile engineering/cli/__main__.py engineering/network/host.py services/mdf/native_can_session.py services/mdf/native_core.py services/mdf/native_segments.py services/mdf/native_session.py services/session/library.py services/storage/retention.py tests/engineering/test_local_project_device.py tests/logging/test_retention_stream_frontier.py",
+        "git diff --check"
+      ],
+      "result": "All passed; provider register retains all 76 channel UUIDs and 19 event identities."
+    },
+    {
+      "name": "Structured Calibration specification",
+      "status": "PARTIAL",
+      "command": "python ci/check_structured_calibration_spec.py",
+      "result": "Numeric and traceability checks passed. Rust layout probe NOT_RUN because rustc is unavailable."
+    }
+  ],
+  "coverage": {
+    "protected_window": "Merged trigger window reached AVAILABLE through end_ns in accelerated logical-time test; initial prehistory test reports MISSING_PREHISTORY.",
+    "stream_frontier": "Root retention manifest recorded independently admitted User root/child, Core, Raw CAN, and mandatory event/dependency streams. Event idle advancement required a zero-pending producer/persistence fence.",
+    "reader_pins": "Active Range-Read used the existing NativeSession lease; pinned artifact survived eviction until release, then became eligible for eviction.",
+    "dataset_history": "Initial immutable Dataset checkpoint/artifact hash and capture-plan revision references reconstructed after rolling eviction. In-window Dataset A-to-B-to-A activation under retention was not exercised.",
+    "artifact_consistency": "Session Library validated retained segment identity and hashes; actual root/child/CAN/Core/event MDF reads passed; mandatory-only no-retention session remains COMPLETE after the compatibility correction."
+  },
+  "remaining": [
+    "Actual retained Dataset A-to-B-to-A activation and historical child reconstruction across those transitions remain unverified.",
+    "Disk-full, writer-stall, failed eviction and corrupt artifact fault-injection cases remain open; retention failure now fences acquisition and marks the root incomplete, but this assignment did not execute those injected failures.",
+    "The test asserts positive retained and evicted counts but does not persist their exact numeric values as report output.",
+    "Physical storage throughput, power-cut recovery, full Q3, AC-3.05-01 and SC-D03 acceptance, distributed time mapping, and formal WP3.05 acceptance remain open. Python remains the approved default recorder."
+  ]
+}

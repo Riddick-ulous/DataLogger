@@ -1335,7 +1335,7 @@
       },
       "manifest": "architecture/work_packages/WP3.05.json",
       "milestone": "M05 \u00b7 G5, G8",
-      "next_deliverable": "Use the pinned MDF reader environment to exercise actual NativeSession root/child, Core, Raw CAN and CAL-D protected windows, rolling eviction and transfer pins; complete aggregate admitted-rate/storage accounting.",
+      "next_deliverable": "Exercise actual retained Dataset A-to-B-to-A reconstruction, disk-full/writer/eviction failure containment and exact retained/evicted accounting with pinned MDF readers; then complete approved storage, recovery, SC-D03 and formal AC-3.05-01 qualification.",
       "planned_path_inventory": [
         {
           "exists_in_candidate": true,
@@ -1355,6 +1355,13 @@
         "tested_revision": "27dfa9fcc97220d8b85ba369998bbd3953d6e610",
         "status": "HOST_PARTIAL",
         "scope": "Per-stream native segment metadata, common root retention manifest, independent progress/idle frontier, manual trigger/release wiring and reader pins are implemented; only bounded component checks pass and authored cross-stream protection remains unqualified."
+      },
+      "latest_int006b4": {
+        "evidence": "architecture/verification/vclp-int-006b4-native-retention-linux.json",
+        "implementation_commit": "61c2616e75933b729be2094f91c61d5115ef5d49",
+        "tested_revision": "61c2616e75933b729be2094f91c61d5115ef5d49",
+        "status": "HOST_PARTIAL",
+        "scope": "Actual authored root/child User, System Core, Raw CAN and CAL-D artifacts are protected by common logical-time retention windows, independently read back, and verified with active Range-Read pins followed by legal eviction. Dataset A-to-B-to-A retention history, fault injection, physical storage and formal AC-3.05-01/SC-D03 remain open."
       }
     },
     {
@@ -2404,5 +2411,15 @@
     "status": "Q2_FOCUSED_PASS / NATIVE_RETENTION_PARTIAL / INT-006_PARTIAL",
     "summary": "Native Profile A/B and Raw CAN segment metadata is committed through existing writer/segment paths. Root NativeSession retention now tracks independent stream progress, sparse-event idle watermarks, trigger protection requests, and active reader pins. Direct writer and bounded Retention tests pass; actual authored cross-stream MDF protection/readback is NOT_RUN because pinned readers are unavailable.",
     "remaining": "Actual NativeSession 60-second pre/post retention, overlap and eviction across User/Core/Raw CAN/CAL-D, active-download pin under eviction, complete aggregate rate/storage admission, and independent MDF readback remain unverified. Python remains default."
+  },
+  "int006b4_latest": {
+    "evidence": "architecture/verification/vclp-int-006b4-native-retention-linux.json",
+    "implementation_commits": [
+      "61c2616e75933b729be2094f91c61d5115ef5d49"
+    ],
+    "tested_source_revision": "61c2616e75933b729be2094f91c61d5115ef5d49",
+    "status": "Q2_FOCUSED_PASS / NATIVE_RETENTION_PARTIAL / INT-006_PARTIAL",
+    "summary": "Fixed bounded retention accounting and fail-closed behavior, added producer/persistence-fenced event idle progress and duration-aware segment budgets, admitted aggregate User/Core/event/Raw CAN demand, and verified an actual authored root/child NativeSession retention scenario with overlapping protection, active Range-Read pins, rolling eviction, CAL-D/Dataset dependencies, and independent pinned MDF readback.",
+    "remaining": "In-window Dataset A-to-B-to-A reconstruction, storage/writer/eviction fault injection, exact retained/evicted numeric evidence, full wall-clock retention qualification, AC-3.05-01, SC-D03, physical durability and formal WP3.05 acceptance remain open. Python remains the approved default recorder."
   }
 }
